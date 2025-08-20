@@ -1,7 +1,7 @@
 {
     "name": "home",
-    "private": true,
     "version": "0.0.0",
+    "private": true,
     "type": "module",
     "scripts": {
         "clean": "yarn g:clean",
@@ -19,7 +19,7 @@
     },
     "dependencies": {
         "@cratis/applications": "17.2.1",
-        "@cratis/applications.react": "17.2.0",
+        "@cratis/applications.react": "17.2.1",
         "@cratis/applications.react.mvvm": "17.2.1",
         "@cratis/applications.vite": "17.2.1",
         "allotment": "1.20.4",

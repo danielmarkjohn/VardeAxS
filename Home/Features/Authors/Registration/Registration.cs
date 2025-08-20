@@ -4,7 +4,7 @@
 using Cratis.Applications.ModelBinding;
 using Cratis.Execution;
 
-namespace Library.Authors.Registration;
+namespace Home.Authors.Registration;
 
 public record RegisterAuthor(AuthorName Name);
 

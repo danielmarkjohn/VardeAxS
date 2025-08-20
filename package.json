@@ -1,7 +1,7 @@
 {
     "private": true,
     "workspaces": [
-        "Home/**/*"
+        "./Home"
     ],
     "engines": {
         "node": ">=23.0.0"
@@ -19,26 +19,27 @@
         "g:preview": "cd $INIT_CWD && vite preview",
         "g:dev": "cd $INIT_CWD && vite --force",
         "g:dev:debug": "DEBUG=vite:proxy && cd $INIT_CWD && vite --force",
-        "clean": "node ./run-task-on-workspaces.js clean",
-        "build": "node ./run-task-on-workspaces.js build",
-        "lint": "node ./run-task-on-workspaces.js lint",
-        "test": "node ./run-task-on-workspaces.js test",
-        "ci": "node ./run-task-on-workspaces.js ci",
-        "publish-version": "node ./run-task-on-workspaces.js publish-version $*",
-        "update": "node ./run-task-on-workspaces.js update"
+        "clean": "node ./run-task-on-workspaces.cjs clean",
+        "build": "node ./run-task-on-workspaces.cjs build",
+        "lint": "node ./run-task-on-workspaces.cjs lint",
+        "test": "node ./run-task-on-workspaces.cjs test",
+        "ci": "node ./run-task-on-workspaces.cjs ci",
+        "publish-version": "node ./run-task-on-workspaces.cjs publish-version $*",
+        "update": "node ./run-task-on-workspaces.cjs update"
     },
     "devDependencies": {
         "@eslint/eslintrc": "3.3.1",
         "@eslint/js": "9.33.0",
+        "@tailwindcss/postcss": "4.1.12",
         "@types/chai": "5.2.2",
         "@types/chai-as-promised": "8.0.2",
         "@types/mocha": "10.0.10",
-        "@types/node": "24.0.15",
+        "@types/node": "24.3.0",
         "@types/sinon": "17.0.4",
         "@types/sinon-chai": "4.0.0",
-        "@typescript-eslint/eslint-plugin": "8.33.1",
+        "@typescript-eslint/eslint-plugin": "8.40.0",
         "@typescript-eslint/parser": "8.40.0",
-        "@vitejs/plugin-react": "4.6.0",
+        "@vitejs/plugin-react": "4.7.0",
         "@vitest/coverage-v8": "3.2.4",
         "autoprefixer": "10.4.21",
         "chai": "5.3.1",
@@ -55,8 +56,7 @@
         "globals": "16.3.0",
         "mocha": "11.7.1",
         "module-alias": "2.2.3",
-        "npm-check-updates": "18.0.1",
-        "postcss": "8.5.6",
+        "npm-check-updates": "18.0.2",
         "prettier": "3.6.2",
         "rollup": "4.46.4",
         "rollup-plugin-commonjs": "10.1.0",

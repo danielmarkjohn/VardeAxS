@@ -4,7 +4,7 @@
 using Cratis.Chronicle.Events;
 using MongoDB.Driver;
 
-namespace Library.given;
+namespace Home.given;
 
 public class a_client(ChronicleOutOfProcessFixture fixture) : SpecificationContext(fixture)
 {

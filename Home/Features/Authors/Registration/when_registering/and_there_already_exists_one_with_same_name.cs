@@ -4,9 +4,9 @@
 using Cratis.Applications.Commands;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.XUnit.Integration.Events;
-using context = Library.Authors.Registration.when_registering.and_there_already_exists_one_with_same_name.context;
+using context = Home.Authors.Registration.when_registering.and_there_already_exists_one_with_same_name.context;
 
-namespace Library.Authors.Registration.when_registering;
+namespace Home.Authors.Registration.when_registering;
 
 [Collection(ChronicleCollection.Name)]
 public class and_there_already_exists_one_with_same_name(context context) : Given<context>(context)

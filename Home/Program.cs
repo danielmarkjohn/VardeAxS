@@ -13,7 +13,7 @@ CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args)
     .UseCratisApplicationModel()
-    .AddCratisChronicle(options => options.EventStore = "Library");
+    .AddCratisChronicle(options => options.EventStore = "Home");
 builder.UseCratisMongoDB();
 builder.Services.AddControllers();
 builder.Services.AddMvc();

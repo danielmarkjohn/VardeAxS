@@ -4,7 +4,7 @@
 using Cratis.Chronicle.XUnit.Integration;
 using Microsoft.AspNetCore.TestHost;
 
-namespace Library;
+namespace Home;
 
 #pragma warning disable CS0436
 

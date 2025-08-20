@@ -4,7 +4,7 @@
 using Cratis.Chronicle.XUnit.Integration;
 using Xunit;
 
-namespace Library;
+namespace Home;
 
 /// <summary>
 /// Collection fixture for the Chronicle integration tests.
