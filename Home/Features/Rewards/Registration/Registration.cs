@@ -1,18 +1,17 @@
-// Copyright (c) Cratis. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
 
 using Cratis.Applications.ModelBinding;
-using Cratis.Execution;
+using Home.Features.Tasks;
 
-namespace Home.Authors.Registration;
+namespace Home.Features.Rewards.Registration;
 
-public record RegisterAuthor(AuthorName Name);
+public record RegisterAuthor(TaskName Name);
 
 [Route("/api/authors/register")]
 public class RegisterAuthorHandler(IEventLog eventLog) : ControllerBase
 {
     [HttpPost]
-    public async Task<AuthorId> Register([FromRequest] RegisterAuthor command)
+    public async Task<TaskId> Register([FromRequest] RegisterAuthor command)
     {
         var authorId = Guid.NewGuid();
         await eventLog.Transactional.Append(authorId, new AuthorRegistered(command.Name), "Author");
@@ -21,7 +20,7 @@ public class RegisterAuthorHandler(IEventLog eventLog) : ControllerBase
 }
 
 [EventType]
-public record AuthorRegistered(AuthorName Name);
+public record AuthorRegistered(TaskName Name);
 
 public class UniqueAuthorName : IConstraint
 {

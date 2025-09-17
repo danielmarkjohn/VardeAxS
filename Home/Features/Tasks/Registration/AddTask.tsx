@@ -1,0 +1,38 @@
+
+
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
+import { DialogResult, useDialogContext } from '@cratis/applications.react/dialogs';
+import { InputText } from 'primereact/inputtext';
+import { Register } from './Register';
+import { useState } from 'react';
+
+export const AddTask = () => {
+    const [name, setName] = useState<string>('');
+    const { closeDialog } = useDialogContext();
+    const [registerAuthor] = Register.use();
+
+    const handleAdd = async () => {
+        registerAuthor.name = name;
+        await registerAuthor.execute();
+        closeDialog(DialogResult.Ok);
+    };
+
+    return (
+        <Dialog header="Add author" visible={true} style={{ width: '50vw' }} onHide={() => closeDialog(DialogResult.Cancelled)}>
+            <div className="card flex flex-column md:flex-row gap-3">
+                <div className="p-inputgroup flex-1">
+                    <span className="p-inputgroup-addon">
+                        <i className="pi pi-user"></i>
+                    </span>
+                    <InputText placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
+                </div>
+            </div>
+
+            <div className="card flex flex-wrap justify-content-center gap-3 mt-8">
+                <Button label="Add" icon="pi pi-check" onClick={handleAdd} autoFocus />
+                <Button label="Cancel" icon="pi pi-times" severity='secondary' onClick={() => closeDialog(DialogResult.Cancelled)} />
+            </div>
+        </Dialog>
+    );
+};

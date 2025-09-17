@@ -1,16 +1,15 @@
-// Copyright (c) Cratis. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
 
 import { Menubar } from 'primereact/menubar'
 import { MenuItem } from 'primereact/menuitem';
 import * as mdIcons from 'react-icons/md';
-import { AddAuthor } from './Registration/AddAuthor';
+import { AddChore } from './Registration/AddChore';
 import { Listing } from './Listing/Listing';
 import { DialogResult, useDialog } from '@cratis/applications.react/dialogs';
 import { Page } from '../../Components/Common';
 
-export const Authors = () => {
-    const [AddAuthorDialog, showAddAuthorDialog] = useDialog(AddAuthor);
+export const Chores = () => {
+    const [AddAuthorDialog, showAddAuthorDialog] = useDialog(AddChore);
 
     const menuItems: MenuItem[] = [
         {

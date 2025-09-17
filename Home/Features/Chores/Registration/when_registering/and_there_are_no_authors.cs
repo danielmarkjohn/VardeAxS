@@ -1,15 +1,11 @@
-// Copyright (c) Cratis. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
-
 using Cratis.Applications.Commands;
-using Cratis.Chronicle.Events;
 using Cratis.Chronicle.XUnit.Integration.Events;
-using context = Home.Authors.Registration.when_registering.and_there_are_no_authors.context;
+using context = Home.Features.Tasks.Registration.when_registering.and_there_are_no_authors.context;
 
-namespace Home.Authors.Registration.when_registering;
+namespace Home.Features.Chores.Registration.when_registering;
 
 [Collection(ChronicleCollection.Name)]
-public class and_there_are_no_authors(context context) : Given<context>(context)
+public class and_there_are_no_authors(context context) : Given<and_there_are_no_authors.context>(context)
 {
     public class context(ChronicleOutOfProcessFixture fixture) : given.a_client(fixture)
     {

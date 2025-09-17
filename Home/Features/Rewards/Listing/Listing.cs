@@ -1,12 +1,11 @@
-// Copyright (c) Cratis. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Home.Authors.Registration;
+
+using Home.Features.Tasks;
 using MongoDB.Driver;
 
-namespace Home.Authors.Listing;
+namespace Home.Features.Rewards.Listing;
 
-public record Author(AuthorId Id, AuthorName Name);
+public record Author(TaskId Id, TaskName Name);
 
 public class AuthorProjection : IProjectionFor<Author>
 {

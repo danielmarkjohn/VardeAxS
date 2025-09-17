@@ -1,5 +1,4 @@
-// Copyright (c) Cratis. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
 
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
@@ -8,7 +7,7 @@ import { InputText } from 'primereact/inputtext';
 import { Register } from './Register';
 import { useState } from 'react';
 
-export const AddAuthor = () => {
+export const AddTask = () => {
     const [name, setName] = useState<string>('');
     const { closeDialog } = useDialogContext();
     const [registerAuthor] = Register.use();
