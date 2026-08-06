@@ -296,6 +296,12 @@ out
 
 **/yarn.lock
 
+# ...except the root workspace lockfile. This repo is a yarn 4 workspace and the lockfile is what
+# makes an install reproducible — CI runs `yarn install --immutable`, which cannot work without it,
+# and two machines installing from the same package.json without it can resolve differently. The
+# blanket ignore above came from a template where it was inherited rather than chosen.
+!/yarn.lock
+
 .pnp.*
 **/.yarn/*
 !.yarn/patches
