@@ -14,7 +14,7 @@ public class and_it_is_a_dinner_the_household_has_made_for_years : given.a_paren
             DietStyle.NotStated,
             Effort.Ordinary,
             Attention.HandsOn,
-            Occasion.Everyday | Occasion.Weekend));
+            Occasion.Everyday));
 
     [Fact] void should_succeed() => Result.ShouldBeSuccessful();
 
@@ -28,7 +28,7 @@ public class and_it_is_a_dinner_the_household_has_made_for_years : given.a_paren
                 @event.Diet == DietStyle.NotStated &&
                 @event.Effort == Effort.Ordinary &&
                 @event.Attention == Attention.HandsOn &&
-                @event.Occasions == (Occasion.Everyday | Occasion.Weekend));
+                @event.Occasions == Occasion.Everyday);
 
     [Fact] async Task should_append_nothing_besides_the_registration() =>
         await Scenario.EventSequence.ShouldHaveTailSequenceNumber(0);
