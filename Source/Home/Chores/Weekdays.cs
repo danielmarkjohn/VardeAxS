@@ -19,7 +19,6 @@ namespace Home.Chores;
 /// because that is exactly the span it covers.
 /// </remarks>
 [Flags]
-[System.Text.Json.Serialization.JsonConverter(typeof(Home.Serialization.FlagsEnumConverter<Weekdays>))]
 public enum Weekdays
 {
     /// <summary>Never — a chore nobody is expected to do.</summary>

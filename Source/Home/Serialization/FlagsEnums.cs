@@ -172,4 +172,29 @@ public static class HomeJsonSerialization
         return options;
     }
 
+#if DEBUG
+
+    /// <summary>Installs into the process-wide Cratis options the spec harness uses.</summary>
+    [ModuleInitializer]
+    internal static void InstallForSpecs()
+    {
+        foreach (var path in Directory.EnumerateFiles(AppContext.BaseDirectory, "Cratis*.dll"))
+        {
+            try
+            {
+                var assembly = System.Reflection.Assembly.LoadFrom(path);
+                foreach (var module in assembly.GetModules())
+                {
+                    RuntimeHelpers.RunModuleConstructor(module.ModuleHandle);
+                }
+            }
+            catch (BadImageFormatException)
+            {
+            }
+        }
+
+        Globals.JsonSerializerOptions.WithFlagsEnums();
+    }
+#endif
+
 }

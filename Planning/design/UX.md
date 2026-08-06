@@ -16,7 +16,7 @@ live in `Source/Home/DesignSystem/tokens.css`; the components live in
 |---|---|---|---|
 | Primary device | kitchen wall tablet, sometimes a phone | phone | desktop |
 | Reads fluently | no | yes | yes |
-| Signs in | avatar + 4-digit PIN | avatar + PIN | avatar + PIN |
+| Signs in | avatar tap, no PIN — [D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md) | avatar + PIN | avatar + PIN |
 | Can do | do chores | + define chores, pay out | + add/remove members, set PINs |
 | What the app is to them | a game she is winning | a household ledger with a queue | the same, plus setup |
 
@@ -69,8 +69,11 @@ Everything below is downstream of that.
 16:42  walks off. The board returns to ambient after 90 seconds of no touches.
 ```
 
-The loop she actually repeats is **three taps**: face, PIN, chore. Everything
-else on her surfaces is read-only reward.
+The loop she actually repeats is **two taps**: face, chore. Everything else on
+her surfaces is read-only reward. It was three until
+[D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md) removed
+the keypad from her path — a member with no PIN is signed in by the tap itself,
+and the keypad below is what a member who *does* have one sees.
 
 ### 2.2 Parent
 
@@ -164,8 +167,9 @@ anyone is authenticated.
 - Order is stable. It never re-sorts by "most recent" — a child navigates it from
   memory and a list that reorders itself destroys that.
 
-Tapping a tile advances to the keypad **on the same screen**, with the chosen
-member pinned at the top so she can see she picked right:
+Tapping a tile of a member who has a PIN advances to the keypad **on the same
+screen**, with the chosen member pinned at the top so she can see she picked
+right. A member with no PIN never reaches this screen — the tile signs her in:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐

@@ -17,11 +17,6 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   persisted data and nothing has written to it yet.
   **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
 
-- 🔴 **Child sign-in still requires a PIN**, so [D4](Decisions/README.md) landed on the frontend only.
-  ⚠️ Worse than a gap: a failed attempt counts toward the five-strike lockout, so a seven-year-old
-  tapping her own face five times locks herself out.
-  **Record → [`backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md).**
-
 - 🟠 **Dependencies are behind, Cratis included** — Chronicle is two minors back, and four analyzer
   packages have majors waiting that will surface new warnings against a zero-warning gate.
   **Record → [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).**
@@ -30,6 +25,12 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   in the spec harness and traced to `Cratis.Chronicle.Testing`; the kernel re-resolves per child and
   by code reading does not share it — but that reading has never been executed.
   **Record → [`backlog/CHILDRENFROM-KERNEL-UNVERIFIED.md`](backlog/CHILDRENFROM-KERNEL-UNVERIFIED.md).**
+
+## Done — kept because the reasoning stays checkable (README rule 5)
+
+- ✅ **Child sign-in required a PIN**, so [D4](Decisions/README.md) had landed on the frontend only.
+  Shipped as [D12](Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md).
+  **Record → [`backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md).**
 
 ## Blocked on a ruling
 
