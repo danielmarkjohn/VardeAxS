@@ -1,0 +1,207 @@
+---
+applyTo: "**/*.cs"
+paths:
+  - "**/*.cs"
+name: Slice Anatomy
+description: Vertical-slice layout, the slice types, declaration order, naming, and the backend invariants that fail silently when broken.
+---
+
+# Slice anatomy
+
+A slice is one behaviour, end to end, in one folder. Read a real one before writing a new one:
+`Source/Home/Chores/Define/Define.cs` (state change) and
+`Source/Home/Chores/Catalog/Catalog.cs` (state view) are the two shapes almost everything is.
+
+## Layout
+
+```
+Source/Home/<Module>/<Feature>/<Slice>/
+Source/Home/<Module>/<Slice>/              ← when the module has no feature level
+```
+
+- **The namespace mirrors the path exactly**, with `Source/` dropped:
+  `Source/Home/Chores/Define/` → `namespace Home.Chores.Define;`. No folder inserted, none dropped.
+  There is no `Features/` folder in this repo.
+- **All backend artifacts of a slice live in one file, `<Slice>/<Slice>.cs`.** Command, validator,
+  constraint, events, read model and queries together. `Source/Home/Kitchen/Make/Make.cs` holds a
+  command *and* a read model; that is fine and expected.
+- **The slice folder is named for the action only** — never repeating a noun already in the path.
+  `Chores/Define`, not `Chores/DefineChore`. `Household/Members/Add`, not `AddMember`.
+- The command, validator and constraint types take the folder's name (`Define`, `DefineValidator`,
+  `UniqueMemberNameConstraint`). Because the type and the namespace segment then collide, specs alias
+  at the import site: `using DefineChore = Home.Chores.Define.Define;`.
+- **`[EventType]` records are exempt from the no-repeated-noun rule** — an event name has to stand
+  alone forever, so it is a full sentence-like noun phrase: `ChoreDefined`, `MemberJoinedHousehold`,
+  never `Defined`.
+- The slice's generated `<Slice>.ts` proxy and its React surface (`<Something>.tsx`) sit in the same
+  folder. Create, rename, move and delete a slice **as one unit** — the `.cs`, every `when_*/`
+  folder, the `.ts`, the `.tsx`, and the route that mounts it.
+- Concepts shared by more than one slice move up: slice-local → `<Module>/<Feature>/<Concept>.cs` →
+  `<Module>/<Concept>.cs` → `Source/Home/Common/<Concept>.cs`. Scan `Common/` and the module root
+  before minting a new one — `MemberId`, `ChoreId`, `RewardAmount`, `Level`, `ExperiencePoints`,
+  `DisplayName` and `Avatar` already exist.
+
+## The four slice types
+
+| Type | What it is | Contents | Example |
+|---|---|---|---|
+| **State Change** | Accepts a command, appends the fact | `[Command]` + validator + `[EventType]`; optional `IConstraint` | `Chores/Define`, `Chores/Complete` |
+| **State View** | Projects events into a stored, queryable read model | `[ReadModel]` with projection attributes + static query method(s) | `Chores/Catalog`, `Progression/Standing` |
+| **Composed View** | A shape-only read model assembled in the query method from other read models | `[ReadModel]` with **no** projection wiring + a static query method that composes it | `Chores/Board`, `Progression/Profile`, `Rewards/Queue` |
+| **Reaction** | A reactor observing events to cause a side effect or append a follow-up fact | `IReactor` | **none in this tree** |
+
+There is no reactor, no `IReducerFor<T>`, no fluent `IProjectionFor<T>`, no `[Passive]` read model
+and no aggregate root anywhere in `Source/`. If a task seems to need one, that is a design decision
+to raise, not a pattern to copy from elsewhere — say so rather than inventing the first one silently.
+
+**Pure domain arithmetic is not a slice.** `Progression/Levelling.cs`, `Progression/UnlockLadder.cs`
+and `Kitchen/Balance.cs` are static classes at the module root, specced directly under
+`<Module>/for_<Type>/when_*/`. Put a rule there when it is a function of its inputs and nothing else;
+that is the only code in the backend that can be specified without the event store.
+
+## Declaration order inside `<Slice>.cs`
+
+> concepts → command + its validator → constraints → events → read models + queries
+
+The validator goes **immediately below** the command it validates. Omit it entirely when there is
+nothing to validate — an empty validator is a claim that validation was considered.
+
+## Non-negotiable invariants
+
+These fail *silently*: the build stays green, the specs stay green, and the defect surfaces later as
+wrong money or an empty screen.
+
+### Events
+
+1. **An event property is never nullable.** Model an optional fact as a separate event, or resolve
+   it to the concept's `NotSet` / `None` sentinel inside `Handle()`. A nullable event property makes
+   every future reader branch on a thing that was never a real state.
+2. **An event never carries a `DateTime` or `DateTimeOffset`.** A business date a person chose is a
+   `DateOnly` (`ChoreCompleted.CompletedOn`); when the event happened is the event context's
+   business, not the payload's. A wall-clock stamp in a payload is a value that silently means
+   something different in every time zone the household is not in.
+3. **An event never carries its own event source id.** The stream *is* the id. `ChoreCompleted` is
+   appended to the member's stream and carries no `MemberId`; a copy in the payload is a second
+   answer that can disagree with the first.
+4. **Name the business fact, not the mutation.** `MemberJoinedHousehold`, not `MemberCreated`.
+   `RewardSettled`, not `RewardPaid` — no payment happened in the system, a parent asserted one
+   happened outside it. `ChoreRetired`, not `ChoreDeleted` — the completions already recorded stay
+   valid and the kroner already earned stay owed.
+5. **Copy onto the event what the fact was worth at the time.** `ChoreCompleted` carries the title,
+   kind, reward and level as they stood that day. Re-pricing a chore next month must not rewrite
+   what a child was told she earned last Tuesday.
+
+### Read models
+
+6. **A `[ReadModel]` parameter carries no default value.** The one exception is a `bool` driven by
+   `[SetValue<T>]`, as `ChoreDefinition.IsRetired = false` is. A default on any other parameter is a
+   second source of truth for the initial state, and the projection sink is the one that wins.
+7. **A `[ChildrenFrom<T>]` collection and a root-level `[AddFrom<T>]` of the same event type cannot
+   live on one read model.** The children clause contributes nothing — the collection stays empty
+   while the root total projects correctly, and nothing throws. **Split the read model.** This is not
+   theoretical: `MemberStanding` and `MemberCompletionLog` are two read models on the same key for
+   exactly this reason, and while they were one the "already done today" rule could never fire, so a
+   chore could be completed and paid out repeatedly in a single day. `Source/Home/Progression/Standing/CompletionLog.cs`
+   carries the full reproduction; read it before merging any two read models.
+8. **A projection sink writes only the properties an event actually touched.** A member who has
+   joined and completed nothing has no totals in their document at all, and an absent property
+   materializes as `null`, not as zero — on the one path that must work, the brand-new member's
+   first load. `MemberStanding` handles this by declaring the totals nullable and normalising on the
+   way out through `init`/`get` accessors; a parameter default cannot do it, because materialization
+   also assigns through `init`.
+9. **A read model with no query method has no HTTP route and no generated proxy.** That is the whole
+   mechanism keeping the PIN verifier off the wire — see
+   `Source/Home/Household/Members/Credentials/Credentials.cs`. Adding a query method there would
+   silently publish it. Before adding a query method to any read model, ask what the model contains.
+
+### Queries
+
+10. **Use `readModels.GetInstances<T>()` in a composed query, never an injected
+    `IMongoCollection<T>`.** An Arc-injected collection resolves against the default namespace, so a
+    one-shot `Find` returns nothing at all — no error, an empty screen. An injected collection is
+    correct only for the live-observable form: `collection.Observe()` returning
+    `ISubject<IEnumerable<T>>`, as in `Chores/Catalog`.
+11. **`IReadModels.GetInstanceById<T>()` takes a `ReadModelKey`, not a concept.** Pass
+    `id.Value.ToString()`. Handing it the concept compiles and returns null forever.
+12. **Every static query method and every `[Command]` carries an explicit `[Roles(...)]` or
+    `[AllowAnonymous]`.** Arc routes a static method by its return shape, so making it non-public is
+    not a way to keep it off the wire. Roles are always `nameof(MemberRole.X)`, never a string
+    literal. Never check a role with an `if` inside `Handle()`.
+
+### Commands
+
+13. **A command with more than one candidate event-source-id property must implement
+    `ICanProvideEventSourceId`** and state the choice. Two `MemberId`/`ChoreId`-shaped properties and
+    no `GetEventSourceId()` is analyzer ARCCHR0002. `Chores/Complete` keys on the member, not the
+    chore, because a completion is a fact about a person's day — the reasoning belongs in the method's
+    `<remarks>`, since the compiler can only tell you that a choice is *needed*.
+14. **Never `RuleFor(command => command.SomeConcept.Value)` in a validator** — analyzer ARC0013.
+    A payload that omits the field leaves the concept `null`, and the selector dereferences it before
+    any rule runs, so the request throws *out of* the validator instead of producing the validation
+    error the caller should have received. The concept's implicit conversion to its primitive
+    dereferences the same way, so `RuleFor(c => c.Reward)` with a numeric comparison is no safer.
+    Select the whole command and null-check inside `Must`:
+
+    ```csharp
+    RuleFor(command => command)
+        .Must(command => command.Reward?.Value <= MaximumReward)
+        .WithMessage(_ => ChoresMessages.Define_RewardTooHigh);
+    ```
+
+    `RuleFor(command => command.Kind).NotEqual(ChoreKind.None)` is fine — an enum is not a reference.
+15. **Every rule carries a `.WithMessage(_ => <Module>Messages.<Key>)`** — the lazy accessor form,
+    never a string literal. See [`localization.md`](localization.md) for why the laziness is
+    load-bearing.
+16. **Authorization is `[Roles]`; ownership is a validator rule.** `[Roles]` answers "may a Child do
+    this at all"; `session.Is(command.MemberId) || session.IsParent` answers "may *this* child do it
+    to *that* member". Both are needed on any command that names a member in its payload.
+
+### Handler shapes in use
+
+| Return | Meaning | Example |
+|---|---|---|
+| `TEvent` | one event on the command's resolved stream | `Chores/Retire` |
+| `(TIdConcept, TEvent)` | opens a new stream with its first fact | `Chores/Define`, `Household/Members/Add` |
+| `IEnumerable<object>` | several events on the command's stream | `Planning/Lists/Clear` |
+| `Handle(TProvided)` after `Provide(...)` | IO or a lookup done before the decision | `Rewards/PayOut` |
+
+`Provide()` does the reading; `Handle()` does the deciding and must stay a pure function of what it
+was given. When the read can fail, `Provide` returns `Result<TProvided, ValidationResult>` and the
+error becomes an ordinary validation rejection (`Chores/Complete`, `Rewards/Claim`).
+
+Never inject `IEventLog` into a handler or a validator. Everything a slice appends is expressed
+through the return type.
+
+## Concepts
+
+- A **stream key** extends `EventSourceId<T>`: `MemberId`, `ChoreId`, `RewardId`. Never
+  `ConceptAs<Guid>` for something that keys a stream.
+- Everything else extends `ConceptAs<T>`: `ChoreTitle`, `RewardAmount`, `Level`, `Pin`.
+  `CompletionId` is `ConceptAs<Guid>` on purpose — it identifies an entry *within* a stream, not a
+  stream.
+- Every concept gets `NotSet` (reference-shaped) or `None`/`Nothing` (numeric), an implicit
+  conversion from its primitive, and `New()` when it is minted. Global invariants — length, range,
+  format — go in a `ConceptValidator<T>` beside it, not in every command validator that touches it.
+
+## Constraints
+
+Uniqueness is a Chronicle `IConstraint`, never a validator read — a validator reads before the
+append and two requests can both pass it. The constraint is enforced by the kernel at append time,
+so it holds under a race.
+
+```csharp
+public class UniqueMemberNameConstraint : IConstraint
+{
+    public const string Name = "unique-member-name";
+
+    public void Define(IConstraintBuilder builder) => builder
+        .Unique(_ => _
+            .On<MemberJoinedHousehold>(@event => @event.Name)
+            .IgnoreCasing()
+            .WithMessage(_ => HouseholdMessages.Add_NameMustBeUnique)
+            .WithName(Name));
+}
+```
+
+The message is always the fluent callback so it can be localized; the `const string Name` exists so
+the spec can assert the constraint by name rather than by message.
