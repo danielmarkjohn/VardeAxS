@@ -538,6 +538,16 @@ sealed class HouseholdSeeder(
             {
                 listId = await Execute<ListId>(new StartList(list.Title, list.Kind), cancellationToken);
 
+                // AddItemValidator takes the list as an injected read model, so a line added before
+                // the projection has caught up is refused outright — the whole seed then aborts on
+                // "the command targets an entity that does not exist". Same shape as the chore
+                // definitions above, and it is a race rather than a certainty: it survives on an idle
+                // machine and fails on a busy one, which is the worst way for it to be wrong.
+                await AwaitReadModel<HouseholdList>(
+                    $"the list \"{list.Title}\"",
+                    readModels => ById<HouseholdList>(readModels, listId.Value.ToString()),
+                    cancellationToken);
+
                 foreach (var item in list.Items)
                 {
                     await Execute(
