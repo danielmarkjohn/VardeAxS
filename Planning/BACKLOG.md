@@ -8,14 +8,26 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
 
 ## Do now — blocked on nothing
 
-- 🔴 **Nothing has ever run.** No stack booted, no browser, no command against a real Chronicle.
-  Every claim about this codebase is gate-verified only. ⚠️ Read this before trusting any other row.
+- 🔴 **The same chore can be completed repeatedly in one day.** Confirmed against a running stack —
+  three posts, all accepted. On an Oppdrag that pays out three times. An agent was mid-investigation
+  when the session ended.
+  **Record → [`backlog/DUPLICATE-COMPLETION-LIVE.md`](backlog/DUPLICATE-COMPLETION-LIVE.md).**
+
+- 🟡 **Nothing has ever run.** No stack booted, no browser, no command against a real Chronicle.
+  ✅ **Partly resolved 2026-08-06** — the backend now boots, seeds and serves real projections; the
+  frontend has still never been served against it. The record is kept because its argument was
+  vindicated: the first live run immediately found a money-affecting defect every spec passed over.
   **Record → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).**
 
 - 🔴 **The rename to Varde has not been executed** — the solution, namespaces, assembly, event store
   name and cookie all still say `Home`/`HomeApp`. ⚠️ Cheapest now, because the event store name is
   persisted data and nothing has written to it yet.
   **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
+
+- 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —
+  "surf and turf", "jul og bursdag" — writes fine and throws on read, taking the projection with it.
+  Chores is fixed; the same shape is owed for the other two.
+  **Record → [`backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md`](backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md).**
 
 - 🟠 **Dependencies are behind, Cratis included** — Chronicle is two minors back, and four analyzer
   packages have majors waiting that will surface new warnings against a zero-warning gate.

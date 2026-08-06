@@ -1,0 +1,75 @@
+# Kitchen and Routines still carry a `[Flags]` enum on an event
+
+🟠 A chore scheduled "mandager og onsdager" could be written and never read again. **Chores is
+fixed.** `Kitchen.MainIngredient`, `Kitchen.Occasion` and `Chores.Weekdays`-on-`Routines` still carry
+the mask as a bare enum on their events and read models, so the same defect is live in those two
+modules.
+
+## What was reproduced
+
+`Cratis.Json.EnumConverter` tests every value it reads with `Enum.IsDefined`. That is the wrong
+question about a `[Flags]` enum: combinations are composed at runtime and only a handful were ever
+given a name, so the ordinary case is undeclared. The value **writes** without complaint — `Write`
+just emits a number — and then throws on the way back out, taking the projection with it.
+
+Verbatim, from `ReadModelScenario` driving the real projection:
+
+```
+System.Text.Json.JsonException : Unable to convert "5" to Enum "Home.Chores.Weekdays". Value is not defined.
+System.Text.Json.JsonException : Unable to convert "20" to Enum "Home.Kitchen.MainIngredient". Value is not defined.
+```
+
+| combination | value | declared? |
+|---|---|---|
+| `Weekdays.Monday \| Wednesday` | 5 | no — "ta ut søpla på mandager og onsdager" |
+| `Weekdays.SchoolDays` | 31 | yes |
+| `MainIngredient.Beef \| Shellfish` | 20 | no — surf and turf |
+| `Occasion.Everyday \| Weekend` | 3 | no |
+| `Occasion.Christmas \| Birthday` | 72 | no |
+
+Only the named combinations ever round-tripped, which is exactly why every existing spec was green.
+
+## What was fixed, and what was ruled out
+
+**Chores** now carries `ChoreSchedule`, an `int` concept with a `.Mask` accessor, matching
+`Calendar.RepeatDays` — which had already been given this shape for this reason.
+`Chores/Catalog/for_ChoreDefinition/when_a_chore_is_defined/and_it_is_expected_on_mondays_and_wednesdays.cs`
+is the regression guard and uses a combination with no name of its own, deliberately.
+
+`Source/Home/Serialization/FlagsEnums.cs` adds a flags-aware converter ahead of Cratis' in the Arc
+and Chronicle option sets, which repairs the **command** side process-wide — an undeclared mask in a
+request body used to fail deserialization before any validator saw it. It cannot repair the projection
+side, and two alternatives were measured and rejected:
+
+- **A module initializer installing into `Cratis.Json.Globals`.** Touching that static forces Cratis'
+  type universe to be built from whichever assemblies have *executed* by then, which at module-init
+  time is almost none. 290 unrelated specs failed with
+  `KeyNotFoundException: The given key 'Chronicle.ReadModels' was not present in the dictionary`.
+  Force-loading the assemblies does not help (a module initializer runs on first execution, not on
+  load) and running them explicitly still misses this assembly's own generated provider, whose
+  module initializer is a sibling of the one doing the running.
+- **A `[JsonConverter]` attribute on the enum or on the property.** It does take precedence, and the
+  exception goes away — but it changes the JSON schema Chronicle generates, and the projection then
+  writes nothing at all. `Weekdays.Weekend`, which worked before, came back as `None`.
+
+So the `int` concept is the only shape that is both correct and provable here.
+
+## What is owed
+
+**Done when:** `Kitchen.MainIngredient` and `Kitchen.Occasion` no longer appear on `DishRegistered`,
+`DishTagged` or `Dish`, and `Chores.Weekdays` no longer appears on `RoutineDefined` or `Routine` —
+each replaced by an `int` concept with a `.Mask` accessor, with a projection spec using an
+**undeclared** combination beside it.
+
+**Verify by:** a `ReadModelScenario` spec appending `MainIngredient.Beef | MainIngredient.Shellfish`
+and `Occasion.Everyday | Occasion.Weekend`, driving the `Dish` projection, and asserting both come
+back. It fails today with the error above; the spec written for it was removed rather than left red,
+so it has to be rewritten with the fix.
+
+**Size by:** two slices' worth of surface each. Kitchen is the larger one — the mask is read by
+`Balance`, `TagSuggester`, `Suggestions`, `Usually` and `Balancing`, all of which want
+`.Mask` at the point of decision and nothing else. Commands keep the enum.
+
+**Worth reporting upstream:** `Cratis.Json.EnumConverter<T>` using `Enum.IsDefined` on a type
+carrying `[Flags]` is a defect in Cratis, not in this app. A one-line `CanConvert` guard in
+`EnumConverterFactory` would fix it for every consumer.
