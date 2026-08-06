@@ -24,5 +24,13 @@ export const aProfile = (overrides: Partial<MemberProfile> = {}): MemberProfile 
     totalEarned: 210,
     totalPaidOut: 198,
     owed: 12,
+    /*
+     * The backdrop is a member in the levelling game with the streak switched off, because that is
+     * what the app hands somebody who has never changed a setting. A spec about a member who has
+     * taken the streak on, or who has left the game, says so with an override — which is the point:
+     * what varies is what the spec is about.
+     */
+    showsLevels: true,
+    showsStreak: false,
     ...overrides,
 });
