@@ -59,7 +59,43 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   *Done* while the gate was still red — it had a diagnosis, not a fix.
   **Record → [`backlog/ESLINT-LINTS-GENERATED-PROXIES.md`](backlog/ESLINT-LINTS-GENERATED-PROXIES.md).**
 
+## ⚠️ Uncurated — 50 records written 2026-08-07, not yet indexed
+
+A research fleet wrote 50 records in one pass and the curation step was never run. They are **not
+deduplicated**, several are **defects rather than ideas**, and none has a row here yet. Curating them
+is the first task in [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md) §9.
+
+`ls backlog/IDEA-*` is the roster: `IDEA-CHORES-` (13), `IDEA-HOME-` (11), `IDEA-PEOPLE-` (14),
+`IDEA-PLATFORM-` (12). The four reports they came out of are in
+[`agent-reports/`](agent-reports/): `research-feature-opportunities.md`,
+`research-frontend-briefs.md`, `research-spec-false-greens.md`, `research-deployment-readiness.md`.
+
+⚠️ **Everything in all 54 files is code reading.** Nothing was executed, nothing reproduced, no
+mutation testing, no browser. Every defect claim is a suspicion with a named mutation attached — the
+`Verify by:` line — and none has been run. This project has been burned three times by a confident
+unverified claim; do not promote any of these to "known" without the mutation going red first.
+
+The ones worth reading first, ahead of curation:
+
+- 🔴 **[`backlog/IDEA-PLATFORM-first-boot-has-no-way-in.md`](backlog/IDEA-PLATFORM-first-boot-has-no-way-in.md)**
+  — `Members/Add` is Administrator-only and a fresh store has no members, so a production Varde
+  cannot be bootstrapped at all. Blocks every deployment path; needs a ruling, not a patch.
+- 🟠 **An open chore is done once and paid twice** — `Board.cs` shows every unassigned chore to
+  everyone while `CompleteValidator` sees only the caller's log. Filed twice, by two agents, under
+  `IDEA-CHORES-an-open-chore-is-done-once-and-paid-twice.md` and in
+  `research-feature-opportunities.md` §1. `scripts/smoke.sh` would not catch it.
+- 🟠 **Rewards is unspecced** — `Claim`, `Offer`, `Queue` and the `RewardClaimed` half of
+  `MemberStanding` have no specs at all. See `research-spec-false-greens.md`.
+- 🟠 **All 60 rejection specs use the blanket assertion**, which passes when a different rule fires
+  *and* when the validator throws. Mechanical to fix, highest leverage on the list.
+
 ## Blocked on a ruling
+
+⚠️ **Three rulings were given on 2026-08-07 and are not yet written up as ADRs** — D13 (a second
+shell at `/house/*`), D14 (a savings-goal bar measures total ever earned and never goes backwards),
+D15 (notifications are pull only, never push). [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md) §5 carries
+each ruling and its reasoning; until they are in [`Decisions/`](Decisions/) they are not settled and
+the records that depend on them still read as open.
 
 - 🟡 **Unconditional ukelønn is not modelled.** [D2](Decisions/DECIDED-D2-plikt-vs-oppdrag.md) splits
   duties from paid jobs, but the fuller expression — a weekly allowance arriving regardless of

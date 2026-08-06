@@ -1,8 +1,8 @@
 # Session handover
 
-Last updated: **2026-08-06**, end of the first working session. The repo went from a half-broken
-Cratis template that did not compile to a running event-sourced application with twelve modules,
-1,121 specs, and a frontend that builds — **and it has been run.**
+Last updated: **2026-08-07**, end of the second working session. The project is now called **Varde**
+in the code as well as on paper, the money-affecting defect that dominated the last handover is
+closed, and the repository has a gate that runs the application rather than the test suite.
 
 > Read `Planning/README.md` for how this folder works, then `BACKLOG.md`, then §9 below.
 
@@ -17,214 +17,190 @@ levelling reveals better-paid work rather than discounting work you have outgrow
 as much as the children. The app **never moves money** — a completed paid job becomes a debt in a
 parent payout queue, settled in person.
 
-The name is chosen (`Planning/design/NAMING.md`). **The rename has NOT been executed** — everything
-in code still says `Home`/`HomeApp`. `scripts/rename-to-varde.sh` is written and waiting for a quiet
-tree.
+**The rename has been executed.** `Source/Varde/`, `Varde.slnx`, `Varde.*` namespaces, the assembly,
+the auth cookie, the claim type, the Chronicle event store, the Mongo database, the container image
+and the browser tab all say Varde.
 
 ---
 
-## 2. Where it actually is
+## 2. Where it actually is — re-measured, not inherited
 
 | | |
 |---|---|
-| Backend specs | **980, all passing** |
-| Frontend specs | **141, all passing**; `tsc` clean; production build succeeds |
-| Build | 0 warnings, 0 errors, Debug **and** Release |
-| Modules | Household, Identity, Chores, Rewards, Progression, Kitchen, Planning, Calendar, Routines, Notifications, Development, Health |
-| Localization | nb-NO + en, resx-backed backend, type-checked frontend parity gate |
-| Infrastructure | `docker compose up -d` works; Chronicle + Aspire dashboard run |
-| **Live** | **The app boots, seeds a household, signs a member in, and serves real projections** |
+| Backend specs | **986, all passing** (last handover said 980) |
+| Frontend specs | **141, all passing** |
+| Build | **0 warnings, 0 errors, Debug *and* Release** |
+| Lint | `yarn lint` and `yarn lint:ci` **exit 0** — they did not at the start of this session |
+| Live | Boots, seeds, serves real projections, and **passes a 12-check live smoke script** |
 
-### What "live" means, precisely
-
-`docker compose up -d`, then `dotnet run` from `Source/Home`, on 2026-08-06:
-
-- The dev seeder built a household through the **real command pipeline** — 3 members, 9 chores,
-  5 rewards, 42 completions
-- `/health/live` → 204, `/health/ready` → 204 (Chronicle *and* Mongo reachable)
-- Sign-in mints a cookie; `/api/identity/me` returns the member
-- Emily's board and profile return real data: **level 6, 510 xp, 86% through the level, 105 kr
-  earned, 25 paid, 55 owed** — every number the seeder predicted, computed by real projections
-- A refused sign-in came back in Norwegian, so localization works end to end
-- Read models materialize into MongoDB `Home` correctly — 15 collections, all populated
-
-⚠️ **Not yet done live:** no browser has loaded a page (the frontend builds but has never been
-served against the running API), and no command has been driven through the UI.
+⚠️ **Still not done live: no browser has ever rendered a page.** Everything HTTP can reach was
+checked — the bundle is served, all 16 API routes the bundle calls resolve, and the sign-in
+websocket delivers the member list — but whether React actually renders is unverified. That is the
+single biggest remaining unknown and it needs a human at `http://localhost:5000`.
 
 ---
 
-## 3. The one open defect, and it is the important one
+## 3. The duplicate-completion defect is closed — and the record was wrong three ways
 
-🔴 **The same chore can be completed repeatedly in one day. Confirmed live.**
-Full record: [`backlog/DUPLICATE-COMPLETION-LIVE.md`](backlog/DUPLICATE-COMPLETION-LIVE.md).
+🟢 **Not reproducible on current code.** Verified live with a signed-in member: three posts of the
+same chore, the second and third refused, the balance moved by the reward exactly once.
 
-Posting `POST /api/chores/complete` three times with the same chore — twice back to back, once after
-a five-second pause — **all three succeeded.** On an Oppdrag that pays out three times.
+Full record, corrected in place:
+[`backlog/DUPLICATE-COMPLETION-LIVE.md`](backlog/DUPLICATE-COMPLETION-LIVE.md).
 
-Full investigation: [`agent-reports/af8fdb93d5885ecc8.md`](agent-reports/af8fdb93d5885ecc8.md).
-⚠️ **The store it was observed against is gone** — the stack was torn down during wrap-up, so that
-report and the backlog record are the only surviving evidence. A reseed changes Emily's id.
+Three claims the last session left behind were **wrong**, and each sent a reader somewhere useless:
 
-Already ruled out, so nobody re-treads it:
-- Not the `[ChildrenFrom]`+`[AddFrom]` defect — the real Mongo holds a 42-element completions array,
-  so the children projection genuinely works in the kernel. That earlier fix was still right
-- Not projection lag — the array had demonstrably grown before the third attempt
-- Not `HasCompleted` itself — it is specced directly and correct
+1. **"The store no longer exists."** It did. `docker compose down` removes the container, not the
+   volume — the whole household was still there, same member ids, and was read before being dropped.
+2. **"On an Oppdrag that pays out three times."** The chore completed four times was a **Plikt paying
+   0 kr**. **No money was ever double-counted.** The hypothetical had been written down as an
+   observation.
+3. **"A spec cannot guard this."** Four specs go red when the validator reads an emptied log. What no
+   spec covers is the *command-side resolution path*, not the rule.
 
-**Diagnosed, not fixed.** The DCB-injected `MemberCompletionLog` in `CompleteValidator` arrives with
-an **empty `Completions`** — non-null, just empty. The date comparison is ruled out by a differential
-observation: `Board` calls the identical predicate with the identical clock against the identical
-stored date and correctly reports `isDone: true`, in the same second the validator lets the
-completion through.
+**The `Release` hypothesis is refuted.** The reproduction ran with a cookie, so `GetSubject()` was
+non-null and `Release` did run — and the injected log still arrived populated.
 
-Leading hypothesis, unverified: `ResolveReadModel` calls Chronicle's compliance `Release<T>()` on the
-command path only, and returns the released instance in place of the materialized one — and a
-command-side instance is deserialized with `System.Text.Json` rather than through the MongoDB driver.
-**It fits everything, including why the specs pass: they run without an authenticated subject, so
-`GetSubject()` is null and `Release` never runs.**
+**What the duplicates actually cost:** Emily's experience went 510 → 550 and she gained a level. D3
+makes that unrecoverable. The harm was to progression, not to money.
 
-⚠️ It is specifically the **child collection**. `MemberStanding` — all scalars — demonstrably works
-live. `PayOut`, `Claim` and `SetPin` all inject scalar-only read models and are probably fine, but
-that is static reading and wants re-checking live.
-
-`ClaimValidator` already uses the fix pattern (read through `IReadModels` rather than by injection),
-so the template is in the codebase and working.
-
-⚠️ **A spec cannot guard this.** If `Release` is the mechanism, the trigger is an authenticated
-subject that the spec harness never sets. It needs a **live smoke check** — complete a chore twice
-against a running stack, assert the second is refused. That is the first thing this project needs
-that the existing gates cannot express.
-
-### Why this matters beyond the bug
-
-**Every spec passes while the app is broken.** The `Complete` specs hand-seed their read models, so
-they measure the rule against data the spec placed there — they structurally cannot see whether the
-injection that supplies it in production works.
-
-This behaviour was reported as fixed twice. It was not. One *cause* was fixed; the behaviour stayed
-wrong, and only running the app revealed it. [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md)
-argued that a gate-green change is a hypothesis with good evidence — that turned out to be exactly
-right, and it is the most useful lesson of the session.
+**The real cause** was reading a store written by a build whose event shape had since changed, which
+now has its own record —
+[`backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md)
+— and its own paragraph in `.ai/rules/slice.md`. It bears directly on the open flags item: finishing
+that fix for Kitchen and Routines invalidates every stored `DishRegistered` and `RoutineDefined` the
+same way. Free now, a migration once a household has real history.
 
 ---
 
-## 4. Decisions that are settled — do not re-litigate
+## 4. `scripts/smoke.sh` — the first gate that runs the application
 
-Recorded as ADRs in [`Decisions/`](Decisions/), each with its evidence.
+12 checks over HTTP against a running stack with a signed-in member: the first completion accepted,
+the immediate repeat refused, the repeat after the projection settles refused, the refusal arriving
+in Norwegian, the balance moving exactly once, and both directions of the payout rule.
+
+**It was proven able to fail before it was trusted.** With the completion rule reading a log emptied
+by hand, the two repeat checks go red reporting
+`isSuccess=true isAuthorized=true isValid=true hasExceptions=false` — the same signature the original
+live report captured — while the payout checks stay green. Reverted by editing the line back.
+
+The payout half checks both directions deliberately: refusing more than is owed proves nothing on its
+own, because a defaulted standing would make `Owed()` zero and refuse *every* payout while looking
+correct. Only the accepted payout separates those.
+
+---
+
+## 5. Decisions
+
+D1–D12 are settled as before. **Three more were ruled on this session and are NOT YET WRITTEN UP** —
+writing them is the first task in §9:
 
 | # | Ruling |
 |---|---|
-| D1 | Unlock ladder replaces diminishing returns — levels gate availability, never discount price |
-| D2 | Plikt vs Oppdrag — only an Oppdrag carries money, enforced at definition **and** at payment |
-| D3 | No punishments, quality scores, deductions or leaderboards. Nothing can decrease |
-| D4 | Children sign in by avatar tap; parents use a PIN |
-| D5 | Localization from day one, nb-NO + en |
-| D6 | Always on the latest dependencies, Cratis first |
-| D7 | The whole household, not a kids' chore app |
-| D8 | The app never moves money |
-| D9 | The product is called Varde |
-| D10 | A decline («ikke i dag») is free |
-| D11 | The streak defaults off |
-| D12 | A member may have no credential at all |
-
-Two claims were **deleted** from the product story after tracing them to primary sources: the
-"chores at 3–4 predict adult success" study is a 2002 extension newsletter, N=84, no statistics —
-and **there is no Harvard Grant Study on chores at all.**
+| **D13** | Household-shared surfaces get a second shell at `/house/*`, not folded into `/parent/*` — that would frame shared life as parent administration, against D7 |
+| **D14** | A savings-goal bar measures **total ever earned** and never goes backwards. `Showcase.cs:182` currently computes `spendable / price`, so a child's LEGO bar **shrinks when a parent hands her cash** — a visible decrease, against D3. `StillNeeded` keeps answering affordability |
+| **D15** | Notifications are **pull only, never push**. Kills the Web Push / VAPID / service-worker / subscription-store work entirely, and closes the quiet-hours drop defect **by construction** |
 
 ---
 
-## 5. Traps this session paid for — do not rediscover these
+## 6. Traps this session paid for — all now in `.ai/rules/` or a backlog record
 
-- **A bare `[Flags]` enum never reaches an event.** `Enum.IsDefined` is the wrong question about a
-  flags enum. Writes fine, throws on read, takes the projection with it. Carry the mask as an int
-  concept. Bit `Weekdays`, `MainIngredient`, `Occasion`. Full record in `.ai/rules/slice.md`
-- **Two "helpful" fixes that break the entire host, both measured:** a `[ModuleInitializer]`
-  installing a JSON converter (**290 specs**, `KeyNotFoundException: 'Chronicle.ReadModels'`), and
-  adding `[Roles]` to a deliberately bare static query method (**280 specs**). Both look like
-  obvious omissions
-- **A spec that hand-seeds its read models cannot tell you the projection works.** Bitten twice
-- **A static query method on a read model is an HTTP endpoint** regardless of accessibility — Arc
-  routes by return shape
-- **Two query methods with the same name in one namespace** collide in the generated proxy as a
-  duplicate identifier. The backend builds happily; only the frontend fails
-- **`RuleFor(c => c.SomeConcept.Value)`** throws *out of* the validator on a null concept (ARC0013)
-- **`GetInstanceById<T>()` takes a `ReadModelKey`** — pass `id.Value.ToString()`
-- **macOS ships bash 3.2** — no `mapfile`, no `readarray`. This was documented and then walked into
-- **`rtk` mangles build output** — use `rtk proxy <cmd>` for real warning counts
-- **Concurrent `dotnet build` collides** — always `-m:1 /nr:false`, retry on MSB3030/MSB4018
-- **`yarn.lock` was gitignored**, the root `yarn` scripts required two uninstalled packages, and
-  `eslint.config.mjs` used a plugin it never imported. All three fixed
+- **BSD `sed` silently ignores `\b`.** No error, the rule just never matches. Four of the rename
+  script's nine rewrites were no-ops, leaving `Varde.slnx` pointing at a path the rename appeared to
+  have handled. Same family as the `mapfile` trap: **BSD userland is the recurring one here.**
+- **`^using Home\.` is the leakiest rule that looks like the safest.** The form specs actually use is
+  the import alias — `using DefineChore = Home.Chores.Define.Define;` — where the token sits mid-line.
+  Those compile only under `#if DEBUG`, so it left Release with 16 errors and Debug with 143 and read
+  as two unrelated bugs.
+- **`[ -f ]` follows a symlink**, so it answers "regular file" for all twelve of the `.ai/` fan-out
+  links. Test `-L` first, or `sed` aborts the run half-finished.
+- **`git reset --hard` leaves a directory holding ignored build output.** The retry then `git mv`s the
+  source *inside* it.
+- **A dev store does not survive a change to an event's shape.** Reseed, do not debug. The symptom is
+  an opaque `Status(StatusCode="Unknown")` that reads exactly like a projection bug.
+- **The app process is named for the assembly** (`Varde`, not `dotnet Home.dll`), and running the
+  binary directly needs `ASPNETCORE_CONTENTROOT`.
+- **A seeder race**: `AddItem` was sent before the `HouseholdList` projection caught up, aborting the
+  whole seed on a busy machine and passing on an idle one.
 
 ---
 
-## 6. What has NOT been done
+## 7. What the research fleet produced
 
-1. **The rename to Varde.** `scripts/rename-to-varde.sh` is ready. ⚠️ Run it on a **quiet tree with
-   no agents**, and **before the first real deploy** — the Chronicle event store name and the Mongo
-   database name are persisted data, and renaming them later orphans every stream. Nothing
-   production has ever written, so right now it is free
-2. **Dependency upgrade** — [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).
-   Cratis 21.0.0→21.0.1, Chronicle 16.17.0→**16.19.1**, plus four analyzer *majors* that will surface
-   new warnings against a zero-warning gate. Do Cratis first; the analyzers are their own pass
-3. **The frontend has never been served against the running API.** It builds; nobody has looked at it
-4. **`SetPin` has no UI** — the command exists and is specced, but changing a PIN is API-only
-5. **Kitchen, Planning, Calendar, Routines and Notifications have no frontend** — backend only
-6. **Web Push** is a stub. Needs VAPID keys, a subscription store, a service worker, and a NuGet
-   package that was deliberately not chosen
-7. **ICS endpoints are written but not mapped** — one line in `Program.cs`
-8. **Seed data predates D4** — every seeded member has PIN 1234, so the avatar-tap path is not
-   exercised by the seed. Give Emily no PIN
-9. **CI has never run.** Both workflows are written; `.github/workflows/build.yml` has the frontend
-   job `continue-on-error` — flip it now that the frontend compiles
+**Four reports** in [`agent-reports/`](agent-reports/) — `research-feature-opportunities.md`,
+`research-frontend-briefs.md` (1864 lines, every hook name read off the generated proxy),
+`research-spec-false-greens.md`, `research-deployment-readiness.md`.
 
----
+**50 new backlog records** under `backlog/`, prefixed `IDEA-CHORES-` (13), `IDEA-HOME-` (11),
+`IDEA-PEOPLE-` (14), `IDEA-PLATFORM-` (12).
 
-## 7. Research preserved
+⚠️ **None of this is curated yet**, and the curation agent was stopped before it started. They are
+uncatalogued in `BACKLOG.md`, undeduplicated, and several are **defects rather than ideas**. Also,
+because an ideation agent was still writing when the rename was committed, all 50 records and the 4
+reports were swept into commit `23bdeb5` rather than getting their own. Nothing is lost; the
+provenance is just wrong.
 
-`Planning/agent-reports/` — **58 reports**, indexed in its README. Read the index before
-re-researching anything. The most valuable: Reference's agentic system and Cratis slice reference, the
-deployment study, the product research that produced the unlock ladder and the Norwegian ukelønn
-numbers, and the 1,910-line neurodivergence design doc.
+**Everything in those 50 records and 4 reports is code reading. Nothing was executed, nothing
+reproduced, no mutation testing, no browser.** Treat every defect claim as a suspicion with a named
+mutation attached, not as a finding.
 
-The reports that studied the private codebase this project's conventions came from carry no trace
-of it: it appears only as **Reference**, and its hosts, people, vendors and business domain have
-been removed, with the examples re-expressed in this project's own domain. Six reports whose entire
-subject was that codebase were dropped rather than anonymised, because nothing useful survived the
-anonymising.
+### The ones that matter most
 
-Design briefs in `Planning/design/`: `UX.md`, `NEURODIVERGENCE.md`, `KITCHEN.md`, `HOUSEHOLD.md`,
-`CALENDAR.md`, `ROUTINES.md`, `NOTIFICATIONS.md`, `NAMING.md`.
+- 🔴 **`IDEA-PLATFORM-first-boot-has-no-way-in`** — `Members/Add` is Administrator-only and a fresh
+  store has no members, so **a production Varde cannot be bootstrapped at all.** Every route in
+  either disables authorization or writes a fake family into the real ledger. Nothing downstream of
+  "deploy this" works until this has an answer, and it needs a design decision rather than a patch.
+- 🟠 **An open chore is done once and paid twice.** `Board.cs` puts every `AssignedTo == NotSet` chore
+  on everyone's board, and `CompleteValidator` sees only the caller's log — so it structurally cannot
+  know Pappa already did it. Five of the nine seeded chores are unassigned, including the 10 kr daily
+  Oppdrag. **`smoke.sh` would not catch this.**
+- 🟠 **Rewards is the money module and it is almost entirely unspecced** — `Claim` (6 rules), `Offer`
+  (5 rules + constraint) and `Queue`'s arithmetic have zero specs, and `MemberStanding` never sees a
+  `RewardClaimed` in any spec.
+- 🟠 **All 60 rejection specs use blanket `ShouldHaveValidationErrors()`**, which also passes when a
+  different rule fires and when the validator *throws* — the ARC0013 trap `slice.md` spends fourteen
+  lines on. The precise assertions ship with the harness and nothing uses them. Mechanical to fix and
+  the highest-leverage item on the list.
+- 🟠 **`Household:TimeZone` appears nowhere in `deploy/`**, so the silent UTC fallback puts the app a
+  **day** behind for the last two hours of every evening.
+- The corpus itself was caught out three times: `slice.md` says there are no reducers in `Source/`
+  (there are five), `MemberRole.Administrator`'s doc claims a constraint enforces one administrator
+  (the only constraint is on display names), and `Levelling.cs`'s remarks predict a curve that
+  assumed the decay D1 deleted.
 
 ---
 
 ## 8. Environment state at wrap-up
 
-- **Docker**: `homeapp-chronicle-1` and `homeapp-aspire-dashboard-1` may still be running.
-  `docker compose down` stops them; the `chronicle-data` volume holds the seeded household
-- **A worktree at `/tmp/varde-live`** was used for the live run so it would not collide with agents
-  building in the main tree. Remove with `git worktree remove /tmp/varde-live --force`
-- **A dev server may still be running on :5000** from that worktree
-- The main tree is clean and committed
+- **Docker is down**, volumes removed (`docker compose down -v`). Nothing on :5000.
+- **No worktrees, no agents running.** Three agent worktrees were created and removed; all three were
+  still in their reading phase and had produced nothing.
+- **The tree is clean and committed.** Everything green as of `1503553`.
+- ⚠️ Two `Update generated Cratis proxies` commits landed mid-session from the repo's own `Stop`
+  hook, one of them straddling the rename. Harmless, but that is why the history around `23bdeb5`
+  looks odd.
 
 ---
 
 ## 9. Kickoff for the next session
 
-Read: this file → `BACKLOG.md` → `backlog/DUPLICATE-COMPLETION-LIVE.md` → `.ai/rules/general.md`.
+1. **Write D13, D14 and D15 up as ADRs** and curate the 50 records — dedupe (the agents flagged
+   quiet-day and read-aloud overlaps themselves), split defects from ideas, and put rows in
+   `BACKLOG.md`. Until this happens the backlog is 50 files nobody can navigate.
+2. **Rule on first-boot bootstrapping.** It blocks every deployment path and it is a design decision.
+3. **Fix the two money/D3 defects** — the open chore paid twice, and the savings bar that runs
+   backwards (D14). Both were briefed and neither was started. **Prove each with a spec that goes red
+   before the fix**, and extend `smoke.sh` to cover the two-member case.
+4. **Spec the Rewards module**, and convert the 60 blanket rejection assertions to the precise form.
+5. **Build the five frontends.** `research-frontend-briefs.md` §9.1 prescribes a pre-flight commit by
+   one integrator touching every shared file once, after which five agents' diffs do not overlap at
+   all. That pre-flight was started and abandoned; redo it from scratch.
+6. **Get a browser onto the app.** Nobody has ever seen it render.
+7. Then: dependency upgrade (Cratis half first, analyzer majors as their own pass), the flags enums
+   for Kitchen and Routines, mapping the ICS endpoints, seed data for the D4 avatar-tap path, and
+   flipping the CI frontend job off `continue-on-error`.
 
-Then, in order:
-
-1. **Re-run the three gates and record real numbers.** Do not trust §2 — agents were writing while it
-   was authored, and a test number from this tree is a snapshot
-2. **Finish the duplicate-completion fix.** It is diagnosed — read the backlog record, then run the
-   one cheap experiment it names: log `Completions.Count()` and `Id` inside `CompleteValidator` and
-   compare against a `GetInstanceById` call in `Provide` on the same request. Matching ids with
-   differing counts confirms it. **Re-check `PayOut` live too** — probably fine, but it is the rule
-   guarding a payout
-3. **Serve the frontend against the running API** and walk one path in a browser: pick Emily, see the
-   board, complete a chore, watch the XP move, find it in the parent payout queue. That is the first
-   thing nobody has ever seen
-4. **Rename to Varde** — quiet tree, one commit, then a Release build to regenerate every proxy
-5. **Dependency upgrade** — Cratis half first
-6. Then: frontend for the other five modules, ICS wiring, seed data for the avatar-tap path, and
-   flipping the CI frontend job to blocking
+**On running agents:** pre-load every brief with the traps in §6 and the invariants in
+`.ai/rules/slice.md`. Give each a disjoint file list. **Use `isolation: "worktree"` for anything that
+builds** — concurrent `dotnet build` in one tree corrupts shared `obj/`+`bin/`, and worktrees remove
+the constraint entirely. Read-only research agents can share the main tree safely.

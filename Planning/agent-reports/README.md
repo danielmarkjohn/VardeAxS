@@ -64,3 +64,16 @@ reported) and **re-run successfully** — see `ac3111bf82323c524.md` and the ful
 
 A few agents were terminated mid-work by session limits or by the wrap-up teardown. Where that
 happened the report says so and describes exactly where it stopped.
+
+## The 2026-08-07 research fleet
+
+Four agents run in parallel against the tree as it stood after the rename. ⚠️ **All four are code
+reading only** — nothing was executed, nothing reproduced, no mutation testing, no browser. Each
+report says so in its own words; keep that caveat attached when quoting them.
+
+| File | What it holds |
+|---|---|
+| `research-frontend-briefs.md` | **Implementation briefs for the five modules with no React surface.** Every hook name, property, route and role read off the generated proxy rather than remembered. Also the `/house/*` IA proposal that became D13, a collision-free split for five parallel agents, and two generator defects: `Kitchen/Usually/ForOccasion` loses its enum parameter, and private C# statics leak into the proxies as query routes |
+| `research-spec-false-greens.md` | **Which of the 986 specs cannot go red.** Rewards is unspecced; all 60 rejection specs use an assertion that also passes when the validator throws. Decompiled the testing assemblies rather than inferring, which put three of the seven suspected shapes at zero — nobody needs to hunt those again |
+| `research-feature-opportunities.md` | Eight opportunities filtered against what is built, what `design/` already specifies, and what `domain.md` deliberately refuses. Source of the savings-bar finding behind D14 |
+| `research-deployment-readiness.md` | 14 ranked gaps and a first-deploy checklist, with an explicit *not worth doing* list — over-engineering a one-household LAN app is a real failure mode |
