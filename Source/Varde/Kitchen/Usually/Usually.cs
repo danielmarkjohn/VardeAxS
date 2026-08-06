@@ -1,0 +1,279 @@
+using Varde.Identity;
+using Varde.Kitchen.Make;
+using Varde.Kitchen.Registry;
+
+namespace Varde.Kitchen.Usually;
+
+/// <summary>
+/// A dish, with what the household's own history says about it.
+/// </summary>
+/// <remarks>
+/// The institutional-memory payoff, and the part of this module that is least like a meal planner.
+/// A household does not forget its weeknight staples; it forgets the thing it made twice last
+/// November and loved, the smoothie the seven-year-old actually drank, and above all what it usually
+/// has at Christmas — which gets re-derived every December out of three people's partial memories.
+/// <para>
+/// A shape-only read model composed at the query edge from the registry and the diary. Nothing here
+/// is stored: "how long since" is true only of today, and a stored counter would be a second thing
+/// to keep in step with the diary that produced it.
+/// </para>
+/// </remarks>
+/// <param name="Dish">The dish.</param>
+/// <param name="Name">What the household calls it.</param>
+/// <param name="Kind">Whether it is a dinner, baking, a drink or a procedure.</param>
+/// <param name="Occasions">When it suits.</param>
+/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="Effort">How much work it is.</param>
+/// <param name="Attention">Whether it needs tending while it cooks.</param>
+/// <param name="TimesMade">
+/// How many times it has ever been written up. <b>Read this first</b> — at zero, the two fields
+/// below carry sentinels rather than facts.
+/// </param>
+/// <param name="LastMadeOn">
+/// The day it was last made, or <see cref="DateOnly.MinValue"/> when it never has been.
+/// </param>
+/// <param name="WeeksSinceLastMade">Whole weeks since it was last made, and zero when it never was.</param>
+[ReadModel]
+public record RememberedDish(
+    DishId Dish,
+    DishName Name,
+    DishKind Kind,
+    Occasion Occasions,
+    MainIngredient MainIngredients,
+    Effort Effort,
+    Attention Attention,
+    int TimesMade,
+    DateOnly LastMadeOn,
+    int WeeksSinceLastMade)
+{
+    /// <summary>
+    /// How many dishes a memory list returns.
+    /// </summary>
+    /// <remarks>
+    /// A list like this is read to be reminded, not browsed. Ten fits on a screen and gets read;
+    /// the eleventh never does, and a list long enough to scroll turns remembering into searching.
+    /// </remarks>
+    public const int HowManyToRemember = 10;
+
+    /// <summary>
+    /// How many days either side of today's date in the year still counts as "this time of year".
+    /// </summary>
+    /// <remarks>
+    /// A fortnight. Seasonal cooking is not a date, it is a stretch of weather and daylight — the
+    /// household that made lapskaus on 3 November made the same decision as the one that made it on
+    /// the 14th, and a narrower window would separate them for no reason.
+    /// </remarks>
+    public const int SeasonWindowDays = 14;
+
+    /// <summary>
+    /// How long a dish has to have been absent before it counts as out of rotation.
+    /// </summary>
+    /// <remarks>
+    /// Two months. A dish last made six weeks ago has not been forgotten, and a list that says
+    /// otherwise is a list nobody trusts by the second time they open it.
+    /// </remarks>
+    public const int WeeksBeforeCountingAsForgotten = 8;
+
+    const int DaysInYear = 365;
+
+    /// <summary>
+    /// What the household tends to make around now.
+    /// </summary>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The dishes this fortnight of the year has a history of, most-made first.</returns>
+    /// <remarks>
+    /// Two populations, unioned because the household thinks of them as one: dishes actually made
+    /// around this date in <i>any</i> year, and dishes tagged for an occasion that is currently in
+    /// season. The first catches the tradition nobody ever labelled — which is most of them.
+    /// <para>
+    /// Anyone in the household can read it, as with everything else in the kitchen.
+    /// </para>
+    /// </remarks>
+    [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
+    public static async Task<IEnumerable<RememberedDish>> AtThisTimeOfYear(
+        IReadModels readModels,
+        IHouseholdClock clock)
+    {
+        var today = clock.Today();
+        var season = OccasionExtensions.SeasonOn(today);
+        var (dishes, makings) = await Everything(readModels);
+
+        return
+        [
+            .. dishes.Values
+                .Select(dish => new
+                {
+                    Dish = dish,
+                    InWindow = makings.TryGetValue(dish.Id, out var days)
+                        ? days.Count(day => IsAroundTheSameTimeOfYear(day, today))
+                        : 0,
+                    InSeason = season != Occasion.None && dish.Occasions.Includes(season),
+                })
+                .Where(candidate => candidate.InWindow > 0 || candidate.InSeason)
+                .OrderByDescending(candidate => candidate.InWindow)
+                .ThenBy(candidate => candidate.Dish.Name.Value, StringComparer.OrdinalIgnoreCase)
+                .Take(HowManyToRemember)
+                .Select(candidate => Remember(candidate.Dish, makings, today))
+        ];
+    }
+
+    /// <summary>
+    /// What the household usually has for a particular occasion.
+    /// </summary>
+    /// <param name="occasion">The occasion to remember, Christmas being the one this exists for.</param>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The dishes that occasion has a history of, most-made first.</returns>
+    /// <remarks>
+    /// The query the owner asked for, and it is one call. It unions the dishes <i>tagged</i> for the
+    /// occasion with the dishes actually <i>made</i> during the stretch of the year that occasion
+    /// occupies — because the julaften dessert nobody ever ticked a box for is exactly the thing
+    /// this is meant to recover.
+    /// <para>
+    /// Occasions that are a situation rather than a time of year — guests, birthdays — have no
+    /// season, so for those this answers from the tags alone, which is the whole truth available.
+    /// </para>
+    /// </remarks>
+    [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
+    public static async Task<IEnumerable<RememberedDish>> ForOccasion(
+        Occasion occasion,
+        IReadModels readModels,
+        IHouseholdClock clock)
+    {
+        var today = clock.Today();
+        var (dishes, makings) = await Everything(readModels);
+
+        return
+        [
+            .. dishes.Values
+                .Select(dish => new
+                {
+                    Dish = dish,
+                    InSeason = makings.TryGetValue(dish.Id, out var days)
+                        ? days.Count(day => occasion.IsInSeason(day))
+                        : 0,
+                    Tagged = occasion != Occasion.None && dish.Occasions.Includes(occasion),
+                })
+                .Where(candidate => candidate.InSeason > 0 || candidate.Tagged)
+                .OrderByDescending(candidate => candidate.Tagged)
+                .ThenByDescending(candidate => candidate.InSeason)
+                .ThenBy(candidate => candidate.Dish.Name.Value, StringComparer.OrdinalIgnoreCase)
+                .Take(HowManyToRemember)
+                .Select(candidate => Remember(candidate.Dish, makings, today))
+        ];
+    }
+
+    /// <summary>
+    /// What the household has not made in a long time.
+    /// </summary>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The dishes that have fallen out of rotation, longest-absent first.</returns>
+    /// <remarks>
+    /// Only dishes that have actually been made. A dish written down and never made has not fallen
+    /// out of rotation — it never entered one — and mixing the two turns a reminder about the
+    /// kitchen into an accusation about the registry.
+    /// </remarks>
+    [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
+    public static async Task<IEnumerable<RememberedDish>> NotForALongTime(
+        IReadModels readModels,
+        IHouseholdClock clock)
+    {
+        var today = clock.Today();
+        var (dishes, makings) = await Everything(readModels);
+
+        return
+        [
+            .. dishes.Values
+                .Where(dish => makings.ContainsKey(dish.Id))
+                .Select(dish => Remember(dish, makings, today))
+                .Where(remembered => remembered.WeeksSinceLastMade >= WeeksBeforeCountingAsForgotten)
+                .OrderBy(remembered => remembered.LastMadeOn)
+                .ThenBy(remembered => remembered.Name.Value, StringComparer.OrdinalIgnoreCase)
+                .Take(HowManyToRemember)
+        ];
+    }
+
+    /// <summary>
+    /// What the household makes most.
+    /// </summary>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The dishes with the most makings behind them, most first.</returns>
+    /// <remarks>
+    /// The household's actual repertoire, as opposed to the one it believes it has. Useful mostly as
+    /// a mirror — and useful precisely because nobody keeps count.
+    /// </remarks>
+    [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
+    public static async Task<IEnumerable<RememberedDish>> MostOften(
+        IReadModels readModels,
+        IHouseholdClock clock)
+    {
+        var today = clock.Today();
+        var (dishes, makings) = await Everything(readModels);
+
+        return
+        [
+            .. dishes.Values
+                .Where(dish => makings.ContainsKey(dish.Id))
+                .Select(dish => Remember(dish, makings, today))
+                .OrderByDescending(remembered => remembered.TimesMade)
+                .ThenByDescending(remembered => remembered.LastMadeOn)
+                .ThenBy(remembered => remembered.Name.Value, StringComparer.OrdinalIgnoreCase)
+                .Take(HowManyToRemember)
+        ];
+    }
+
+    static async Task<(Dictionary<DishId, Dish> Dishes, Dictionary<DishId, List<DateOnly>> Makings)> Everything(
+        IReadModels readModels)
+    {
+        // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
+        // read models against the default namespace, so a one-shot Find returns nothing. Every query
+        // here needs the whole diary anyway — "how often" and "how long since" are not questions a
+        // filter can answer — and a household's diary is hundreds of rows a year, not millions.
+        var dishes = (await readModels.GetInstances<Dish>()).ToDictionary(dish => dish.Id);
+
+        var makings = (await readModels.GetInstances<Making>())
+            .Where(making => dishes.ContainsKey(making.Dish))
+            .GroupBy(making => making.Dish)
+            .ToDictionary(group => group.Key, group => group.Select(making => making.On).ToList());
+
+        return (dishes, makings);
+    }
+
+    static RememberedDish Remember(Dish dish, Dictionary<DishId, List<DateOnly>> makings, DateOnly today)
+    {
+        var days = makings.GetValueOrDefault(dish.Id) ?? [];
+        var last = days.Count == 0 ? DateOnly.MinValue : days.Max();
+
+        return new RememberedDish(
+            dish.Id,
+            dish.Name,
+            dish.Kind,
+            dish.Occasions,
+            dish.MainIngredients,
+            dish.Effort,
+            dish.Attention,
+            days.Count,
+            last,
+            days.Count == 0 ? 0 : Math.Max(0, (today.DayNumber - last.DayNumber) / 7));
+    }
+
+    static bool IsAroundTheSameTimeOfYear(DateOnly day, DateOnly today)
+    {
+        // Compared as positions in the year rather than as dates, so a lapskaus made three Novembers
+        // ago counts today. The distance wraps, because a dish made on 28 December is four days from
+        // New Year's Day and not three hundred and sixty-one.
+        var difference = Math.Abs(PositionInYear(day) - PositionInYear(today));
+        return Math.Min(difference, DaysInYear - difference) <= SeasonWindowDays;
+    }
+
+    static int PositionInYear(DateOnly date)
+    {
+        // 29 February is read as the 28th. A leap day is one day of drift in a fortnight-wide window
+        // — invisible — and pretending it does not exist keeps every year the same length here.
+        var day = date is { Month: 2, Day: 29 } ? 28 : date.Day;
+        return new DateOnly(2001, date.Month, day).DayOfYear;
+    }
+}

@@ -61,14 +61,28 @@ echo "==> rewriting identifiers"
 #   .homeapp-member       -> .varde-member            auth cookie
 #   homeapp:member-id     -> varde:member-id          claim type
 #   HomeApp               -> Varde                    solution, docs, image name
-#   Home.Resources        -> Varde.Resources          generated accessors' namespace
-#   namespace Home        -> namespace Varde          every file
-#   using Home.           -> using Varde.
-#   Home.dll / Home.csproj-> Varde.dll / Varde.csproj
+#   namespace Home;       -> namespace Varde;         the root namespace's own declaration
+#   Home.                 -> Varde.                   every namespace, cref, .csproj and .dll
 #
 # `Home` alone is NOT rewritten globally — it appears in `HomeController`-ish words, in `Household`,
 # in `HouseholdClock`, and in ordinary English prose throughout the doc comments. Only the bounded
 # forms above are safe.
+#
+# ⚠️ The `Home.` rule is deliberately NOT anchored to the start of a line, and must stay that way.
+# An earlier version wrote it as `^using Home\.` and `^namespace Home\.`, which reads as the tighter,
+# safer rule and is in fact the leakiest one here: the form the specs actually use is the import
+# alias `.ai/rules/specs.md` mandates on nearly every command spec —
+# `using DefineChore = Home.Chores.Define.Define;` — where `Home.` sits mid-line after the `=`. Those
+# aliases compile only under `#if DEBUG`, so the anchored rule left Release with 16 errors and Debug
+# with 143, the same half-rename looking like two unrelated bugs depending on the configuration.
+# Dropping the anchor also picks up fully-qualified calls written mid-expression
+# (`Home.Identity.Pin.NotSet`), and `Home.` inside doc comments, `<see cref="…"/>` and string
+# literals — none of which start a line either.
+#
+# Un-anchoring is safe because `Home.` is never prose here: no sentence in the tree ends on the word
+# "Home", and no identifier ends in it, so the dot is a namespace separator every single time. If
+# either ever stops being true, tighten the rule to `Home\.[A-Za-z]` rather than re-anchoring it —
+# that still keeps the aliases and loses only sentence-final "Home.".
 #
 # ⚠️ No `\b` in any of these. macOS ships BSD sed, which does not implement `\b` and does not error
 # on it either — the rule simply never matches, silently. That is how the first run left
@@ -101,13 +115,8 @@ while IFS= read -r f; do
         -e 's/\.homeapp-member/.varde-member/g' \
         -e 's/homeapp:member-id/varde:member-id/g' \
         -e 's/HomeApp/Varde/g' \
-        -e 's|Home\.Resources|Varde.Resources|g' \
         -e 's/^namespace Home;/namespace Varde;/' \
-        -e 's/^namespace Home\./namespace Varde./' \
-        -e 's/^global using Home\./global using Varde./' \
-        -e 's/^using Home\./using Varde./' \
-        -e 's|Home\.csproj|Varde.csproj|g' \
-        -e 's|Home\.dll|Varde.dll|g' \
+        -e 's|Home\.|Varde.|g' \
         -e 's|Source/Home|Source/Varde|g' \
         "$f"
 done
@@ -130,6 +139,32 @@ echo "==> pointing the workspace at the new path"
 LC_ALL=C sed -i '' -e 's|"Source/Home"|"Source/Varde"|' package.json
 LC_ALL=C sed -i '' -e 's|"name": "home"|"name": "varde"|' Source/Varde/package.json
 LC_ALL=C sed -i '' -e 's|yarn workspace home|yarn workspace varde|g' package.json
+
+echo "==> re-sorting the using directives the rename pushed out of order"
+# `Varde` sorts after `Microsoft` and `MongoDB`; `Home` sorted before both. So every file that
+# imported another module lands with its using block out of alphabetical order — nineteen of them,
+# twelve compiled in Release and seven more inside `#if DEBUG`. SA1210 is a warning, and the build
+# gate is zero warnings, so a rename that stops at the text hands over a red gate for a reason that
+# has nothing to do with the rename and reads like an unrelated style regression. StyleCop ships the
+# fixer; let it sort rather than hand-editing nineteen files.
+#
+# SA1515 needs a SECOND invocation, and the two cannot be merged into one. Rewriting a using region
+# drops the blank line above `GlobalUsings.cs`'s second comment block, so the sort *creates* an
+# SA1515 — and it creates it after that fixer has already had its turn, so listing both ids in one
+# `--diagnostics` converges on one warning instead of zero and the gate is still red. Sequencing them
+# is the fix: sort first, repair the blank line the sort ate second.
+#
+# Allowed to fail, unlike everything above it. The rewrites are pure text and cannot half-apply,
+# whereas this shells out to MSBuild and can fail for reasons unrelated to the rename — no network
+# for the restore, or the stale obj/ that came along with the source root. Under `set -e` that would
+# abort *after* the whole tree had been renamed, which is precisely the half-finished hand-off the
+# rest of this script is written to avoid.
+if ! (dotnet format analyzers Varde.slnx --diagnostics SA1210 SA1208 --severity warn &&
+      dotnet format analyzers Varde.slnx --diagnostics SA1515 --severity warn); then
+    echo "  ⚠️ the using sort failed. The rename itself is complete and correct — rerun just:" >&2
+    echo "     dotnet format analyzers Varde.slnx --diagnostics SA1210 SA1208 --severity warn" >&2
+    echo "     dotnet format analyzers Varde.slnx --diagnostics SA1515 --severity warn" >&2
+fi
 
 echo
 echo "Rename applied. Nothing has been committed."

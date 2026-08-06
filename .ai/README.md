@@ -1,6 +1,6 @@
 # AI corpus
 
-`.ai/` is the single source of truth for every AI assistant working on HomeApp. Rules, skills and
+`.ai/` is the single source of truth for every AI assistant working on Varde. Rules, skills and
 agents are written **once** here and surfaced to each harness through symlinks and path-references.
 
 ## Authority model

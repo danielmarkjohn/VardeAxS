@@ -1,6 +1,6 @@
 ---
 name: write-specs
-description: Writing BDD specifications for a HomeApp slice — picking the scenario tool, seeding correctly, asserting exhaustively, and avoiding the false greens. Use when adding or fixing anything under when_*/, for_*/ or given/.
+description: Writing BDD specifications for a Varde slice — picking the scenario tool, seeding correctly, asserting exhaustively, and avoiding the false greens. Use when adding or fixing anything under when_*/, for_*/ or given/.
 ---
 
 # Write specs
@@ -29,9 +29,9 @@ the mechanism, which is the thing you are trying to test, not describe.
 
 ```csharp
 #if DEBUG
-using CompleteChore = Home.Chores.Complete.Complete;
+using CompleteChore = Varde.Chores.Complete.Complete;
 
-namespace Home.Chores.Complete.when_completing_a_chore;
+namespace Varde.Chores.Complete.when_completing_a_chore;
 
 public class and_it_is_an_oppdrag_the_member_has_not_done_today : Specification
 {

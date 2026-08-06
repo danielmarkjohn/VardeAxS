@@ -9,27 +9,27 @@ description: Vertical-slice layout, the slice types, declaration order, naming, 
 # Slice anatomy
 
 A slice is one behaviour, end to end, in one folder. Read a real one before writing a new one:
-`Source/Home/Chores/Define/Define.cs` (state change) and
-`Source/Home/Chores/Catalog/Catalog.cs` (state view) are the two shapes almost everything is.
+`Source/Varde/Chores/Define/Define.cs` (state change) and
+`Source/Varde/Chores/Catalog/Catalog.cs` (state view) are the two shapes almost everything is.
 
 ## Layout
 
 ```
-Source/Home/<Module>/<Feature>/<Slice>/
-Source/Home/<Module>/<Slice>/              ← when the module has no feature level
+Source/Varde/<Module>/<Feature>/<Slice>/
+Source/Varde/<Module>/<Slice>/              ← when the module has no feature level
 ```
 
 - **The namespace mirrors the path exactly**, with `Source/` dropped:
-  `Source/Home/Chores/Define/` → `namespace Home.Chores.Define;`. No folder inserted, none dropped.
+  `Source/Varde/Chores/Define/` → `namespace Varde.Chores.Define;`. No folder inserted, none dropped.
   There is no `Features/` folder in this repo.
 - **All backend artifacts of a slice live in one file, `<Slice>/<Slice>.cs`.** Command, validator,
-  constraint, events, read model and queries together. `Source/Home/Kitchen/Make/Make.cs` holds a
+  constraint, events, read model and queries together. `Source/Varde/Kitchen/Make/Make.cs` holds a
   command *and* a read model; that is fine and expected.
 - **The slice folder is named for the action only** — never repeating a noun already in the path.
   `Chores/Define`, not `Chores/DefineChore`. `Household/Members/Add`, not `AddMember`.
 - The command, validator and constraint types take the folder's name (`Define`, `DefineValidator`,
   `UniqueMemberNameConstraint`). Because the type and the namespace segment then collide, specs alias
-  at the import site: `using DefineChore = Home.Chores.Define.Define;`.
+  at the import site: `using DefineChore = Varde.Chores.Define.Define;`.
 - **`[EventType]` records are exempt from the no-repeated-noun rule** — an event name has to stand
   alone forever, so it is a full sentence-like noun phrase: `ChoreDefined`, `MemberJoinedHousehold`,
   never `Defined`.
@@ -37,7 +37,7 @@ Source/Home/<Module>/<Slice>/              ← when the module has no feature le
   folder. Create, rename, move and delete a slice **as one unit** — the `.cs`, every `when_*/`
   folder, the `.ts`, the `.tsx`, and the route that mounts it.
 - Concepts shared by more than one slice move up: slice-local → `<Module>/<Feature>/<Concept>.cs` →
-  `<Module>/<Concept>.cs` → `Source/Home/Common/<Concept>.cs`. Scan `Common/` and the module root
+  `<Module>/<Concept>.cs` → `Source/Varde/Common/<Concept>.cs`. Scan `Common/` and the module root
   before minting a new one — `MemberId`, `ChoreId`, `RewardAmount`, `Level`, `ExperiencePoints`,
   `DisplayName` and `Avatar` already exist.
 
@@ -100,7 +100,7 @@ wrong money or an empty screen.
    question about a flags enum — combinations are composed at runtime and only a handful were ever
    given names. A chore on Mondays and Wednesdays is `1 | 4 = 5`, which nobody declared. It appended
    without complaint and then threw
-   `Unable to convert "5" to Enum "Home.Chores.Weekdays". Value is not defined.` out of the
+   `Unable to convert "5" to Enum "Varde.Chores.Weekdays". Value is not defined.` out of the
    projection — an ordinary chore a parent could define and never read again. Only the named
    combinations (`SchoolDays`, `Weekend`, `EveryDay`) ever round-tripped, which is exactly why every
    spec looked green.
@@ -145,7 +145,7 @@ wrong money or an empty screen.
    while the root total projects correctly, and nothing throws. **Split the read model.** This is not
    theoretical: `MemberStanding` and `MemberCompletionLog` are two read models on the same key for
    exactly this reason, and while they were one the "already done today" rule could never fire, so a
-   chore could be completed and paid out repeatedly in a single day. `Source/Home/Progression/Standing/CompletionLog.cs`
+   chore could be completed and paid out repeatedly in a single day. `Source/Varde/Progression/Standing/CompletionLog.cs`
    carries the full reproduction; read it before merging any two read models.
 9. **A projection sink writes only the properties an event actually touched.** A member who has
    joined and completed nothing has no totals in their document at all, and an absent property
@@ -155,7 +155,7 @@ wrong money or an empty screen.
    also assigns through `init`.
 10. **A read model with no query method has no HTTP route and no generated proxy.** That is the whole
     mechanism keeping the PIN verifier off the wire — see
-    `Source/Home/Household/Members/Credentials/Credentials.cs`. Adding a query method there would
+    `Source/Varde/Household/Members/Credentials/Credentials.cs`. Adding a query method there would
     silently publish it. Before adding a query method to any read model, ask what the model contains.
 
 ### Queries

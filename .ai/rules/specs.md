@@ -40,9 +40,9 @@ Specs are mandatory for every slice — Phase 2 of the workflow in [`general.md`
 
 ```csharp
 #if DEBUG
-using DefineChore = Home.Chores.Define.Define;
+using DefineChore = Varde.Chores.Define.Define;
 
-namespace Home.Chores.Define.when_defining_a_chore;
+namespace Varde.Chores.Define.when_defining_a_chore;
 
 public class and_it_is_an_oppdrag_anyone_in_the_household_can_take : given.a_parent_defining_a_chore
 {
@@ -60,8 +60,8 @@ public class and_it_is_an_oppdrag_anyone_in_the_household_can_take : given.a_par
 - `Establish()` sets up, `Because()` performs the single action, `[Fact] should_*()` asserts. Each
   may be `void` or `async Task`. Cratis runs `Establish` base-first up the inheritance chain; never
   call `base.Establish()` yourself.
-- Almost no `using` directives are needed — `Source/Home/GlobalUsings.cs` has a `#if DEBUG` block
-  importing xUnit, NSubstitute, the Cratis testing namespaces and `Home.given`.
+- Almost no `using` directives are needed — `Source/Varde/GlobalUsings.cs` has a `#if DEBUG` block
+  importing xUnit, NSubstitute, the Cratis testing namespaces and `Varde.given`.
 - Read-model values are asserted with plain xUnit `Assert.*`. Shouldly is not installed.
 
 ## `given/` base contexts
@@ -94,7 +94,7 @@ and validation and stops — no handler, no append. A rejection spec asserts bot
 
 ⚠️ **Every command spec must set the caller's role, including rejection specs.** Use
 `.AsRole(MemberRole.Parent)` or `.AsMember(memberId, MemberRole.Child)` from
-`Source/Home/given/CommandScenarioExtensions.cs`. Omitting it is a **false green**: authorization
+`Source/Varde/given/CommandScenarioExtensions.cs`. Omitting it is a **false green**: authorization
 runs ahead of validation, so the caller is denied before the rule under test is ever reached; an
 unauthorized result carries no validation errors, so `ShouldHaveValidationErrors()` fails for the
 wrong reason while `ShouldNotBeSuccessful()` keeps passing. That combination reads exactly like a

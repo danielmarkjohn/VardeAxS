@@ -275,7 +275,7 @@ definition time with a message that says why —
 the reward is zeroed again at the point of payment, so the invariant holds even
 if a definition somehow slipped through.
 
-<sub>📄 `Source/Home/Chores/ChoreKind.cs` · `Chores/Define/Define.cs` · `Progression/UnlockLadder.cs`</sub>
+<sub>📄 `Source/Varde/Chores/ChoreKind.cs` · `Chores/Define/Define.cs` · `Progression/UnlockLadder.cs`</sub>
 
 <br/>
 
@@ -315,7 +315,7 @@ code enforces):
 | 10 | vaske bilen | ~15 kr |
 | 15 | helgevask av badet | ~25 kr |
 
-<sub>📄 `Source/Home/Progression/UnlockLadder.cs` — the reasoning lives in the doc comment, next to the code it justifies.</sub>
+<sub>📄 `Source/Varde/Progression/UnlockLadder.cs` — the reasoning lives in the doc comment, next to the code it justifies.</sub>
 
 </details>
 
@@ -533,7 +533,7 @@ readers: open apertures, unambiguous `l` / `I` / `1`, generous default tracking.
 Varde's playfulness comes from colour, radius, scale and motion. Spending a
 seven-year-old's reading speed on a decorative typeface would be the wrong trade.
 
-<sub>📄 The full accessibility brief is `Planning/design/UX.md` §5. The token layer that implements it is `Source/Home/DesignSystem/tokens.css`.</sub>
+<sub>📄 The full accessibility brief is `Planning/design/UX.md` §5. The token layer that implements it is `Source/Varde/DesignSystem/tokens.css`.</sub>
 
 ---
 
@@ -643,7 +643,7 @@ output path — so the C# command and the TypeScript client for it are literally
 adjacent on disk.
 
 ```
-Source/Home/
+Source/Varde/
 │
 ├── Chores/
 │   ├── ChoreId.cs                    ChoreId, ChoreTitle + validator
@@ -813,8 +813,8 @@ and kernel-level wherever possible:
 > language rules, a formal ADR register — is on the roadmap and **is not in this
 > repository yet**. Today the corpus is the doc comments plus `Planning/design/`,
 > which is less tidy and, so far, more useful. If you came here for the agentic-
-> development pattern, read `Source/Home/Progression/UnlockLadder.cs` and
-> `Source/Home/Chores/ChoreKind.cs` first — those two files are the technique.
+> development pattern, read `Source/Varde/Progression/UnlockLadder.cs` and
+> `Source/Varde/Chores/ChoreKind.cs` first — those two files are the technique.
 
 ---
 
@@ -835,9 +835,9 @@ claimed to work that has not been checked in the repository.
 | ✅ | PIN sign-in, lockout, roles, household clock | Implemented |
 | ✅ | Design system + token layer | 28 components, 740-line `tokens.css`, light + dark |
 | 🚧 | Feature screens (board, picker, payout queue) | **In progress.** `.frontend/App.tsx` still renders a placeholder |
-| 🚧 | Frontend dev server | **Mid-migration.** `.frontend/` targets `@cratis/arc.*` while `Source/Home/package.json` still lists `@cratis/applications.*`, and the root `workspaces` still points at the pre-move `./Home`. Expect to fix package manifests before `yarn dev` runs |
+| 🚧 | Frontend dev server | **Mid-migration.** `.frontend/` targets `@cratis/arc.*` while `Source/Varde/package.json` still lists `@cratis/applications.*`, and the root `workspaces` still points at the pre-move `./Home`. Expect to fix package manifests before `yarn dev` runs |
 | ⚠️ | `docker-compose.yml` Chronicle tag | Pinned at `14.0.8-development` while `Directory.Packages.props` pins `Cratis.Chronicle 16.17.0`. These are meant to move in lockstep — bump the tag |
-| ⚠️ | `Source/Home/Dockerfile` | Stale: targets .NET 9, `npm`, and the pre-restructure paths |
+| ⚠️ | `Source/Varde/Dockerfile` | Stale: targets .NET 9, `npm`, and the pre-restructure paths |
 | ⚠️ | CI workflows | Removed during the `Source/` restructure; needs restoring (the build badge above is dark until then) |
 | 📋 | Kiosk mode, PWA install, ambient dimming, burn-in drift | Designed in `UX.md`, not built |
 | 📋 | Norwegian localisation | Planned. Codebase and UI copy are English-first |
@@ -870,7 +870,7 @@ docker compose up -d
 **2. Run the backend.**
 
 ```bash
-dotnet run --project Source/Home
+dotnet run --project Source/Varde
 ```
 
 Serves on **http://localhost:5000** — API, OpenAPI, and (once built) the static
@@ -903,7 +903,7 @@ installed PWA in kiosk mode. Today you reach the backend at
 Specs are compiled into the host project **in Debug only**:
 
 ```bash
-dotnet test Source/Home/Home.csproj -c Debug
+dotnet test Source/Varde/Varde.csproj -c Debug
 ```
 
 A `Release` build strips every `when_*/`, `for_*/` and `given/` folder, so spec

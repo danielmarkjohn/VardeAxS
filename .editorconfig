@@ -121,14 +121,14 @@ dotnet_diagnostic.IDE0022.severity = none
 dotnet_diagnostic.IDE0055.severity = none
 
 
-# Chronicle analyzers (Cratis.Chronicle.CodeAnalysis, referenced by Source/Home alongside Cratis.CodeAnalysis).
+# Chronicle analyzers (Cratis.Chronicle.CodeAnalysis, referenced by Source/Varde alongside Cratis.CodeAnalysis).
 # PARTIAL adoption: eight ids are off because each fires on a shape this codebase writes deliberately, and the
 # value taken is the four that guard defects invisible at compile time and catastrophic at runtime.
 #
 # PROVENANCE: the per-id triage below was carried out on the project this repository's conventions were
 # modelled on, and the dispositions were carried across with them. The *mechanism* explanations are properties
 # of the analyzers themselves and hold anywhere; the site counts were specific to that codebase and are not
-# repeated here. Nothing in this block has been re-measured against Source/Home — treat it as an inherited
+# repeated here. Nothing in this block has been re-measured against Source/Varde — treat it as an inherited
 # default worth re-triaging, not as a measurement of this repo.
 #
 # The bulk dotnet_analyzer_diagnostic.severity above forces EVERY analyzer to warning, which both DEMOTES the

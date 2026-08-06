@@ -1,0 +1,76 @@
+{
+    // Standalone rather than extending the repo-root tsconfig: that one is a
+    // library build config (composite, declaration, outDir) and a Vite host must
+    // be noEmit with bundler resolution.
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": [
+            "ES2022",
+            "DOM",
+            "DOM.Iterable"
+        ],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "types": [
+            "vite/client"
+        ],
+        "baseUrl": "..",
+        "paths": {
+            "Components": [
+                "Components/index"
+            ],
+            "Components/*": [
+                "Components/*"
+            ],
+            "DesignSystem": [
+                "DesignSystem/index"
+            ],
+            "DesignSystem/*": [
+                "DesignSystem/*"
+            ],
+            // Every user-facing string is read through `import strings from 'Strings'`. The alias
+            // exists so no file ever reaches the locale tree by relative path — a relative import
+            // is how a second, half-translated copy of the strings gets started.
+            "Strings": [
+                "Locales/Strings"
+            ],
+            "Locales/*": [
+                "Locales/*"
+            ]
+        },
+        "strict": true,
+        "strictNullChecks": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitReturns": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "noEmit": true
+    },
+    // A wildcard segment (`*` / `**`) NEVER matches a directory whose name starts
+    // with a dot. `../**/*.tsx` therefore reaches every component and every
+    // backend-adjacent slice under `Source/Varde`, but cannot reach the folder
+    // this file lives in. Without the literal `./*.ts` / `./*.tsx` entries,
+    // `App.tsx`, `index.tsx` and `vite.config.ts` are in no `tsc` program at all
+    // and a type error in any of them compiles clean.
+    "include": [
+        "../**/*.ts",
+        "../**/*.tsx",
+        "./*.ts",
+        "./*.tsx"
+    ],
+    "exclude": [
+        "../wwwroot",
+        "../node_modules",
+        "../obj",
+        "../bin"
+    ]
+}

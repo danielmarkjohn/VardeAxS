@@ -1,4 +1,4 @@
-# HomeApp — the production stack.
+# Varde — the production stack.
 #
 # This is NOT the file at the repository root. That one is the local development stack (a single
 # Chronicle -development container with a bundled MongoDB, plus an Aspire dashboard) and it deploys
@@ -26,7 +26,7 @@
 # single household, a single process, single-digit concurrent users.
 #
 # Usage: never `docker compose up` this by hand. Run deploy/deploy.sh <version>, which writes
-# HOMEAPP_VERSION into the host's .env and rolls the stack over.
+# VARDE_VERSION into the host's .env and rolls the stack over.
 
 volumes:
     mongo-data:
@@ -57,7 +57,7 @@ services:
         # Pinned exact, never `:latest`. `:?` makes an unset version a HARD FAILURE at `compose up`
         # rather than a silent rollout of whatever `:latest` happens to point at today — the same
         # instinct that makes rollback simply "deploy the previous tag". deploy.sh sets this.
-        image: ghcr.io/woksin/homeapp:${HOMEAPP_VERSION:?set HOMEAPP_VERSION (deploy/deploy.sh writes it into .env)}
+        image: ghcr.io/woksin/homeapp:${VARDE_VERSION:?set VARDE_VERSION (deploy/deploy.sh writes it into .env)}
         restart: unless-stopped
         environment:
             - ASPNETCORE_URLS=http://+:8080
@@ -96,7 +96,7 @@ services:
                 condition: service_completed_successfully
             chronicle:
                 condition: service_started
-        # No healthcheck yet, deliberately, and this is worth fixing. Source/Home/Program.cs has no
+        # No healthcheck yet, deliberately, and this is worth fixing. Source/Varde/Program.cs has no
         # /health/live or /health/ready endpoints, and the aspnet:10.0-noble base image ships neither
         # curl nor wget — so any healthcheck written today would be a lie that Docker reports as
         # green. When the two endpoints land, add:

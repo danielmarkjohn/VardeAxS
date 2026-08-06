@@ -64,7 +64,7 @@ jobs:
             - name: Build (Release)
               env:
                   MSBUILDDISABLENODEREUSE: '1'
-              run: dotnet build HomeApp.slnx -c Release -m:1 /nr:false -warnaserror
+              run: dotnet build Varde.slnx -c Release -m:1 /nr:false -warnaserror
 
             # Cratis Arc writes a TypeScript proxy beside every command/query .cs file, and those
             # proxies are TRACKED files the frontend imports and compiles against. A backend change
@@ -76,16 +76,16 @@ jobs:
             # the FIRST proxy of a brand-new slice — which is untracked — would sail straight
             # through. Porcelain reports untracked files too.
             #
-            # Two pathspecs: git's default (non-`:(glob)`) matching makes `Source/Home/**/*.ts` miss
-            # a .ts sitting directly in Source/Home, because the `**` cannot match an empty segment
+            # Two pathspecs: git's default (non-`:(glob)`) matching makes `Source/Varde/**/*.ts` miss
+            # a .ts sitting directly in Source/Varde, because the `**` cannot match an empty segment
             # there. Generated proxies always live at least one folder deep, but the second pathspec
             # costs nothing and removes the question.
             - name: Verify committed proxies match regenerated (proxy drift)
               run: |
-                  drift="$(git status --porcelain -- 'Source/Home/**/*.ts' 'Source/Home/*.ts')"
+                  drift="$(git status --porcelain -- 'Source/Varde/**/*.ts' 'Source/Varde/*.ts')"
                   if [ -n "$drift" ]; then
                       echo "$drift"
-                      echo "::error::Generated TypeScript proxies drifted from (or are missing from) this commit. Run 'dotnet build HomeApp.slnx -c Release -m:1 /nr:false' locally and commit the regenerated proxies (scripts/commit-generated-proxies.sh does exactly that)."
+                      echo "::error::Generated TypeScript proxies drifted from (or are missing from) this commit. Run 'dotnet build Varde.slnx -c Release -m:1 /nr:false' locally and commit the regenerated proxies (scripts/commit-generated-proxies.sh does exactly that)."
                       exit 1
                   fi
 
@@ -98,7 +98,7 @@ jobs:
             - name: Test (Debug)
               env:
                   MSBUILDDISABLENODEREUSE: '1'
-              run: dotnet test HomeApp.slnx -c Debug -m:1 /nr:false --logger "trx;LogFileName=debug-tests.trx"
+              run: dotnet test Varde.slnx -c Debug -m:1 /nr:false --logger "trx;LogFileName=debug-tests.trx"
 
             - name: Upload test results
               if: always()
@@ -165,24 +165,24 @@ jobs:
 
             # Run these from the workspace, NOT from the repository root. The root scripts fan out
             # through run-task-on-workspaces.cjs, which skips any workspace whose package.json says
-            # `"private": true` — and Source/Home/package.json does. It also requires `edit-json-file`
+            # `"private": true` — and Source/Varde/package.json does. It also requires `edit-json-file`
             # and `glob`, neither of which is in the root devDependencies. So the root `yarn build`
             # would either crash or, worse, succeed having built nothing. `lint:ci` does not exist as
             # a root script at all.
             - name: TypeScript compile
-              working-directory: Source/Home
+              working-directory: Source/Varde
               run: yarn compile
 
             - name: Lint
-              working-directory: Source/Home
+              working-directory: Source/Varde
               run: yarn lint:ci
 
             - name: Test
-              working-directory: Source/Home
+              working-directory: Source/Varde
               run: yarn test
 
             - name: Build
-              working-directory: Source/Home
+              working-directory: Source/Varde
               env:
                   NODE_OPTIONS: '--max-old-space-size=4096'
               run: yarn build

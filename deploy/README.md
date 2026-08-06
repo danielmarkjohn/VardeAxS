@@ -1,4 +1,4 @@
-# Deploying HomeApp
+# Deploying Varde
 
 One host. One `docker compose` stack. Images built by GitHub Actions, pushed to GHCR, pulled by the
 host. No Kubernetes, no Pulumi, no private registry, no state file you must never lose.
@@ -38,7 +38,7 @@ any host interface, so from the LAN they simply do not exist.
 | `deploy/docker-compose.yml` | The production stack. Copied to the host once. |
 | `deploy/Caddyfile` | TLS + reverse proxy. Three variants; pick one. Copied to the host once. |
 | `deploy/deploy.sh` | Run from your laptop. ssh + write version + pull + up. |
-| `/Source/Home/Dockerfile` | Copies a pre-published `out/` onto the runtime image. Compiles nothing. |
+| `/Source/Varde/Dockerfile` | Copies a pre-published `out/` onto the runtime image. Compiles nothing. |
 | `/.dockerignore` | Keeps the context small — **and re-includes `out/**/wwwroot`. Read the comment.** |
 | `/.github/workflows/build.yml` | The PR gate. |
 | `/.github/workflows/publish.yml` | Builds and pushes the image. Deploys nothing, ever. |
@@ -159,7 +159,7 @@ touches this host. Rolling a version out is this command, at a time you chose.
 **Where versions come from.** `publish.yml` derives `0.1.<run number>` today, because this
 repository has no `major`/`minor`/`patch` labels for `cratis/release-action@v1` to read. The
 workflow comment explains how to switch to real semver when the labels exist. Whatever the scheme,
-the tag is exact — never `:latest`. `docker-compose.yml` uses `${HOMEAPP_VERSION:?…}` so a deploy
+the tag is exact — never `:latest`. `docker-compose.yml` uses `${VARDE_VERSION:?…}` so a deploy
 with no version set fails loudly at parse time instead of quietly running whatever `:latest` was.
 
 ---
@@ -261,25 +261,25 @@ commit or none.
 
 ## The rename to Varde
 
-The app is being renamed from **HomeApp** to **Varde** — a cairn, the stack of stones marking a
-mountain route. **It has not happened.** Everything here uses the current names: assembly `Home.dll`,
-solution `HomeApp.slnx`, paths `Source/Home/`, namespace `Home.*`, image `ghcr.io/woksin/homeapp`.
+The app is being renamed from **Varde** to **Varde** — a cairn, the stack of stones marking a
+mountain route. **It has not happened.** Everything here uses the current names: assembly `Varde.dll`,
+solution `Varde.slnx`, paths `Source/Varde/`, namespace `Varde.*`, image `ghcr.io/woksin/homeapp`.
 
 What the rename will touch **in this deployment**, once it happens:
 
-- `Source/Home/Dockerfile` — the `COPY Source/<name>/out` path and `ENTRYPOINT ["dotnet", "<Name>.dll"]`.
+- `Source/Varde/Dockerfile` — the `COPY Source/<name>/out` path and `ENTRYPOINT ["dotnet", "<Name>.dll"]`.
 - `/.dockerignore` — nothing, if the `out/` and `wwwroot` layout is unchanged.
 - `deploy/docker-compose.yml` — the `home:` service name, its `image:` line, `Cratis__MongoDB__Database`,
-  and the `HOMEAPP_VERSION` variable name (which appears in `deploy.sh` and the compose file).
-- `deploy/deploy.sh` — `HOMEAPP_HOST` / `HOMEAPP_DIR` / `HOMEAPP_VERSION`, and `/opt/homeapp`.
+  and the `VARDE_VERSION` variable name (which appears in `deploy.sh` and the compose file).
+- `deploy/deploy.sh` — `HOMEAPP_HOST` / `HOMEAPP_DIR` / `VARDE_VERSION`, and `/opt/homeapp`.
 - `deploy/Caddyfile` — the hostnames.
-- `.github/workflows/*.yml` — `HomeApp.slnx`, `Source/Home/...` paths. The **image name is derived
+- `.github/workflows/*.yml` — `Varde.slnx`, `Source/Varde/...` paths. The **image name is derived
   from `$GITHUB_REPOSITORY` and lowercased**, so renaming the GitHub repository moves it on its own.
 - `deploy/README.md` — this file.
 
 Two things that are **data**, not code, and are the reason to do this now rather than later:
 
-- The Chronicle **event store name** is `"Home"` (set in `Source/Home/Program.cs`). Renaming it
+- The Chronicle **event store name** is `"Home"` (set in `Source/Varde/Program.cs`). Renaming it
   orphans every existing stream.
 - The MongoDB **database name** is `Home`. Same problem.
 
@@ -297,7 +297,7 @@ None of the following could be executed in the environment these files were writ
 daemon, no GitHub Actions runner, and a standing instruction not to run `dotnet`, `docker` or `yarn`
 because other work was building concurrently.
 
-1. **No image has ever been built.** `Source/Home/Dockerfile`, `/.dockerignore` and the publish
+1. **No image has ever been built.** `Source/Varde/Dockerfile`, `/.dockerignore` and the publish
    workflow are unrun. The `!**/out/**/wwwroot` re-include is reproduced from a repository where it
    is proven, and its pattern semantics were reasoned through against Docker's matcher — but not
    executed here.
@@ -320,7 +320,7 @@ because other work was building concurrently.
    CI step that runs `yarn install --immutable` will fail until the lockfile is committed. This is
    why `build.yml`'s frontend job is `continue-on-error: true`, and it is the reason `publish.yml`
    cannot succeed yet.
-7. **No health endpoints exist.** `Source/Home/Program.cs` has no `/health/live` or `/health/ready`,
+7. **No health endpoints exist.** `Source/Varde/Program.cs` has no `/health/live` or `/health/ready`,
    and the `aspnet:10.0-noble` base image has neither curl nor wget. The `home` service therefore has
    no `healthcheck` — a commented-out one is in place for when those land. Until then
    `restart: unless-stopped` catches a process that exits, not one that is wedged.

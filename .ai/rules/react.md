@@ -12,7 +12,7 @@ A slice's screen lives **in the slice folder**, beside `<Slice>.cs` and the gene
 Two files above it hold no feature code of their own:
 
 - `.frontend/App.tsx` — the Arc client and the provider stack, and nothing else.
-- `Source/Home/AppShell.tsx` — the router and the navigation, with its access rules in the pure
+- `Source/Varde/AppShell.tsx` — the router and the navigation, with its access rules in the pure
   `appShellState.ts` beside it. A new screen is mounted here, by the slice that owns it.
 
 ## Three files, three jobs
@@ -83,7 +83,7 @@ const [board] = ForMember.use({ memberId });
 - A view takes `readonly` arrays and callbacks, and renders. It does not fetch, does not decide, and
   does not own a timer — that is the page's job, and the deciding is the state module's.
 - When a command comes back refused, render what the server said through
-  `commandProblems` / `commandProblemsOrFallback` (`Source/Home/commandProblems.ts`). Validation
+  `commandProblems` / `commandProblemsOrFallback` (`Source/Varde/commandProblems.ts`). Validation
   failures and exceptions merge into one list, already localized. Never rewrite, classify or
   translate a server message — that is how a Norwegian field ends up with an English sentence under
   it. Never leave a refusal silent: a control that stops spinning and says nothing is the worst of

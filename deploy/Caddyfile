@@ -1,4 +1,4 @@
-# HomeApp — Caddy configuration.
+# Varde — Caddy configuration.
 #
 # Caddy is the only container in deploy/docker-compose.yml that publishes a host port. Everything
 # else — the app, Mongo, Chronicle, the Aspire dashboard — lives on the private compose network and

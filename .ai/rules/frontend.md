@@ -14,11 +14,11 @@ description: TypeScript style, the Vite host layout, module aliases, Tailwind v4
 
 | Path | What it is |
 |---|---|
-| `Source/Home/.frontend/` | the Vite host — `vite.config.ts`, `tsconfig.json`, `index.html`, `index.css`, `App.tsx`, `index.tsx`. Nothing else. |
-| `Source/Home/Components/` | the design system: primitives, `CommandForm/` fields, `cn`, `styles`, one barrel `index.ts` |
-| `Source/Home/DesignSystem/` | `tokens.css`, `homePtPreset.ts` (PrimeReact pass-through), `useTheme.ts`, the provider |
-| `Source/Home/Locales/` | the string trees and `Strings.ts` — see [`localization.md`](localization.md) |
-| `Source/Home/<Module>/…/<Slice>/` | the generated proxy and the slice's own `.tsx` |
+| `Source/Varde/.frontend/` | the Vite host — `vite.config.ts`, `tsconfig.json`, `index.html`, `index.css`, `App.tsx`, `index.tsx`. Nothing else. |
+| `Source/Varde/Components/` | the design system: primitives, `CommandForm/` fields, `cn`, `styles`, one barrel `index.ts` |
+| `Source/Varde/DesignSystem/` | `tokens.css`, `homePtPreset.ts` (PrimeReact pass-through), `useTheme.ts`, the provider |
+| `Source/Varde/Locales/` | the string trees and `Strings.ts` — see [`localization.md`](localization.md) |
+| `Source/Varde/<Module>/…/<Slice>/` | the generated proxy and the slice's own `.tsx` |
 
 The host lives in a **dot directory on purpose**: no `*` or `**` glob matches a path segment
 starting with `.`, so no wildcard anywhere in the repo can accidentally compile, lint or bundle the
@@ -59,7 +59,7 @@ Tailwind v4, configured entirely in CSS. `index.css` imports `tailwindcss` then
   `home-streak-*`, `home-done-*`, `home-due-*`, `home-overdue-*`, `home-locked-*`, `home-shadow-*`,
   `home-duration-*`.
 - **Merge classes with `cn()`** from `Components/cn`, not string concatenation. It is
-  `clsx` + a `tailwind-merge` extended with HomeApp's token families — the default config
+  `clsx` + a `tailwind-merge` extended with Varde's token families — the default config
   misclassifies `text-home-*`, `shadow-home-*` and `rounded-home-*`, and the resulting bugs
   (invisible button labels, un-clearable shadows) are invisible in source review. A fully static
   class string needs no `cn()`.
@@ -92,7 +92,7 @@ From the repository root:
 yarn compile     # tsc -b
 yarn lint        # eslint
 yarn test        # vitest
-yarn build       # vite build → Source/Home/wwwroot
+yarn build       # vite build → Source/Varde/wwwroot
 ```
 
 `wwwroot` is build output — never edit it, never commit a hand-written file into it. The build

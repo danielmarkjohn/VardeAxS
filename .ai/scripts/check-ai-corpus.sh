@@ -229,10 +229,10 @@ if rg -n '(\.instructions\.md|\.github/instructions|\.claude/rules)' \
     fail "harness adapter paths leaked into canonical corpus docs — edit .ai/, never the adapters"
 fi
 
-# The tree was restructured out of Home/Features/<Feature>/ into Source/Home/<Module>/<Feature>/.
+# The tree was restructured out of Home/Features/<Feature>/ into Source/Varde/<Module>/<Feature>/.
 # A rule still naming the retired path sends an agent to create a folder nothing compiles.
 if rg -n 'Home/Features/' .ai/rules .ai/skills .ai/agents .ai/README.md; then
-    fail "retired Home/Features/ path found; slices live at Source/Home/<Module>/<Feature>/<Slice>/"
+    fail "retired Home/Features/ path found; slices live at Source/Varde/<Module>/<Feature>/<Slice>/"
 fi
 
 # @cratis/arc.react.mvvm is not a dependency of this project. Guidance that assumes an MVVM layer
@@ -242,7 +242,7 @@ fi
 # earlier shape of this check flagged react.md's own sentence saying the layer does not exist, which
 # is documentation, not instruction, and deleting it would have removed the only place that says so.
 if rg -n "^[[:space:]]*import .*arc\.react\.mvvm|useViewModel\(" .ai/rules .ai/skills .ai/agents; then
-    fail "MVVM guidance found; HomeApp has no view-model layer (state is hooks and props)"
+    fail "MVVM guidance found; Varde has no view-model layer (state is hooks and props)"
 fi
 
 # The corpus bans licence/copyright banners in project-authored files (general.md → Universal

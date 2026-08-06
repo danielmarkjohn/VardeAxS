@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# deploy/deploy.sh — roll a published HomeApp version onto the home server.
+# deploy/deploy.sh — roll a published Varde version onto the home server.
 #
 #   ./deploy.sh 0.1.42                       deploy version 0.1.42
 #   ./deploy.sh 0.1.41                       ROLL BACK to 0.1.41 — same command, previous tag
@@ -35,7 +35,7 @@ dir="$2"
 cd "$dir"
 mkdir -p backups
 
-echo "currently deployed: $(grep '^HOMEAPP_VERSION=' .env 2>/dev/null || echo 'HOMEAPP_VERSION=<none>')"
+echo "currently deployed: $(grep '^VARDE_VERSION=' .env 2>/dev/null || echo 'VARDE_VERSION=<none>')"
 
 # Pre-deploy snapshot, so "roll back to the previous tag" is genuinely safe even when the version
 # being replaced migrated something. Written to a .part file first and only renamed on success —
@@ -50,10 +50,10 @@ else
     echo "no pre-deploy snapshot (mongo not running yet?) — continuing"
 fi
 
-# Rewrite only the HOMEAPP_VERSION line. Truncating .env wholesale would silently drop any other
+# Rewrite only the VARDE_VERSION line. Truncating .env wholesale would silently drop any other
 # host-local setting living there (BACKUP_RETENTION_DAYS, a Chronicle client secret), and the stack
 # would come back up with defaults nobody chose.
-{ grep -v '^HOMEAPP_VERSION=' .env 2>/dev/null || true; printf 'HOMEAPP_VERSION=%s\n' "$version"; } > .env.next
+{ grep -v '^VARDE_VERSION=' .env 2>/dev/null || true; printf 'VARDE_VERSION=%s\n' "$version"; } > .env.next
 mv .env.next .env
 
 docker compose pull

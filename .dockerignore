@@ -1,8 +1,8 @@
-# Build context filter for Source/Home/Dockerfile.
+# Build context filter for Source/Varde/Dockerfile.
 #
-# The build context is the REPOSITORY ROOT (the Dockerfile does `COPY Source/Home/out`), so every
+# The build context is the REPOSITORY ROOT (the Dockerfile does `COPY Source/Varde/out`), so every
 # pattern below is matched from here. The image is a file copy of an already-published output, so
-# the only thing the context genuinely needs is `Source/Home/out`. Everything else is either dead
+# the only thing the context genuinely needs is `Source/Varde/out`. Everything else is either dead
 # weight uploaded to the daemon on every build, or an active hazard.
 #
 # Docker's matcher is not git's: `*` does not cross a `/`, `**` matches zero or more path segments,
@@ -45,12 +45,12 @@ Dockerfile
 docker-compose.yml
 deploy
 
-# The frontend's *source-tree* build output. `yarn build` writes Source/Home/wwwroot, and
-# `dotnet publish` then copies that into Source/Home/out/wwwroot. Only the published copy belongs in
+# The frontend's *source-tree* build output. `yarn build` writes Source/Varde/wwwroot, and
+# `dotnet publish` then copies that into Source/Varde/out/wwwroot. Only the published copy belongs in
 # the image; the source-tree one is a duplicate of it and is .gitignore'd for the same reason.
 **/wwwroot
 
-# ...except that the broad `**/wwwroot` above ALSO matches Source/Home/out/wwwroot, which IS the
+# ...except that the broad `**/wwwroot` above ALSO matches Source/Varde/out/wwwroot, which IS the
 # built frontend the image must ship.
 #
 # READ THIS BEFORE TIDYING THE LIST. Without these two re-includes: the COPY still succeeds, the
@@ -63,9 +63,9 @@ deploy
 !**/out/**/wwwroot/**
 
 # Development settings must never reach a production image — see the `RUN rm -f` in
-# Source/Home/Dockerfile for why this one is worth locking twice.
+# Source/Varde/Dockerfile for why this one is worth locking twice.
 #
 # `**/` prefix is load-bearing: a bare `appsettings.Development.json` matches only at the CONTEXT
-# ROOT, and the copy that would actually reach the image is `Source/Home/out/appsettings.Development.json`,
+# ROOT, and the copy that would actually reach the image is `Source/Varde/out/appsettings.Development.json`,
 # several levels down. Docker's `*` does not cross a `/`.
 **/appsettings.Development.json

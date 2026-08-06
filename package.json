@@ -1,7 +1,7 @@
 {
     "private": true,
     "workspaces": [
-        "Source/Home"
+        "Source/Varde"
     ],
     "engines": {
         "node": ">=22.0.0"
@@ -17,15 +17,15 @@
         "g:test": "cd $INIT_CWD && vitest run --config .frontend/vite.config.ts",
         "g:test:watch": "cd $INIT_CWD && vitest --watch --config .frontend/vite.config.ts",
         "g:ci": "cd $INIT_CWD && yarn compile && yarn lint:ci && yarn test && yarn build",
-        "clean": "yarn workspace home clean",
-        "compile": "yarn workspace home compile",
-        "build": "yarn workspace home build",
-        "lint": "yarn workspace home lint",
-        "test": "yarn workspace home test",
-        "ci": "yarn workspace home ci",
-        "dev": "yarn workspace home dev",
-        "preview": "yarn workspace home preview",
-        "lint:ci": "yarn workspace home lint:ci"
+        "clean": "yarn workspace varde clean",
+        "compile": "yarn workspace varde compile",
+        "build": "yarn workspace varde build",
+        "lint": "yarn workspace varde lint",
+        "test": "yarn workspace varde test",
+        "ci": "yarn workspace varde ci",
+        "dev": "yarn workspace varde dev",
+        "preview": "yarn workspace varde preview",
+        "lint:ci": "yarn workspace varde lint:ci"
     },
     "devDependencies": {
         "@cratis/eslint-plugin-arc": "21.0.1",

@@ -1,6 +1,6 @@
 ---
 description: >
-  Reviews changed HomeApp code against the corpus — slice invariants, spec
+  Reviews changed Varde code against the corpus — slice invariants, spec
   discipline, C# and frontend style, and the product constraints in domain.md.
   Produces a structured report with blocking issues, suggestions and a verdict.
   Use before merging anything, and as the independent review at the end of any

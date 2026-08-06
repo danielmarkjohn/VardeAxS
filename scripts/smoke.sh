@@ -14,7 +14,7 @@
 #
 # Usage:
 #   docker compose up -d
-#   dotnet run --project Source/Home        # in another shell; wait for the seed to finish
+#   dotnet run --project Source/Varde        # in another shell; wait for the seed to finish
 #   scripts/smoke.sh
 #
 # Environment:

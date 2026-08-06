@@ -1,7 +1,7 @@
 ---
 name: review-code
 disable-model-invocation: true
-description: The review checklist for changed HomeApp code — slice invariants, specs, C# and frontend style, product constraints. Loaded by the code-reviewer agent; not invoked on its own.
+description: The review checklist for changed Varde code — slice invariants, specs, C# and frontend style, product constraints. Loaded by the code-reviewer agent; not invoked on its own.
 ---
 
 # Review checklist

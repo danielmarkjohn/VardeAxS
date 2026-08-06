@@ -18,11 +18,11 @@ habit, and the reasons.
 Roslynator, Meziantou and the two Cratis analyzer packages. **Every analyzer finding is a warning,
 and the build gate is zero warnings** — so a warning is a failure, not advice.
 
-Two suppressions exist, both project-wide in `Source/Home/Home.csproj` with the reason written
+Two suppressions exist, both project-wide in `Source/Varde/Varde.csproj` with the reason written
 beside them: `ARC0006` (this project deliberately injects non-nullable must-exist read models into
 validators) and `MA0036` (fires on the `Program` class the compiler synthesizes for top-level
 statements). **Add a third only by editing that `NoWarn` and writing the reason there.** There is no
-`#pragma warning disable` anywhere in `Source/Home`, and adding one hides the finding from the file
+`#pragma warning disable` anywhere in `Source/Varde`, and adding one hides the finding from the file
 that is supposed to record the decision.
 
 ## Style

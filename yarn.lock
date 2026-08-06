@@ -3377,30 +3377,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"home@workspace:Source/Home":
-  version: 0.0.0-use.local
-  resolution: "home@workspace:Source/Home"
-  dependencies:
-    "@cratis/arc": "npm:21.0.0"
-    "@cratis/arc.react": "npm:21.0.0"
-    "@cratis/arc.vite": "npm:21.0.0"
-    "@cratis/components": "npm:2.5.2"
-    "@cratis/fundamentals": "npm:7.17.1"
-    "@types/react": "npm:19.1.10"
-    "@types/react-dom": "npm:19.1.7"
-    clsx: "npm:2.1.1"
-    primeicons: "npm:7.0.0"
-    primereact: "npm:10.9.7"
-    react: "npm:19.1.1"
-    react-dom: "npm:19.1.1"
-    react-router-dom: "npm:7.8.1"
-    reflect-metadata: "npm:0.2.2"
-    tailwind-merge: "npm:3.3.1"
-    tsyringe: "npm:4.10.0"
-    usehooks-ts: "npm:3.1.1"
-  languageName: unknown
-  linkType: soft
-
 "html-encoding-sniffer@npm:^4.0.0":
   version: 4.0.0
   resolution: "html-encoding-sniffer@npm:4.0.0"
@@ -6041,6 +6017,30 @@ __metadata:
   checksum: 10c0/8bbebf52b063f2e705eb27364f08ec2eff987b9e8d28d82a28248652dd89ef53cb514e1f2ee1cbc6ac6e083a8dce86310301c3e92a99902b98c32a26381202d7
   languageName: node
   linkType: hard
+
+"varde@workspace:Source/Varde":
+  version: 0.0.0-use.local
+  resolution: "varde@workspace:Source/Varde"
+  dependencies:
+    "@cratis/arc": "npm:21.0.0"
+    "@cratis/arc.react": "npm:21.0.0"
+    "@cratis/arc.vite": "npm:21.0.0"
+    "@cratis/components": "npm:2.5.2"
+    "@cratis/fundamentals": "npm:7.17.1"
+    "@types/react": "npm:19.1.10"
+    "@types/react-dom": "npm:19.1.7"
+    clsx: "npm:2.1.1"
+    primeicons: "npm:7.0.0"
+    primereact: "npm:10.9.7"
+    react: "npm:19.1.1"
+    react-dom: "npm:19.1.1"
+    react-router-dom: "npm:7.8.1"
+    reflect-metadata: "npm:0.2.2"
+    tailwind-merge: "npm:3.3.1"
+    tsyringe: "npm:4.10.0"
+    usehooks-ts: "npm:3.1.1"
+  languageName: unknown
+  linkType: soft
 
 "vite-node@npm:3.2.4":
   version: 3.2.4

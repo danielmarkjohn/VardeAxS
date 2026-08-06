@@ -1,6 +1,6 @@
 ---
 name: add-slice
-description: End-to-end recipe for adding a vertical slice to HomeApp — picking the slice type, writing the command, validator, events and read model in one file, specifying it, and wiring the React surface. Use whenever adding or reshaping a backend behaviour under Source/Home.
+description: End-to-end recipe for adding a vertical slice to Varde — picking the slice type, writing the command, validator, events and read model in one file, specifying it, and wiring the React surface. Use whenever adding or reshaping a backend behaviour under Source/Varde.
 ---
 
 # Add a slice
@@ -42,7 +42,7 @@ Then settle, before writing anything:
 
 ## Step 1 — Backend
 
-Create `Source/Home/<Module>/<Feature>/<Slice>/<Slice>.cs`. Namespace mirrors the path exactly.
+Create `Source/Varde/<Module>/<Feature>/<Slice>/<Slice>.cs`. Namespace mirrors the path exactly.
 Declaration order: concepts → command + its validator → constraints → events → read models + queries.
 
 - `[Command]` + explicit `[Roles(nameof(MemberRole.X), …)]`. Every command, no exceptions.
@@ -59,7 +59,7 @@ Declaration order: concepts → command + its validator → constraints → even
 - Events: non-nullable properties, no `DateTime`, no self-id, named for the business fact. Copy onto
   the event whatever the fact was *worth at the time*.
 - Uniqueness → an `IConstraint` with a `const string Name`, never a validator read.
-- New message keys go in `Source/Home/Resources/<Module>Messages.resx` **and**
+- New message keys go in `Source/Varde/Resources/<Module>Messages.resx` **and**
   `<Module>Messages.nb-NO.resx`.
 
 **Gate:** `dotnet build -c Debug` and `dotnet build -c Release`. Zero errors *and* zero warnings on

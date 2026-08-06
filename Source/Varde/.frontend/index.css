@@ -1,0 +1,111 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Varde host stylesheet.
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * Everything that is a *token* lives in `../DesignSystem/tokens.css`. Only
+ * app-host concerns belong here: the Tailwind entry point, the source globs,
+ * the self-hosted font, and the handful of document-level rules (`body`,
+ * `#root`, safe-area padding) that no component owns.
+ *
+ * There is deliberately NO PrimeReact theme import. Varde renders every
+ * PrimeReact widget `unstyled` and themes it through `homePtPreset`. Importing
+ * `primereact/resources/**` anywhere would reintroduce baked hex values that no
+ * token can override, and would silently undo the whole design system.
+ *
+ * There is also deliberately no `@layer primereact;` statement here. The order
+ * is declared inline in `index.html` — see the comment there for why putting it
+ * in this file breaks the build.
+ */
+
+@import 'tailwindcss';
+@import '../DesignSystem/tokens.css';
+
+/*
+ * ── Source globs ─────────────────────────────────────────────────────────────
+ * Tailwind's automatic content detection skips any directory whose name starts
+ * with a dot, so this host directory has to be named explicitly or every class
+ * in `App.tsx` and `index.tsx` is dropped from the build. `../` covers the whole
+ * `Source/Varde` tree — components, design system, and the feature slices that
+ * will be added under `Chores/`, `Household/`, `Progression/` and `Identity/`.
+ */
+@source './';
+@source '../';
+@source '../Components';
+@source '../DesignSystem';
+
+/*
+ * ── Typeface ─────────────────────────────────────────────────────────────────
+ * Lexend Variable (SIL OFL 1.1), self-hosted.
+ *
+ * TO ADD THE BINARY (not committed by the design pass — fetch it yourself):
+ *   1. Download the variable font from https://github.com/googlefonts/lexend
+ *      (`fonts/variable/Lexend[wght].ttf`) or from Google Fonts.
+ *   2. Convert it to woff2 (`fonttools ttLib.woff2 compress`, or `woff2_compress`).
+ *   3. Save it as `Source/Varde/.frontend/fonts/Lexend-Variable.woff2`.
+ *   4. Copy the OFL licence alongside it as `fonts/LICENSE.txt`.
+ *
+ * Self-hosted rather than loaded from fonts.gstatic.com so the app renders
+ * correctly with no internet at all — which is the normal condition for a
+ * household server on a LAN — and so no family member's IP leaks to a CDN every
+ * time the kitchen tablet wakes up. Vite fingerprints the url() and rewrites it
+ * for the deploy base path.
+ *
+ * Until the binary is in place the stack falls through to `system-ui`, which is
+ * legible everywhere; nothing else in the design depends on the typeface.
+ */
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/Lexend-Variable.woff2') format('woff2');
+}
+
+/* ── Document ── */
+body {
+  margin: 0;
+  min-width: 20rem;
+  min-height: 100dvh;
+  background-color: var(--home-canvas);
+  color: var(--home-text-primary);
+  font-family: var(--font-home);
+  /* Slightly loosened tracking — measurably faster for developing readers at
+   * the sizes a child surface uses. */
+  letter-spacing: 0.005em;
+  /* The board is a fixed layout; rubber-band scrolling on a wall tablet only
+   * ever reveals the browser's background. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* Wall-mounted tablets are frequently in a case with rounded corners or a
+   * notch; the shell must not put a tap target underneath one. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/*
+ * Skip link. The kiosk board is a long list of chore cards, and a keyboard or
+ * switch user must be able to get past the household header in one activation.
+ */
+.home-skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 100;
+}
+
+.home-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-home-md);
+  background-color: var(--home-primary-500);
+  color: var(--home-primary-on);
+  box-shadow: var(--home-shadow-lg);
+}

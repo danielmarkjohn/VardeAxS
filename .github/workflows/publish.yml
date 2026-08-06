@@ -29,7 +29,7 @@ on:
             - 'Directory.Packages.props'
             - 'global.json'
             - 'package.json'
-            - 'HomeApp.slnx'
+            - 'Varde.slnx'
             - '.github/workflows/publish.yml'
 
 # Least privilege at workflow level; each job elevates only what it needs. `packages: write` appears
@@ -155,11 +155,11 @@ jobs:
             # the frontend compiles, which is the correct state today.
             #
             # From the workspace, not the root: run-task-on-workspaces.cjs skips `"private": true`
-            # workspaces, and Source/Home is one. A root `yarn build` would build nothing.
+            # workspaces, and Source/Varde is one. A root `yarn build` would build nothing.
             #
-            # `yarn build` writes Source/Home/wwwroot; the publish step below carries it into out/.
+            # `yarn build` writes Source/Varde/wwwroot; the publish step below carries it into out/.
             - name: Build frontend
-              working-directory: Source/Home
+              working-directory: Source/Varde
               env:
                   NODE_OPTIONS: '--max-old-space-size=4096'
               run: yarn build
@@ -176,7 +176,7 @@ jobs:
             #     repository it is inert. It is left in place because it is harmless and because it
             #     will start working again if the generator reintroduces it.
             #   -p:CratisProxiesOutputPath= is the switch that actually applies here: an empty global
-            #     property overrides the value Home.csproj sets and the AfterBuild target is skipped.
+            #     property overrides the value Varde.csproj sets and the AfterBuild target is skipped.
             #     Worth having, because that target writes .ts files back into the SOURCE tree
             #     (CratisProxiesOutputPath is the project directory itself), and a publish job has no
             #     business rewriting checked-out sources. Drift is build.yml's job, not this one's.
@@ -184,17 +184,17 @@ jobs:
               env:
                   MSBUILDDISABLENODEREUSE: '1'
               run: |
-                  dotnet publish Source/Home/Home.csproj -c Release -m:1 /nr:false \
+                  dotnet publish Source/Varde/Varde.csproj -c Release -m:1 /nr:false \
                     --self-contained false \
                     -p:UseAppHost=false \
                     -p:DisableProxyGenerator=true \
                     -p:CratisProxiesOutputPath= \
                     -p:Version=${{ needs.version.outputs.version }} \
                     -p:SourceRevisionId=${{ github.sha }} \
-                    -o Source/Home/out
+                    -o Source/Varde/out
 
             # QEMU provides the arm64 emulation the second platform leg runs under. It only ever has
-            # to emulate `COPY` and one `rm`, so it costs seconds — see Source/Home/Dockerfile.
+            # to emulate `COPY` and one `rm`, so it costs seconds — see Source/Varde/Dockerfile.
             - name: Set up QEMU
               uses: docker/setup-qemu-action@v3
               with:
@@ -211,7 +211,7 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
-            # GHCR requires a lowercase path; this repository is `woksin/HomeApp`. Deriving it from
+            # GHCR requires a lowercase path; this repository is `woksin/Varde`. Deriving it from
             # $GITHUB_REPOSITORY rather than hardcoding means the rename to Varde moves the image
             # name automatically — the only thing that then needs a hand edit is the `image:` line in
             # deploy/docker-compose.yml.
@@ -224,7 +224,7 @@ jobs:
 
             # One tag, exact, and deliberately NO `:latest`.
             #
-            # deploy/docker-compose.yml already refuses to start without an explicit HOMEAPP_VERSION,
+            # deploy/docker-compose.yml already refuses to start without an explicit VARDE_VERSION,
             # so `:latest` could never be deployed by accident — but pushing it at all leaves a
             # moving tag lying around for someone to `docker run` against "just to check something",
             # and then the thing they checked is not the thing that is deployed. Rollback is
@@ -234,7 +234,7 @@ jobs:
               with:
                   builder: ${{ steps.buildx.outputs.name }}
                   context: .
-                  file: ./Source/Home/Dockerfile
+                  file: ./Source/Varde/Dockerfile
                   platforms: linux/amd64,linux/arm64
                   push: true
                   tags: ${{ steps.image.outputs.name }}:${{ needs.version.outputs.version }}

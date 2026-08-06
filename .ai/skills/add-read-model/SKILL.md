@@ -1,6 +1,6 @@
 ---
 name: add-read-model
-description: Adding or changing a read model in HomeApp — choosing between a projected State View and a query-edge Composed View, wiring projection attributes, exposing a query, and the projection traps that fail silently. Use when a screen needs data the backend does not yet answer.
+description: Adding or changing a read model in Varde — choosing between a projected State View and a query-edge Composed View, wiring projection attributes, exposing a query, and the projection traps that fail silently. Use when a screen needs data the backend does not yet answer.
 ---
 
 # Add a read model
@@ -50,7 +50,7 @@ Three traps, all silent:
 1. **`[ChildrenFrom<T>]` and a root-level `[AddFrom<T>]` of the same event cannot coexist.** The
    collection stays empty while the total projects fine. **Split into two read models on the same
    key** — `MemberStanding` and `MemberCompletionLog` are exactly that, and
-   `Source/Home/Progression/Standing/CompletionLog.cs` documents the whole reproduction. Read it
+   `Source/Varde/Progression/Standing/CompletionLog.cs` documents the whole reproduction. Read it
    before merging any two read models "to save a lookup".
 2. **An untouched property materializes as `null`, not zero.** A member who has joined and completed
    nothing has no totals in their document at all. If a reader would crash on that, declare the

@@ -16,12 +16,12 @@ source language**; Norwegian is the one the household actually uses, and it is t
 request expresses no preference — the primary user is seven, and a request with a stripped
 `Accept-Language` header should fail into the language she reads.
 
-## Backend — `Source/Home/Resources/`
+## Backend — `Source/Varde/Resources/`
 
 One neutral `<Module>Messages.resx` (English) plus `<Module>Messages.nb-NO.resx` per module.
-`Home.csproj` generates a strongly-typed `Home.Resources.<Module>Messages` class from the neutral
+`Varde.csproj` generates a strongly-typed `Varde.Resources.<Module>Messages` class from the neutral
 file, so a missing or misspelled key is a **compile error**, and `GlobalUsings.cs` imports
-`Home.Resources` globally — reaching a message must be the path of least resistance, or the next
+`Varde.Resources` globally — reaching a message must be the path of least resistance, or the next
 hardcoded literal is one keystroke cheaper than the localized one.
 
 ```csharp
@@ -63,7 +63,7 @@ until pocket money is wrong. `CurrentUICulture` follows `Accept-Language`, which
 on every call. Cookie and query-string culture providers are deliberately not registered — a stale
 cookie on the kitchen tablet must not override what the app is showing.
 
-## Frontend — `Source/Home/Locales/`
+## Frontend — `Source/Varde/Locales/`
 
 `en/` and `no/`, one file per module (`app`, `common`, `household`, `identity`, `chores`, `rewards`,
 `progression`), mirroring the backend layout so a string is looked for where its feature lives.

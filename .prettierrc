@@ -4,5 +4,5 @@
     "printWidth": 90,
     "tabWidth": 4,
     "plugins": ["prettier-plugin-tailwindcss"],
-    "tailwindStylesheet": "./Source/Home/.frontend/index.css"
+    "tailwindStylesheet": "./Source/Varde/.frontend/index.css"
 }

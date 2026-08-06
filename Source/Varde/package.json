@@ -1,0 +1,39 @@
+{
+    "name": "varde",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "clean": "yarn g:clean",
+        "compile": "yarn g:compile",
+        "build": "yarn g:build",
+        "dev": "yarn g:dev",
+        "preview": "yarn g:preview",
+        "lint": "yarn g:lint",
+        "lint:ci": "yarn g:lint:ci",
+        "test": "yarn g:test",
+        "test:watch": "yarn g:test:watch",
+        "ci": "yarn g:ci"
+    },
+    "dependencies": {
+        "@cratis/arc": "21.0.0",
+        "@cratis/arc.react": "21.0.0",
+        "@cratis/arc.vite": "21.0.0",
+        "@cratis/components": "2.5.2",
+        "@cratis/fundamentals": "7.17.1",
+        "clsx": "2.1.1",
+        "primeicons": "7.0.0",
+        "primereact": "10.9.7",
+        "react": "19.1.1",
+        "react-dom": "19.1.1",
+        "react-router-dom": "7.8.1",
+        "reflect-metadata": "0.2.2",
+        "tailwind-merge": "3.3.1",
+        "tsyringe": "4.10.0",
+        "usehooks-ts": "3.1.1"
+    },
+    "devDependencies": {
+        "@types/react": "19.1.10",
+        "@types/react-dom": "19.1.7"
+    }
+}
