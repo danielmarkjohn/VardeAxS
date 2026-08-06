@@ -211,10 +211,14 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
-            # GHCR requires a lowercase path; this repository is `woksin/Varde`. Deriving it from
-            # $GITHUB_REPOSITORY rather than hardcoding means the rename to Varde moves the image
-            # name automatically — the only thing that then needs a hand edit is the `image:` line in
-            # deploy/docker-compose.yml.
+            # GHCR requires a lowercase path, so this derives one from $GITHUB_REPOSITORY rather
+            # than hardcoding it: renaming the GitHub repository moves the image name on its own.
+            #
+            # ⚠️ THE TWO ARE CURRENTLY OUT OF STEP. The code rename to Varde is done, and
+            # deploy/docker-compose.yml already pulls `ghcr.io/woksin/varde` — but the GitHub
+            # repository is still `woksin/HomeApp`, so this pushes `ghcr.io/woksin/homeapp` and the
+            # deploy would 404 on the pull. Renaming the repository to `woksin/Varde` is what closes
+            # the gap; no edit here is needed or wanted. See deploy/README.md, "The rename to Varde".
             - name: Compute image name
               id: image
               run: |
@@ -253,6 +257,6 @@ jobs:
                       echo "Nothing has been deployed. To roll it out:"
                       echo ""
                       echo '```bash'
-                      echo "HOMEAPP_HOST=you@your-host ./deploy/deploy.sh ${VERSION}"
+                      echo "VARDE_HOST=you@your-host ./deploy/deploy.sh ${VERSION}"
                       echo '```'
                   } >> "$GITHUB_STEP_SUMMARY"

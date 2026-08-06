@@ -1,5 +1,5 @@
 /**
- * The HomeApp design system.
+ * The Varde design system.
  *
  * One barrel, so a feature slice imports everything it needs from `Components`
  * and never reaches into a component's file directly. Design tokens live one

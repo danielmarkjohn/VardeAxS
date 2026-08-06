@@ -3,7 +3,7 @@
  *
  * Keep this file SMALL. A constant earns its place only when it is used in two
  * or more components (or replaces an inline string over ~120 characters), is
- * written entirely in HomeApp tokens, and carries a one-line purpose comment.
+ * written entirely in Varde tokens, and carries a one-line purpose comment.
  * Anything larger than a class string should be a React component instead.
  *
  * Never use `@apply` to achieve the same thing — it moves styling out of the

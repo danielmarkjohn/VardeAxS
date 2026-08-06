@@ -5,8 +5,8 @@
 #   ./deploy.sh 0.1.42                       deploy version 0.1.42
 #   ./deploy.sh 0.1.41                       ROLL BACK to 0.1.41 — same command, previous tag
 #
-#   HOMEAPP_HOST   ssh target, e.g. sindre@varde  (required)
-#   HOMEAPP_DIR    stack directory on the host    (default /opt/homeapp)
+#   VARDE_HOST   ssh target, e.g. sindre@varde  (required)
+#   VARDE_DIR    stack directory on the host    (default /opt/varde)
 #
 # This is the whole deployment tool. At this scale a Pulumi program would buy state management,
 # drift detection and a preview — none of which apply to one host, one compose file and one image
@@ -22,8 +22,8 @@
 set -euo pipefail
 
 VERSION="${1:?usage: deploy.sh <version>   e.g. ./deploy.sh 0.1.42}"
-HOST="${HOMEAPP_HOST:?set HOMEAPP_HOST, e.g. HOMEAPP_HOST=sindre@varde}"
-DIR="${HOMEAPP_DIR:-/opt/homeapp}"
+HOST="${VARDE_HOST:?set VARDE_HOST, e.g. VARDE_HOST=sindre@varde}"
+DIR="${VARDE_DIR:-/opt/varde}"
 
 echo "Deploying ${VERSION} to ${HOST}:${DIR}"
 

@@ -66,7 +66,7 @@ export const resolveTheme = (preference: ThemePreference): Theme =>
  * rules, `CommandForm` field chrome and a handful of other wrapper elements
  * read `--cratis-*` / `--p-*` / legacy PrimeReact variables directly in their
  * own stylesheet. Those cannot be reached by `pt` at all, so they are mapped
- * onto HomeApp tokens here.
+ * onto Varde tokens here.
  *
  * Injected as a <style> element at runtime rather than written into tokens.css
  * because any stylesheet a component package appends to <head> later would
@@ -162,7 +162,7 @@ const BRIDGE_CSS = `
 }
 `;
 
-/** Injects the PrimeReact/Cratis → HomeApp variable bridge exactly once. */
+/** Injects the PrimeReact/Cratis → Varde variable bridge exactly once. */
 export const ensureHomeBridge = (): void => {
     if (!canUseDom()) return;
     if (document.getElementById(BRIDGE_ELEMENT_ID)) return;

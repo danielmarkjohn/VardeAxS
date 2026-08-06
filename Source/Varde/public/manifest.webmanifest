@@ -1,6 +1,6 @@
 {
-    "name": "Home",
-    "short_name": "Home",
+    "name": "Varde",
+    "short_name": "Varde",
     "description": "The family board — chores, levels and pocket money.",
     "start_url": "/",
     "scope": "/",

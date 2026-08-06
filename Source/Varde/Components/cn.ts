@@ -9,7 +9,7 @@ import {
 } from './homeTwMergeTokens';
 
 /**
- * `tailwind-merge` configured for HomeApp's custom token families.
+ * `tailwind-merge` configured for Varde's custom token families.
  *
  * See `homeTwMergeTokens.ts` for why each group is registered — in short, our
  * `text-home-*`, `shadow-home-*`, `rounded-home-*` and `*-tap*` tokens are

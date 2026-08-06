@@ -19,7 +19,7 @@ household LAN / tailnet
 caddy  :80 :443              ← the ONLY container that publishes a host port
   │  tls internal (Caddy's own local CA)
   ▼
-home   :8080                 ← ghcr.io/woksin/homeapp:<VERSION>, ASP.NET + the Vite bundle in wwwroot
+home   :8080                 ← ghcr.io/woksin/varde:<VERSION>, ASP.NET + the Vite bundle in wwwroot
   ├──► mongo      :27017     ← single-node replica set rs0. Read models AND Chronicle's storage.
   ├──► chronicle  :35000     ← cratis/chronicle:16.17.0, event store, TLS-multiplexed single port
   └──► aspire-dashboard :18889 (OTLP in)   :18888 (UI — SSH tunnel or tailnet only)
@@ -88,14 +88,14 @@ router does not separate it.
 ### 4. The stack directory
 
 ```bash
-sudo mkdir -p /opt/homeapp/backups
-sudo chown "$USER" /opt/homeapp /opt/homeapp/backups
+sudo mkdir -p /opt/varde/backups
+sudo chown "$USER" /opt/varde /opt/varde/backups
 ```
 
 Copy the two config files up (from a checkout of this repository on your laptop):
 
 ```bash
-scp deploy/docker-compose.yml deploy/Caddyfile you@your-host:/opt/homeapp/
+scp deploy/docker-compose.yml deploy/Caddyfile you@your-host:/opt/varde/
 ```
 
 They are copied, not generated. When you change either one, `scp` it again and re-run `deploy.sh`.
@@ -108,9 +108,9 @@ variants; `tls internal` is active.
 
 ### 6. GHCR access
 
-`ghcr.io/woksin/homeapp` is **private by default**. Either:
+`ghcr.io/woksin/varde` is **private by default**. Either:
 
-- Make the package public in GitHub → your profile → Packages → homeapp → Package settings. For a
+- Make the package public in GitHub → your profile → Packages → varde → Package settings. For a
   household app whose images contain no secrets this is the simplest choice; or
 - Create a classic PAT with `read:packages` and log the host in once:
 
@@ -123,7 +123,7 @@ variants; `tls internal` is active.
 ### 7. First deploy
 
 ```bash
-HOMEAPP_HOST=you@your-host ./deploy/deploy.sh <version>
+VARDE_HOST=you@your-host ./deploy/deploy.sh <version>
 ```
 
 The first run has no Mongo to snapshot; the script says so and continues. `mongo-init` runs
@@ -138,7 +138,7 @@ Two volumes matter beyond the nightly dump:
   a brand-new root**, and every phone, tablet and laptop in the house starts showing certificate
   warnings again until you re-install it. It is a few kilobytes; there is no excuse.
 
-Point `restic` or `rclone` at `/opt/homeapp/backups` on a schedule, plus one off-site copy. A backup
+Point `restic` or `rclone` at `/opt/varde/backups` on a schedule, plus one off-site copy. A backup
 that lives only on the machine that will fail is not a backup.
 
 ---
@@ -146,12 +146,12 @@ that lives only on the machine that will fail is not a backup.
 ## Deploying
 
 ```bash
-HOMEAPP_HOST=you@your-host ./deploy/deploy.sh 0.1.42
+VARDE_HOST=you@your-host ./deploy/deploy.sh 0.1.42
 ```
 
 Idempotent and safe to re-run — if you are not sure whether the last run finished, run it again.
 
-`HOMEAPP_DIR` overrides the stack directory (default `/opt/homeapp`).
+`VARDE_DIR` overrides the stack directory (default `/opt/varde`).
 
 **Publishing is not deploying.** `publish.yml` builds and pushes an image and stops there. It never
 touches this host. Rolling a version out is this command, at a time you chose.
@@ -167,7 +167,7 @@ with no version set fails loudly at parse time instead of quietly running whatev
 ## Rolling back
 
 ```bash
-HOMEAPP_HOST=you@your-host ./deploy/deploy.sh 0.1.41
+VARDE_HOST=you@your-host ./deploy/deploy.sh 0.1.41
 ```
 
 That is the whole procedure. Same command, previous tag. This is exactly why images are pinned to
@@ -182,7 +182,7 @@ previous version's image, so the rollback pull is usually a no-op.
 
 ## Backups, and the restore
 
-The `backup` service dumps the whole Mongo instance to `/opt/homeapp/backups/home-<ts>.archive.gz`
+The `backup` service dumps the whole Mongo instance to `/opt/varde/backups/home-<ts>.archive.gz`
 once every 24 hours (immediately on stack start, then every 86400s) and deletes archives older than
 `BACKUP_RETENTION_DAYS` (default 14). A failed dump deletes its own partial file, so a truncated
 archive can never be mistaken for a good one.
@@ -195,17 +195,17 @@ that the first time you run it is not at 2am with the household waiting.
 ```bash
 # 1. Stop the app so nothing writes while the data underneath it is being replaced.
 #    Mongo stays up; it is what you are restoring INTO.
-ssh you@your-host 'cd /opt/homeapp && docker compose stop home chronicle'
+ssh you@your-host 'cd /opt/varde && docker compose stop home chronicle'
 
 # 2. Restore. --drop replaces each collection in the archive; --gzip matches how it was written.
-ssh you@your-host 'cd /opt/homeapp && docker compose exec -T mongo \
+ssh you@your-host 'cd /opt/varde && docker compose exec -T mongo \
     mongorestore --archive --gzip --drop' < backups/home-20260806T033000Z.archive.gz
 ```
 
 Then bring it back up:
 
 ```bash
-ssh you@your-host 'cd /opt/homeapp && docker compose start chronicle home'
+ssh you@your-host 'cd /opt/varde && docker compose start chronicle home'
 ```
 
 Notes worth having read before you need them:
@@ -215,7 +215,7 @@ Notes worth having read before you need them:
   leaves projections describing events that no longer exist.
 - `--drop` drops collections present in the archive. A collection created *after* the backup is not
   in the archive and therefore survives the restore. If you need a truly clean slate, remove the
-  `mongo-data` volume first (`docker compose down`, `docker volume rm homeapp_mongo-data`,
+  `mongo-data` volume first (`docker compose down`, `docker volume rm varde_mongo-data`,
   `docker compose up -d`) and let `mongo-init` re-initiate the replica set before restoring.
 - If you copied the archive to the host already, drop the `< …` redirect and use
   `docker compose exec -T mongo mongorestore --archive=/backups/home-<ts>.archive.gz --gzip --drop`.
@@ -233,7 +233,7 @@ ssh -L 18888:localhost:18888 you@your-host
 # then open http://localhost:18888
 
 # Mongo shell
-ssh you@your-host 'cd /opt/homeapp && docker compose exec -it mongo mongosh'
+ssh you@your-host 'cd /opt/varde && docker compose exec -it mongo mongosh'
 
 # Chronicle Workbench
 ssh -L 35000:localhost:35000 you@your-host
@@ -261,30 +261,46 @@ commit or none.
 
 ## The rename to Varde
 
-The app is being renamed from **Varde** to **Varde** — a cairn, the stack of stones marking a
-mountain route. **It has not happened.** Everything here uses the current names: assembly `Varde.dll`,
-solution `Varde.slnx`, paths `Source/Varde/`, namespace `Varde.*`, image `ghcr.io/woksin/homeapp`.
+The app was renamed from **HomeApp** to **Varde** — a cairn, the stack of stones marking a mountain
+route. **It has happened.** Everything here uses the new names: assembly `Varde.dll`, solution
+`Varde.slnx`, paths `Source/Varde/`, namespace `Varde.*`, image `ghcr.io/woksin/varde`, stack
+directory `/opt/varde`, environment variables `VARDE_HOST` / `VARDE_DIR` / `VARDE_VERSION`.
 
-What the rename will touch **in this deployment**, once it happens:
+It was done before the first deploy on purpose, because two of the names are **data** rather than
+code and only the empty state made them free:
 
-- `Source/Varde/Dockerfile` — the `COPY Source/<name>/out` path and `ENTRYPOINT ["dotnet", "<Name>.dll"]`.
-- `/.dockerignore` — nothing, if the `out/` and `wwwroot` layout is unchanged.
-- `deploy/docker-compose.yml` — the `home:` service name, its `image:` line, `Cratis__MongoDB__Database`,
-  and the `VARDE_VERSION` variable name (which appears in `deploy.sh` and the compose file).
-- `deploy/deploy.sh` — `HOMEAPP_HOST` / `HOMEAPP_DIR` / `VARDE_VERSION`, and `/opt/homeapp`.
-- `deploy/Caddyfile` — the hostnames.
-- `.github/workflows/*.yml` — `Varde.slnx`, `Source/Varde/...` paths. The **image name is derived
-  from `$GITHUB_REPOSITORY` and lowercased**, so renaming the GitHub repository moves it on its own.
-- `deploy/README.md` — this file.
+- The Chronicle **event store name**, `"Varde"` in `Source/Varde/Program.cs`. It is the key every
+  stream is filed under; changing it after events exist does not migrate them, it orphans them.
+- The MongoDB **database name**, `Varde` in `Source/Varde/appsettings.json` and in
+  `Cratis__MongoDB__Database` below. Same shape of problem, for the read models.
 
-Two things that are **data**, not code, and are the reason to do this now rather than later:
+Both would have read as total data loss rather than as a config change — the app boots clean against
+an empty store and every screen comes back empty. Nothing had ever run, so there was nothing to
+orphan. **That window is now shut**: after the first real deploy neither name can move again without
+a dump-and-reload.
 
-- The Chronicle **event store name** is `"Home"` (set in `Source/Varde/Program.cs`). Renaming it
-  orphans every existing stream.
-- The MongoDB **database name** is `Home`. Same problem.
+### The one name that still has to move, and it is not in this repository
 
-Nothing has ever run in production, so both are free today and expensive later. Rename before the
-first real deploy, not after.
+The image line below is `ghcr.io/woksin/varde`, but `publish.yml` derives what it actually pushes
+from `$GITHUB_REPOSITORY`, lowercased — and the GitHub repository is **still `woksin/HomeApp`**, so
+today it would push `ghcr.io/woksin/homeapp` and the pull here would 404.
+
+**Rename the GitHub repository to `woksin/Varde` before the first publish.** That single act aligns
+the two; nothing in the workflow needs editing. GitHub redirects the old remote URL, so local
+checkouts keep working. Until it happens, the mismatch is the first thing to suspect if `deploy.sh`
+fails on the pull.
+
+### Deliberately not renamed
+
+- **The `home:` compose service**, its `OTEL_SERVICE_NAME=home`, and the `home-<ts>.archive.gz`
+  backup filenames. These are internal to the compose network — a service name Caddy proxies to and
+  a filename prefix — and none of them is user-visible or namespaced to the product. Renaming them
+  would also invalidate the restore commands above, which name archives by that prefix. Free to
+  change later; there is no data argument forcing it now.
+- **`homeapp-chronicle-1` in `scripts/smoke.sh`.** Compose derives a container name from the
+  *project*, which it takes from the checkout directory — still `HomeApp`. That default is correct
+  as written and renaming it would break the script today. It moves when the directory does, not
+  when the product name does.
 
 ---
 
@@ -315,23 +331,26 @@ because other work was building concurrently.
 5. **`mongodump` in the `mongo:8` image.** The official image is expected to carry the database
    tools, but that was not confirmed by running it. If `backup` crash-loops with
    `mongodump: not found`, swap it for `mongodb/mongodb-community-server` or install the tools.
-6. **The frontend has never been installed or built.** `yarn install` has not been run in this
-   repository, and **`yarn.lock` is not tracked** — `.gitignore` line 297 is `**/yarn.lock`. Every
-   CI step that runs `yarn install --immutable` will fail until the lockfile is committed. This is
-   why `build.yml`'s frontend job is `continue-on-error: true`, and it is the reason `publish.yml`
-   cannot succeed yet.
-7. **No health endpoints exist.** `Source/Varde/Program.cs` has no `/health/live` or `/health/ready`,
-   and the `aspnet:10.0-noble` base image has neither curl nor wget. The `home` service therefore has
-   no `healthcheck` — a commented-out one is in place for when those land. Until then
-   `restart: unless-stopped` catches a process that exits, not one that is wedged.
+6. **The image's frontend has never been built by CI.** `yarn install`, `yarn build` and the whole
+   suite now run locally and pass, and `yarn.lock` *is* tracked (`.gitignore` line 303 re-includes it
+   with `!/yarn.lock`), so the original blocker here is gone. What remains unproven is the same
+   sequence inside the Docker build, which is item 1.
+7. **The health endpoints exist but have never answered inside a container.**
+   `Source/Varde/Health/HealthEndpoints.cs` maps `/health/live` and `/health/ready`, and
+   `scripts/smoke.sh` gates on both against a locally-run app. The `home` service still has no
+   `healthcheck`, because the `aspnet:10.0-noble` base image ships neither curl nor wget — a
+   commented-out block in `docker-compose.yml` shows the shape, and it needs something in the image
+   that can make an HTTP request first. Until then `restart: unless-stopped` catches a process that
+   exits, not one that is wedged.
 
 ## What you must do by hand, in order
 
-1. Commit `yarn.lock` (add `!yarn.lock` to `.gitignore` after the `**/yarn.lock` line) — nothing in
-   CI that touches the frontend can pass without it.
+1. ~~Commit `yarn.lock`~~ — done; `.gitignore` re-includes it with `!/yarn.lock`.
 2. Get the frontend compiling, then delete `continue-on-error: true` from `build.yml`'s frontend job.
-3. Do the Varde rename (see above) **before** the first real deploy.
+3. ~~Do the Varde rename~~ — done, including both persisted names. **Rename the GitHub repository to
+   `woksin/Varde`** so the published image name matches the `image:` line here; see *The rename to
+   Varde* above.
 4. Provision the host: steps 1–6 of *First-time host setup*.
 5. Run `publish.yml` once by hand (`workflow_dispatch`) and confirm the image appears in GHCR for
-   both architectures: `docker buildx imagetools inspect ghcr.io/woksin/homeapp:<version>`.
+   both architectures: `docker buildx imagetools inspect ghcr.io/woksin/varde:<version>`.
 6. Deploy, then immediately test the restore in *Backups, and the restore*.

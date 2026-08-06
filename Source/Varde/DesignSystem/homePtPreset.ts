@@ -1,13 +1,13 @@
 /*
  * ─────────────────────────────────────────────────────────────────────────────
- * HomeApp PrimeReact pass-through (pt) preset.
+ * Varde PrimeReact pass-through (pt) preset.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * HomeApp renders `@cratis/components` (and therefore PrimeReact) with
+ * Varde renders `@cratis/components` (and therefore PrimeReact) with
  * `unstyled: true`. No PrimeReact theme stylesheet is ever imported — a baked
  * theme hard-codes colours that no CSS variable can override, which is exactly
  * how a "playful family app" ends up with enterprise teal buttons. Everything a
- * PrimeReact widget looks like is decided here, in HomeApp token utilities.
+ * PrimeReact widget looks like is decided here, in Varde token utilities.
  *
  * ── HOW TO TARGET THINGS UNDER `unstyled` ────────────────────────────────────
  * PrimeReact emits NO `p-*` classes in unstyled mode. It marks:

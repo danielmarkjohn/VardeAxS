@@ -28,8 +28,10 @@
 # ---------------------------------------------------------------------------------------------
 #
 # Replace the names below with what this host actually answers to. Multiple names on one site block
-# is deliberate: the kitchen wall tablet reaches it by .local over mDNS, phones off the LAN reach it
-# by its tailnet name, and `localhost` keeps an SSH-tunnelled check working.
+# is deliberate: the kitchen wall tablet reaches it by .local over mDNS, and `localhost` keeps an
+# SSH-tunnelled check working. Add the host's `<host>.<tailnet>.ts.net` name here too if phones off
+# the LAN should reach it — but prefer VARIANT 2 for that, which gets a publicly trusted certificate
+# for the tailnet name instead of one every device has to be taught to trust.
 #
 # `tls internal` issues a certificate from a root CA that Caddy generates and stores in the
 # caddy-data volume. Browsers will warn until that root is trusted on each device — install
@@ -38,7 +40,7 @@
 #
 # LOSING THE caddy-data VOLUME MINTS A NEW ROOT and every device starts warning again. Back it up.
 
-home.local, homeapp.local, localhost {
+varde.local, localhost {
 	tls internal
 
 	encode zstd gzip

@@ -36,7 +36,7 @@ const progression = {
         title: 'My progress',
         streak: 'Streak',
         /**
-         * "Waiting for you", never "balance". HomeApp does not pretend money has moved: it is
+         * "Waiting for you", never "balance". Varde does not pretend money has moved: it is
          * earned in the app and handed over by a parent, and those are different facts.
          */
         waiting: 'Waiting',

@@ -3,7 +3,7 @@
  *
  * Validation failures and exceptions are merged into one list because the person reading it does
  * not care which pipe the message came down — they care what to do next. Both kinds arrive from the
- * server already localized: HomeApp's request-localization middleware resolves validator messages
+ * server already localized: Varde's request-localization middleware resolves validator messages
  * under the request's UI culture, which the frontend sets from the language toggle on every call.
  * Rewriting or classifying them here is how a Norwegian field ends up with an English sentence
  * underneath it.

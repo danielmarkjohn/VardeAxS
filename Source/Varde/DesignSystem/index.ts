@@ -1,5 +1,5 @@
 /**
- * The HomeApp theming layer.
+ * The Varde theming layer.
  *
  * `tokens.css` is imported by the host stylesheet, not from here — CSS cannot
  * travel through a TypeScript barrel.

@@ -1,6 +1,6 @@
 ﻿{
   "profiles": {
-    "Home": {
+    "Varde": {
       "commandName": "Project",
       "dotnetRunMessages": "true",
       "launchBrowser": false,

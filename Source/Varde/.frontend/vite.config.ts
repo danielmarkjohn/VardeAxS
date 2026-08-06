@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
 /**
- * The HomeApp frontend host.
+ * The Varde frontend host.
  *
  * The host lives in a DOT directory (`.frontend`) so it sits next to the backend
  * slices without a wildcard glob anywhere in the repo ever accidentally

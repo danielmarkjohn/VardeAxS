@@ -57,7 +57,7 @@ services:
         # Pinned exact, never `:latest`. `:?` makes an unset version a HARD FAILURE at `compose up`
         # rather than a silent rollout of whatever `:latest` happens to point at today — the same
         # instinct that makes rollback simply "deploy the previous tag". deploy.sh sets this.
-        image: ghcr.io/woksin/homeapp:${VARDE_VERSION:?set VARDE_VERSION (deploy/deploy.sh writes it into .env)}
+        image: ghcr.io/woksin/varde:${VARDE_VERSION:?set VARDE_VERSION (deploy/deploy.sh writes it into .env)}
         restart: unless-stopped
         environment:
             - ASPNETCORE_URLS=http://+:8080
@@ -72,7 +72,7 @@ services:
             # the driver hangs looking for a primary it cannot name, which reads like a Mongo
             # outage. Keep them in lockstep.
             - Cratis__MongoDB__Server=mongodb://mongo:27017/?replicaSet=rs0
-            - Cratis__MongoDB__Database=Home
+            - Cratis__MongoDB__Database=Varde
 
             # Chronicle client. Without this the client falls back to the Cratis dev default
             # (localhost:35000), which inside a container resolves to the app itself — it fails as a

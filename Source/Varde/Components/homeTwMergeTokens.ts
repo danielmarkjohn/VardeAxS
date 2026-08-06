@@ -1,5 +1,5 @@
 /**
- * HomeApp's custom Tailwind token names, grouped the way `tailwind-merge` needs
+ * Varde's custom Tailwind token names, grouped the way `tailwind-merge` needs
  * them. Consumed by `cn.ts`.
  *
  * ── Why this file has to exist ───────────────────────────────────────────────

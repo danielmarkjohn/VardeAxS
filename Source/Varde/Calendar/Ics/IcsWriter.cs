@@ -48,11 +48,22 @@ public static class IcsWriter
     /// The domain appended to every <c>UID</c>.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// A UID has to be globally unique and stable for the life of the entry. The entry's own
     /// <see cref="CalendarEventId"/> supplies both; the domain is there because RFC 5545 asks for an
     /// address-like form, and a household on a LAN has no public one.
+    /// </para>
+    /// <para>
+    /// Stable for the life of the entry means this value is effectively frozen once a phone has
+    /// subscribed. A client keys its stored copy on the whole UID, so changing the domain does not
+    /// rename anything — it makes every entry in the feed arrive as a new one, leaving the old copies
+    /// behind with no way to reach them. It could be changed during the rename to Varde only because
+    /// <c>MapCalendarFeedEndpoints</c> is not called from <c>Program.cs</c> yet, so no feed has ever
+    /// been served and no client holds a UID under the previous domain. Once the endpoints are
+    /// mapped that window is shut.
+    /// </para>
     /// </remarks>
-    public const string UidDomain = "homeapp.local";
+    public const string UidDomain = "varde.local";
 
     /// <summary>
     /// The longest a content line may be, in octets, before it must be folded.
