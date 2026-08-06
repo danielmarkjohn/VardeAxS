@@ -62,26 +62,23 @@ public static class HomeRequestLocalization
     /// Builds the request-localization options.
     /// </summary>
     /// <returns>Options that vary the UI culture per request and pin the formatting culture.</returns>
-    public static RequestLocalizationOptions Create()
-    {
-        var options = new RequestLocalizationOptions
+    public static RequestLocalizationOptions Create() =>
+        new()
         {
             // Formatting: invariant, and only invariant. SupportedCultures holding exactly one entry
             // is what makes that structural — there is no second value the negotiation could land on.
             SupportedCultures = [CultureInfo.InvariantCulture],
             SupportedUICultures = [.. SupportedUiCultures.Select(CultureInfo.GetCultureInfo)],
             ApplyCurrentCultureToResponseHeaders = true,
+
+            // Invariant formatting, Bokmål messages, for a request that selects no language.
+            DefaultRequestCulture = new RequestCulture(
+                CultureInfo.InvariantCulture,
+                CultureInfo.GetCultureInfo(NorwegianBokmalCulture)),
+
+            // Accept-Language is the only language selector. The query-string and cookie providers
+            // ASP.NET registers by default are dropped: a stale culture cookie on the kitchen tablet,
+            // or a ?culture= someone pasted, must not be able to override what the app is showing.
+            RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()],
         };
-
-        options.DefaultRequestCulture = new RequestCulture(
-            CultureInfo.InvariantCulture,
-            CultureInfo.GetCultureInfo(NorwegianBokmalCulture));
-
-        // Accept-Language is the only language selector. The query-string and cookie providers ASP.NET
-        // registers by default are dropped: a stale culture cookie on the kitchen tablet, or a
-        // ?culture= someone pasted, must not be able to override what the app is currently showing.
-        options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
-
-        return options;
-    }
 }

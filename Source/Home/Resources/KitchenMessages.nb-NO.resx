@@ -58,3 +58,72 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="DishName_MustBeSet" xml:space="preserve">
+    <value>Retten må ha et navn</value>
+    <comment>DishNameValidator — Kitchen/DishId.cs.</comment>
+  </data>
+  <data name="DishName_TooLong" xml:space="preserve">
+    <value>Navnet på retten kan ikke være lengre enn 60 tegn</value>
+    <comment>DishNameValidator — Kitchen/DishId.cs.</comment>
+  </data>
+  <data name="Ingredients_TooLong" xml:space="preserve">
+    <value>Ingredienslista kan ikke være lengre enn 2000 tegn</value>
+    <comment>IngredientsValidator — Kitchen/DishId.cs.</comment>
+  </data>
+  <data name="Register_KindMustBeChosen" xml:space="preserve">
+    <value>Si om dette er middag, baking, drikke eller en prosedyre</value>
+    <comment>RegisterValidator — Kitchen/Register/Register.cs.</comment>
+  </data>
+  <data name="Register_DietMustNotContradictIngredients" xml:space="preserve">
+    <value>En rett med kjøtt eller fisk i kan ikke være vegetarisk eller vegansk</value>
+    <comment>RegisterValidator — Kitchen/Register/Register.cs. The invariant that keeps 'vegan and beef' unrepresentable.</comment>
+  </data>
+  <data name="Register_NameMustBeUnique" xml:space="preserve">
+    <value>Noe i kjøkkenboka heter det allerede</value>
+    <comment>UniqueDishNameConstraint — Kitchen/Register/Register.cs.</comment>
+  </data>
+  <data name="Tag_DishMustExist" xml:space="preserve">
+    <value>Den retten står ikke i kjøkkenboka</value>
+    <comment>TagValidator — Kitchen/Tag/Tag.cs.</comment>
+  </data>
+  <data name="Tag_DietMustNotContradictIngredients" xml:space="preserve">
+    <value>En rett med kjøtt eller fisk i kan ikke være vegetarisk eller vegansk</value>
+    <comment>TagValidator — Kitchen/Tag/Tag.cs.</comment>
+  </data>
+  <data name="Plan_DishMustExist" xml:space="preserve">
+    <value>Den retten står ikke i kjøkkenboka</value>
+    <comment>PlanValidator — Kitchen/Plan/Plan.cs.</comment>
+  </data>
+  <data name="Plan_DayMustNotBePast" xml:space="preserve">
+    <value>Du kan bare planlegge fra og med i dag</value>
+    <comment>PlanValidator — Kitchen/Plan/Plan.cs.</comment>
+  </data>
+  <data name="Move_PlanMustExist" xml:space="preserve">
+    <value>Den planen står ikke på kalenderen</value>
+    <comment>MoveValidator — Kitchen/Move/Move.cs.</comment>
+  </data>
+  <data name="Move_PlanMustNotBeCleared" xml:space="preserve">
+    <value>Den planen er allerede tatt av kalenderen</value>
+    <comment>MoveValidator — Kitchen/Move/Move.cs.</comment>
+  </data>
+  <data name="Move_DayMustNotBePast" xml:space="preserve">
+    <value>Du kan bare flytte en plan til i dag eller seinere</value>
+    <comment>MoveValidator — Kitchen/Move/Move.cs.</comment>
+  </data>
+  <data name="Clear_PlanMustExist" xml:space="preserve">
+    <value>Den planen står ikke på kalenderen</value>
+    <comment>ClearValidator — Kitchen/Clear/Clear.cs.</comment>
+  </data>
+  <data name="Clear_PlanMustNotAlreadyBeCleared" xml:space="preserve">
+    <value>Den planen er allerede tatt av kalenderen</value>
+    <comment>ClearValidator — Kitchen/Clear/Clear.cs.</comment>
+  </data>
+  <data name="Make_DishMustExist" xml:space="preserve">
+    <value>Den retten står ikke i kjøkkenboka</value>
+    <comment>MakeValidator — Kitchen/Make/Make.cs.</comment>
+  </data>
+  <data name="Make_DayMustNotBeFuture" xml:space="preserve">
+    <value>Skriv det opp når dere har laget det — til da er det en plan</value>
+    <comment>MakeValidator — Kitchen/Make/Make.cs.</comment>
+  </data>
+</root>

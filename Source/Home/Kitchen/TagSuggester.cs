@@ -70,10 +70,13 @@ public static class TagSuggester
     /// </remarks>
     public const int MinimumLengthForEdgeMatch = 4;
 
-    static readonly (string Keyword, MainIngredient Ingredient)[] Proteins =
+    /// <summary>
+    /// Every word that says what a dish is built on. White fish is the list worth being generous
+    /// with, since it is the subject of the only weekly-target rule the balance engine has — kveite
+    /// and steinbit are lean enough to count.
+    /// </summary>
+    static readonly (string Keyword, MainIngredient Ingredient)[] _proteins =
     [
-        // White fish — the subject of the only weekly-target rule the balance engine has, so this is
-        // the list worth being generous with. Kveite and steinbit are lean enough to count.
         ("torsk", MainIngredient.WhiteFish),
         ("skrei", MainIngredient.WhiteFish),
         ("sei", MainIngredient.WhiteFish),
@@ -179,25 +182,27 @@ public static class TagSuggester
         ("reindeer", MainIngredient.Game),
     ];
 
-    // Plant proteins and dairy are treated as evidence that somebody thought about what is in the
-    // dish, which is what separates "we know this is meat-free" from "nobody has said".
-    static readonly string[] MeatFreeProteins =
+    /// <summary>
+    /// Plant proteins, treated as evidence that somebody thought about what is in the dish — which
+    /// is what separates "we know this is meat-free" from "nobody has said".
+    /// </summary>
+    static readonly string[] _meatFreeProteins =
     [
         "linse", "kikert", "tofu", "tempeh", "seitan", "bønne", "soya", "quorn", "falafel",
         "lentil", "chickpea", "bean",
     ];
 
-    static readonly string[] DairyAndEgg =
+    static readonly string[] _dairyAndEgg =
     [
         "ost", "oste", "egg", "egge", "fløte", "melk", "smør", "rømme", "yoghurt",
         "cheese", "cream", "butter", "milk",
     ];
 
-    static readonly string[] VeganWords = ["vegan"];
+    static readonly string[] _veganWords = ["vegan"];
 
-    static readonly string[] VegetarianWords = ["vegetar", "vegetarian"];
+    static readonly string[] _vegetarianWords = ["vegetar", "vegetarian"];
 
-    static readonly (string Keyword, Attention Attention)[] Attentions =
+    static readonly (string Keyword, Attention Attention)[] _attentions =
     [
         ("suppe", Attention.MakesItself),
         ("soup", Attention.MakesItself),
@@ -211,9 +216,12 @@ public static class TagSuggester
         ("slow", Attention.MakesItself),
     ];
 
-    // Only the two ends of the scale are guessed. Ordinary and Project are judgement calls about a
-    // household's own evening, and a table that guessed them would be wrong quietly and often.
-    static readonly (string Keyword, Effort Effort)[] Efforts =
+    /// <summary>
+    /// Only the two ends of the effort scale are guessed. Ordinary and Project are judgement calls
+    /// about a household's own evening, and a table that guessed them would be wrong quietly and
+    /// often.
+    /// </summary>
+    static readonly (string Keyword, Effort Effort)[] _efforts =
     [
         ("hurtig", Effort.QuickFix),
         ("kjapp", Effort.QuickFix),
@@ -227,7 +235,7 @@ public static class TagSuggester
         ("overnight", Effort.AheadOfTime),
     ];
 
-    static readonly (string Keyword, Occasion Occasion)[] Occasions =
+    static readonly (string Keyword, Occasion Occasion)[] _occasions =
     [
         ("jul", Occasion.Christmas),
         ("jule", Occasion.Christmas),
@@ -288,7 +296,7 @@ public static class TagSuggester
         }
 
         var proteins = MainIngredient.None;
-        foreach (var (keyword, ingredient) in Proteins)
+        foreach (var (keyword, ingredient) in _proteins)
         {
             if (Matches(tokens, keyword))
             {
@@ -297,7 +305,7 @@ public static class TagSuggester
         }
 
         var attention = Attention.Unspecified;
-        foreach (var (keyword, suggested) in Attentions)
+        foreach (var (keyword, suggested) in _attentions)
         {
             if (Matches(tokens, keyword))
             {
@@ -309,7 +317,7 @@ public static class TagSuggester
         // keyword happened to be last in the table. A dish that is both quick and needs an overnight
         // marinade is not a quick dish.
         var effort = Effort.Unspecified;
-        foreach (var (keyword, suggested) in Efforts)
+        foreach (var (keyword, suggested) in _efforts)
         {
             if (Matches(tokens, keyword) && suggested > effort)
             {
@@ -318,7 +326,7 @@ public static class TagSuggester
         }
 
         var occasions = Occasion.None;
-        foreach (var (keyword, occasion) in Occasions)
+        foreach (var (keyword, occasion) in _occasions)
         {
             if (Matches(tokens, keyword))
             {
@@ -355,15 +363,15 @@ public static class TagSuggester
             return DietStyle.NotStated;
         }
 
-        if (VeganWords.Any(keyword => Matches(tokens, keyword)))
+        if (_veganWords.Any(keyword => Matches(tokens, keyword)))
         {
             return DietStyle.Vegan;
         }
 
-        var saidSo = VegetarianWords.Any(keyword => Matches(tokens, keyword));
+        var saidSo = _vegetarianWords.Any(keyword => Matches(tokens, keyword));
         var looksLikeIt =
-            MeatFreeProteins.Any(keyword => Matches(tokens, keyword)) ||
-            DairyAndEgg.Any(keyword => Matches(tokens, keyword));
+            _meatFreeProteins.Any(keyword => Matches(tokens, keyword)) ||
+            _dairyAndEgg.Any(keyword => Matches(tokens, keyword));
 
         return saidSo || looksLikeIt ? DietStyle.Vegetarian : DietStyle.NotStated;
     }
@@ -375,7 +383,7 @@ public static class TagSuggester
              (token.StartsWith(keyword, StringComparison.Ordinal) ||
               token.EndsWith(keyword, StringComparison.Ordinal))));
 
-    static IReadOnlyCollection<string> Tokenize(string text)
+    static List<string> Tokenize(string text)
     {
         // Everything that is not a letter is a separator, so quantities and units fall out on their
         // own: "2 dl fløte" and "fløte" reach the table as the same thing, and no unit parser is

@@ -17,7 +17,7 @@ public class and_nobody_is_named_to_do_it : given.somebody_adding_a_task
         await Scenario.EventSequence.ShouldHaveAppendedEvent<TaskAdded>(
             @event =>
                 @event.Title.Value == "Fikse lekkasjen under vasken" &&
-                @event.Note.Value == string.Empty &&
+                @event.Note == Note.None &&
                 @event.Due == DueDate.NotSet &&
                 @event.Owner == MemberId.NotSet);
 

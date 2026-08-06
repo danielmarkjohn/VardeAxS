@@ -1,24 +1,6 @@
 namespace Home.Kitchen;
 
 /// <summary>
-/// One dinner the household actually had.
-/// </summary>
-/// <remarks>
-/// The engine's only input, and the reason the plan/reality split is enforced by the type system
-/// rather than by a filter. There is no way to construct one of these from a plan: they are built
-/// from <c>Making</c> rows, so an intention that never became dinner cannot reach a rule.
-/// <para>
-/// The tags are the dish's <i>current</i> tags rather than the ones it had on the night. That is
-/// deliberate — see the module brief: a dish's tags are a description that gets filled in over time,
-/// not a promise made to anyone, so correcting them corrects the history too.
-/// </para>
-/// </remarks>
-/// <param name="On">The household-local date it was eaten on.</param>
-/// <param name="MainIngredients">What the dish is built on, as tagged today.</param>
-/// <param name="Diet">Whether it is a confirmed meat-free dish, as tagged today.</param>
-public record EatenDinner(DateOnly On, MainIngredient MainIngredients, DietStyle Diet);
-
-/// <summary>
 /// The handful of things the balance engine reasons about.
 /// </summary>
 /// <remarks>
@@ -103,6 +85,24 @@ public enum ObservationTone
     /// </summary>
     Suggestion = 2,
 }
+
+/// <summary>
+/// One dinner the household actually had.
+/// </summary>
+/// <remarks>
+/// The engine's only input, and the reason the plan/reality split is enforced by the type system
+/// rather than by a filter. There is no way to construct one of these from a plan: they are built
+/// from <c>Making</c> rows, so an intention that never became dinner cannot reach a rule.
+/// <para>
+/// The tags are the dish's <i>current</i> tags rather than the ones it had on the night. That is
+/// deliberate — see the module brief: a dish's tags are a description that gets filled in over time,
+/// not a promise made to anyone, so correcting them corrects the history too.
+/// </para>
+/// </remarks>
+/// <param name="On">The household-local date it was eaten on.</param>
+/// <param name="MainIngredients">What the dish is built on, as tagged today.</param>
+/// <param name="Diet">Whether it is a confirmed meat-free dish, as tagged today.</param>
+public record EatenDinner(DateOnly On, MainIngredient MainIngredients, DietStyle Diet);
 
 /// <summary>
 /// Something the engine noticed about how the household has been eating.
@@ -241,7 +241,7 @@ public static class Balance
     /// one doubles the fish traffic for a household already being told about white fish, and the
     /// honest thing is to see whether the first nudge is welcome before shipping a second.
     /// </remarks>
-    static readonly (BalanceSubject Subject, int Weeks)[] AbsenceRules =
+    static readonly (BalanceSubject Subject, int Weeks)[] _absenceRules =
     [
         (BalanceSubject.WhiteFish, WeeksWithoutWhiteFishBeforeNoticing),
         (BalanceSubject.Vegetarian, WeeksWithoutVegetarianBeforeNoticing),
@@ -365,7 +365,7 @@ public static class Balance
         List<EatenDinner> known,
         DateOnly today)
     {
-        foreach (var (subject, threshold) in AbsenceRules)
+        foreach (var (subject, threshold) in _absenceRules)
         {
             var weeks = WeeksSince(known, subject, today);
             if (weeks >= threshold)

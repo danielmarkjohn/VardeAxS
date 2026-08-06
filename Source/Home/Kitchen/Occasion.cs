@@ -77,7 +77,7 @@ public static class OccasionExtensions
     /// deliberately rather than by reflex.
     /// </para>
     /// </remarks>
-    static readonly (Occasion Occasion, int FromMonth, int FromDay, int ToMonth, int ToDay)[] Seasons =
+    static readonly (Occasion Occasion, int FromMonth, int FromDay, int ToMonth, int ToDay)[] _seasons =
     [
         (Occasion.Christmas, 12, 1, 12, 31),
         (Occasion.Easter, 3, 20, 4, 25),
@@ -105,7 +105,7 @@ public static class OccasionExtensions
     public static Occasion SeasonOn(DateOnly date)
     {
         var season = Occasion.None;
-        foreach (var (occasion, fromMonth, fromDay, toMonth, toDay) in Seasons)
+        foreach (var (occasion, fromMonth, fromDay, toMonth, toDay) in _seasons)
         {
             if (IsWithin(date, fromMonth, fromDay, toMonth, toDay))
             {
