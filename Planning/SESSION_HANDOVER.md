@@ -93,8 +93,11 @@ At the last full check **before the concurrent agents landed**:
 
 - `dotnet build HomeApp.slnx -c Debug -t:Rebuild -m:1 /nr:false` → **0 Warning(s), 0 Error(s)**
 - `dotnet build HomeApp.slnx -c Release -t:Rebuild -m:1 /nr:false` → **0 Warning(s), 0 Error(s)**
-- `dotnet test HomeApp.slnx -c Debug` → **110 specs, 100 passed, 10 failed** (the 10 were the two
-  defects in §5, both being fixed)
+- `dotnet test HomeApp.slnx -c Debug` → **245 specs, 245 passed, 0 failed** (up from 110 with 10
+  failing; both §5 defects are fixed and landed)
+
+⚠️ One warning survives: `IDE0017` in `Source/Home/Resources/HomeRequestLocalization.cs`, from the
+i18n agent's work. It is the only thing standing between the tree and a clean zero-warning gate.
 
 ⚠️ **Nothing has ever been run live.** No stack has been booted, no browser has loaded a page, no
 command has been executed against a real Chronicle. Everything above is gate-verified only. The
@@ -120,18 +123,36 @@ Isolated with a minimal pair differing in exactly one thing: children-only → 1
 a root-level `AddFrom` of the same event → **0 children**, root total correct. `identifiedBy` made no
 difference, so it is not identity resolution.
 
-`MemberStanding` was exactly the second shape, so `Completions` was **permanently empty**.
-Consequence: `HasCompleted` always false → the "already done today" rule could **never fire** →
-**the same chore could be completed unlimited times in one day, paying out each time.**
+> ⚠️ **CORRECTION — the production impact was overstated, and the retraction matters more than the
+> original claim.** This was first written up as "`Completions` is permanently empty in production,
+> so the same chore can be completed unlimited times a day, paying out each time." That is **not
+> supported.** The suppression was traced to `Cratis.Chronicle.Testing`'s
+> `ProjectionReadModelProcessor.HandleEventFor`, which resolves one key from the *root* projection
+> and reuses it for every child, so the child's key lacks its array indexer and the add is dropped.
+> The production kernel's `HandleEvent.Perform` re-resolves per child and, **by code reading**, does
+> not share the bug. So this was most likely a *harness* defect: the history was probably fine in
+> production, and what was actually broken was the ability of any spec to see it.
+> The kernel path remains **unverified against a running kernel** — that check is still owed.
 
-**Fix in progress at checkpoint**: split into `MemberStanding` (scalar totals) +
-`MemberCompletionLog` (the children), with `HasCompleted`/`StreakOn` moving to the log. `Board.cs`
-has already been updated to read both. **Verify this landed and that a duplicate-completion spec
-exists and has been observed going red.**
+**Resolution (landed):** split into `MemberStanding` (scalar totals) + `MemberCompletionLog` (the
+children), with `HasCompleted`/`StreakOn` moving to the log. The split stands on stronger ground than
+the original claim: **a money-affecting rule that no spec can reach is not a rule anyone can rely
+on.** Split, it is provable.
 
-> ⚠️ Read the green `and_the_member_already_did_it_today` spec carefully — it passed throughout,
-> because the command specs pin their read models by hand and so measure the command's rule rather
-> than inheriting the projection defect. **The rule was always correct; the data feeding it was not.**
+The conflict was confirmed unavoidable by test, with a negative control — children-only projects one
+child; declaration-order swap projects zero; a hand-written fluent `IProjectionFor<T>` also projects
+zero; removing the root `.Add` from that same fluent definition restores the child. `[Nested]` is not
+an escape (single object, not a collection).
+
+The regression spec `and_the_same_chore_is_completed_twice_in_one_day.cs` deliberately **refuses to
+seed a read model** and drives the command off real events, so the rule is only reachable if the
+projection genuinely populates history. Re-planting the condition was observed RED on six facts,
+including `Expected command to not be successful, but it was`.
+
+> ⚠️ Its pre-existing sibling `and_the_member_already_did_it_today` passed throughout, because the
+> command specs pin their read models by hand and so measure the command's rule rather than the data
+> feeding it. **The rule was always correct. A spec that hand-seeds its inputs cannot tell you the
+> projection works** — that gap is what let this survive.
 
 ---
 
