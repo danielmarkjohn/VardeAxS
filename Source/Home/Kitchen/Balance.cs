@@ -262,7 +262,7 @@ public static class Balance
         // nothing about the household, and the "not for a while" rules would otherwise measure
         // gaps between things the app was never told about.
         var known = dinners
-            .Where(dinner => dinner.On <= today && IsTagged(dinner))
+            .Where(dinner => dinner.On <= today && IsDescribed(dinner))
             .OrderBy(dinner => dinner.On)
             .ToList();
 
@@ -303,7 +303,17 @@ public static class Balance
     /// <returns>A number from one to seven.</returns>
     public static int DayOfWeekNumber(DateOnly date) => (((int)date.DayOfWeek + 6) % 7) + 1;
 
-    static bool IsTagged(EatenDinner dinner) =>
+    /// <summary>
+    /// Whether anything at all is known about what a dinner was made of.
+    /// </summary>
+    /// <param name="dinner">The dinner to test.</param>
+    /// <returns>True when it carries a protein or a confirmed diet.</returns>
+    /// <remarks>
+    /// The gate everything else stands behind. An undescribed dinner is evidence of nothing: it must
+    /// not count towards <see cref="TaggedDinnersBeforeNoticing"/>, and it must not be mistaken for a
+    /// meat-free one just because no protein is recorded against it.
+    /// </remarks>
+    public static bool IsDescribed(EatenDinner dinner) =>
         dinner.MainIngredients != MainIngredient.None || dinner.Diet != DietStyle.NotStated;
 
     static bool Is(EatenDinner dinner, BalanceSubject subject) => subject switch
