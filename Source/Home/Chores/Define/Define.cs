@@ -29,6 +29,13 @@ public record Define(
     /// Opens the chore's own stream.
     /// </summary>
     /// <returns>The new chore id and the definition event.</returns>
+    /// <remarks>
+    /// <see cref="Schedule"/> is a <see cref="Weekdays"/> mask on the way in and a
+    /// <see cref="ChoreSchedule"/> on the event, converted by the concept's implicit operator right
+    /// here. The conversion belongs at this boundary and nowhere else: a parent ticking weekday boxes
+    /// should never have to know that a flags enum cannot survive the event log, and every rule that
+    /// reasons about days keeps doing so in <see cref="Weekdays"/>.
+    /// </remarks>
     public (ChoreId, ChoreDefined) Handle() =>
         (ChoreId.New(),
          new ChoreDefined(
@@ -102,7 +109,10 @@ public class DefineValidator : CommandValidator<Define>
 /// <param name="UnlocksAt">The level a member must reach before this chore is available.</param>
 /// <param name="Reward">What it pays. Always nothing for a duty.</param>
 /// <param name="Experience">What it gives in experience.</param>
-/// <param name="Schedule">The days it is expected on.</param>
+/// <param name="Schedule">
+/// The days it is expected on, as a weekday bit mask. Carried as a <c>ChoreSchedule</c> rather than
+/// the <c>Weekdays</c> enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 /// <param name="AssignedTo">The member responsible, or the unset sentinel when open to anyone.</param>
 [EventType]
 public record ChoreDefined(
@@ -111,5 +121,5 @@ public record ChoreDefined(
     Level UnlocksAt,
     RewardAmount Reward,
     ExperiencePoints Experience,
-    Weekdays Schedule,
+    ChoreSchedule Schedule,
     MemberId AssignedTo);

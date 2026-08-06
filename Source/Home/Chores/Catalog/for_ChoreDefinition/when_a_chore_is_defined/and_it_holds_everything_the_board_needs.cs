@@ -40,7 +40,7 @@ public class and_it_holds_everything_the_board_needs : Specification
         Assert.Equal(35, _scenario.Instance!.Experience.Value);
 
     [Fact] void should_show_the_days_it_is_expected_on() =>
-        Assert.Equal(Weekdays.Weekend, _scenario.Instance!.Schedule);
+        Assert.Equal(Weekdays.Weekend, _scenario.Instance!.Schedule.Mask);
 
     [Fact] void should_show_who_is_responsible_for_it() => Assert.Equal(_emily, _scenario.Instance!.AssignedTo);
 

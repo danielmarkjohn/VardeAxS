@@ -1,7 +1,6 @@
-using System.Runtime.CompilerServices;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Cratis.Json;
 
 namespace Home.Serialization;
 
@@ -85,7 +84,7 @@ public class FlagsEnumConverter<T> : JsonConverter<T>
     /// that treats these as <c>number</c> — depends on the wire format staying a plain number.
     /// </remarks>
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
-        writer.WriteNumberValue(Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture));
+        writer.WriteNumberValue(Convert.ToInt32(value, CultureInfo.InvariantCulture));
 }
 
 /// <summary>
@@ -122,24 +121,48 @@ public class FlagsEnumConverters : JsonConverterFactory
 /// The JSON serialization policy HomeApp adds on top of the Cratis defaults.
 /// </summary>
 /// <remarks>
-/// One thing, applied in three places, because Cratis keeps three separate
-/// <see cref="JsonSerializerOptions"/> and no single one of them covers the app:
+/// One thing, applied in the two places <c>Program.cs</c> can reach, because Cratis keeps a separate
+/// <see cref="JsonSerializerOptions"/> for each half of itself and neither inherits from the other:
 /// <list type="bullet">
 /// <item>
-/// <c>Cratis.Json.Globals.JsonSerializerOptions</c> — the process-wide instance the Chronicle
-/// <i>testing</i> harness serializes read models through, so a spec that never boots the host is
-/// still covered. Installed from a module initializer for exactly that reason.
+/// <c>ArcOptions.JsonSerializerOptions</c> — command bodies and query results. This is the one a
+/// parent hits first: a command carrying an undeclared flag combination fails to deserialize before
+/// any validator sees it, so "hver mandag og onsdag" is a 500 rather than a chore.
 /// </item>
 /// <item>
-/// <c>ChronicleOptions.JsonSerializerOptions</c> — what event payloads are written and read with.
-/// </item>
-/// <item>
-/// <c>ArcOptions.JsonSerializerOptions</c> — what command bodies and query results are read and
-/// written with. This is the one a parent hits first: a command carrying an undeclared flag
-/// combination fails to deserialize before any validator sees it.
+/// <c>ChronicleOptions.JsonSerializerOptions</c> — event payloads on the way to and from the log.
 /// </item>
 /// </list>
-/// The last two are wired in <c>Program.cs</c>, next to the rest of the composition root.
+/// Both callbacks run through <c>PostConfigure</c>, before anything has serialized, and Chronicle
+/// then <i>copies</i> its options while preserving converter order — which is why one insert at the
+/// front survives into everything downstream.
+/// <para>
+/// <b>There is a third instance this cannot reach, and it is worth knowing why.</b>
+/// <c>Cratis.Chronicle.Testing</c> materializes projected read models through the process-wide
+/// <c>Cratis.Json.Globals.JsonSerializerOptions</c>, which is a lazily built static with no
+/// configuration seam. Reaching it early — from a module initializer — does not work: touching it
+/// forces <c>DerivedTypes.Instance</c>, which builds Cratis' type universe from the generated
+/// discovery providers of whichever assemblies have <i>executed</i> by then. At module-init time that
+/// is almost none of them, so the universe comes up half empty and 290 unrelated specs fail with
+/// <c>KeyNotFoundException: The given key 'Chronicle.ReadModels' was not present in the dictionary</c>.
+/// Loading the assemblies first does not help, because a module initializer runs on first execution
+/// rather than on load, and running them explicitly still misses this assembly's own generated
+/// provider, whose module initializer is a sibling of the one doing the running. Reaching it late is
+/// no better: the options go read-only on first use, so the install would throw or silently no-op
+/// depending on which spec happened to run first.
+/// </para>
+/// <para>
+/// A <c>[JsonConverter]</c> attribute on the enum or the property is not a way round it either. It
+/// does take precedence over this factory, but it also changes the JSON schema Chronicle generates
+/// for the read model, and the projection then writes nothing at all — <c>Weekdays.Weekend</c>, which
+/// worked before, comes back as <c>None</c>. Measured, both ways.
+/// </para>
+/// <para>
+/// So a <see cref="FlagsAttribute"/> mask still never travels on an event in this codebase: it is
+/// carried as an <see cref="int"/> concept — <c>ChoreSchedule</c>, <c>Calendar.RepeatDays</c> — which is what
+/// makes the round trip provable in a spec. This converter is what keeps the <i>commands</i> honest,
+/// where the enum stays because that is the ergonomic shape for a parent ticking boxes.
+/// </para>
 /// </remarks>
 public static class HomeJsonSerialization
 {
@@ -157,8 +180,8 @@ public static class HomeJsonSerialization
     /// insert here survive the several <c>new JsonSerializerOptions(existing)</c> copies Cratis makes
     /// downstream.
     /// <para>
-    /// Idempotent, because the three call sites can reach the same instance and adding to options
-    /// that have already served a serialization throws.
+    /// Idempotent, because both call sites can reach the same instance and adding to options that
+    /// have already served a serialization throws.
     /// </para>
     /// </remarks>
     public static JsonSerializerOptions WithFlagsEnums(this JsonSerializerOptions options)
@@ -171,30 +194,4 @@ public static class HomeJsonSerialization
         options.Converters.Insert(0, new FlagsEnumConverters());
         return options;
     }
-
-#if DEBUG
-
-    /// <summary>Installs into the process-wide Cratis options the spec harness uses.</summary>
-    [ModuleInitializer]
-    internal static void InstallForSpecs()
-    {
-        foreach (var path in Directory.EnumerateFiles(AppContext.BaseDirectory, "Cratis*.dll"))
-        {
-            try
-            {
-                var assembly = System.Reflection.Assembly.LoadFrom(path);
-                foreach (var module in assembly.GetModules())
-                {
-                    RuntimeHelpers.RunModuleConstructor(module.ModuleHandle);
-                }
-            }
-            catch (BadImageFormatException)
-            {
-            }
-        }
-
-        Globals.JsonSerializerOptions.WithFlagsEnums();
-    }
-#endif
-
 }

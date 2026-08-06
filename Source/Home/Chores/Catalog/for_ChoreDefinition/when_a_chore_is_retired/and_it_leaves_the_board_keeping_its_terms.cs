@@ -45,7 +45,7 @@ public class and_it_leaves_the_board_keeping_its_terms : Specification
         Assert.Equal(35, _scenario.Instance!.Experience.Value);
 
     [Fact] void should_keep_the_days_it_was_expected_on() =>
-        Assert.Equal(Weekdays.Weekend, _scenario.Instance!.Schedule);
+        Assert.Equal(Weekdays.Weekend, _scenario.Instance!.Schedule.Mask);
 
     [Fact] void should_keep_who_was_responsible_for_it() => Assert.Equal(_emily, _scenario.Instance!.AssignedTo);
 }

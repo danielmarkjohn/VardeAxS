@@ -90,52 +90,78 @@ wrong money or an empty screen.
 5. **Copy onto the event what the fact was worth at the time.** `ChoreCompleted` carries the title,
    kind, reward and level as they stood that day. Re-pricing a chore next month must not rewrite
    what a child was told she earned last Tuesday.
+6. **A `[Flags]` enum never reaches an event or a read model.** Carry the mask as an `int` concept
+   with a `.Mask` accessor returning the enum at the point of use — `Chores.ChoreSchedule`,
+   `Calendar.RepeatDays`. The enum stays the right type *in memory*, and on a `[Command]`, where it
+   is the ergonomic shape for a person ticking boxes.
+
+   **The failure mode: it writes fine, throws on read, and takes the projection with it.**
+   `Cratis.Json.EnumConverter` tests every value it reads with `Enum.IsDefined`, which is the wrong
+   question about a flags enum — combinations are composed at runtime and only a handful were ever
+   given names. A chore on Mondays and Wednesdays is `1 | 4 = 5`, which nobody declared. It appended
+   without complaint and then threw
+   `Unable to convert "5" to Enum "Home.Chores.Weekdays". Value is not defined.` out of the
+   projection — an ordinary chore a parent could define and never read again. Only the named
+   combinations (`SchoolDays`, `Weekend`, `EveryDay`) ever round-tripped, which is exactly why every
+   spec looked green.
+
+   ⚠️ **Do not "simplify" one of those concepts back to its enum.** It compiles, the type reads
+   better, and the specs that use a *named* combination keep passing. `Chores/Catalog/for_ChoreDefinition/when_a_chore_is_defined/and_it_is_expected_on_mondays_and_wednesdays.cs`
+   exists to go red when someone does; keep a spec of that shape beside any new mask.
+
+   `Serialization/FlagsEnums.cs` fixes the *command* side process-wide, and its `<remarks>` records
+   what was measured about the alternatives: the converter cannot be installed into the Cratis spec
+   harness (a module initializer builds Cratis' type universe too early and fails 290 unrelated
+   specs), and a `[JsonConverter]` attribute on the enum or the property changes the generated JSON
+   schema so the projection writes nothing at all. It bit `Chores.Weekdays`, `Kitchen.MainIngredient`
+   and `Kitchen.Occasion`; `Calendar.RepeatDays` was already carrying the mask as an `int` for this
+   reason before the others were found.
 
 ### Read models
 
-6. **A `[ReadModel]` parameter carries no default value.** The one exception is a `bool` driven by
+7. **A `[ReadModel]` parameter carries no default value.** The one exception is a `bool` driven by
    `[SetValue<T>]`, as `ChoreDefinition.IsRetired = false` is. A default on any other parameter is a
    second source of truth for the initial state, and the projection sink is the one that wins.
-7. **A `[ChildrenFrom<T>]` collection and a root-level `[AddFrom<T>]` of the same event type cannot
+8. **A `[ChildrenFrom<T>]` collection and a root-level `[AddFrom<T>]` of the same event type cannot
    live on one read model.** The children clause contributes nothing — the collection stays empty
    while the root total projects correctly, and nothing throws. **Split the read model.** This is not
    theoretical: `MemberStanding` and `MemberCompletionLog` are two read models on the same key for
    exactly this reason, and while they were one the "already done today" rule could never fire, so a
    chore could be completed and paid out repeatedly in a single day. `Source/Home/Progression/Standing/CompletionLog.cs`
    carries the full reproduction; read it before merging any two read models.
-8. **A projection sink writes only the properties an event actually touched.** A member who has
+9. **A projection sink writes only the properties an event actually touched.** A member who has
    joined and completed nothing has no totals in their document at all, and an absent property
    materializes as `null`, not as zero — on the one path that must work, the brand-new member's
    first load. `MemberStanding` handles this by declaring the totals nullable and normalising on the
    way out through `init`/`get` accessors; a parameter default cannot do it, because materialization
    also assigns through `init`.
-9. **A read model with no query method has no HTTP route and no generated proxy.** That is the whole
-   mechanism keeping the PIN verifier off the wire — see
-   `Source/Home/Household/Members/Credentials/Credentials.cs`. Adding a query method there would
-   silently publish it. Before adding a query method to any read model, ask what the model contains.
+10. **A read model with no query method has no HTTP route and no generated proxy.** That is the whole
+    mechanism keeping the PIN verifier off the wire — see
+    `Source/Home/Household/Members/Credentials/Credentials.cs`. Adding a query method there would
+    silently publish it. Before adding a query method to any read model, ask what the model contains.
 
 ### Queries
 
-10. **Use `readModels.GetInstances<T>()` in a composed query, never an injected
+11. **Use `readModels.GetInstances<T>()` in a composed query, never an injected
     `IMongoCollection<T>`.** An Arc-injected collection resolves against the default namespace, so a
     one-shot `Find` returns nothing at all — no error, an empty screen. An injected collection is
     correct only for the live-observable form: `collection.Observe()` returning
     `ISubject<IEnumerable<T>>`, as in `Chores/Catalog`.
-11. **`IReadModels.GetInstanceById<T>()` takes a `ReadModelKey`, not a concept.** Pass
+12. **`IReadModels.GetInstanceById<T>()` takes a `ReadModelKey`, not a concept.** Pass
     `id.Value.ToString()`. Handing it the concept compiles and returns null forever.
-12. **Every static query method and every `[Command]` carries an explicit `[Roles(...)]` or
+13. **Every static query method and every `[Command]` carries an explicit `[Roles(...)]` or
     `[AllowAnonymous]`.** Arc routes a static method by its return shape, so making it non-public is
     not a way to keep it off the wire. Roles are always `nameof(MemberRole.X)`, never a string
     literal. Never check a role with an `if` inside `Handle()`.
 
 ### Commands
 
-13. **A command with more than one candidate event-source-id property must implement
+14. **A command with more than one candidate event-source-id property must implement
     `ICanProvideEventSourceId`** and state the choice. Two `MemberId`/`ChoreId`-shaped properties and
     no `GetEventSourceId()` is analyzer ARCCHR0002. `Chores/Complete` keys on the member, not the
     chore, because a completion is a fact about a person's day — the reasoning belongs in the method's
     `<remarks>`, since the compiler can only tell you that a choice is *needed*.
-14. **Never `RuleFor(command => command.SomeConcept.Value)` in a validator** — analyzer ARC0013.
+15. **Never `RuleFor(command => command.SomeConcept.Value)` in a validator** — analyzer ARC0013.
     A payload that omits the field leaves the concept `null`, and the selector dereferences it before
     any rule runs, so the request throws *out of* the validator instead of producing the validation
     error the caller should have received. The concept's implicit conversion to its primitive
@@ -149,10 +175,10 @@ wrong money or an empty screen.
     ```
 
     `RuleFor(command => command.Kind).NotEqual(ChoreKind.None)` is fine — an enum is not a reference.
-15. **Every rule carries a `.WithMessage(_ => <Module>Messages.<Key>)`** — the lazy accessor form,
+16. **Every rule carries a `.WithMessage(_ => <Module>Messages.<Key>)`** — the lazy accessor form,
     never a string literal. See [`localization.md`](localization.md) for why the laziness is
     load-bearing.
-16. **Authorization is `[Roles]`; ownership is a validator rule.** `[Roles]` answers "may a Child do
+17. **Authorization is `[Roles]`; ownership is a validator rule.** `[Roles]` answers "may a Child do
     this at all"; `session.Is(command.MemberId) || session.IsParent` answers "may *this* child do it
     to *that* member". Both are needed on any command that names a member in its payload.
 

@@ -14,7 +14,10 @@ namespace Home.Chores.Catalog;
 /// <param name="UnlocksAt">The level a member must reach before this chore is available.</param>
 /// <param name="Reward">What it pays. Always nothing for a duty.</param>
 /// <param name="Experience">What it gives in experience.</param>
-/// <param name="Schedule">The days it is expected on.</param>
+/// <param name="Schedule">
+/// The days it is expected on, as a weekday bit mask. Carried as a <c>ChoreSchedule</c> rather than
+/// the <c>Weekdays</c> enum — see that type for why a flags enum cannot be stored here.
+/// </param>
 /// <param name="AssignedTo">The member responsible, or the unset sentinel when open to anyone.</param>
 /// <param name="IsRetired">Whether the chore has been taken off the board.</param>
 [ReadModel]
@@ -26,7 +29,7 @@ public record ChoreDefinition(
     Level UnlocksAt,
     RewardAmount Reward,
     ExperiencePoints Experience,
-    Weekdays Schedule,
+    ChoreSchedule Schedule,
     MemberId AssignedTo,
     [property: SetValue<ChoreRetired>(true)]
     bool IsRetired = false)

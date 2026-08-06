@@ -51,7 +51,7 @@ Declaration order: concepts → command + its validator → constraints → even
 - Reads happen in `Provide()`; `Handle()` decides and stays pure. A read that can fail returns
   `Result<T, ValidationResult>`.
 - Validator directly below the command. **`RuleFor(command => command)` + a null-check inside `Must`
-  for anything concept-shaped** — see slice.md invariant 14, this is analyzer ARC0013 and it throws
+  for anything concept-shaped** — see slice.md invariant 15, this is analyzer ARC0013 and it throws
   out of the validator rather than rejecting. Every rule carries a lazy localized `.WithMessage`.
 - Events: non-nullable properties, no `DateTime`, no self-id, named for the business fact. Copy onto
   the event whatever the fact was *worth at the time*.
