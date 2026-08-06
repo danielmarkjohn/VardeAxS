@@ -69,6 +69,13 @@ echo "==> rewriting identifiers"
 # `Home` alone is NOT rewritten globally — it appears in `HomeController`-ish words, in `Household`,
 # in `HouseholdClock`, and in ordinary English prose throughout the doc comments. Only the bounded
 # forms above are safe.
+#
+# ⚠️ No `\b` in any of these. macOS ships BSD sed, which does not implement `\b` and does not error
+# on it either — the rule simply never matches, silently. That is how the first run left
+# `Varde.slnx` still pointing at `Source/Home/Home.csproj` while everything around it renamed
+# correctly, so the build failed with MSB3202 on a file the rename appeared to have handled. Each
+# pattern below is instead anchored by punctuation that makes it unambiguous on its own. Same family
+# of trap as `mapfile`, already recorded in .ai/rules — BSD userland is the recurring one here.
 # A while-read loop rather than `mapfile`: macOS ships bash 3.2, which has neither mapfile nor
 # readarray. This is the same trap already recorded in .ai/rules — worth not walking into twice.
 git ls-files \
@@ -94,14 +101,14 @@ while IFS= read -r f; do
         -e 's/\.homeapp-member/.varde-member/g' \
         -e 's/homeapp:member-id/varde:member-id/g' \
         -e 's/HomeApp/Varde/g' \
-        -e 's/\bHome\.Resources\b/Varde.Resources/g' \
-        -e 's/^namespace Home\b/namespace Varde/' \
+        -e 's|Home\.Resources|Varde.Resources|g' \
+        -e 's/^namespace Home;/namespace Varde;/' \
         -e 's/^namespace Home\./namespace Varde./' \
         -e 's/^global using Home\./global using Varde./' \
         -e 's/^using Home\./using Varde./' \
-        -e 's/\bHome\.csproj\b/Varde.csproj/g' \
-        -e 's/\bHome\.dll\b/Varde.dll/g' \
-        -e 's/\bSource\/Home\b/Source\/Varde/g' \
+        -e 's|Home\.csproj|Varde.csproj|g' \
+        -e 's|Home\.dll|Varde.dll|g' \
+        -e 's|Source/Home|Source/Varde|g' \
         "$f"
 done
 
