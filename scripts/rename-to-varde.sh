@@ -65,6 +65,17 @@ git ls-files \
     ':!yarn.lock' \
     ':!scripts/rename-to-varde.sh' |
 while IFS= read -r f; do
+    # Skip symlinks, and check that BEFORE -f, which follows the link and so says "yes, a regular
+    # file" for every one of them. The repository surfaces .ai/ to each assistant through twelve
+    # symlinks (.claude/CLAUDE.md, .claude/rules/*.md, AGENTS.md, and the two folder links) and
+    # rewriting through one would edit the canonical file a second time — exactly the accident
+    # CLAUDE.md warns about. The targets under .ai/ are ordinary tracked files and are rewritten on
+    # their own turn, so nothing is missed by skipping the links.
+    #
+    # Left unguarded this aborted the run half-finished: macOS sed refuses in-place editing on a
+    # non-regular file, and `set -e` stopped the script after 822 files had already moved, which is a
+    # far worse state to be handed than either a clean failure or a clean success.
+    [ -L "$f" ] && continue
     [ -f "$f" ] || continue
     LC_ALL=C sed -i '' \
         -e 's/HOMEAPP_VERSION/VARDE_VERSION/g' \

@@ -74,12 +74,28 @@ fi
 # frontend opens. Rather than speak that protocol in bash, read the ids from Mongo. Override with
 # EMILY_ID / PAPPA_ID to point this at a stack that is not the dev seed.
 
+# Which database holds the read models is the event store name, which the rename to Varde changes and
+# a future namespace split would change again. Discovered by looking for the one with a `members`
+# collection rather than hardcoded, so this script does not quietly start reporting "has the seed run?"
+# the day that name moves. Override with STORE_DB.
+find_store_db() {
+    docker exec "$CHRONICLE" mongosh --quiet --eval \
+        'db.adminCommand({listDatabases:1}).databases
+            .map(d => d.name)
+            .filter(n => !["admin","config","local"].includes(n) && n.indexOf("+") < 0)
+            .filter(n => db.getSiblingDB(n).getCollectionNames().indexOf("members") >= 0)
+            .forEach(n => print(n));' \
+        2>/dev/null | tr -d '\r' | head -1
+}
+
+STORE_DB="${STORE_DB:-$(find_store_db)}"
+
 member_id() {
     # Concatenated onto a string on purpose: printing the _id alone renders it as UUID('…'), because
     # the read model's key is stored as a BSON binary UUID rather than as text. The grep is a second
     # line of defence — a lookup that returned anything but a bare guid would otherwise be posted as
     # the member id and come back as an unreadable JSON binding error rather than "no such member".
-    docker exec "$CHRONICLE" mongosh Home --quiet --eval \
+    docker exec "$CHRONICLE" mongosh "$STORE_DB" --quiet --eval \
         "db.members.find({},{name:1}).forEach(m => { if (String(m.name) === \"$1\") print('' + m._id); });" \
         2>/dev/null \
         | tr -d '\r' \
@@ -91,7 +107,8 @@ EMILY_ID="${EMILY_ID:-$(member_id Emily)}"
 PAPPA_ID="${PAPPA_ID:-$(member_id Pappa)}"
 
 if [ -z "$EMILY_ID" ] || [ -z "$PAPPA_ID" ]; then
-    fail "found the seeded members" "no Emily/Pappa in Mongo via '$CHRONICLE' — has the seed run?"
+    fail "found the seeded members" \
+         "no Emily/Pappa in database '${STORE_DB:-<none found>}' via '$CHRONICLE' — has the seed run?"
     echo; echo "Set EMILY_ID and PAPPA_ID by hand to run against a non-seeded stack." >&2
     exit 1
 fi
