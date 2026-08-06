@@ -325,7 +325,6 @@ vite.config.js
 vite.config.d.ts
 nuget.config
 
-
 # Event model renderer — generated SVG output
 tools/event-model-renderer/output/
 tools/event-model-renderer/node_modules/

@@ -20,13 +20,17 @@ about a moment.
 
 ### Reference — the systems this project was modelled on
 
+This project's conventions were derived from an earlier, private codebase built on the same stack.
+That codebase is referred to throughout these reports only as **Reference**; its name, hosts, people
+and business domain are deliberately absent, and the examples have been re-expressed in this
+project's own domain. What survives is the technique, which is what was worth keeping.
+
 | File | What it holds |
 |---|---|
 | `a7fd2add58f938277.md` | **Reference's agentic system** — the `.ai/` corpus, the four-layer authority model, the symlink fan-out, gates and evidence, the falsification ledger |
 | `a7584e8b06568a566.md` | **Cratis event modeling** — slice anatomy, the four slice types, every invariant, the API surface, spec conventions. The most useful single reference for writing a slice |
 | `a31a216f7c488b615.md` | **Arc frontend** — hooks with real signatures, `@cratis/components` unstyled + pass-through preset, proxy generation, Tailwind v4 |
-| `ad027adb14dfdd634.md` | **Reference's Planning system** — index/record split, ADR library, acceptance grammar, and an opinionated "what a solo developer should actually copy" |
-| `aeccadd852d368127.md` | **Deployment** — two production repos compared, ending in the recommendation this repo followed |
+| `aeccadd852d368127.md` | **Deployment** — the topology comparison that ended in the recommendation this repo followed |
 
 ### Product and design
 

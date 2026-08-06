@@ -181,10 +181,16 @@ and **there is no Harvard Grant Study on chores at all.**
 
 ## 7. Research preserved
 
-`Planning/agent-reports/` — **64 reports**, indexed in its README. Read the index before
+`Planning/agent-reports/` — **58 reports**, indexed in its README. Read the index before
 re-researching anything. The most valuable: Reference's agentic system and Cratis slice reference, the
 deployment study, the product research that produced the unlock ladder and the Norwegian ukelønn
 numbers, and the 1,910-line neurodivergence design doc.
+
+The reports that studied the private codebase this project's conventions came from carry no trace
+of it: it appears only as **Reference**, and its hosts, people, vendors and business domain have
+been removed, with the examples re-expressed in this project's own domain. Six reports whose entire
+subject was that codebase were dropped rather than anonymised, because nothing useful survived the
+anonymising.
 
 Design briefs in `Planning/design/`: `UX.md`, `NEURODIVERGENCE.md`, `KITCHEN.md`, `HOUSEHOLD.md`,
 `CALENDAR.md`, `ROUTINES.md`, `NOTIFICATIONS.md`, `NAMING.md`.

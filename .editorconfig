@@ -121,53 +121,50 @@ dotnet_diagnostic.IDE0022.severity = none
 dotnet_diagnostic.IDE0055.severity = none
 
 
-# Chronicle analyzers (Cratis.Chronicle.CodeAnalysis, referenced by Core, Lobby and Lobby.Contracts alongside
-# Cratis.CodeAnalysis). PARTIAL adoption, measured 2026-08-02: referencing the package unpinned produced 154
-# diagnostic sites across 8 ids, every one triaged, and NOT ONE was a genuine defect — so the eight ids that
-# fire are off, and the value taken is the four that fire at ZERO sites today and guard defects that are
-# invisible at compile time and catastrophic at runtime.
+# Chronicle analyzers (Cratis.Chronicle.CodeAnalysis, referenced by Source/Home alongside Cratis.CodeAnalysis).
+# PARTIAL adoption: eight ids are off because each fires on a shape this codebase writes deliberately, and the
+# value taken is the four that guard defects invisible at compile time and catastrophic at runtime.
+#
+# PROVENANCE: the per-id triage below was carried out on the project this repository's conventions were
+# modelled on, and the dispositions were carried across with them. The *mechanism* explanations are properties
+# of the analyzers themselves and hold anywhere; the site counts were specific to that codebase and are not
+# repeated here. Nothing in this block has been re-measured against Source/Home — treat it as an inherited
+# default worth re-triaging, not as a measurement of this repo.
 #
 # The bulk dotnet_analyzer_diagnostic.severity above forces EVERY analyzer to warning, which both DEMOTES the
-# CHR rules that ship as Error upstream (CHR0002/CHR0005/CHR0010 — verified by setting them to `default` and
-# watching the same sites re-emit as 48 build errors) and PROMOTES one that ships below warning (CHR0025).
-# Every id Reference has an opinion about is therefore pinned explicitly here rather than left to that line.
+# CHR rules that ship as Error upstream (CHR0002/CHR0005/CHR0010) and PROMOTES one that ships below warning
+# (CHR0025). Every id with an opinion attached is therefore pinned explicitly here rather than left to that line.
 #
-# ON AT ERROR — each is a runtime-only hazard this corpus already documents, each verified by planting the
-# defect and watching the analyzer fire, and each at zero sites today so it costs nothing until someone
-# makes the mistake:
+# ON AT ERROR — each is a runtime-only hazard, and each costs nothing until someone makes the mistake:
 #   CHR0034  [PII] on an EventSourceId<T>  -> Chronicle throws PIINotSupportedOnEventSourceId at runtime
 #   CHR0035  a read-model property named _subject -> collides with Chronicle's reserved MongoDB field
 #   CHR0038  a cross-subject [PII] [Join] -> 'oaep decoding error' that freezes every projection partition
 # ON AT WARNING:
-#   CHR0039  an unawaited Task-returning Cratis Testing Should* assertion. REF0014 above strictly supersets
-#            it; both stay on per the REF0014 note (two warnings on one defect beats dropping real coverage).
+#   CHR0039  an unawaited Task-returning Cratis Testing Should* assertion — the assertion silently no-ops,
+#            and CS4014 cannot see it because the call is an extension method returning Task.
 #
-# OFF — all 154 measured sites, none a defect. Reason per id:
-#   CHR0002 (19)  demands [EventType] on EVERY generic argument of a fluent projection-builder call, so it hits
-#                 the child model type of .Children<TChild>(), the key type of .IdentifiedBy<TKey>(), and the
-#                 join-key property type of .Join(...).On<TProperty>(). None is an event. It flagged no
-#                 .From/.Join/.RemovedWith event argument anywhere in Reference — those all carry [EventType]
-#   CHR0004 (2)   analyzes PRIVATE HELPER methods on a reactor class as if they were handlers. Its helper-skip
-#                 guard keys on the return type, which accepts the Task/Task<T> a helper returns, so it never
-#                 bites; Chronicle's own discovery instead requires parameter 0 to be a registered event type
-#   CHR0005 (5)   same analyzer, same root cause — it reads the helper's first parameter as the event parameter
-#   CHR0010 (2)   synthesizes a "<default>" store for an event type with no [EventStore] attribute. The runtime
-#                 DROPS unattributed types from store inference rather than counting them, and Lobby's host is
-#                 configured with eventStore "RefLobby" — the same store Lobby.Contracts declares — which
-#                 Chronicle resolves to the local event log. Both flagged projections are single-store in reality
-#   CHR0024 (37)  four blind spots, each a correct Reference shape: a computed expression-bodied property on the record
-#                 body (2), a [Nested] child whose own record carries the [FromEvent<T>] (5), a property mapped
-#                 from EventContext via [FromAll(contextProperty: ...)] so no event can carry the name (5), and a
-#                 bare AutoMapped property on a [ChildrenFrom<T>] child record (25). It also flags a [Join]ed
-#                 property. 35 of the 37 are additionally pinned by a green ReadModelScenario spec asserting the
-#                 projected value; the 2 computed ones are outside the projection surface entirely
-#   CHR0025 (50)  ships below warning upstream (it vanishes entirely at `default`); its own message states the
-#                 flagged shape "is fine — no change is needed" for the intended case, which is Reference's case
-#   CHR0029 (18)  demands deleting explicit .Set(x => x.P).To(e => e.P) mappings in favour of implicit AutoMap,
-#                 contradicting slice.md's "prefer an explicit mapping — self-documenting" rule
-#   CHR0030 (21)  fires once per (child list property, sibling event) pair whenever a [ChildrenFrom] child
-#                 accumulates fields from several events, each filling its own. Refuted by mutation: the
-#                 recorded list survives a later non-carrying payload event on the same child.
+# OFF — each fires on a shape that is correct here. Reason per id:
+#   CHR0002  demands [EventType] on EVERY generic argument of a fluent projection-builder call, so it hits
+#            the child model type of .Children<TChild>(), the key type of .IdentifiedBy<TKey>(), and the
+#            join-key property type of .Join(...).On<TProperty>(). None of those is an event.
+#   CHR0004  analyzes PRIVATE HELPER methods on a reactor class as if they were handlers. Its helper-skip
+#            guard keys on the return type, which accepts the Task/Task<T> a helper returns, so it never
+#            bites; Chronicle's own discovery instead requires parameter 0 to be a registered event type
+#   CHR0005  same analyzer, same root cause — it reads the helper's first parameter as the event parameter
+#   CHR0010  synthesizes a "<default>" store for an event type with no [EventStore] attribute. The runtime
+#            DROPS unattributed types from store inference rather than counting them, so a single-store
+#            projection is reported as crossing stores when it does not
+#   CHR0024  four blind spots, each a correct shape: a computed expression-bodied property on the record
+#            body, a [Nested] child whose own record carries the [FromEvent<T>], a property mapped from
+#            EventContext via [FromAll(contextProperty: ...)] so no event can carry the name, and a bare
+#            AutoMapped property on a [ChildrenFrom<T>] child record. It also flags a [Join]ed property
+#   CHR0025  ships below warning upstream (it vanishes entirely at `default`); its own message states the
+#            flagged shape "is fine — no change is needed" for the intended case, which is the case here
+#   CHR0029  demands deleting explicit .Set(x => x.P).To(e => e.P) mappings in favour of implicit AutoMap,
+#            contradicting slice.md's "prefer an explicit mapping — self-documenting" rule
+#   CHR0030  fires once per (child list property, sibling event) pair whenever a [ChildrenFrom] child
+#            accumulates fields from several events, each filling its own. Refuted by mutation: the
+#            recorded list survives a later non-carrying payload event on the same child.
 dotnet_diagnostic.CHR0002.severity = none
 dotnet_diagnostic.CHR0004.severity = none
 dotnet_diagnostic.CHR0005.severity = none
@@ -189,14 +186,14 @@ csharp_indent_braces = false
 resharper_inconsistent_naming_highlighting = none
 resharper_check_namespace_highlighting = none
 resharper_unused_member_local_highlighting = none
-# Cratis.Specifications analyzers (CRSPEC*, shipped with the 4.0.0 package). CRSPEC0001-0006 hold Reference's spec
-# conventions (should_* naming, one spec per file, public specs, no [Fact] on a given context, no explicit
-# base-lifecycle calls, no missing test attribute) and stay on. CRSPEC0007 is turned off deliberately: it
-# forbids a Because() on a reusable given context, but Reference intentionally hoists a *constant, meaning-free* act
-# into a hook-driven unit-spec given base whose leaves vary only the arranged input (via an abstract/virtual
-# member) and the [Fact] assertions — the sanctioned "vary the input, not the act" shape (an_identity_accessor,
-# a_partner_portal_command/query, a_localized_request). specs.md's "don't hide Execute/Validate" anti-pattern
-# is about CommandScenario specs where Execute-vs-Validate is the meaningful axis, not these.
+# Cratis.Specifications analyzers (CRSPEC*, shipped with the 4.0.0 package). CRSPEC0001-0006 hold this
+# project's spec conventions (should_* naming, one spec per file, public specs, no [Fact] on a given context,
+# no explicit base-lifecycle calls, no missing test attribute) and stay on. CRSPEC0007 is turned off
+# deliberately: it forbids a Because() on a reusable given context, but a reusable given base may legitimately
+# hoist a *constant, meaning-free* act, with its leaves varying only the arranged input (via an abstract or
+# virtual member) and the [Fact] assertions — the sanctioned "vary the input, not the act" shape.
+# specs.md's "don't hide Execute/Validate" anti-pattern is about CommandScenario specs where Execute-vs-Validate
+# is the meaningful axis, not these.
 dotnet_diagnostic.CRSPEC0007.severity = none
 dotnet_diagnostic.CA1001.severity = none
 dotnet_diagnostic.CA1008.severity = none
