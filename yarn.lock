@@ -304,6 +304,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cratis/eslint-plugin-arc@npm:21.0.1":
+  version: 21.0.1
+  resolution: "@cratis/eslint-plugin-arc@npm:21.0.1"
+  peerDependencies:
+    eslint: ">=9"
+  checksum: 10c0/fa2fcd4a5477fd1f4015502eccc53fccda3a127ecf4124d0629768536aa01d20bbec60328bddbc4a5182e413427821cac1a493b841e1cb7598de0622a0ab429d
+  languageName: node
+  linkType: hard
+
 "@cratis/fundamentals@npm:7.17.1, @cratis/fundamentals@npm:^7.17.1":
   version: 7.17.1
   resolution: "@cratis/fundamentals@npm:7.17.1"
@@ -5155,6 +5164,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
+    "@cratis/eslint-plugin-arc": "npm:21.0.1"
     "@eslint/eslintrc": "npm:3.3.1"
     "@eslint/js": "npm:9.35.0"
     "@tailwindcss/vite": "npm:4.1.13"

@@ -1,5 +1,3 @@
-/// <reference types="vitest/config" />
-
 import { fileURLToPath } from 'node:url';
 
 import { EmitMetadataPlugin } from '@cratis/arc.vite';
@@ -16,6 +14,13 @@ import { defineConfig } from 'vitest/config';
  * see it — this config's `root`, the tsconfig `include`, and the `@source`
  * directives in `index.css` — names the dot segment literally, because `*` and
  * `**` never match a directory whose name starts with a dot.
+ *
+ * `defineConfig` comes from `vitest/config` rather than `vite`, which is what
+ * carries the types for the `test` block at the bottom. Keep it that way: this
+ * file used to open with a `/// <reference types="vitest/config" />` directive as
+ * well, and that directive was removed rather than exempted, because
+ * `@typescript-eslint/triple-slash-reference` rejects it and it named the same
+ * types the import already brings in.
  */
 export default defineConfig({
     root: fileURLToPath(new URL('./', import.meta.url)),

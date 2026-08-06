@@ -28,6 +28,7 @@
         "lint:ci": "yarn workspace home lint:ci"
     },
     "devDependencies": {
+        "@cratis/eslint-plugin-arc": "21.0.1",
         "@eslint/eslintrc": "3.3.1",
         "@eslint/js": "9.35.0",
         "@tailwindcss/vite": "4.1.13",
