@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
-import { ValidationResultReason } from '@cratis/arc/validation';
 import { EmptyState, PageShell } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { commandProblemsOrFallback } from '../../commandProblems';
 import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
 import { hasLoaded } from '../../Progression/Profile/profileState';
@@ -49,14 +49,22 @@ const levelUpLingerMs = 1400;
 /**
  * What a rejected completion says.
  *
- * Only a rejection whose reason is `rule` carries a message written for a person — everything else
- * ("choreId is required", a concurrency violation, a malformed body) is a developer diagnostic that
- * a seven-year-old must never be shown. So the server's own words are preferred where they exist,
- * and our own four-word sentence covers the rest.
+ * `commandProblemsOrFallback` is the house helper, used here with the exception list deliberately
+ * EMPTY — which is the one place a child surface departs from the parent screens.
+ *
+ * A validator message is authored copy and arrives already localized ("You already did that one
+ * today"), so it is shown verbatim and never rewritten. An exception message is not copy: it is
+ * `Error during server call: TypeError: Failed to fetch`, and a seven-year-old reading a stack trace
+ * is worse than no explanation at all. Everything that is not an authored rule therefore collapses
+ * into one four-word sentence she can act on. The message is still never translated or reclassified
+ * — it is simply not shown to the person who cannot use it.
  */
 const failureMessage = (result: CommandResult<ChoreCompleted>): string =>
-    result.validationResults.find(rejection => rejection.reason === ValidationResultReason.Rule)
-        ?.message ?? strings.chores.board.completionFailed;
+    commandProblemsOrFallback(
+        result.validationResults.map(rejection => rejection.message),
+        [],
+        strings.chores.board.completionFailed
+    )[0];
 
 /** Adds an id to one of the signal lists without duplicating it. */
 const including = (ids: readonly string[] | undefined, id: string): string[] =>
@@ -224,6 +232,7 @@ export const BoardPage = () => {
             onComplete={card => void onComplete(card)}
             onOpenProfile={() => navigate('/progress')}
             onOpenRewards={() => navigate('/rewards')}
+            onOpenParentScreens={() => navigate('/parent')}
             onSignOut={() => void signOut()}
         />
     );

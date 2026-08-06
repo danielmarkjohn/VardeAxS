@@ -30,7 +30,10 @@ public record NotificationId(long Value) : ConceptAs<long>(Value)
     /// Zero also reads correctly as a read-watermark meaning "nothing has been read yet", because
     /// no notice can sit below the first position in the log.
     /// </remarks>
-    public static readonly NotificationId NotSet = new(0);
+    // 0L rather than 0: an int argument converts equally well to long and — through the implicit
+    // operator below — to NotificationId itself, so the primary constructor and the record's copy
+    // constructor are both applicable and neither is better. A long literal is an exact match.
+    public static readonly NotificationId NotSet = new(0L);
 
     /// <summary>Implicitly converts a <see cref="long"/> to a <see cref="NotificationId"/>.</summary>
     /// <param name="value">The value to convert from.</param>

@@ -15,6 +15,7 @@ import {
 import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
+import { isParent } from '../../appShellState';
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups } from './boardState';
@@ -36,6 +37,15 @@ export interface BoardViewProps {
     onOpenProfile: () => void;
     /** Called when the member goes looking for something to spend on. */
     onOpenRewards: () => void;
+    /**
+     * Called when a parent leaves for the parent surfaces.
+     *
+     * The control is drawn only for a parent or an administrator. Parents do chores too — that is
+     * what makes it a family board — so a parent's board IS this screen, with one extra way out of
+     * it. A child never sees the control at all, which is a kinder gate than a screen that refuses
+     * her after she taps.
+     */
+    onOpenParentScreens: () => void;
     /** Called when the member taps "I am done". */
     onSignOut: () => void;
     /** A completion that came back rejected, in words. */
@@ -63,6 +73,7 @@ export const BoardView = ({
     onComplete,
     onOpenProfile,
     onOpenRewards,
+    onOpenParentScreens,
     onSignOut,
     error,
 }: BoardViewProps) => {
@@ -105,7 +116,9 @@ export const BoardView = ({
     return (
         <PageShell variant={surface} drift={kiosk} contentClassName='gap-6'>
             <header className='flex flex-col gap-4'>
-                <div className='flex items-center gap-4'>
+                {/* Wraps rather than shrinks. On a narrow phone the streak and the money drop to a
+                    second line intact; nothing in the header is ever squeezed to unreadable. */}
+                <div className='flex flex-wrap items-center gap-4'>
                     <button
                         type='button'
                         onClick={onOpenProfile}
@@ -134,18 +147,19 @@ export const BoardView = ({
                         {format(strings.chores.board.greeting, { name: profile.name })}
                     </h1>
 
-                    <StreakFlame days={profile.streak} size={kiosk ? 'kiosk' : 'md'} />
+                    <span className='flex items-center gap-3'>
+                        <StreakFlame days={profile.streak} size={kiosk ? 'kiosk' : 'md'} />
 
-                    {/* Only when there is something to wait for. A dashed zero is a reminder that
-                        nothing has been earned, which is not a thing this app says. */}
-                    {profile.owed > 0 && (
-                        <CoinAmount
-                            amount={profile.owed}
-                            tone='pending'
-                            size={kiosk ? 'xl' : 'lg'}
-                            className='hidden sm:inline-flex'
-                        />
-                    )}
+                        {/* Only when there is something to wait for. A dashed zero is a reminder
+                            that nothing has been earned, which is not a thing this app says. */}
+                        {profile.owed > 0 && (
+                            <CoinAmount
+                                amount={profile.owed}
+                                tone='pending'
+                                size={kiosk ? 'xl' : 'lg'}
+                            />
+                        )}
+                    </span>
 
                     <LevelBadge
                         level={progress.level}
@@ -229,9 +243,30 @@ export const BoardView = ({
             </div>
 
             <div className='flex flex-wrap items-center justify-between gap-3'>
-                <Button variant='secondary' size={buttonSize} iconLeft='trophy' onClick={onOpenRewards}>
-                    {strings.app.nav.rewards}
-                </Button>
+                <span className='flex flex-wrap items-center gap-3'>
+                    <Button
+                        variant='secondary'
+                        size={buttonSize}
+                        iconLeft='trophy'
+                        onClick={onOpenRewards}
+                    >
+                        {strings.app.nav.rewards}
+                    </Button>
+
+                    {/* The only way into the parent surfaces. It lands on the payout queue, which
+                        is the one parent screen with a deadline attached. */}
+                    {isParent(profile.role) && (
+                        <Button
+                            variant='ghost'
+                            size={buttonSize}
+                            iconLeft='hand-coins'
+                            onClick={onOpenParentScreens}
+                        >
+                            {strings.parent.nav.payouts}
+                        </Button>
+                    )}
+                </span>
+
                 <Button variant='primary' size={buttonSize} iconLeft='check' onClick={onSignOut}>
                     {strings.identity.signOut}
                 </Button>

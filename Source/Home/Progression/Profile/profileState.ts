@@ -10,17 +10,7 @@
 
 import type { MemberProfile } from './Profile';
 
-/**
- * The highest level the curve defines. Mirrors `Levelling.MaxLevel`.
- *
- * Duplicated from the backend deliberately, and it is the ONLY number here that is: the profile
- * carries no "is this the top" flag, and `experienceForNextLevel` keeps growing past level 50
- * because the formula has no cap in it. Without this constant the bar at the ceiling would show a
- * next level that can never be reached.
- */
-export const maxLevel = 50;
-
-/** What the {@link XpBar} needs, derived from a profile. */
+/** What the `XpBar` needs, derived from a profile. */
 export interface LevelProgress {
     /** The level currently reached. */
     level: number;
@@ -32,8 +22,17 @@ export interface LevelProgress {
     atMaxLevel: boolean;
 }
 
-/** Whether the member has reached the level cap. */
-export const isAtMaxLevel = (profile: MemberProfile): boolean => profile.level >= maxLevel;
+/**
+ * Whether the member has reached the level cap.
+ *
+ * Read off `progressThroughLevel` rather than by comparing the level to a copy of
+ * `Levelling.MaxLevel`. Below the ceiling the fraction is `(total - floor) / span` with `total`
+ * strictly under the next level's cost, so it is strictly under one; `Levelling.ProgressThroughLevel`
+ * returns exactly one only at the cap. That makes a full bar an unambiguous signal the server
+ * already sends — and it keeps the level curve's constants where they belong, which is the one
+ * place that owns them.
+ */
+export const isAtMaxLevel = (profile: MemberProfile): boolean => profile.progressThroughLevel >= 1;
 
 /**
  * Experience still to earn before the next level.

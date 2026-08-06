@@ -58,16 +58,6 @@ public record UpcomingEvent(
     public const int DefaultHorizonDays = 14;
 
     /// <summary>
-    /// The furthest ahead this surface will look.
-    /// </summary>
-    /// <remarks>
-    /// A cap on a caller-supplied number, because the expansion walks a day at a time and an
-    /// open-ended repeat has no natural end. A quarter is well past any use this list has, and it is
-    /// the difference between a bounded query and a way to make the home server think.
-    /// </remarks>
-    public const int MaximumHorizonDays = 90;
-
-    /// <summary>
     /// What is coming up for one member.
     /// </summary>
     /// <param name="memberId">The member whose list to build.</param>
@@ -102,23 +92,6 @@ public record UpcomingEvent(
         IHouseholdClock clock) =>
         Compose(MemberId.NotSet, wholeHousehold: true, days, readModels, clock);
 
-    /// <summary>
-    /// Clamps a caller-supplied horizon to something the expansion can walk.
-    /// </summary>
-    /// <param name="days">The number of days asked for.</param>
-    /// <returns>A horizon between one day and <see cref="MaximumHorizonDays"/>.</returns>
-    /// <remarks>
-    /// Zero and negative numbers become the default rather than an error. A frontend that has not
-    /// finished initialising sends zero, and answering it with a fortnight is right in every case a
-    /// household will ever hit — where a validation failure on a read is just a blank screen.
-    /// </remarks>
-    public static int Horizon(int days) => days switch
-    {
-        <= 0 => DefaultHorizonDays,
-        > MaximumHorizonDays => MaximumHorizonDays,
-        _ => days,
-    };
-
     static async Task<IEnumerable<UpcomingEvent>> Compose(
         MemberId memberId,
         bool wholeHousehold,
@@ -127,7 +100,7 @@ public record UpcomingEvent(
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        var to = today.AddDays(Horizon(days) - 1);
+        var to = today.AddDays(Home.Calendar.Horizon.Days(days, DefaultHorizonDays) - 1);
 
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The

@@ -142,11 +142,11 @@ export const RewardsView = ({
                             </thead>
                             <tbody className='divide-y divide-home-border-subtle'>
                                 {rows.map(reward => {
-                                    const rewardId = reward.id.toString();
-                                    const availableTo = reward.availableTo?.toString();
+                                    const rewardId = String(reward.id);
+                                    const availableTo = String(reward.availableTo ?? '');
                                     const who = isUnassigned(availableTo)
                                         ? strings.parent.shared.anyone
-                                        : (membersById.get(availableTo ?? '') ??
+                                        : (membersById.get(availableTo) ??
                                           strings.parent.shared.unknownMember);
 
                                     return (

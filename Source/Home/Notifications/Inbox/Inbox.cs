@@ -78,23 +78,6 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<MemberInbox> ForMember(MemberId memberId, IReadModels readModels)
     {
-        var unread = await UnreadFor(memberId, readModels);
-        return new MemberInbox(memberId, unread.Count, unread);
-    }
-
-    /// <summary>
-    /// The unread lines for one member, newest first.
-    /// </summary>
-    /// <param name="memberId">The member whose inbox to compose.</param>
-    /// <param name="readModels">Reads everything the composition needs.</param>
-    /// <returns>The unread lines.</returns>
-    /// <remarks>
-    /// Internal rather than public so it does not become a second route saying the same thing as
-    /// <see cref="ForMember"/>. It exists so the digest groups exactly what the inbox shows — two
-    /// screens disagreeing about what is waiting is how a parent learns to trust neither.
-    /// </remarks>
-    internal static async Task<List<InboxEntry>> UnreadFor(MemberId memberId, IReadModels readModels)
-    {
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household has a handful of members and a few
@@ -105,7 +88,7 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
         // terms of a role. An empty inbox is the honest answer rather than a crash.
         if (!members.TryGetValue(memberId, out var reader))
         {
-            return [];
+            return new MemberInbox(memberId, 0, []);
         }
 
         var preferences =
@@ -118,13 +101,19 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
 
         var logs = await readModels.GetInstances<MemberNotificationLog>();
 
-        return
+        List<InboxEntry> unread =
         [
             .. logs
                 .SelectMany(log => log.All().Select(notice => (Log: log, Notice: notice)))
-                .Where(entry => Notified.Reaches(entry.Notice.Kind, entry.Log.Id, memberId, reader.Role))
-                .Where(entry => preferences.WantsToHearAbout(entry.Notice.Kind, reader.Role))
-                .Where(entry => !receipts.HasRead(entry.Notice.Id))
+
+                // Three separate questions, deliberately in this order: does the fact concern me at
+                // all, do I want to hear about that kind, and have I already dealt with it. A notice
+                // that fails the first is not mine to see; one that fails the second is mine and
+                // silenced; one that fails the third is mine and finished.
+                .Where(entry =>
+                    Notified.Reaches(entry.Notice.Kind, entry.Log.Id, memberId, reader.Role) &&
+                    preferences.WantsToHearAbout(entry.Notice.Kind, reader.Role) &&
+                    !receipts.HasRead(entry.Notice.Id))
 
                 // Newest first, by the notice's own place in the household's event log. No clock and
                 // no tie-breaking: a higher id is a later fact across every member's stream at once,
@@ -140,6 +129,8 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
                     entry.Notice.Amount,
                     entry.Notice.On))
         ];
+
+        return new MemberInbox(memberId, unread.Count, unread);
     }
 }
 
@@ -150,6 +141,11 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
 /// The badge on the nav, and nothing else. It exists as its own read model with its own route so the
 /// one number that is on screen all the time does not drag a whole inbox across the wire on every
 /// poll — and so a future frontend can watch it without ever fetching the list.
+/// <para>
+/// It is counted by composing the inbox and taking its length, not by a cheaper count of its own.
+/// A badge saying four beside a list holding three is how a parent learns to trust neither, and at
+/// household scale the composition is a handful of document reads.
+/// </para>
 /// </remarks>
 /// <param name="MemberId">The member.</param>
 /// <param name="Count">How many notices are waiting.</param>
@@ -164,5 +160,5 @@ public record UnreadNotifications(MemberId MemberId, int Count)
     /// <returns>The count.</returns>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<UnreadNotifications> ForMember(MemberId memberId, IReadModels readModels) =>
-        new(memberId, (await MemberInbox.UnreadFor(memberId, readModels)).Count);
+        new(memberId, (await MemberInbox.ForMember(memberId, readModels)).UnreadCount);
 }

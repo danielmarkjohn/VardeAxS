@@ -1,7 +1,17 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { Avatar, cn, EmptyState, PageShell, PinKeypad, pressable, transitionBase } from 'Components';
-import { useSurfaceMode } from 'DesignSystem';
+import {
+    Avatar,
+    Button,
+    cn,
+    EmptyState,
+    LanguageToggle,
+    PageShell,
+    PinKeypad,
+    pressable,
+    transitionBase,
+} from 'Components';
+import { useSurfaceMode, useTheme } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { useIdentity } from '../../../Identity/IdentityContext';
@@ -194,8 +204,49 @@ export const MemberPicker = () => {
                     <p className='text-center text-home-body-l text-home-text-secondary'>
                         {strings.identity.picker.hint}
                     </p>
+
+                    <DeviceSettings />
                 </>
             )}
         </PageShell>
+    );
+};
+
+/**
+ * The device's own settings: which palette, how big, which language.
+ *
+ * They live on the picker and nowhere else, and that placement is the whole design. Surface mode is
+ * a property of the DEVICE, not of the person holding it — a 10" wall tablet and a 10" tablet held
+ * in a lap report the same viewport and need very different type sizes, so no media query can tell
+ * them apart and the household has to say which one this is, once. The picker is where a device is
+ * set up, and it is the one screen no child is trying to get work done on: putting these controls on
+ * her board instead would hand a seven-year-old three ways to make the app unreadable.
+ */
+const DeviceSettings = () => {
+    const { theme, toggleTheme } = useTheme();
+    const { surface, setSurface } = useSurfaceMode();
+
+    return (
+        <div className='flex flex-wrap items-center justify-center gap-3 pt-4'>
+            <Button
+                variant='ghost'
+                size='sm'
+                iconLeft={theme === 'dark' ? 'sun' : 'moon'}
+                onClick={toggleTheme}
+            >
+                {theme === 'dark' ? strings.app.theme.light : strings.app.theme.dark}
+            </Button>
+
+            <Button
+                variant='ghost'
+                size='sm'
+                iconLeft='house'
+                onClick={() => setSurface(surface === 'kiosk' ? 'phone' : 'kiosk')}
+            >
+                {surface === 'kiosk' ? strings.app.surface.phone : strings.app.surface.kiosk}
+            </Button>
+
+            <LanguageToggle hideLabel />
+        </div>
     );
 };

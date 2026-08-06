@@ -1,5 +1,5 @@
 import { Guid } from '@cratis/fundamentals';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
@@ -8,13 +8,6 @@ import { commandProblemsOrFallback } from '../../commandProblems';
 import { PayOut } from '../PayOut/PayOut';
 import { Outstanding } from './Queue';
 import { PayoutQueueView } from './PayoutQueueView';
-import type { DateParts } from './payoutQueueState';
-
-/** Today, in the browser's own zone — which on a household LAN is the household's zone. */
-const todayParts = (): DateParts => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
-};
 
 /**
  * The payout queue container.
@@ -32,10 +25,6 @@ export const PayoutQueuePage = () => {
 
     const [settlingMemberId, setSettlingMemberId] = useState<string | undefined>(undefined);
     const [problems, setProblems] = useState<Record<string, string[]>>({});
-
-    // Pinned for the lifetime of the screen. A parent settling at 23:59 should not have every "since
-    // Tuesday" shift under their finger at midnight.
-    const today = useMemo(todayParts, []);
 
     const settle = useCallback(
         async (memberId: string, amount: number) => {
@@ -72,7 +61,6 @@ export const PayoutQueuePage = () => {
     return (
         <PayoutQueueView
             entries={result.data}
-            today={today}
             locale={locale}
             isLoading={result.isPerforming}
             settlingMemberId={settlingMemberId}

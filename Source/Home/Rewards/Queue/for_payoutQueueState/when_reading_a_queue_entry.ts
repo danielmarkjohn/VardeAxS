@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
     breakdownExplainsBalance,
     breakdownTotal,
-    daysWaiting,
     formatDay,
     toDateParts,
     totalOutstanding,
@@ -55,31 +54,6 @@ describe('when reading a day off a queue entry', () => {
 
     it('should format nothing as an empty string rather than as Invalid Date', () => {
         expect(formatDay(undefined, 'no')).toEqual('');
-    });
-});
-
-describe('when working out how long a balance has been waiting', () => {
-    const today = { year: 2026, month: 8, day: 6 };
-
-    it('should count whole days back to the oldest unpaid chore', () => {
-        expect(daysWaiting({ year: 2026, month: 8, day: 3 }, today)).toEqual(3);
-    });
-
-    it('should count a chore done today as no wait at all', () => {
-        expect(daysWaiting(today, today)).toEqual(0);
-    });
-
-    it('should count across a month boundary', () => {
-        expect(daysWaiting({ year: 2026, month: 7, day: 30 }, today)).toEqual(7);
-    });
-
-    it('should never report a negative wait', () => {
-        // A completion dated tomorrow is a clock disagreement, not a debt from the future.
-        expect(daysWaiting({ year: 2026, month: 8, day: 9 }, today)).toEqual(0);
-    });
-
-    it('should report nothing when the oldest day is not known', () => {
-        expect(daysWaiting(undefined, today)).toBeUndefined();
     });
 });
 

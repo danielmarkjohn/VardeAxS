@@ -37,16 +37,17 @@ public record RoutineStepToday(
 /// </summary>
 /// <remarks>
 /// A shape-only read model: it has no projection wiring, and is composed at the query edge from the
-/// routine catalogue and the member's routine record. Nothing here is stored, because none of it is a
-/// durable fact — "next", "done" and "finished" are each true only of a particular member on a
-/// particular day, and a stored version would go quietly wrong at local midnight and stay wrong.
+/// routine catalogue and the member's routine record — the composition itself lives in
+/// <see cref="StepRevelation"/>. Nothing here is stored, because none of it is a durable fact:
+/// "next", "done" and "finished" are each true only of a particular member on a particular day, and
+/// a stored version would go quietly wrong at local midnight and stay wrong.
 /// <para>
-/// <b>Everything on this type is a count of what was done. Nothing counts what was not.</b> There is
-/// no missed count, no skipped list, no streak and no completion rate, and the omission is the
-/// design: a step not ticked is simply not ticked, and the app has no word for that. If a future
-/// change wants one, it has to invent the fact first — see <c>Progress/StepLog.cs</c>, which does not
-/// record it — and that is the friction this shape exists to create.
-/// <see cref="StepsRemaining"/> is phrased as what is left, never as what is behind.
+/// <b>Everything on this type counts what was done. Nothing counts what was not.</b> There is no
+/// missed count, no skipped list, no streak and no completion rate, and the omission is the design:
+/// a step not ticked is simply not ticked, and the app has no word for that. A future change that
+/// wants one has to invent the fact first — <see cref="MemberRoutineLog"/> does not record it — and
+/// that is the friction this shape exists to create. <see cref="StepsRemaining"/> is phrased as what
+/// is left, never as what is behind.
 /// </para>
 /// </remarks>
 /// <param name="RoutineId">The routine.</param>
@@ -96,6 +97,10 @@ public record RoutineToday(
     /// read models against the default namespace, so a one-shot Find returns nothing. The filtering
     /// is small enough to do in memory — a household writes a handful of routines, not millions.
     /// </para>
+    /// <para>
+    /// A member whose routine record has not caught up gets a day where nothing is ticked yet, which
+    /// is the right answer for a projection that is behind and not worth a crash over.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<RoutineToday>> ForMember(
@@ -104,106 +109,8 @@ public record RoutineToday(
         IHouseholdClock clock)
     {
         var routines = await readModels.GetInstances<Routine>();
-
-        // A member whose routine record has not caught up gets a day where nothing is ticked yet,
-        // which is the right answer for a projection that is behind and not worth a crash over.
         var routineLog = await readModels.GetInstanceById<MemberRoutineLog>(memberId.Value.ToString());
 
-        return Compose(routines, routineLog, memberId, clock.Today());
-    }
-
-    /// <summary>
-    /// Builds a member's day from the plans and what she has ticked.
-    /// </summary>
-    /// <param name="routines">Every routine the household has written.</param>
-    /// <param name="routineLog">The member's routine record, or null when it has not caught up.</param>
-    /// <param name="memberId">The member whose day to build.</param>
-    /// <param name="today">Today's date in the household's time zone.</param>
-    /// <returns>The routines that run today, in anchor order.</returns>
-    /// <remarks>
-    /// Public and pure so the composition can be specified directly, without a read-model store
-    /// standing in the way. Anchor order is the enum's own order — see <see cref="Routines.Anchor"/>,
-    /// where the numbering is the order the day happens — with the title breaking ties so a member
-    /// with two routines on one anchor sees them in a stable order rather than a shuffled one.
-    /// </remarks>
-    public static IEnumerable<RoutineToday> Compose(
-        IEnumerable<Routine> routines,
-        MemberRoutineLog? routineLog,
-        MemberId memberId,
-        DateOnly today) =>
-        [
-            .. routines
-                .Where(routine => routine.BelongsTo == memberId && routine.RunsOn(today))
-                .OrderBy(routine => routine.Anchor)
-                .ThenBy(routine => routine.Title.Value, StringComparer.OrdinalIgnoreCase)
-                .Select(routine => From(routine, routineLog, today))
-        ];
-
-    /// <summary>
-    /// The if-then sentence for a step, as one string.
-    /// </summary>
-    /// <param name="when">The situation that fires the step.</param>
-    /// <param name="then">The one thing that gets done.</param>
-    /// <returns>The joined sentence, or just whichever half exists.</returns>
-    /// <remarks>
-    /// Joined here rather than left to each surface, so no consumer can drift into showing half of
-    /// it. Nothing is inserted between the halves beyond a space: the household writes the "når …, så
-    /// …" form itself, in its own words, and a template that bolted the connective on would fight the
-    /// phrasing the child actually rehearsed.
-    /// </remarks>
-    public static string PlanFor(WhenClause? when, ThenAction? then)
-    {
-        var whenPart = when?.Value ?? string.Empty;
-        var thenPart = then?.Value ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(whenPart))
-        {
-            return thenPart;
-        }
-
-        return string.IsNullOrWhiteSpace(thenPart) ? whenPart : $"{whenPart} {thenPart}";
-    }
-
-    static RoutineToday From(Routine routine, MemberRoutineLog? routineLog, DateOnly today)
-    {
-        var done = routineLog?.DoneOn(routine.Id, today) ?? new HashSet<StepId>();
-        var ordered = routine.OrderedSteps().ToList();
-
-        // The next step is the first one not ticked, in the routine's own order — not the first
-        // un-ticked one in some priority order, because a routine is a chain and the point of the
-        // chain is that each step's cue is the previous step's action. Ticking step three before step
-        // two is allowed and simply means the next step is two; the plan is a guide, not a gate.
-        var next = ordered.Find(step => !done.Contains(step.StepId));
-
-        var steps = ordered.ConvertAll(step => new RoutineStepToday(
-            step.StepId,
-            step.When,
-            step.Then,
-            PlanFor(step.When, step.Then),
-            step.CompletesChore,
-            done.Contains(step.StepId),
-            next is not null && step.StepId == next.StepId,
-            step.Position));
-
-        var stepsDone = steps.Count(step => step.IsDone);
-
-        return new RoutineToday(
-            routine.Id,
-            routine.Title,
-            routine.Anchor,
-            routine.BelongsTo,
-            routine.HasBeenRehearsed,
-            steps,
-            steps.Count,
-            stepsDone,
-            steps.Count - stepsDone,
-
-            // An empty routine is not "finished" — there was never a chain to finish, and telling a
-            // child she completed a plan with nothing in it is the app lying to her.
-            steps.Count > 0 && stepsDone == steps.Count,
-            next?.StepId ?? StepId.NotSet,
-            next?.When ?? WhenClause.NotSet,
-            next?.Then ?? ThenAction.NotSet,
-            next is null ? string.Empty : PlanFor(next.When, next.Then));
+        return StepRevelation.ForDay(routines, routineLog, memberId, clock.Today());
     }
 }

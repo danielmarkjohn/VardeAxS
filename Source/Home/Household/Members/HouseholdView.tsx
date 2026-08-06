@@ -95,7 +95,7 @@ export const HouseholdView = ({ members, isLoading, onAddMember }: HouseholdView
                             </thead>
                             <tbody className='divide-y divide-home-border-subtle'>
                                 {rows.map(member => {
-                                    const memberId = member.id.toString();
+                                    const memberId = String(member.id);
                                     const colour = resolveMemberColor(undefined, memberId);
 
                                     return (

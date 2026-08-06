@@ -1,0 +1,162 @@
+import {
+    Avatar,
+    Card,
+    CoinAmount,
+    EmptyState,
+    LevelBadge,
+    PageHeader,
+    StreakFlame,
+    Toolbar,
+    XpBar,
+    helperText,
+} from 'Components';
+import strings, { format } from 'Strings';
+
+import type { MemberProfile } from './Profile';
+import { householdOrder, waitingTotal } from './familyPageState';
+import { levelProgressOf } from './profileState';
+
+/** Props for {@link FamilyView}. */
+export interface FamilyViewProps {
+    /** Every member's standing, in the order `Everyone` returned it. Never re-sorted. */
+    profiles: readonly MemberProfile[];
+    /** The query has not answered yet. */
+    isLoading: boolean;
+}
+
+const countOfChores = (count: number): string =>
+    count === 1 ? strings.parent.family.choresOne : format(strings.parent.family.choresMany, { count });
+
+/**
+ * One member's card.
+ *
+ * Every card is identical: same size, same fields, same order, same emphasis. That uniformity is the
+ * design — a card that grows, glows or gains a badge because of what is on it turns a set of
+ * standings into a ranking, and the difference between the two is whether a seven-year-old can look
+ * at this screen and conclude she is losing.
+ */
+const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
+    const f = strings.parent.family;
+    const memberId = String(profile.memberId ?? profile.name);
+    const progress = levelProgressOf(profile);
+
+    return (
+        <Card padding='md' className='flex flex-col gap-4'>
+            <div className='flex items-center justify-between gap-4'>
+                <div className='flex min-w-0 items-center gap-3'>
+                    <Avatar
+                        name={profile.name}
+                        avatar={profile.avatar}
+                        seed={memberId}
+                        size='md'
+                    />
+                    <p className='truncate text-home-body-l font-bold text-home-text-primary'>
+                        {profile.name}
+                    </p>
+                </div>
+                <LevelBadge level={profile.level} size='md' />
+            </div>
+
+            <XpBar
+                progress={progress.progress}
+                level={progress.level}
+                xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                atMaxLevel={progress.atMaxLevel}
+                size='sm'
+            />
+
+            <dl className='m-0 grid grid-cols-2 gap-3'>
+                <div className='flex flex-col gap-1'>
+                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                        {f.experience}
+                    </dt>
+                    <dd className='m-0 home-tnum text-home-body font-semibold text-home-text-primary'>
+                        {profile.totalExperience} {strings.parent.shared.experienceSuffix}
+                    </dd>
+                </div>
+
+                <div className='flex flex-col gap-1'>
+                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                        {f.streak}
+                    </dt>
+                    <dd className='m-0'>
+                        <StreakFlame days={profile.streak} size='sm' />
+                    </dd>
+                </div>
+
+                <div className='flex flex-col gap-1'>
+                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                        {f.doneToday}
+                    </dt>
+                    <dd className='m-0 text-home-body font-semibold text-home-text-primary'>
+                        {countOfChores(profile.choresDoneToday)}
+                    </dd>
+                </div>
+
+                <div className='flex flex-col gap-1'>
+                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                        {f.waiting}
+                    </dt>
+                    <dd className='m-0'>
+                        {/* Dashed gold: earned, not yet handed over. Never "balance". */}
+                        <CoinAmount amount={profile.owed} tone='pending' size='sm' />
+                    </dd>
+                </div>
+            </dl>
+        </Card>
+    );
+};
+
+/**
+ * The household overview.
+ *
+ * ⚠ Not a leaderboard, and it must not become one. The order is the server's — role, then name — and
+ * there is deliberately no sort control, no ranking, no position number, no "most" or "best", and no
+ * card that looks different because of what is on it. See `familyPageState.ts` for the reasoning and
+ * the guard specs.
+ *
+ * What it IS for: a parent seeing, in one place, where everyone stands and what is still owed, so
+ * the payout queue is opened before somebody has been waiting a fortnight.
+ */
+export const FamilyView = ({ profiles, isLoading }: FamilyViewProps) => {
+    const f = strings.parent.family;
+    const members = householdOrder(profiles);
+    const waiting = waitingTotal(members);
+
+    return (
+        <div className='flex flex-col gap-5'>
+            <PageHeader title={f.title} subtitle={f.subtitle} />
+
+            {members.length > 0 && (
+                <Toolbar ariaLabel={f.waiting}>
+                    <span className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                        {f.waiting}
+                    </span>
+                    <CoinAmount amount={waiting} tone='pending' size='lg' />
+                </Toolbar>
+            )}
+
+            {isLoading && members.length === 0 && (
+                <EmptyState icon='clock' title={strings.parent.shared.loading} />
+            )}
+
+            {!isLoading && members.length === 0 && (
+                <EmptyState
+                    icon='house'
+                    title={f.empty.title}
+                    description={f.empty.description}
+                />
+            )}
+
+            {members.length > 0 && (
+                <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+                    {members.map(profile => (
+                        <FamilyCard key={String(profile.memberId ?? profile.name)} profile={profile} />
+                    ))}
+                </div>
+            )}
+
+            {members.length > 0 && <p className={helperText}>{f.notARanking}</p>}
+        </div>
+    );
+};

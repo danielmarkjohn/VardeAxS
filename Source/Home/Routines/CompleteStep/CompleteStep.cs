@@ -162,7 +162,7 @@ public record CompleteStep(MemberId MemberId, RoutineId RoutineId, StepId StepId
         }
 
         var chore = await readModels.GetInstanceById<ChoreDefinition>(step.CompletesChore.Value.ToString());
-        if (chore is null || chore.IsRetired)
+        if (chore is not { IsRetired: false })
         {
             // A step outliving the chore it was wired to is an ordinary thing — a parent retires the
             // chore and forgets the routine still points at it. The step ticks anyway. Refusing here

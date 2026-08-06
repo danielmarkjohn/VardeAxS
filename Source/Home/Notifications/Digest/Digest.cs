@@ -71,13 +71,15 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<NotificationDigest> ForMember(MemberId memberId, IReadModels readModels)
     {
-        var unread = await MemberInbox.UnreadFor(memberId, readModels);
+        // Composed from exactly what the inbox returns rather than from a second query of its own.
+        // Two screens that disagree about what is waiting is how a parent learns to trust neither.
+        var inbox = await MemberInbox.ForMember(memberId, readModels);
 
         return new NotificationDigest(
             memberId,
-            unread.Count,
+            inbox.UnreadCount,
             [
-                .. unread
+                .. inbox.Unread
                     .GroupBy(entry => (entry.About, entry.Kind, entry.On))
                     .Select(Group)
 

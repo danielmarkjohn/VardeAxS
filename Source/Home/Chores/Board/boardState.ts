@@ -53,11 +53,11 @@ export interface BoardCard {
 /** The board, in the three bands it is drawn in, top to bottom. */
 export interface BoardGroups {
     /** Still to do, in the order the server sent them. */
-    due: BoardCard[];
+    readonly due: readonly BoardCard[];
     /** Finished today. These sink to the bottom — they never disappear. */
-    done: BoardCard[];
+    readonly done: readonly BoardCard[];
     /** Not available yet. The teasers that make levelling up mean something. */
-    locked: BoardCard[];
+    readonly locked: readonly BoardCard[];
 }
 
 /** What the board knows that the server does not yet. All optional; all keyed on the chore id. */
@@ -116,11 +116,13 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
     const celebrating = signals.celebrating ?? [];
     const failed = signals.failed ?? [];
 
-    const groups: BoardGroups = { due: [], done: [], locked: [] };
+    const due: BoardCard[] = [];
+    const done: BoardCard[] = [];
+    const locked: BoardCard[] = [];
 
     for (const entry of entries) {
         const id = choreIdOf(entry);
-        const locked = isLocked(entry);
+        const isOutOfReach = isLocked(entry);
 
         // Celebrating counts as done for how the card LOOKS; only settled counts for where it SITS.
         const isCelebrating = celebrating.includes(id);
@@ -130,7 +132,7 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
         const card: BoardCard = {
             id,
             entry,
-            status: locked ? 'locked' : looksDone ? 'done' : 'due',
+            status: isOutOfReach ? 'locked' : looksDone ? 'done' : 'due',
             reward: rewardOf(entry),
             levelsUntilUnlocked: entry.levelsUntilUnlocked,
             celebrating: isCelebrating,
@@ -138,16 +140,16 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
             failed: failed.includes(id),
         };
 
-        if (locked) {
-            groups.locked.push(card);
+        if (isOutOfReach) {
+            locked.push(card);
         } else if (sitsInDone) {
-            groups.done.push(card);
+            done.push(card);
         } else {
-            groups.due.push(card);
+            due.push(card);
         }
     }
 
-    return groups;
+    return { due, done, locked };
 };
 
 /**

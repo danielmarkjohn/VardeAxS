@@ -120,24 +120,6 @@ export const formatDay = (value: DateOnlyLike, locale: Locale): string => {
 };
 
 /**
- * How many whole days a balance has been waiting.
- * @param oldestUnsettledOn The day of the oldest unpaid chore.
- * @param today Today, in the household's time zone.
- * @returns The number of days, or `undefined` when the oldest day is not known.
- */
-export const daysWaiting = (
-    oldestUnsettledOn: DateOnlyLike,
-    today: DateParts
-): number | undefined => {
-    const from = toDateParts(oldestUnsettledOn);
-    if (!from) return undefined;
-
-    const start = Date.UTC(from.year, from.month - 1, from.day);
-    const end = Date.UTC(today.year, today.month - 1, today.day);
-    return Math.max(0, Math.round((end - start) / 86_400_000));
-};
-
-/**
  * Everything the household owes, across every member.
  * @param entries The queue.
  * @returns The total in whole kroner.

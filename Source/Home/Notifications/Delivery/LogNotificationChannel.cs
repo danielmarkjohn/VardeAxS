@@ -32,7 +32,7 @@ public partial class LogNotificationChannel(ILogger<LogNotificationChannel> logg
     /// </remarks>
     public Task Deliver(NotificationDelivery delivery)
     {
-        LogMessages.Told(
+        Told(
             logger,
             delivery.RecipientName.Value,
             delivery.Kind,
@@ -43,26 +43,17 @@ public partial class LogNotificationChannel(ILogger<LogNotificationChannel> logg
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// The log lines this channel writes.
-    /// </summary>
-    /// <remarks>
-    /// Source-generated rather than <c>logger.LogInformation(...)</c>: the interpolation and the
-    /// boxing are skipped entirely when the level is disabled, and every line the module can emit is
-    /// declared in one place where it can be read as a list.
-    /// </remarks>
-    static partial class LogMessages
-    {
-        [LoggerMessage(
-            EventId = 0,
-            Level = LogLevel.Information,
-            Message = "Told {Recipient} about {Kind} by {About}: {Title} worth {Amount} kr")]
-        internal static partial void Told(
-            ILogger logger,
-            string recipient,
-            NotificationKind kind,
-            string about,
-            string title,
-            int amount);
-    }
+    // Source-generated rather than logger.LogInformation(...): the interpolation and the boxing are
+    // skipped entirely when the level is disabled, which is the state a home server runs in.
+    [LoggerMessage(
+        EventId = 0,
+        Level = LogLevel.Information,
+        Message = "Told {Recipient} about {Kind} by {About}: {Title} worth {Amount} kr")]
+    static partial void Told(
+        ILogger logger,
+        string recipient,
+        NotificationKind kind,
+        string about,
+        string title,
+        int amount);
 }

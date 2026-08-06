@@ -123,15 +123,6 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     public const int DefaultSpanDays = 7;
 
     /// <summary>
-    /// The longest span an agenda will cover.
-    /// </summary>
-    /// <remarks>
-    /// A cap on a caller-supplied number, because the calendar expansion walks a day at a time and an
-    /// open-ended repeat has no natural end. A quarter is past any use this surface has.
-    /// </remarks>
-    public const int MaximumSpanDays = 90;
-
-    /// <summary>
     /// Everything on today, from every module.
     /// </summary>
     /// <param name="readModels">Reads the calendar, the meal plans and the task register.</param>
@@ -271,23 +262,6 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     }
 
     /// <summary>
-    /// Clamps a caller-supplied span to something the expansion can walk.
-    /// </summary>
-    /// <param name="days">The number of days asked for.</param>
-    /// <returns>A span between one day and <see cref="MaximumSpanDays"/>.</returns>
-    /// <remarks>
-    /// Zero and negative numbers become the default rather than an error, for the same reason
-    /// <c>UpcomingEvent.Horizon</c> does it: a frontend that has not finished initialising sends
-    /// zero, and a validation failure on a read is just a blank screen.
-    /// </remarks>
-    public static int Span(int days) => days switch
-    {
-        <= 0 => DefaultSpanDays,
-        > MaximumSpanDays => MaximumSpanDays,
-        _ => days,
-    };
-
-    /// <summary>
     /// Which day of the agenda a task belongs on, if any.
     /// </summary>
     /// <param name="task">The task to place.</param>
@@ -314,7 +288,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
         IReadModels readModels,
         IHouseholdClock clock)
     {
-        var to = from.AddDays(Span(days) - 1);
+        var to = from.AddDays(Home.Calendar.Horizon.Days(days, DefaultSpanDays) - 1);
         var today = clock.Today();
 
         // GetInstances rather than injected IMongoCollections: an Arc-injected collection resolves

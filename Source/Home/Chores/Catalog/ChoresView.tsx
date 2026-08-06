@@ -171,11 +171,11 @@ export const ChoresView = ({
                             </thead>
                             <tbody className='divide-y divide-home-border-subtle'>
                                 {rows.map(chore => {
-                                    const choreId = chore.id.toString();
-                                    const assignedTo = chore.assignedTo?.toString();
+                                    const choreId = String(chore.id);
+                                    const assignedTo = String(chore.assignedTo ?? '');
                                     const who = isUnassigned(assignedTo)
                                         ? strings.parent.shared.anyone
-                                        : (membersById.get(assignedTo ?? '') ??
+                                        : (membersById.get(assignedTo) ??
                                           strings.parent.shared.unknownMember);
 
                                     return (

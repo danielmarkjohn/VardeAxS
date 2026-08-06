@@ -147,7 +147,7 @@ public static class IcsWriter
         var tokens = _byDayTokens.Where(entry => days.HasFlag(entry.Day)).Select(entry => entry.Token).ToList();
         if (tokens.Count > 0)
         {
-            rule.Append(";BYDAY=").Append(string.Join(',', tokens));
+            rule.Append(";BYDAY=").AppendJoin(',', tokens);
         }
 
         if (recurrence.Until?.IsSet == true)
@@ -201,13 +201,10 @@ public static class IcsWriter
 
         for (var index = 0; index < line.Length;)
         {
-            if (used == 0)
+            if (used == 0 && isContinuation)
             {
-                if (isContinuation)
-                {
-                    builder.Append(' ');
-                    used = 1;
-                }
+                builder.Append(' ');
+                used = 1;
             }
 
             var length = char.IsHighSurrogate(line[index]) && index + 1 < line.Length ? 2 : 1;

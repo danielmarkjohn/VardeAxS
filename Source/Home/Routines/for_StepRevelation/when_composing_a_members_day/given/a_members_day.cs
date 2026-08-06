@@ -4,9 +4,9 @@ using Home.Routines.Catalog;
 using Home.Routines.CompleteStep;
 using Home.Routines.Progress;
 
-namespace Home.Routines.Today.for_RoutineToday.when_composing_a_members_day.given;
+namespace Home.Routines.for_StepRevelation.when_composing_a_members_day.given;
 
-// RoutineToday.Compose is pure and public precisely so the composition can be specified without a
+// StepRevelation is a plain static class precisely so the composition can be specified without a
 // read-model store standing in the way — the ordering and the "which step is next" rule are the two
 // things in this module most worth pinning, and neither of them needs a database to be wrong.
 public abstract class a_members_day : Specification

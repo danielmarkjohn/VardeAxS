@@ -4,6 +4,7 @@ using Cratis.Arc.MongoDB;
 using Cratis.Chronicle;
 using Cratis.Chronicle.AspNetCore;
 using Home.Identity;
+using Home.Notifications.Delivery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
@@ -76,6 +77,16 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IHouseholdClock, HouseholdClock>();
 builder.Services.AddSingleton<IPinHasher, PinHasher>();
 builder.Services.AddScoped<IMemberSession, MemberSession>();
+
+// Notifications reach people over channels rather than over one hard-coded transport. The log
+// channel is registered unconditionally and first: it needs no configuration, it cannot fail for
+// reasons outside the house, and it makes the audience, preference and quiet-hour rules above it
+// observable on an install where nothing has been set up. Web Push is registered alongside it and
+// deliberately sends nothing yet — see Notifications/Delivery/WebPushNotificationChannel.cs and
+// Planning/design/NOTIFICATIONS.md §5 for what it still needs.
+builder.Services.AddSingleton<INotificationChannel, LogNotificationChannel>();
+builder.Services.AddSingleton<INotificationChannel, WebPushNotificationChannel>();
+builder.Services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
 
 var app = builder.Build();
 

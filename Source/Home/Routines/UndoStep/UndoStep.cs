@@ -59,10 +59,11 @@ public record UndoStep(MemberId MemberId, RoutineId RoutineId, StepId StepId) : 
     /// </remarks>
     public Result<StepCompletionId, ValidationResult> Provide(MemberRoutineLog routineLog, IHouseholdClock clock)
     {
-        var completionId = routineLog.CompletionFor(StepId, clock.Today());
-        return completionId is null
-            ? ValidationResult.Error(RoutinesMessages.UndoStep_NotDoneToday)
-            : completionId;
+        return routineLog.CompletionFor(StepId, clock.Today()) switch
+        {
+            { } completionId => completionId,
+            _ => ValidationResult.Error(RoutinesMessages.UndoStep_NotDoneToday),
+        };
     }
 
     /// <summary>

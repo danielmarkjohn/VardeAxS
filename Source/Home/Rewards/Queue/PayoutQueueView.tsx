@@ -21,19 +21,15 @@ import type { PayoutQueueEntry } from './Queue';
 import {
     breakdownExplainsBalance,
     clampSettlement,
-    daysWaiting,
     defaultSettlement,
     formatDay,
     totalOutstanding,
-    type DateParts,
 } from './payoutQueueState';
 
 /** Props for {@link PayoutQueueView}. */
 export interface PayoutQueueViewProps {
     /** The queue, longest wait first. The server orders it; this view never re-sorts. */
     entries: readonly PayoutQueueEntry[];
-    /** Today, in the household's time zone. */
-    today: DateParts;
     /** The language being rendered, for date formatting. */
     locale: Locale;
     /** The query has not answered yet. */
@@ -60,21 +56,19 @@ const countOfChores = (count: number): string =>
  */
 const QueueRow = ({
     entry,
-    today,
     locale,
     isSettling,
     problems,
     onSettle,
 }: {
     entry: PayoutQueueEntry;
-    today: DateParts;
     locale: Locale;
     isSettling: boolean;
     problems: readonly string[];
     onSettle: (memberId: string, amount: number) => void;
 }) => {
     const p = strings.parent.payouts;
-    const memberId = entry.memberId.toString();
+    const memberId = String(entry.memberId);
     const [amount, setAmount] = useState(() => defaultSettlement(entry));
     const [showBreakdown, setShowBreakdown] = useState(false);
 
@@ -84,7 +78,6 @@ const QueueRow = ({
         setAmount(defaultSettlement(entry));
     }, [entry.owed]);
 
-    const waited = daysWaiting(entry.oldestUnsettledOn, today);
     const since = formatDay(entry.oldestUnsettledOn, locale);
     const explains = breakdownExplainsBalance(entry);
 
@@ -106,9 +99,6 @@ const QueueRow = ({
                             {entry.unsettled.length > 0 && countOfChores(entry.unsettled.length)}
                             {entry.unsettled.length > 0 && since && ' · '}
                             {since && format(p.waitingSince, { date: since })}
-                            {waited !== undefined && waited > 0 && (
-                                <span className='sr-only'> ({waited})</span>
-                            )}
                         </p>
                     </div>
                 </div>
@@ -232,7 +222,6 @@ const QueueRow = ({
  */
 export const PayoutQueueView = ({
     entries,
-    today,
     locale,
     isLoading,
     settlingMemberId,
@@ -269,12 +258,11 @@ export const PayoutQueueView = ({
             )}
 
             {entries.map(entry => {
-                const memberId = entry.memberId.toString();
+                const memberId = String(entry.memberId);
                 return (
                     <QueueRow
                         key={memberId}
                         entry={entry}
-                        today={today}
                         locale={locale}
                         isSettling={settlingMemberId === memberId}
                         problems={problems[memberId] ?? []}

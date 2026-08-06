@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EventTitle_MustBeSet" xml:space="preserve">
+    <value>Skriv hva det er</value>
+    <comment>EventTitleValidator — Calendar/CalendarEventId.cs. Child-facing too: short, no blame.</comment>
+  </data>
+  <data name="EventTitle_TooLong" xml:space="preserve">
+    <value>Tittelen må være 80 tegn eller kortere — resten hører hjemme i notatet</value>
+    <comment>EventTitleValidator — Calendar/CalendarEventId.cs.</comment>
+  </data>
+  <data name="EventNotes_TooLong" xml:space="preserve">
+    <value>Notatet må være 1000 tegn eller kortere</value>
+    <comment>EventNotesValidator — Calendar/CalendarEventId.cs.</comment>
+  </data>
+  <data name="EventLocation_TooLong" xml:space="preserve">
+    <value>Stedet må være 200 tegn eller kortere</value>
+    <comment>EventLocationValidator — Calendar/CalendarEventId.cs.</comment>
+  </data>
+  <data name="WeekInterval_OutOfRange" xml:space="preserve">
+    <value>Det kan gjenta seg hver uke og opptil hver {0}. uke</value>
+    <comment>WeekIntervalValidator — Calendar/Recurrence.cs. {0} is WeekInterval.Maximum.</comment>
+  </data>
+  <data name="Schedule_KindMustBeChosen" xml:space="preserve">
+    <value>Si hva slags ting det er</value>
+    <comment>ScheduleValidator — Calendar/Events/Schedule/Schedule.cs.</comment>
+  </data>
+  <data name="Schedule_MustBeOwnEvent" xml:space="preserve">
+    <value>Du kan bare legge inn dine egne ting i kalenderen</value>
+    <comment>ScheduleValidator — Calendar/Events/Schedule/Schedule.cs. Child-facing: states the rule, never 'you are not allowed'.</comment>
+  </data>
+  <data name="Schedule_EndMustBeAfterStart" xml:space="preserve">
+    <value>Det kan ikke slutte før det begynner</value>
+    <comment>ScheduleValidator and RescheduleValidator — Calendar/Events/. Shared, so worded without naming either.</comment>
+  </data>
+  <data name="Schedule_EndNeedsAStart" xml:space="preserve">
+    <value>Skriv når det begynner, eller la begge klokkeslettene stå tomme for hele dagen</value>
+    <comment>ScheduleValidator and RescheduleValidator — Calendar/Events/. The half-typed form, told which half is missing.</comment>
+  </data>
+  <data name="Recurrence_UntilMustNotBeBeforeTheDay" xml:space="preserve">
+    <value>Gjentakelsen kan ikke slutte før dagen den begynner på</value>
+    <comment>ScheduleValidator and RecurValidator — Calendar/Events/. Shared between the two commands that set a recurrence.</comment>
+  </data>
+  <data name="Reschedule_MustNotBeCancelled" xml:space="preserve">
+    <value>Den er avlyst — legg den inn på nytt hvis den likevel blir noe av</value>
+    <comment>RescheduleValidator — Calendar/Events/Reschedule/Reschedule.cs. Names the way out, because there is no uncancel.</comment>
+  </data>
+  <data name="Reschedule_MustBeOwnEvent" xml:space="preserve">
+    <value>Bare en forelder kan flytte andres planer</value>
+    <comment>RescheduleValidator — Calendar/Events/Reschedule/Reschedule.cs. Also covers household-wide entries, which belong to nobody.</comment>
+  </data>
+  <data name="Cancel_AlreadyCancelled" xml:space="preserve">
+    <value>Den er allerede avlyst</value>
+    <comment>CancelValidator — Calendar/Events/Cancel/Cancel.cs. States the fact, so a stale screen explains itself.</comment>
+  </data>
+  <data name="Cancel_MustBeOwnEvent" xml:space="preserve">
+    <value>Bare en forelder kan avlyse andres planer</value>
+    <comment>CancelValidator — Calendar/Events/Cancel/Cancel.cs.</comment>
+  </data>
+  <data name="Recur_MustNotBeCancelled" xml:space="preserve">
+    <value>Den er avlyst, så det er ingenting å gjenta</value>
+    <comment>RecurValidator — Calendar/Events/Recur/Recur.cs.</comment>
+  </data>
+  <data name="Recur_MustBeOwnEvent" xml:space="preserve">
+    <value>Bare en forelder kan endre hvordan andres planer gjentar seg</value>
+    <comment>RecurValidator — Calendar/Events/Recur/Recur.cs.</comment>
+  </data>
+</root>

@@ -30,8 +30,21 @@ public record AddStep(
     RoutineId RoutineId,
     WhenClause When,
     ThenAction Then,
-    ChoreId CompletesChore)
+    ChoreId CompletesChore) : ICanProvideEventSourceId
 {
+    /// <summary>
+    /// Resolves the stream this step is appended to.
+    /// </summary>
+    /// <returns>The routine's event source id.</returns>
+    /// <remarks>
+    /// The command carries two stream keys, so the choice has to be stated rather than inferred. It
+    /// is the routine's: a step is part of a plan. The chore id is a <i>reference</i> to another
+    /// stream, not the stream this fact belongs on — keying on it would file the morning's steps
+    /// under whichever chores they happen to touch, and leave a step that completes nothing with
+    /// nowhere to live at all.
+    /// </remarks>
+    public EventSourceId GetEventSourceId() => RoutineId;
+
     /// <summary>
     /// Works out where the new step lands.
     /// </summary>

@@ -151,6 +151,9 @@ public record Recurrence(Weekdays Days, WeekInterval EveryWeeks, RecurrenceUntil
     /// </remarks>
     public int Interval => EveryWeeks is { Value: > 0 } interval ? interval.Value : 1;
 
+    /// <summary>Gets the last day a repeat may land on.</summary>
+    DateOnly EndsOn => Until?.Value ?? DateOnly.MaxValue;
+
     /// <summary>
     /// Whether the entry lands on a given day.
     /// </summary>
@@ -227,7 +230,4 @@ public record Recurrence(Weekdays Days, WeekInterval EveryWeeks, RecurrenceUntil
     /// the date already said and can be ticked wrong.
     /// </remarks>
     public Weekdays DaysFrom(DateOnly anchor) => Days == Weekdays.None ? anchor.ToWeekday() : Days;
-
-    /// <summary>Gets the last day a repeat may land on.</summary>
-    DateOnly EndsOn => Until?.Value ?? DateOnly.MaxValue;
 }
