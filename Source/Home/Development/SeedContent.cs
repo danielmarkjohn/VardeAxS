@@ -3,6 +3,7 @@ using Home.Chores;
 using Home.Kitchen;
 using Home.Planning;
 using Home.Rewards;
+using Home.Routines;
 
 namespace Home.Development;
 
@@ -137,6 +138,31 @@ public sealed record SeedEvent(
     string Location,
     string? Owner,
     int RepeatsEveryWeeks);
+
+/// <summary>
+/// One step of a routine, phrased as an if-then plan.
+/// </summary>
+/// <param name="When">The situation that fires it.</param>
+/// <param name="Then">The one thing that gets done.</param>
+/// <param name="CompletesChore">
+/// The chore this step also completes, or null when it stands alone.
+/// </param>
+public sealed record SeedStep(string When, string Then, string? CompletesChore);
+
+/// <summary>
+/// A routine the household has agreed on, and the steps it is made of.
+/// </summary>
+/// <param name="Title">What the routine is called.</param>
+/// <param name="Anchor">The event in the day that starts it.</param>
+/// <param name="BelongsTo">Whose routine it is.</param>
+/// <param name="Days">The days it runs on.</param>
+/// <param name="Steps">The steps, in the order they happen.</param>
+public sealed record SeedRoutine(
+    string Title,
+    Anchor Anchor,
+    string BelongsTo,
+    Weekdays Days,
+    IReadOnlyList<SeedStep> Steps);
 
 /// <summary>
 /// The household the development seeder creates: a Norwegian family of three, two and a half weeks
@@ -435,6 +461,53 @@ public static class SeedContent
                 new("Skifte lyspære på badet", string.Empty, "E27, den varme", false),
                 new("Stramme dørhåndtaket på kjøkkenet", string.Empty, string.Empty, false),
                 new("Bytte filter i kjøkkenvifta", string.Empty, string.Empty, true),
+            ]),
+    ];
+
+    /// <summary>
+    /// Emily's two routines, written as if-then plans rather than checklists.
+    /// </summary>
+    /// <remarks>
+    /// Every step's <c>when</c> is the previous step's <c>then</c>, which is what turns a list into a
+    /// chain a seven-year-old can follow without being asked what comes next. A seeded routine of
+    /// "Step 1, Step 2, Step 3" would render identically and demonstrate none of that.
+    /// <para>
+    /// Three steps carry a chore link, so the bridge between the two modules is visible on the first
+    /// boot: ticking the step also completes the chore, and the chore board knows nothing about it.
+    /// The routines are seeded <b>defined but not yet walked through</b> — nothing here rehearses one,
+    /// because a plan the household has not actually said out loud together is the honest starting
+    /// state and is what the rehearsal prompt exists to point at.
+    /// </para>
+    /// </remarks>
+    public static readonly IReadOnlyList<SeedRoutine> Routines =
+    [
+        new(
+            "Morgenrutine",
+            Anchor.NårJegVåkner,
+            Emily,
+            Weekdays.SchoolDays,
+            [
+                new("Når jeg våkner", "står jeg opp og trekker fra gardinene", null),
+                new("Når gardinene er trukket fra", "pusser jeg tennene", "Pusse tenner"),
+                new("Når tennene er pusset", "tar jeg på meg klærne som ligger klare", null),
+                new("Når jeg har klærne på", "spiser jeg frokost", null),
+                new("Når frokosten er spist", "setter jeg tallerkenen i oppvaskmaskinen", null),
+                new("Når tallerkenen står i maskinen", "tar jeg på meg sko og jakke", null),
+            ]),
+        new(
+            "Leggerutine",
+            Anchor.FørLeggetid,
+            Emily,
+            Weekdays.EveryDay,
+            [
+                new("Når klokka er sju", "rydder jeg rommet mitt", "Rydde rommet"),
+                new(
+                    "Når rommet er ryddet",
+                    "legger jeg klærne i skittentøyskurven",
+                    "Legge klærne i skittentøyskurven"),
+                new("Når klærne ligger i kurven", "pusser jeg tennene", null),
+                new("Når tennene er pusset", "velger jeg en bok", null),
+                new("Når boka er valgt", "leser vi sammen i senga", null),
             ]),
     ];
 

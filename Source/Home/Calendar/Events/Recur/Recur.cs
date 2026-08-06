@@ -8,13 +8,13 @@ namespace Home.Calendar.Events.Recur;
 /// Changes when a calendar entry comes round again.
 /// </summary>
 /// <param name="CalendarEvent">The entry whose repeat is changing.</param>
-/// <param name="RepeatsOn">The weekdays it lands on, or <see cref="Weekdays.None"/> to follow its own day.</param>
+/// <param name="RepeatsOn">The weekdays it lands on, or <see cref="RepeatDays.None"/> to follow its own day.</param>
 /// <param name="RepeatsEvery">How many weeks apart a repeat lands. One is every week.</param>
 /// <param name="RepeatsUntil">The last day a repeat may land on, or <see cref="RecurrenceUntil.Forever"/>.</param>
 /// <remarks>
 /// Replaces the whole recurrence at once, never a delta — the same call <c>Kitchen/Tag</c> makes about
 /// a dish's tags, and for the same reason: a partial update of a rule whose three parts interact is a
-/// state nobody can reason about. Passing <see cref="Weekdays.None"/> with an interval of one turns a
+/// state nobody can reason about. Passing <see cref="RepeatDays.None"/> with an interval of one turns a
 /// repeat off, which is the only way to stop one and is deliberately the same command rather than a
 /// second verb.
 /// <para>
@@ -32,7 +32,7 @@ namespace Home.Calendar.Events.Recur;
 [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
 public record Recur(
     CalendarEventId CalendarEvent,
-    Weekdays RepeatsOn,
+    RepeatDays RepeatsOn,
     WeekInterval RepeatsEvery,
     RecurrenceUntil RepeatsUntil)
 {
@@ -89,4 +89,4 @@ public class RecurValidator : CommandValidator<Recur>
 /// <param name="RepeatsEvery">How many weeks apart a repeat lands.</param>
 /// <param name="RepeatsUntil">The last day a repeat may land on, or the forever sentinel.</param>
 [EventType]
-public record EventRecurrenceSet(Weekdays RepeatsOn, WeekInterval RepeatsEvery, RecurrenceUntil RepeatsUntil);
+public record EventRecurrenceSet(RepeatDays RepeatsOn, WeekInterval RepeatsEvery, RecurrenceUntil RepeatsUntil);

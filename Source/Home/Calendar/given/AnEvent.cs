@@ -42,7 +42,7 @@ public static class AnEvent
         EventKind kind = EventKind.Appointment,
         string location = "",
         string notes = "",
-        Weekdays repeatsOn = Weekdays.None,
+        Weekdays repeatsOn = Chores.Weekdays.None,
         int repeatsEvery = 1,
         DateOnly? repeatsUntil = null,
         bool isCancelled = false) =>

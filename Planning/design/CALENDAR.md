@@ -54,9 +54,31 @@ source is for, and it is the same call `PlanId` makes in Kitchen for the same re
 | `EventNotes` | `ConceptAs<string>`, max 1000, `None` | Its own concept rather than `Planning.Note` — reusing that one would put a calendar concern in the Planning namespace and bind the two length limits together |
 | `EventLocation` | `ConceptAs<string>`, max 200, `NotSet` | Free text. Travels straight through to `LOCATION` in the feed, which is what lets a phone offer directions without this app knowing what a direction is |
 | `TimeOfDay` | `ConceptAs<TimeOnly>`, `NotSet` = midnight | See below |
+| `RepeatDays` | `ConceptAs<int>`, `None` = 0 | The weekday mask, carried as a number. **See the trap below — this is not a stylistic choice** |
 | `WeekInterval` | `ConceptAs<int>`, 1–52, `EveryWeek` / `EveryOtherWeek` | |
 | `RecurrenceUntil` | `ConceptAs<DateOnly>`, `Forever` = `DateOnly.MaxValue` | |
 | `EventKind` | plain enum, seven values | Not `[Flags]`: a thing is one kind of thing |
+
+### ⚠️ A `[Flags]` enum cannot go on an event unless every combination is declared
+
+Found the hard way here, and it is worth recording because it fails **silently on the write and
+loudly on the read**, which is the worst shape a defect can have in an event store.
+
+Chronicle serializes an enum through `Cratis.Json.EnumConverter`, and that converter reads a value
+back only if it is a *declared member* of the enum. `Weekdays.Tuesday | Weekdays.Thursday` is `10`,
+which nobody declared. It appends without complaint and then throws
+`"Unable to convert 10 to Enum Home.Chores.Weekdays. Value is not defined"` on the way out — taking
+the projection with it. Twenty-five specs went red on one cause.
+
+So the mask travels as `RepeatDays`, an `int` concept, and `RepeatDays.Mask` gives the
+`Weekdays` view back at the point of use, where nothing serializes it. An implicit conversion from
+`Weekdays` keeps every call site reading naturally.
+
+**This affects `Chores` too, latently.** `ChoreDefined.Schedule` is a bare `Weekdays`, and it works
+today only because `SchoolDays`, `Weekend` and `EveryDay` happen to be declared members and cover
+almost every schedule a parent picks. A chore set to Monday-and-Wednesday would hit the same
+exception. Not fixed here — `Source/Home/Chores/` was outside this module's scope — but it is a real
+bug waiting for the first parent who ticks two boxes.
 
 ### Dates and times
 
@@ -245,7 +267,7 @@ it with the plan/reality split intact.
 
 ## 4. Recurrence — what is supported, and deliberately what is not
 
-**A test, not a generator.** The whole model is `Recurrence(Weekdays Days, WeekInterval EveryWeeks,
+**A test, not a generator.** The whole model is `Recurrence(RepeatDays Days, WeekInterval EveryWeeks,
 RecurrenceUntil Until)` and one function, `OccursOn(anchor, candidate)`.
 
 ### What it can say

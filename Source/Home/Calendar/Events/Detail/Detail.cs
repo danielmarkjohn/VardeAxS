@@ -61,7 +61,7 @@ public record CalendarEventDetail(
     EventLocation Location,
     MemberId Owner,
     [property: SetFrom<EventRecurrenceSet>]
-    Weekdays RepeatsOn,
+    RepeatDays RepeatsOn,
     [property: SetFrom<EventRecurrenceSet>]
     WeekInterval RepeatsEvery,
     [property: SetFrom<EventRecurrenceSet>]

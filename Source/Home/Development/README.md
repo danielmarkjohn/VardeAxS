@@ -113,11 +113,36 @@ intention and never becomes a record of a meal.
 - Four household tasks: one dated and owned, one dated and unowned, one with neither, one for Mamma.
   Adult work, pointedly not chores — nothing there unlocks, pays or touches a standing.
 
+### Routines
+
+Two for Emily — **Morgenrutine** (six steps, school days) and **Leggerutine** (five steps, every day)
+— written as if-then plans where each step's *when* is the previous step's *then*. Three steps carry
+a chore link, so the bridge to the board is visible on the first boot: ticking the step completes the
+chore, and the board knows nothing about it.
+
+Both are seeded **defined but never rehearsed**. A plan the household has not said out loud together
+is the honest starting state, and it is what the rehearsal prompt exists to point at.
+
+### Calendar
+
+Seven entries over the next fortnight: two weekly activities (Fotballtrening, Svømming), a weekly
+reminder, a dated appointment, a school evening, a birthday and a cabin trip. Between them they cover
+every shape the agenda, the week view and the ICS feed render differently — a recurrence, an all-day
+entry, and an entry owned by nobody in particular.
+
+**Fotballtrening is scheduled by Emily**, for herself. A child may only schedule her own entries, and
+that is the one case in the seed where a child does. A repeat lands on whatever weekday its anchor
+date falls on, worked out when the seed runs — the dates are relative to boot time, so "every
+Tuesday" is not something the seed content can know in advance.
+
+The agenda reads meals and dated tasks out of Kitchen and Planning as well, so it has three modules'
+worth of content on it without any of them knowing about each other.
+
 ### Not seeded
 
 `Notifications/` was under active development when this was written, so nothing here drives its
-commands directly. Notifications generated as reactions to the seeded chores and rewards will still
-appear. There is no `Calendar/` or `Routines/` module in the tree.
+commands directly — notifications raised as reactions to the seeded chores and rewards will still
+appear. There is no `Routines/` module in the tree.
 
 ## How it works, and why it is shaped this way
 

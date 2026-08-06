@@ -16,13 +16,17 @@ using Home.Progression;
 using Home.Progression.Standing;
 using Home.Rewards;
 using Home.Rewards.Catalog;
+using Home.Routines;
+using Home.Routines.Catalog;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using AddListItem = Home.Planning.Lists.AddItem.AddItem;
 using AddMember = Home.Household.Members.Add.Add;
+using AddRoutineStep = Home.Routines.AddStep.AddStep;
 using AddTask = Home.Planning.Tasks.Add.Add;
 using ClaimReward = Home.Rewards.Claim.Claim;
 using CompleteChore = Home.Chores.Complete.Complete;
 using DefineChore = Home.Chores.Define.Define;
+using DefineRoutine = Home.Routines.Define.Define;
 using MakeDish = Home.Kitchen.Make.Make;
 using OfferReward = Home.Rewards.Catalog.Offer.Offer;
 using PayOutReward = Home.Rewards.PayOut.PayOut;
@@ -135,6 +139,7 @@ sealed class HouseholdSeeder(
         await SeedKitchen(members, today, cancellationToken);
         await SeedPlanning(members, today, cancellationToken);
         await SeedCalendar(members, today, cancellationToken);
+        await SeedRoutines(members, chores, cancellationToken);
 
         SeedingLogMessages.Finished(
             logger,
@@ -558,6 +563,85 @@ sealed class HouseholdSeeder(
             }
         }
     }
+
+    /// <summary>
+    /// Writes Emily's morning and bedtime routines, a step at a time.
+    /// </summary>
+    /// <param name="members">The seeded members.</param>
+    /// <param name="chores">The seeded chores, for the steps that also complete one.</param>
+    /// <param name="cancellationToken">Cancels the seed when the host shuts down.</param>
+    /// <returns>Awaitable task.</returns>
+    /// <remarks>
+    /// Every step has to wait for the previous one to be projected, and that is not a nicety: a step
+    /// takes the position <c>routine.Steps.Count()</c> reports, so a routine whose steps are sent
+    /// without waiting would put several of them at position zero and come out in an order nobody
+    /// wrote.
+    /// </remarks>
+    async Task SeedRoutines(
+        IReadOnlyDictionary<string, MemberId> members,
+        IReadOnlyDictionary<string, ChoreId> chores,
+        CancellationToken cancellationToken)
+    {
+        foreach (var routine in SeedContent.Routines)
+        {
+            RoutineId routineId;
+
+            using (ActAs(members[SeedContent.Mamma], MemberRole.Administrator))
+            {
+                routineId = await Execute<RoutineId>(
+                    new DefineRoutine(
+                        routine.Title,
+                        routine.Anchor,
+                        members[routine.BelongsTo],
+                        routine.Days),
+                    cancellationToken);
+            }
+
+            // The add command reads the routine to work out where the step lands, so the definition
+            // has to have been projected before the first step is sent.
+            await AwaitSteps(routineId, routine.Title, 0, cancellationToken);
+
+            for (var position = 0; position < routine.Steps.Count; position++)
+            {
+                var step = routine.Steps[position];
+                var completes = step.CompletesChore is null
+                    ? ChoreId.NotSet
+                    : chores[step.CompletesChore];
+
+                using (ActAs(members[SeedContent.Mamma], MemberRole.Administrator))
+                {
+                    await Execute(
+                        new AddRoutineStep(routineId, step.When, step.Then, completes),
+                        cancellationToken);
+                }
+
+                await AwaitSteps(routineId, routine.Title, position + 1, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits for a routine to hold a given number of steps.
+    /// </summary>
+    /// <param name="routineId">The routine to read.</param>
+    /// <param name="title">What it is called, for the log and the timeout message.</param>
+    /// <param name="steps">How many steps it has to hold.</param>
+    /// <param name="cancellationToken">Cancels the wait when the host shuts down.</param>
+    /// <returns>Awaitable task.</returns>
+    /// <exception cref="SeedingTimedOut">Thrown when the routine never gets there.</exception>
+    async Task AwaitSteps(
+        RoutineId routineId,
+        string title,
+        int steps,
+        CancellationToken cancellationToken) =>
+        await AwaitReadModel<Routine>(
+            $"\"{title}\" to hold {steps} steps",
+            async readModels =>
+            {
+                var routine = await ById<Routine>(readModels, routineId.Value.ToString());
+                return routine is not null && routine.Steps.Count() >= steps ? routine : null;
+            },
+            cancellationToken);
 
     /// <summary>
     /// Puts the next fortnight on the household calendar.

@@ -168,14 +168,14 @@ public record RecurrenceUntil(DateOnly Value) : ConceptAs<DateOnly>(Value)
 /// weekday boxes.
 /// </para>
 /// </remarks>
-/// <param name="Days">The weekdays it lands on, or <see cref="Chores.Weekdays.None"/> to follow the entry's own weekday.</param>
+/// <param name="Days">The weekdays it lands on, or <see cref="RepeatDays.None"/> to follow the entry's own weekday.</param>
 /// <param name="EveryWeeks">How many weeks apart. One is every week.</param>
 /// <param name="Until">The last day it may land on, or <see cref="RecurrenceUntil.Forever"/>.</param>
-public record Recurrence(Weekdays Days, WeekInterval EveryWeeks, RecurrenceUntil Until)
+public record Recurrence(RepeatDays Days, WeekInterval EveryWeeks, RecurrenceUntil Until)
 {
     /// <summary>An entry that happens once and never comes back.</summary>
     public static readonly Recurrence Never =
-        new(Weekdays.None, WeekInterval.EveryWeek, RecurrenceUntil.Forever);
+        new(RepeatDays.None, WeekInterval.EveryWeek, RecurrenceUntil.Forever);
 
     /// <summary>
     /// Gets a value indicating whether the entry repeats at all.
@@ -185,7 +185,7 @@ public record Recurrence(Weekdays Days, WeekInterval EveryWeeks, RecurrenceUntil
     /// every <i>n</i> weeks — which is what makes "annenhver torsdag" expressible without ticking a
     /// box that only restates the date already typed.
     /// </remarks>
-    public bool IsSet => Days != Weekdays.None || Interval > 1;
+    public bool IsSet => Days?.IsSet == true || Interval > 1;
 
     /// <summary>
     /// Gets the interval in whole weeks, defaulting to weekly.
@@ -276,5 +276,5 @@ public record Recurrence(Weekdays Days, WeekInterval EveryWeeks, RecurrenceUntil
     /// torsdag" is then one number, rather than a number plus a Thursday box that only repeats what
     /// the date already said and can be ticked wrong.
     /// </remarks>
-    public Weekdays DaysFrom(DateOnly anchor) => Days == Weekdays.None ? anchor.ToWeekday() : Days;
+    public Weekdays DaysFrom(DateOnly anchor) => Days is { IsSet: true } mask ? mask.Mask : anchor.ToWeekday();
 }

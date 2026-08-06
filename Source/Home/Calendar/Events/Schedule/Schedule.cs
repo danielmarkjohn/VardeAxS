@@ -16,7 +16,7 @@ namespace Home.Calendar.Events.Schedule;
 /// <param name="Owner">
 /// Whose it is, or <see cref="MemberId.NotSet"/> when it belongs to the whole household.
 /// </param>
-/// <param name="RepeatsOn">The weekdays it comes round on, or <see cref="Weekdays.None"/>.</param>
+/// <param name="RepeatsOn">The weekdays it comes round on, or <see cref="RepeatDays.None"/>.</param>
 /// <param name="RepeatsEvery">How many weeks apart a repeat lands. One is every week.</param>
 /// <param name="RepeatsUntil">The last day a repeat may land on, or <see cref="RecurrenceUntil.Forever"/>.</param>
 /// <remarks>
@@ -51,7 +51,7 @@ public record Schedule(
     EventKind Kind,
     EventLocation Location,
     MemberId Owner,
-    Weekdays RepeatsOn,
+    RepeatDays RepeatsOn,
     WeekInterval RepeatsEvery,
     RecurrenceUntil RepeatsUntil)
 {
@@ -174,6 +174,6 @@ public record EventScheduled(
     EventKind Kind,
     EventLocation Location,
     MemberId Owner,
-    Weekdays RepeatsOn,
+    RepeatDays RepeatsOn,
     WeekInterval RepeatsEvery,
     RecurrenceUntil RepeatsUntil);
