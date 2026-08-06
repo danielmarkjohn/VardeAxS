@@ -79,6 +79,19 @@ const rules = {
         '@typescript-eslint/ban-ts-comment': 0,
         "@typescript-eslint/no-empty-interface": 0,
 
+        // Every person-facing string comes from Locales/ — see .ai/rules/localization.md. The
+        // backend half of this is specced in Resources/for_messageParity; this is the frontend half,
+        // and it exists for the same reason: a raw string compiles, renders, and is only ever
+        // noticed by the person it is shown to in the wrong language. `noStrings` catches the
+        // `{'text'}` form as well as the bare text node, because both are what a hurried edit
+        // actually looks like.
+        // `allowedStrings` is punctuation and digits only — a separator, a required-field marker, a
+        // sign in front of a number whose unit is already localized beside it. Nothing that carries
+        // meaning in a language belongs in this list; if a word ends up here, the fix is a locale key.
+        'react/jsx-no-literals': [
+            'error',
+            { noStrings: true, ignoreProps: true, allowedStrings: ['—', '+', '*', '0'] },
+        ],
     },
 };
 

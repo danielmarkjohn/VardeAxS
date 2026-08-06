@@ -2,6 +2,13 @@ const progression = {
     /** Accessible name on the level badge, and the fallback label under the XP bar. */
     level: 'Level {level}',
 
+    /**
+     * The word above the number on a large level badge. Separate from {@link level} because the
+     * badge renders the caption and the number as two elements, so it cannot use a sentence with a
+     * placeholder in it.
+     */
+    levelCaption: 'Level',
+
     xpBar: {
         atMaxLevel: 'Level {level}, the highest level',
         towardsNextLevel: '{percent}% of the way to level {level}',

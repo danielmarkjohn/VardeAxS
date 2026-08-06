@@ -4,12 +4,6 @@ using Home.Planning.Lists.RemoveItem;
 namespace Home.Planning.Lists.Clear;
 
 /// <summary>
-/// The ticked lines a clear is about to take off, gathered before the handler runs.
-/// </summary>
-/// <param name="Items">The lines that are ticked, in the order they stand on the list.</param>
-public record ClearedItems(IEnumerable<ItemId> Items);
-
-/// <summary>
 /// Sweeps the ticked lines off a list — the "we got home from the shop" action.
 /// </summary>
 /// <param name="ListId">The list to clear.</param>
@@ -28,17 +22,9 @@ public record ClearedItems(IEnumerable<ItemId> Items);
 public record Clear(ListId ListId)
 {
     /// <summary>
-    /// Works out which lines the clear takes off.
-    /// </summary>
-    /// <param name="list">The list, injected by event source id.</param>
-    /// <returns>The ticked lines.</returns>
-    public ClearedItems Provide(HouseholdList list) =>
-        new([.. list.Items.Where(item => item.IsTicked).Select(item => item.ItemId)]);
-
-    /// <summary>
     /// Records the clear on the list's stream.
     /// </summary>
-    /// <param name="cleared">The ticked lines.</param>
+    /// <param name="list">The list, injected by event source id.</param>
     /// <returns>One removal per ticked line, then the clear itself.</returns>
     /// <remarks>
     /// Fans out into individual removals rather than emitting one event the projection interprets.
@@ -48,12 +34,16 @@ public record Clear(ListId ListId)
     /// there. <see cref="ListCleared"/> follows as the record of the sweep itself, which the
     /// individual removals cannot express: seven lines leaving together because the shopping came
     /// home is a different fact from seven people each changing their mind.
+    /// <para>
+    /// Ticked and only ticked. The lines nobody found stay where they are, which is what makes this
+    /// a sweep rather than an empty — see the command's own remarks.
+    /// </para>
     /// </remarks>
-    public IEnumerable<object> Handle(ClearedItems cleared)
+    public IEnumerable<object> Handle(HouseholdList list)
     {
-        var items = cleared.Items.ToList();
-        List<object> events = [.. items.Select(itemId => new ItemRemovedFromList(itemId))];
-        events.Add(new ListCleared(items.Count));
+        var ticked = list.Items.Where(item => item.IsTicked).Select(item => item.ItemId).ToList();
+        List<object> events = [.. ticked.Select(itemId => new ItemRemovedFromList(itemId))];
+        events.Add(new ListCleared(ticked.Count));
         return events;
     }
 }
@@ -71,14 +61,14 @@ public class ClearValidator : CommandValidator<Clear>
     {
         RuleFor(command => command)
             .Must(_ => !list.IsArchived)
-            .WithMessage(_ => "That list has been archived");
+            .WithMessage(_ => PlanningMessages.List_MustNotBeArchived);
 
         // Refused rather than treated as a no-op. A clear that appends a "cleared nothing" event
         // every time somebody taps the button leaves a log that says the shopping came home seven
         // times on a Tuesday, and the button silently doing nothing reads as the app being broken.
         RuleFor(command => command)
             .Must(_ => list.Items.Any(item => item.IsTicked))
-            .WithMessage(_ => "Nothing on that list is ticked off yet");
+            .WithMessage(_ => PlanningMessages.Clear_NothingIsTicked);
     }
 }
 

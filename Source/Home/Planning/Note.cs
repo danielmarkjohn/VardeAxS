@@ -37,6 +37,6 @@ public class NoteValidator : ConceptValidator<Note>
     {
         RuleFor(_ => _.Value)
             .MaximumLength(500)
-            .WithMessage(_ => "A note must be 500 characters or fewer");
+            .WithMessage(_ => PlanningMessages.Note_TooLong);
     }
 }

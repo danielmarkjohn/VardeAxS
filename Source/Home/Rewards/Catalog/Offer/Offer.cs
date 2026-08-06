@@ -52,7 +52,7 @@ public class OfferValidator : CommandValidator<Offer>
     {
         RuleFor(command => command.Kind)
             .NotEqual(RewardKind.None)
-            .WithMessage(_ => "Say whether this is penger, en opplevelse or et sparemål");
+            .WithMessage(_ => RewardsMessages.Offer_KindMustBeChosen);
 
         // These rules select the whole command and null-check inside Must, rather than the more
         // readable RuleFor(c => c.Price.Value). A payload that omits the field leaves the concept
@@ -61,18 +61,18 @@ public class OfferValidator : CommandValidator<Offer>
         // error the caller should have received.
         RuleFor(command => command)
             .Must(command => command.Price?.Value >= 0)
-            .WithMessage(_ => "A reward cannot cost less than nothing");
+            .WithMessage(_ => RewardsMessages.Offer_PriceCannotBeNegative);
 
         // Cash is the one kind the catalogue does not price. Claiming it asks for the balance rather
         // than spending a fixed amount of it, so a price here would be either ignored or, worse, read
         // as a second balance sitting alongside the real one.
         RuleFor(command => command)
             .Must(command => command.Kind != RewardKind.Cash || command.Price?.Value == 0)
-            .WithMessage(_ => "Cashing out is worth whatever is owed — leave the price at 0");
+            .WithMessage(_ => RewardsMessages.Offer_CashOutMustNotBePriced);
 
         RuleFor(command => command)
             .Must(command => command.UnlocksAt?.Value >= Level.Start.Value)
-            .WithMessage(_ => "A reward unlocks at level 1 or later");
+            .WithMessage(_ => RewardsMessages.Offer_UnlocksAtMustBeLevelOneOrLater);
     }
 }
 
@@ -95,7 +95,7 @@ public class UniqueRewardTitleConstraint : IConstraint
         .Unique(_ => _
             .On<RewardOffered>(@event => @event.Title)
             .IgnoreCasing()
-            .WithMessage(_ => "Something on the catalogue is already called that")
+            .WithMessage(_ => RewardsMessages.Offer_TitleMustBeUnique)
             .WithName(Name));
 }
 

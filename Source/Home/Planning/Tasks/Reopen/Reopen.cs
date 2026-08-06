@@ -39,7 +39,7 @@ public class ReopenValidator : CommandValidator<Reopen>
     {
         RuleFor(command => command)
             .Must(_ => !task.IsOpen())
-            .WithMessage(_ => "That one is already open");
+            .WithMessage(_ => PlanningMessages.Reopen_AlreadyOpen);
     }
 }
 

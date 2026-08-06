@@ -190,10 +190,32 @@ wrong money or an empty screen.
 | `(TIdConcept, TEvent)` | opens a new stream with its first fact | `Chores/Define`, `Household/Members/Add` |
 | `IEnumerable<object>` | several events on the command's stream | `Planning/Lists/Clear` |
 | `Handle(TProvided)` after `Provide(...)` | IO or a lookup done before the decision | `Rewards/PayOut` |
+| `Handle(TReadModel)` | the read model itself, injected — no `Provide` at all | `Planning/Lists/Clear`, `Routines/AddStep`, `Calendar/Events/Reschedule` |
 
-`Provide()` does the reading; `Handle()` does the deciding and must stay a pure function of what it
-was given. When the read can fail, `Provide` returns `Result<TProvided, ValidationResult>` and the
-error becomes an ordinary validation rejection (`Chores/Complete`, `Rewards/Claim`).
+**A read model parameter — on a validator constructor, on `Provide()` or on `Handle()` — is resolved
+by the command's event source id, that key and no other.** There is no per-parameter key selection in
+Arc: the parameter type picks *which* read model, the command's resolved key picks *which instance*.
+So when the model you need is keyed on the command's stream, inject it straight into `Handle()` and
+skip `Provide` entirely.
+
+⚠️ **A read model keyed on anything else must be read explicitly through `IReadModels`.**
+`Rewards/Claim` keys on the member, while `RewardOffering` is keyed on the reward — which is exactly
+why its `Provide(IReadModels)` cannot be collapsed. Injecting `RewardOffering` into `Handle` there
+would ask for one filed under the *member's* id, resolve null, and reject **every** claim with an
+HTTP 400 that reads "reward does not exist". It compiles, and only the claim screen ever finds out.
+
+What a missing read model does depends on the annotation, and both are validation failures rather
+than server errors: a **non-nullable** parameter that resolves to nothing becomes HTTP 400
+(`ReadModelDoesNotExistForCommand`); a **nullable** one is handed `null`, so declare it nullable when
+"does not exist" is a real state you mean to handle. A command carrying no usable key at all is a 400
+either way. `ARC0006` is suppressed project-wide because this project deliberately injects
+non-nullable must-exist read models — see [`csharp.md`](csharp.md).
+
+`Provide()` is for the reads injection cannot do — a different key, several sources, or a read that
+can fail — and for a derivation worth naming and specifying on its own. When the read can fail,
+`Provide` returns `Result<TProvided, ValidationResult>` and the error becomes an ordinary validation
+rejection (`Chores/Complete`, `Rewards/Claim`). `Handle()` decides, and must never reach for
+`IReadModels` or any other reader itself; whatever it needs arrives as a parameter.
 
 Never inject `IEventLog` into a handler or a validator. Everything a slice appends is expressed
 through the return type.

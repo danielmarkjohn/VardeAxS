@@ -40,7 +40,7 @@ public record Claim(MemberId MemberId, RewardId RewardId) : ICanProvideEventSour
     public async Task<Result<RewardOffering, ValidationResult>> Provide(IReadModels readModels) =>
         await readModels.GetInstanceById<RewardOffering>(RewardId.Value.ToString()) is { } reward
             ? reward
-            : ValidationResult.Error("That reward does not exist");
+            : ValidationResult.Error(RewardsMessages.Claim_RewardMustExist);
 
     /// <summary>
     /// Records the claim.
@@ -96,11 +96,11 @@ public class ClaimValidator : CommandValidator<Claim>
 
         RuleFor(command => command.MemberId)
             .Must(memberId => session.Is(memberId) || session.IsParent)
-            .WithMessage(_ => "You can only claim your own rewards");
+            .WithMessage(_ => RewardsMessages.Claim_MustBeOwnReward);
 
         RuleFor(command => command)
             .MustAsync(async (command, _) => await Offering(command) is { IsWithdrawn: false })
-            .WithMessage(_ => "That reward is not on the catalogue");
+            .WithMessage(_ => RewardsMessages.Claim_RewardMustBeOnCatalogue);
 
         // The rules below stay silent when there is no offering at all: the rule above has already
         // rejected the claim, and telling a child she has not levelled far enough for something that
@@ -135,7 +135,7 @@ public class ClaimValidator : CommandValidator<Claim>
                 var reward = await Offering(command);
                 return reward is null || reward.Price.Value <= standing.Owed().Value;
             })
-            .WithMessage(_ => "You have not saved up enough for that yet");
+            .WithMessage(_ => RewardsMessages.Claim_MustHaveEnoughSaved);
 
         // Cashing out is the one claim the catalogue does not price, so affordability says nothing
         // about it. What makes it valid is that there is something waiting to be handed over.
@@ -145,7 +145,7 @@ public class ClaimValidator : CommandValidator<Claim>
                 var reward = await Offering(command);
                 return reward?.Kind != RewardKind.Cash || standing.Owed().Value > 0;
             })
-            .WithMessage(_ => "There is nothing to cash out yet");
+            .WithMessage(_ => RewardsMessages.Claim_NothingToCashOut);
     }
 }
 

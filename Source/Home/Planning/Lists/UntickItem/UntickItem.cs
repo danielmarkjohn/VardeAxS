@@ -45,13 +45,13 @@ public class UntickItemValidator : CommandValidator<UntickItem>
     {
         RuleFor(command => command)
             .Must(_ => !list.IsArchived)
-            .WithMessage(_ => "That list has been archived");
+            .WithMessage(_ => PlanningMessages.List_MustNotBeArchived);
 
         // Null-checked inside Must rather than selected with RuleFor(c => c.ItemId.Value), for the
         // reason given in TickItemValidator: an omitted field would throw out of the validator.
         RuleFor(command => command)
             .Must(command => command.ItemId is not null && list.Has(command.ItemId))
-            .WithMessage(_ => "That line is not on the list");
+            .WithMessage(_ => PlanningMessages.Item_MustBeOnList);
     }
 }
 

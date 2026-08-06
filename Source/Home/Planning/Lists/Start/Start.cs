@@ -34,7 +34,7 @@ public class StartValidator : CommandValidator<Start>
     {
         RuleFor(command => command.Kind)
             .NotEqual(ListKind.None)
-            .WithMessage(_ => "Say what kind of list this is");
+            .WithMessage(_ => PlanningMessages.Start_KindMustBeChosen);
     }
 }
 

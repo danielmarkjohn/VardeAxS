@@ -17,7 +17,7 @@ Does the behaviour record something that happened?
 ├─ yes → does it open a new thing, or add to an existing one?
 │        ├─ new thing  → State Change returning (TIdConcept, TEvent)   → Chores/Define
 │        └─ existing   → State Change returning TEvent                 → Chores/Retire, Rewards/PayOut
-│           └─ needs data it does not carry? add Provide()             → Chores/Complete
+│           └─ needs data it does not carry? inject or Provide()       → Chores/Complete
 └─ no → it is a read.
          Is the answer a durable projection of events?
          ├─ yes → State View: [ReadModel] + projection attrs + query   → Chores/Catalog
@@ -48,8 +48,11 @@ Declaration order: concepts → command + its validator → constraints → even
 - `[Command]` + explicit `[Roles(nameof(MemberRole.X), …)]`. Every command, no exceptions.
 - Two or more id-shaped properties → implement `ICanProvideEventSourceId` and explain the choice in
   `<remarks>`.
-- Reads happen in `Provide()`; `Handle()` decides and stays pure. A read that can fail returns
-  `Result<T, ValidationResult>`.
+- A read model is injected **by the command's event source id and no other key**. When that is the
+  model's key, take it straight as a `Handle()` parameter and write no `Provide` at all. A different
+  key, several sources, or a read that can fail goes in `Provide()` — returning
+  `Result<T, ValidationResult>` for the failing case. `Handle()` decides and reaches for no reader
+  itself. Injecting a model keyed on something else 400s every request; see slice.md.
 - Validator directly below the command. **`RuleFor(command => command)` + a null-check inside `Must`
   for anything concept-shaped** — see slice.md invariant 15, this is analyzer ARC0013 and it throws
   out of the validator rather than rejecting. Every rule carries a lazy localized `.WithMessage`.

@@ -36,7 +36,7 @@ public class ArchiveValidator : CommandValidator<Archive>
     {
         RuleFor(command => command)
             .Must(_ => !list.IsArchived)
-            .WithMessage(_ => "That list is already archived");
+            .WithMessage(_ => PlanningMessages.Archive_AlreadyArchived);
     }
 }
 

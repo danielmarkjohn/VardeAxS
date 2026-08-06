@@ -56,7 +56,7 @@ public class ReassignValidator : CommandValidator<Reassign>
     {
         RuleFor(command => command)
             .Must(_ => !task.IsDropped)
-            .WithMessage(_ => "That one was dropped — reopen it before handing it to anyone");
+            .WithMessage(_ => PlanningMessages.Reassign_MustNotBeDropped);
     }
 }
 

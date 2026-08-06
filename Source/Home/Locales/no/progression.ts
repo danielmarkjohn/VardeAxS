@@ -1,6 +1,8 @@
 const progression = {
     level: 'Nivå {level}',
 
+    levelCaption: 'Nivå',
+
     xpBar: {
         atMaxLevel: 'Nivå {level}, det høyeste nivået',
         towardsNextLevel: '{percent} % av veien til nivå {level}',

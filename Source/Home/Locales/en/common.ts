@@ -46,6 +46,16 @@ const common = {
         medium: 'Opens midway',
         hard: 'Opens later',
         bossLevel: 'Opens near the top',
+        /**
+         * What the number actually does, said to the parent choosing it. `{word}` is the label above.
+         *
+         * ⚠ Never phrase this as the chore paying less as a member levels up. Nothing in the model
+         * does that — `UnlockLadder.RewardFor` takes the kind and the reward, never the level — and
+         * the diminishing-returns reading is the one the domain rules explicitly rejected: a child
+         * with no harder chores to graduate onto experiences it as months of pay cuts for getting
+         * better. A level gates availability and never changes a price.
+         */
+        help: '{word} — a chore with this number appears on the board once the member reaches that level.',
     },
 
     weekdays: {

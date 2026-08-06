@@ -45,7 +45,7 @@ public class DropValidator : CommandValidator<Drop>
     {
         RuleFor(command => command)
             .Must(_ => !task.IsDropped)
-            .WithMessage(_ => "That one has already been dropped");
+            .WithMessage(_ => PlanningMessages.Drop_AlreadyDropped);
     }
 }
 

@@ -42,7 +42,7 @@ public class AddItemValidator : CommandValidator<AddItem>
     {
         RuleFor(command => command)
             .Must(_ => !list.IsArchived)
-            .WithMessage(_ => "That list has been archived");
+            .WithMessage(_ => PlanningMessages.List_MustNotBeArchived);
     }
 }
 

@@ -180,8 +180,7 @@ export const DifficultyPicker = ({
             })}
         </div>
         <p className='text-home-body-s text-home-text-tertiary'>
-            {difficultyLabel(clampDifficulty(value))} — a chore stops paying full price once a
-            member&apos;s level climbs past this number.
+            {format(strings.common.difficulty.help, { word: difficultyLabel(clampDifficulty(value)) })}
         </p>
     </div>
 );

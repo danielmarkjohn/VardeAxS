@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="List_MustNotBeArchived" xml:space="preserve">
+    <value>That list has been archived</value>
+    <comment>AddItemValidator, RemoveItemValidator, TickItemValidator, UntickItemValidator, ClearValidator — Planning/Lists/.</comment>
+  </data>
+  <data name="Item_MustBeOnList" xml:space="preserve">
+    <value>That line is not on the list</value>
+    <comment>RemoveItemValidator, TickItemValidator, UntickItemValidator — Planning/Lists/.</comment>
+  </data>
+  <data name="Start_KindMustBeChosen" xml:space="preserve">
+    <value>Say what kind of list this is</value>
+    <comment>StartValidator — Planning/Lists/Start/Start.cs.</comment>
+  </data>
+  <data name="Archive_AlreadyArchived" xml:space="preserve">
+    <value>That list is already archived</value>
+    <comment>ArchiveValidator — Planning/Lists/Archive/Archive.cs.</comment>
+  </data>
+  <data name="Clear_NothingIsTicked" xml:space="preserve">
+    <value>Nothing on that list is ticked off yet</value>
+    <comment>ClearValidator — Planning/Lists/Clear/Clear.cs.</comment>
+  </data>
+  <data name="Complete_AlreadyDone" xml:space="preserve">
+    <value>That one is already done</value>
+    <comment>CompleteValidator — Planning/Tasks/Complete/Complete.cs.</comment>
+  </data>
+  <data name="Complete_MustNotBeDropped" xml:space="preserve">
+    <value>That one was dropped — reopen it first if it still needs doing</value>
+    <comment>CompleteValidator — Planning/Tasks/Complete/Complete.cs.</comment>
+  </data>
+  <data name="Reopen_AlreadyOpen" xml:space="preserve">
+    <value>That one is already open</value>
+    <comment>ReopenValidator — Planning/Tasks/Reopen/Reopen.cs.</comment>
+  </data>
+  <data name="Drop_AlreadyDropped" xml:space="preserve">
+    <value>That one has already been dropped</value>
+    <comment>DropValidator — Planning/Tasks/Drop/Drop.cs.</comment>
+  </data>
+  <data name="Reassign_MustNotBeDropped" xml:space="preserve">
+    <value>That one was dropped — reopen it before handing it to anyone</value>
+    <comment>ReassignValidator — Planning/Tasks/Reassign/Reassign.cs.</comment>
+  </data>
+  <data name="ItemTitle_MustBeSet" xml:space="preserve">
+    <value>Write what to get</value>
+    <comment>ItemTitleValidator — Planning/ItemId.cs.</comment>
+  </data>
+  <data name="ItemTitle_TooLong" xml:space="preserve">
+    <value>A list line must be 80 characters or fewer</value>
+    <comment>ItemTitleValidator — Planning/ItemId.cs.</comment>
+  </data>
+  <data name="Quantity_TooLong" xml:space="preserve">
+    <value>A quantity must be 20 characters or fewer</value>
+    <comment>QuantityValidator — Planning/ItemId.cs.</comment>
+  </data>
+  <data name="ListTitle_MustBeSet" xml:space="preserve">
+    <value>The list needs a name</value>
+    <comment>ListTitleValidator — Planning/ListId.cs.</comment>
+  </data>
+  <data name="ListTitle_TooLong" xml:space="preserve">
+    <value>The list name must be 60 characters or fewer</value>
+    <comment>ListTitleValidator — Planning/ListId.cs.</comment>
+  </data>
+  <data name="TaskTitle_MustBeSet" xml:space="preserve">
+    <value>Write what needs doing</value>
+    <comment>TaskTitleValidator — Planning/HouseholdTaskId.cs.</comment>
+  </data>
+  <data name="TaskTitle_TooLong" xml:space="preserve">
+    <value>A task must be 120 characters or fewer</value>
+    <comment>TaskTitleValidator — Planning/HouseholdTaskId.cs.</comment>
+  </data>
+  <data name="Note_TooLong" xml:space="preserve">
+    <value>A note must be 500 characters or fewer</value>
+    <comment>NoteValidator — Planning/Note.cs.</comment>
+  </data>
+</root>

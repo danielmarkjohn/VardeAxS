@@ -18,6 +18,7 @@ public class and_the_ui_culture_is_norwegian_bokmal : Specification
 {
     string _chores = null!;
     string _identity = null!;
+    string _planning = null!;
     string _templated = null!;
     CultureInfo _formattingCultureBefore = null!;
     CultureInfo _formattingCultureAfter = null!;
@@ -34,6 +35,7 @@ public class and_the_ui_culture_is_norwegian_bokmal : Specification
 
             _chores = ChoresMessages.Complete_AlreadyDoneToday;
             _identity = IdentityMessages.SignIn_PinDidNotMatch;
+            _planning = PlanningMessages.List_MustNotBeArchived;
             _templated = LocalizedMessage.With(ChoresMessages.Define_RewardTooHigh, 500);
             _formattingCultureAfter = CultureInfo.CurrentCulture;
         }
@@ -48,6 +50,12 @@ public class and_the_ui_culture_is_norwegian_bokmal : Specification
 
     [Fact] void should_resolve_an_identity_message_in_bokmal() =>
         Assert.Equal("Den PIN-koden var feil.", _identity);
+
+    // Planning is the newest satellite and the one a household reaches most often from the tablet.
+    // Named here rather than left to the parity spec, which reads the .resx files from disk and so
+    // cannot see whether this module's satellite was embedded at all.
+    [Fact] void should_resolve_a_planning_message_in_bokmal() =>
+        Assert.Equal("Den lista er arkivert", _planning);
 
     [Fact] void should_fill_a_templated_message_in_bokmal() =>
         Assert.Equal("Én oppgave kan ikke være verdt mer enn 500 kr", _templated);

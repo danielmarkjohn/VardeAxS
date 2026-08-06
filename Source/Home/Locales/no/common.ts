@@ -30,6 +30,7 @@ const common = {
         medium: 'Åpner midtveis',
         hard: 'Åpner seinere',
         bossLevel: 'Åpner nær toppen',
+        help: '{word} — en oppgave med dette tallet dukker opp på tavla når medlemmet når det nivået.',
     },
 
     weekdays: {

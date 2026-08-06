@@ -56,10 +56,10 @@ public class ListTitleValidator : ConceptValidator<ListTitle>
     {
         RuleFor(_ => _.Value)
             .NotEmpty()
-            .WithMessage(_ => "The list needs a name");
+            .WithMessage(_ => PlanningMessages.ListTitle_MustBeSet);
 
         RuleFor(_ => _.Value)
             .MaximumLength(60)
-            .WithMessage(_ => "The list name must be 60 characters or fewer");
+            .WithMessage(_ => PlanningMessages.ListTitle_TooLong);
     }
 }

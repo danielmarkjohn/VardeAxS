@@ -48,6 +48,14 @@ and the developer's browser in English.
   readable sentence instead of an exception in front of a child. That is a safety net, not a licence
   to skip the translation.
 
+`Resources/for_messageParity/` is what makes the two rules above hold, and it exists because they
+did not. It fails on any `.WithMessage`/`ValidationResult.Error` written as a literal anywhere in
+serving code, and on any key that is in one language and not the other. Both failures are silent
+otherwise: a literal compiles and every validator spec still passes, because a validator spec asserts
+that a command was *rejected*, never what it said. The whole `Planning` module answered a Norwegian
+household in English that way, and ten `Rewards` rules sat beside translations that were already
+written and shipping unread.
+
 `HomeRequestLocalization` is the policy, and the two cultures it sets are deliberately different:
 `CurrentCulture` (number and date formatting) stays **invariant on every request, always**, because a
 decimal separator following the caller's browser is how `12.50` becomes `1250` and nobody notices
@@ -67,7 +75,12 @@ import strings from 'Strings';
 ```
 
 - **Never render a raw string in a component.** Not a label, not a placeholder, not an aria-label,
-  not an empty state.
+  not an empty state. `react/jsx-no-literals` in `eslint.config.mjs` enforces it, with an
+  `allowedStrings` list holding punctuation and digits only — a separator, a required-field marker, a
+  sign in front of a number whose unit is localized beside it. **If a word ever needs adding to that
+  list, the fix is a locale key.** Do not settle this one by reading the files: an eye and a grep
+  both skim over a bare word between tags, which is how `LevelBadge` shipped the caption `Level` to
+  a household that reads Norwegian.
 - Adding a module means `en/<module>.ts` **and** `no/<module>.ts`, plus the import and entry in both
   `index.ts` files. `Strings.ts` needs no change.
 - `en` is the shape: `Strings` is derived from `typeof en`, so a key added to `en/` is a `tsc` error

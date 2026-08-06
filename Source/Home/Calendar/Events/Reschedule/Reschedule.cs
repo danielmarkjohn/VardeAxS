@@ -5,17 +5,6 @@ using Home.Identity;
 namespace Home.Calendar.Events.Reschedule;
 
 /// <summary>
-/// Where the entry stood before it was moved.
-/// </summary>
-/// <remarks>
-/// Gathered before the move is recorded, because the old day is the interesting half of the fact. It
-/// is a separate record rather than the read model itself so that the handler cannot reach past it
-/// for anything else — the only thing a move is allowed to know about the entry is where it was.
-/// </remarks>
-/// <param name="On">The day the entry is moving off.</param>
-public record MovedFrom(DateOnly On);
-
-/// <summary>
 /// Moves a calendar entry to another day, or another time.
 /// </summary>
 /// <param name="CalendarEvent">The entry to move.</param>
@@ -42,25 +31,24 @@ public record MovedFrom(DateOnly On);
 public record Reschedule(CalendarEventId CalendarEvent, DateOnly On, TimeOfDay StartsAt, TimeOfDay EndsAt)
 {
     /// <summary>
-    /// Gathers the day the entry is moving off.
-    /// </summary>
-    /// <param name="current">The entry as it stands, injected by event source id.</param>
-    /// <returns>Where it stood before the move.</returns>
-    public MovedFrom Provide(CalendarEventDetail current) => new(current.On);
-
-    /// <summary>
     /// Records the move on the entry's own stream.
     /// </summary>
-    /// <param name="previous">Where the entry stood before the move.</param>
+    /// <param name="current">The entry as it stands, injected by event source id.</param>
     /// <returns>The move event.</returns>
     /// <remarks>
     /// The old day is written onto the event rather than left implicit in the previous state. A move
     /// is a change a family <i>notices</i> — somebody has already arranged a lift around Thursday —
     /// so "this moved off Thursday" has to be a fact a read surface can show, not something
     /// reconstructible only by replaying the stream and diffing.
+    /// <para>
+    /// The entry is read for one property and one only. Where it stood is the whole of what a move is
+    /// allowed to know about the thing it is moving — anything else reachable through
+    /// <see cref="CalendarEventDetail"/> here belongs on the event that put it there, not copied
+    /// forward onto this one.
+    /// </para>
     /// </remarks>
-    public EventRescheduled Handle(MovedFrom previous) =>
-        new(RescheduleId.New(), previous.On, On, StartsAt, EndsAt);
+    public EventRescheduled Handle(CalendarEventDetail current) =>
+        new(RescheduleId.New(), current.On, On, StartsAt, EndsAt);
 }
 
 /// <summary>

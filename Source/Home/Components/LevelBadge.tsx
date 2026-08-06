@@ -79,7 +79,7 @@ export const LevelBadge = ({
         >
             {withCaption && (
                 <span aria-hidden='true' className={cn('font-semibold uppercase tracking-[0.12em] opacity-80', captionSizes[size])}>
-                    Level
+                    {strings.progression.levelCaption}
                 </span>
             )}
             <span aria-hidden='true' className={cn('home-tnum', numberSizes[size])}>

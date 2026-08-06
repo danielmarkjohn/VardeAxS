@@ -46,25 +46,18 @@ public record AddStep(
     public EventSourceId GetEventSourceId() => RoutineId;
 
     /// <summary>
-    /// Works out where the new step lands.
+    /// Records the step on the routine's stream.
     /// </summary>
     /// <param name="routine">The routine, injected by event source id.</param>
-    /// <returns>The position the step takes, which is the end of the routine.</returns>
+    /// <returns>The step event, carrying the id the step is reordered, removed and ticked by.</returns>
     /// <remarks>
     /// Appending rather than inserting is the whole of the add command's ordering behaviour; moving a
     /// step somewhere else is <c>ReorderSteps</c>. Two commands rather than one because they are two
     /// different acts — writing a new plan, and changing the order of plans that already exist — and
     /// an insert-at-index add would make every add a reorder.
     /// </remarks>
-    public int Provide(Routine routine) => routine.Steps.Count();
-
-    /// <summary>
-    /// Records the step on the routine's stream.
-    /// </summary>
-    /// <param name="position">The position the step takes.</param>
-    /// <returns>The step event, carrying the id the step is reordered, removed and ticked by.</returns>
-    public StepAddedToRoutine Handle(int position) =>
-        new(StepId.New(), When, Then, CompletesChore, position);
+    public StepAddedToRoutine Handle(Routine routine) =>
+        new(StepId.New(), When, Then, CompletesChore, routine.Steps.Count());
 }
 
 /// <summary>

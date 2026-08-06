@@ -16,6 +16,7 @@ public class and_the_ui_culture_is_english : Specification
 {
     string _chores = null!;
     string _identity = null!;
+    string _planning = null!;
 
     void Because()
     {
@@ -27,6 +28,7 @@ public class and_the_ui_culture_is_english : Specification
 
             _chores = ChoresMessages.Complete_AlreadyDoneToday;
             _identity = IdentityMessages.SignIn_PinDidNotMatch;
+            _planning = PlanningMessages.List_MustNotBeArchived;
         }
         finally
         {
@@ -39,5 +41,8 @@ public class and_the_ui_culture_is_english : Specification
 
     [Fact] void should_resolve_an_identity_message_in_english() =>
         Assert.Equal("That PIN did not match.", _identity);
+
+    [Fact] void should_resolve_a_planning_message_in_english() =>
+        Assert.Equal("That list has been archived", _planning);
 }
 #endif

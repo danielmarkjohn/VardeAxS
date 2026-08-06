@@ -53,11 +53,11 @@ public class ItemTitleValidator : ConceptValidator<ItemTitle>
     {
         RuleFor(_ => _.Value)
             .NotEmpty()
-            .WithMessage(_ => "Write what to get");
+            .WithMessage(_ => PlanningMessages.ItemTitle_MustBeSet);
 
         RuleFor(_ => _.Value)
             .MaximumLength(80)
-            .WithMessage(_ => "A list line must be 80 characters or fewer");
+            .WithMessage(_ => PlanningMessages.ItemTitle_TooLong);
     }
 }
 
@@ -102,6 +102,6 @@ public class QuantityValidator : ConceptValidator<Quantity>
     {
         RuleFor(_ => _.Value)
             .MaximumLength(20)
-            .WithMessage(_ => "A quantity must be 20 characters or fewer");
+            .WithMessage(_ => PlanningMessages.Quantity_TooLong);
     }
 }

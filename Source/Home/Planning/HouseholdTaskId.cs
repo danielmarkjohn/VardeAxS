@@ -56,10 +56,10 @@ public class TaskTitleValidator : ConceptValidator<TaskTitle>
     {
         RuleFor(_ => _.Value)
             .NotEmpty()
-            .WithMessage(_ => "Write what needs doing");
+            .WithMessage(_ => PlanningMessages.TaskTitle_MustBeSet);
 
         RuleFor(_ => _.Value)
             .MaximumLength(120)
-            .WithMessage(_ => "A task must be 120 characters or fewer");
+            .WithMessage(_ => PlanningMessages.TaskTitle_TooLong);
     }
 }

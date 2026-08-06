@@ -37,7 +37,7 @@ public class TickItemValidator : CommandValidator<TickItem>
     {
         RuleFor(command => command)
             .Must(_ => !list.IsArchived)
-            .WithMessage(_ => "That list has been archived");
+            .WithMessage(_ => PlanningMessages.List_MustNotBeArchived);
 
         // Selects the whole command and null-checks inside Must rather than the more readable
         // RuleFor(c => c.ItemId.Value): a payload that omits the field leaves the concept null, and
@@ -45,7 +45,7 @@ public class TickItemValidator : CommandValidator<TickItem>
         // validation error the caller should have received.
         RuleFor(command => command)
             .Must(command => command.ItemId is not null && list.Has(command.ItemId))
-            .WithMessage(_ => "That line is not on the list");
+            .WithMessage(_ => PlanningMessages.Item_MustBeOnList);
     }
 }
 

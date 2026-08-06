@@ -41,11 +41,11 @@ public class CompleteValidator : CommandValidator<Complete>
     {
         RuleFor(command => command)
             .Must(_ => !task.IsDone)
-            .WithMessage(_ => "That one is already done");
+            .WithMessage(_ => PlanningMessages.Complete_AlreadyDone);
 
         RuleFor(command => command)
             .Must(_ => !task.IsDropped)
-            .WithMessage(_ => "That one was dropped — reopen it first if it still needs doing");
+            .WithMessage(_ => PlanningMessages.Complete_MustNotBeDropped);
     }
 }
 

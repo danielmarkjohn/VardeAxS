@@ -45,7 +45,10 @@ Cite the numbers observed. A gate not run is reported as *not run*, never as pas
       `collection.Observe()`.
 - [ ] A new query method on a read model — is publishing that model's contents intended? *(See
       `Household/Members/Credentials`.)*
-- [ ] `Handle()` is pure; reads live in `Provide()`; no `IEventLog` injected anywhere.
+- [ ] `Handle()` takes what it needs as parameters and reaches for no reader itself; no `IEventLog`
+      injected anywhere. A read model injected into `Handle()` is fine — but only when the command's
+      event source id is that model's key. Any other key must go through `IReadModels` in
+      `Provide()`. *(See `Rewards/Claim`, and slice.md's handler-shapes section.)*
 - [ ] Uniqueness is an `IConstraint`, not a validator read.
 
 ## Specs — `.ai/rules/specs.md`
