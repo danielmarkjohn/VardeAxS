@@ -1,5 +1,33 @@
 # eslint lints the generated proxies, and they do not pass
 
+✅ **Fixed 2026-08-06 (second session)** with **option (a)**, `@cratis/eslint-plugin-arc` 21.0.1.
+`yarn lint` and `yarn lint:ci` both exit 0, cold cache included.
+
+Only the `skip-generated-proxies` processor was taken, not `arc.configs.recommended` — that also
+enables `no-hooks-in-view-model` and `no-direct-mobx-react-import`, and this app has neither view
+models nor MobX. `vite.config.ts` was fixed in the code rather than the rule: the existing
+`vitest/config` import already carries the types the triple-slash directive was there for.
+
+Verified by mutation rather than by reading, three ways. A deliberate `any` in a hand-written file
+sitting beside a generated one still errors, and reverting it by hand returns the gate to 0. Via
+`--stdin-filename`, the *same text at the same path* is linted without the banner and skipped with it,
+so the exclusion is keyed on content and not on location. And a census using a rule that must fire
+once per linted file reports **192 hand-written files linted and 0 of the 93 proxies, with no
+omissions in either direction**.
+
+⚠️ **This item was filed under *Done* in `BACKLOG.md` while the gate was still red.** It had a
+diagnosis, not a fix, and `yarn lint` — a mandatory Phase 3 gate — had been failing ever since.
+A record that ends in *"Done when"* is not done.
+
+**Known limitation, measured and left alone:** the plugin also treats a `**DO NOT EDIT**` banner in the
+first four lines as a skip signal, so a hand-written file carrying that exact string near the top would
+be silently unlinted. No such file exists today (the census would have shown it). That behaviour is the
+plugin's, not this config's.
+
+---
+
+*The original record follows.*
+
 🟡 `yarn lint:ci` reports **43 errors, 0 warnings**. 42 are `@typescript-eslint/no-explicit-any` in
 files the Cratis proxy generator writes; 1 is a triple-slash reference in `.frontend/vite.config.ts`.
 

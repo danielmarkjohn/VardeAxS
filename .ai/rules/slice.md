@@ -109,6 +109,24 @@ wrong money or an empty screen.
    better, and the specs that use a *named* combination keep passing. `Chores/Catalog/for_ChoreDefinition/when_a_chore_is_defined/and_it_is_expected_on_mondays_and_wednesdays.cs`
    exists to go red when someone does; keep a spec of that shape beside any new mask.
 
+   ⚠️ **Changing an event property's type is a breaking change to every event already stored**, and
+   this is the change that makes it — enum to `int` concept is exactly the shape that does it. An
+   enum reaches an event as its **name**: `{"kind":"Oppdrag"}`, `{"role":"Child"}`, mapped back
+   through the schema's `x-enumNames`. An `int` concept's schema is
+   `{"type":"integer","format":"int32"}` with no names on it, so a stored `"Saturday"` has nothing
+   left to map through and the read throws. It throws **inside the kernel**, mid-cursor, so it takes
+   the whole query with it rather than one event, and it reaches the app as an opaque
+   `Status(StatusCode="Unknown", …)` exception with nothing store-shaped in the message. Emily's board
+   came back empty for this reason and it read exactly like a projection bug.
+
+   In development the answer is `docker compose down -v && docker compose up -d` — reseed, do not
+   debug. Recognise it by the message: `An element of type 'String' cannot be converted to a
+   'System.Int32'` out of `EventConverter.ResolveContent`. `scripts/smoke.sh` prints that instruction
+   when the board check fails, so the next person does not have to know this. Before a real
+   deployment the same change is a migration; there is no production data yet, which is the only
+   reason the remaining conversions in `Kitchen` and `Routines` are still cheap —
+   `Planning/backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md` carries the measurement.
+
    `Serialization/FlagsEnums.cs` fixes the *command* side process-wide, and its `<remarks>` records
    what was measured about the alternatives: the converter cannot be installed into the Cratis spec
    harness (a module initializer builds Cratis' type universe too early and fails 290 unrelated

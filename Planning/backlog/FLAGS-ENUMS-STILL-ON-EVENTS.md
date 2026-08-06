@@ -54,6 +54,19 @@ side, and two alternatives were measured and rejected:
 
 So the `int` concept is the only shape that is both correct and provable here.
 
+## ⚠️ Landing this invalidates every event already stored in the old shape
+
+Measured the hard way after the Chores fix: a store written while `ChoreDefined.Schedule` was still
+`Weekdays` became unreadable under the build that replaced it with `ChoreSchedule`, because an enum
+reaches an event as its **name** and an `int` concept's schema carries no `x-enumNames` to map that
+name back. The read throws inside the Chronicle kernel, mid-cursor, and takes the whole query with it.
+
+So doing Kitchen and Routines will make every stored `DishRegistered`, `DishTagged` and
+`RoutineDefined` unreadable in exactly the same way. That is **not a reason to delay** — it is a
+reason to do it before the first real deployment, while `docker compose down -v` is still the whole
+migration. Full record:
+[`EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md).
+
 ## What is owed
 
 **Done when:** `Kitchen.MainIngredient` and `Kitchen.Occasion` no longer appear on `DishRegistered`,
