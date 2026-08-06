@@ -1,0 +1,24 @@
+<Project>
+    <!-- Evaluated after the project body, so the opt-in flag set there is visible — it is not
+         during Directory.Build.props property evaluation. -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug' AND '$(InlineSpecsProject)' == 'true'">
+        <IsTestProject>true</IsTestProject>
+
+        <!-- The test SDK generates an entry point; the host keeps its own top-level statements. -->
+        <NoWarn>$(NoWarn);CS7022</NoWarn>
+    </PropertyGroup>
+
+    <!--
+        Strips the inline specs (when_*/, for_*/ and given/ folders) from Release builds. This lives
+        in Directory.Build.targets — not Directory.Build.props — because the SDK's default Compile
+        items do not exist yet when the props evaluate, which would make these removes silent
+        no-ops. The strip applies to every project (a no-op where no spec folders exist), so spec
+        code can never leak into a Release assembly; only a dedicated spec project, whose specs are
+        its content, opts out.
+    -->
+    <ItemGroup Condition="'$(Configuration)' == 'Release' AND '$(DedicatedSpecsProject)' != 'true'">
+        <Compile Remove="$(MSBuildProjectDirectory)/**/when_*/**/*.cs" />
+        <Compile Remove="$(MSBuildProjectDirectory)/**/for_*/**/*.cs" />
+        <Compile Remove="$(MSBuildProjectDirectory)/**/given/**/*.cs" />
+    </ItemGroup>
+</Project>

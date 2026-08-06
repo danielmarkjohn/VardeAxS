@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ChoreTitle_MustBeSet" xml:space="preserve">
+    <value>The chore needs a name</value>
+    <comment>ChoreTitleValidator — Chores/ChoreId.cs.</comment>
+  </data>
+  <data name="ChoreTitle_TooLong" xml:space="preserve">
+    <value>The chore name must be 60 characters or fewer</value>
+    <comment>ChoreTitleValidator — Chores/ChoreId.cs.</comment>
+  </data>
+  <data name="Define_KindMustBeChosen" xml:space="preserve">
+    <value>Say whether this is a plikt or an oppdrag</value>
+    <comment>DefineValidator — Chores/Define/Define.cs. Plikt/oppdrag are the domain terms and stay Norwegian in both languages.</comment>
+  </data>
+  <data name="Define_ScheduleMustHaveADay" xml:space="preserve">
+    <value>Pick at least one day the chore is expected on</value>
+    <comment>DefineValidator — Chores/Define/Define.cs.</comment>
+  </data>
+  <data name="Define_RewardTooHigh" xml:space="preserve">
+    <value>A single chore cannot be worth more than {0} kr</value>
+    <comment>DefineValidator — Chores/Define/Define.cs. {0} is DefineValidator.MaximumReward.</comment>
+  </data>
+  <data name="Define_ExperienceMustBeEarned" xml:space="preserve">
+    <value>A chore must be worth some experience</value>
+    <comment>DefineValidator — Chores/Define/Define.cs.</comment>
+  </data>
+  <data name="Define_PliktCannotPay" xml:space="preserve">
+    <value>A plikt earns experience, not money — make it an oppdrag to pay for it</value>
+    <comment>DefineValidator — Chores/Define/Define.cs. The plikt/oppdrag boundary, stated to the parent who just crossed it.</comment>
+  </data>
+  <data name="Define_UnlocksAtMustBeLevelOneOrLater" xml:space="preserve">
+    <value>A chore unlocks at level 1 or later</value>
+    <comment>DefineValidator — Chores/Define/Define.cs.</comment>
+  </data>
+  <data name="Complete_ChoreMustExist" xml:space="preserve">
+    <value>That chore does not exist</value>
+    <comment>Complete.Provide — Chores/Complete/Complete.cs.</comment>
+  </data>
+  <data name="Complete_MustBeOwnChore" xml:space="preserve">
+    <value>You can only complete your own chores</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: short, no blame.</comment>
+  </data>
+  <data name="Complete_AlreadyDoneToday" xml:space="preserve">
+    <value>That one is already done today</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: states the fact, never 'you already did that'.</comment>
+  </data>
+</root>

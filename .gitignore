@@ -35,6 +35,10 @@ wwwroot/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
+# Playwright test results
+test-results/
+playwright-report/
+
 # Build Results of an ATL Project
 [Dd]ebugPS/
 [Rr]eleasePS/
@@ -44,7 +48,6 @@ dlldata.c
 project.lock.json
 project.fragment.lock.json
 artifacts/
-**/Properties/launchSettings.json
 
 *_i.c
 *_p.c
@@ -310,3 +313,56 @@ Benchmarks/results
 .mono
 .target
 **/coverage
+storybook-static
+.scripts-dist
+vite.config.js
+vite.config.d.ts
+nuget.config
+
+
+# Event model renderer — generated SVG output
+tools/event-model-renderer/output/
+tools/event-model-renderer/node_modules/
+
+# Personal LinkedIn content kit — local working drafts, not shipped code.
+Posts/
+
+# Local quality-gate evidence runs (scripts/run-gates.sh) — per-machine artifacts, cited by path in Planning docs.
+.gates/
+
+# Live tour output and screen captures. A tour HTML is build output — build-tour.mjs inlines every PNG
+# as a base64 JPEG data URI, so committing one stores a second, ~33%-larger copy of the captures beside
+# them. Tours are built on demand for the surfaces that changed and sent to the PO directly; the
+# generators (build-tour.mjs, capture-*.sh), TOUR_PLAN.md, the per-run README/captions and the captured
+# text/log output stay tracked, because those are the source and the findings record.
+Planning/screens/TOUR*.html
+Planning/screens/live-*/*.png
+
+# Per-run QA evidence — the same class as the tours above, but ignored by DEFAULT rather than by
+# extension. Each smoke-gate / a11y run re-captures the same ~60 screens into a new dated folder
+# (advisor-engagements-1440.png exists five times over) and the acceptance packet inlines every one of
+# them again as base64; all of it is regenerated on demand and handed to the PO. A deny-list only
+# postpones that defect twice over: the next run folder has a name nobody has thought of yet — the
+# reason check-planning-hygiene.sh reports the *class* — and the next capture format (a Playwright
+# .webm, a trace .zip, a Stryker report) is tracked by default until someone notices. So QA is ignored
+# and the record is allow-listed, which is complete by construction: run-smoke-gate.mjs and
+# run-walkthrough.mjs write exactly findings.json, finding-candidates.json and <scene>-<width>.png into
+# a run folder (Docs/Development/scripts/run-smoke-gate.mjs:347,368,827).
+#
+# Kept, because these are the evidence rather than pictures of it: the QAF register (QA/findings.json,
+# read by generate-quality-report.mjs and keyed by the axe/known-failure allowlists), the per-run
+# findings record (cited as proof paths by QA/falsifications.json), the falsification registry itself,
+# the image-free quality reports, and any hand-written markdown. gate-log.jsonl is named explicitly
+# because it is the one file that exists PRECISELY to be readable off this machine — run-gates.sh --full
+# appends a ~300-byte portable digest per run, and autonomous-task/SKILL.md tells every session to cite
+# that line instead of a .gates/ path — so a default-ignore that swallowed it would re-open the exact
+# defect it was built to close. Full record: Planning/backlog/REPO-BINARY-EVIDENCE-BLOAT.md.
+QA/**
+!QA/**/
+!QA/**/*.md
+!QA/**/*findings.json
+!QA/**/*finding-candidates.json
+!QA/falsifications.json
+!QA/gate-log.jsonl
+!QA/*-quality.html
+!QA/index.html

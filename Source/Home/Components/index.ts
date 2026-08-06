@@ -1,0 +1,41 @@
+/**
+ * The HomeApp design system.
+ *
+ * One barrel, so a feature slice imports everything it needs from `Components`
+ * and never reaches into a component's file directly. Design tokens live one
+ * level up in `DesignSystem/tokens.css`; the PrimeReact theming preset and the
+ * provider live in `DesignSystem/`.
+ */
+
+/* ── Utilities ── */
+export * from './cn';
+export * from './homeTwMergeTokens';
+export * from './memberColors';
+export * from './styles';
+
+/* ── Primitives ── */
+export * from './Avatar';
+export * from './AvatarPicker';
+export * from './Button';
+export * from './Card';
+export * from './ChoreCard';
+export * from './CoinAmount';
+export * from './Difficulty';
+export * from './EmptyState';
+export * from './Field';
+export * from './Icon';
+export * from './LevelBadge';
+export * from './NumberInput';
+export * from './PageHeader';
+export * from './PageShell';
+export * from './PinKeypad';
+export * from './Select';
+export * from './Sheet';
+export * from './StreakFlame';
+export * from './TextInput';
+export * from './Toolbar';
+export * from './WeekdayToggle';
+export * from './XpBar';
+
+/* ── Command form fields ── */
+export * from './CommandForm';

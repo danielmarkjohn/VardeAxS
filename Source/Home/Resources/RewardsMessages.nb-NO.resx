@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RewardTitle_MustBeSet" xml:space="preserve">
+    <value>Belønningen må ha et navn</value>
+    <comment>RewardTitleValidator — Rewards/RewardId.cs.</comment>
+  </data>
+  <data name="RewardTitle_TooLong" xml:space="preserve">
+    <value>Navnet på belønningen kan ikke være lengre enn 60 tegn</value>
+    <comment>RewardTitleValidator — Rewards/RewardId.cs.</comment>
+  </data>
+  <data name="PayOut_AmountMustBeEntered" xml:space="preserve">
+    <value>Skriv inn hvor mye som skal betales ut</value>
+    <comment>PayOutValidator — Rewards/PayOut/PayOut.cs.</comment>
+  </data>
+  <data name="PayOut_AmountIsMoreThanOwed" xml:space="preserve">
+    <value>Det er mer enn det som står til gode</value>
+    <comment>PayOutValidator — Rewards/PayOut/PayOut.cs. 'stå til gode' is the ordinary Norwegian for money earned but not handed over.</comment>
+  </data>
+  <data name="Offer_KindMustBeChosen" xml:space="preserve">
+    <value>Si om dette er penger, en opplevelse eller et sparemål</value>
+    <comment>STAGED for Rewards/Catalog/Offer/Offer.cs — that folder is owned by another change right now. Kind names are domain terms and stay Norwegian in both languages.</comment>
+  </data>
+  <data name="Offer_PriceCannotBeNegative" xml:space="preserve">
+    <value>En belønning kan ikke koste mindre enn ingenting</value>
+    <comment>STAGED for Rewards/Catalog/Offer/Offer.cs.</comment>
+  </data>
+  <data name="Offer_CashOutMustNotBePriced" xml:space="preserve">
+    <value>Å ta ut penger er verdt det som står til gode — la prisen stå på 0</value>
+    <comment>STAGED for Rewards/Catalog/Offer/Offer.cs.</comment>
+  </data>
+  <data name="Offer_UnlocksAtMustBeLevelOneOrLater" xml:space="preserve">
+    <value>En belønning låses opp på nivå 1 eller høyere</value>
+    <comment>STAGED for Rewards/Catalog/Offer/Offer.cs.</comment>
+  </data>
+  <data name="Offer_TitleMustBeUnique" xml:space="preserve">
+    <value>Noe i belønningslista heter det allerede</value>
+    <comment>STAGED for Rewards/Catalog/Offer/Offer.cs (UniqueRewardTitleConstraint).</comment>
+  </data>
+  <data name="Claim_RewardMustExist" xml:space="preserve">
+    <value>Den belønningen finnes ikke</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
+  </data>
+  <data name="Claim_MustBeOwnReward" xml:space="preserve">
+    <value>Du kan bare hente dine egne belønninger</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
+  </data>
+  <data name="Claim_RewardMustBeOnCatalogue" xml:space="preserve">
+    <value>Den belønningen er ikke i lista lenger</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
+  </data>
+  <data name="Claim_RewardMustBeUnlocked" xml:space="preserve">
+    <value>Du har ikke låst opp den ennå</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs. Child-facing: 'ennå' keeps it a matter of time, not of failing.</comment>
+  </data>
+  <data name="Claim_MustHaveEnoughSaved" xml:space="preserve">
+    <value>Du har ikke spart nok til den ennå</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
+  </data>
+  <data name="Claim_NothingToCashOut" xml:space="preserve">
+    <value>Du har ingen penger å ta ut ennå</value>
+    <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
+  </data>
+</root>

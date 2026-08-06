@@ -1,0 +1,35 @@
+<Project>
+    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
+
+    <PropertyGroup>
+        <!-- Nothing under Source is published as a NuGet package. -->
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <!--
+        Inline specs live beside the code they specify (when_*/, for_*/ and given/ folders). A host
+        project opts in with <InlineSpecsProject>true</InlineSpecsProject>: it doubles as a test
+        project in Debug with the shared test packages below, and Release strips its spec files
+        (see Directory.Build.targets). Opt-in is deliberate — a project that must not become a test
+        project simply omits the flag, and a spec-bearing project that forgets it fails loudly at
+        Debug compile rather than silently shipping specs.
+
+        IsTestProject and the CS7022 suppression live in Directory.Build.targets, not here: the
+        opt-in flag is set in the project body, which evaluates AFTER this file, so a PropertyGroup
+        here would silently read an empty flag. Items evaluate after all properties, so this
+        ItemGroup is safe.
+    -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug' AND '$(InlineSpecsProject)' == 'true'">
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="NSubstitute" />
+        <PackageReference Include="Microsoft.NET.Test.SDK" />
+        <PackageReference Include="Cratis.Specifications.XUnit" />
+        <PackageReference Include="Cratis.Arc.Testing" />
+        <PackageReference Include="Cratis.Arc.Chronicle.Testing" />
+        <PackageReference Include="Cratis.Chronicle.Testing" />
+    </ItemGroup>
+</Project>

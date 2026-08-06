@@ -1,47 +1,50 @@
 <Project>
     <PropertyGroup>
-        <CratisApplicationsVersion>17.7.0</CratisApplicationsVersion>
-        <CratisChronicleVersion>14.0.9</CratisChronicleVersion>
-    </PropertyGroup>
-    <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageVersion Include="Cratis.Fundamentals" Version="7.0.0" />
-        <PackageVersion Include="Cratis.Metrics.Roslyn" Version="7.0.0" />
-        <PackageVersion Include="Cratis.Applications" Version="17.7.0" />
-        <PackageVersion Include="Cratis.Applications.MongoDB" Version="$(CratisApplicationsVersion)" />
-        <PackageVersion Include="Cratis.Applications.Orleans" Version="$(CratisApplicationsVersion)" />
-        <PackageVersion Include="Cratis.Applications.Orleans.MongoDB" Version="$(CratisApplicationsVersion)" />
-        <PackageVersion Include="Cratis.Applications.ProxyGenerator.Build" Version="$(CratisApplicationsVersion)" />
-        <PackageVersion Include="Cratis.Applications.Swagger" Version="$(CratisApplicationsVersion)" />
-        <PackageVersion Include="Cratis.Chronicle" Version="$(CratisChronicleVersion)" />
-        <PackageVersion Include="Cratis.Chronicle.AspNetCore" Version="$(CratisChronicleVersion)" />
-        <PackageVersion Include="Cratis.Chronicle.XUnit" Version="$(CratisChronicleVersion)" />
-        <PackageVersion Include="Cratis.Chronicle.XUnit.Integration" Version="$(CratisChronicleVersion)" />
-        <PackageVersion Include="Cratis.Chronicle.InProcess" Version="$(CratisChronicleVersion)" />
-        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="9.0.9" />
-        <!-- Analysis -->
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="4.14.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="9.0.0" />
-        <PackageVersion Include="Microsoft.Orleans.Analyzers" Version="9.2.1" />
-        <PackageVersion Include="Microsoft.Orleans.Server" Version="9.2.1" />
-        <PackageVersion Include="MongoDB.Driver" Version="3.5.0" />
-        <PackageVersion Include="Scalar.AspNetCore" Version="2.8.4" />
-        <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" NoWarn="NU5104" />
-        <PackageVersion Include="Roslynator.Analyzers" Version="4.14.0" />
-        <PackageVersion Include="Meziantou.Analyzer" Version="2.0.219" />
-        <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.4" />
-        <PackageVersion Include="Terminal.Gui" Version="2.0.0" />
 
-        <!-- Testing & Specifications -->
-        <PackageVersion Include="Cratis.Specifications" Version="3.0.4" />
-        <PackageVersion Include="Cratis.Specifications.XUnit" Version="3.0.4" />
-        <PackageVersion Include="Testcontainers" Version="4.7.0" />
+        <!-- Cratis versions are pinned exact, never a floating range: the Chronicle container tag,
+             the NuGet pin and the generated TypeScript proxies must move together, or the client
+             silently disagrees with the kernel about wire shapes. The docker-compose Chronicle tag
+             is pinned in lockstep with CratisChronicleVersion. -->
+        <CratisVersion>21.0.0</CratisVersion>
+        <CratisChronicleVersion>16.17.0</CratisChronicleVersion>
+        <CratisSpecificationsVersion>4.0.0</CratisSpecificationsVersion>
+    </PropertyGroup>
+
+    <ItemGroup Label="Cratis Arc — commands, queries, proxy generation">
+        <PackageVersion Include="Cratis" Version="$(CratisVersion)" />
+        <PackageVersion Include="Cratis.Arc.MongoDB" Version="$(CratisVersion)" />
+        <PackageVersion Include="Cratis.Arc.ProxyGenerator.Build" Version="$(CratisVersion)" />
+        <PackageVersion Include="Cratis.Arc.Testing" Version="$(CratisVersion)" />
+        <PackageVersion Include="Cratis.Arc.Chronicle.Testing" Version="$(CratisVersion)" />
+        <PackageVersion Include="Cratis.CodeAnalysis" Version="$(CratisVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Cratis Chronicle — event store">
+        <PackageVersion Include="Cratis.Chronicle" Version="$(CratisChronicleVersion)" />
+        <PackageVersion Include="Cratis.Chronicle.CodeAnalysis" Version="$(CratisChronicleVersion)" />
+        <PackageVersion Include="Cratis.Chronicle.Testing" Version="$(CratisChronicleVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Platform">
+        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+        <PackageVersion Include="MongoDB.Driver" Version="3.5.0" />
+    </ItemGroup>
+
+    <ItemGroup Label="Testing &amp; specifications">
+        <PackageVersion Include="Cratis.Specifications" Version="$(CratisSpecificationsVersion)" />
+        <PackageVersion Include="Cratis.Specifications.XUnit" Version="$(CratisSpecificationsVersion)" />
         <PackageVersion Include="xunit" Version="2.9.3" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
         <PackageVersion Include="NSubstitute" Version="5.3.0" />
         <PackageVersion Include="Microsoft.NET.Test.SDK" Version="17.14.1" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.9" />
+    </ItemGroup>
+
+    <ItemGroup Label="Analysis">
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="4.14.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="9.0.0" />
+        <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" NoWarn="NU5104" />
+        <PackageVersion Include="Roslynator.Analyzers" Version="4.14.0" />
+        <PackageVersion Include="Meziantou.Analyzer" Version="2.0.219" />
     </ItemGroup>
 </Project>

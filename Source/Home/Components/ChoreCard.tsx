@@ -1,0 +1,310 @@
+import { Avatar } from './Avatar';
+import { cn } from './cn';
+import { CoinAmount } from './CoinAmount';
+import { DifficultyMeter } from './Difficulty';
+import { Icon, type IconName } from './Icon';
+import type { MemberColor } from './memberColors';
+import { pressable, transitionBase } from './styles';
+
+/**
+ * What a chore is doing right now, from the point of view of the member looking
+ * at it.
+ *
+ * Each tone is carried by THREE redundant signals — icon shape, colour, and the
+ * card's fill — so the board stays readable in greyscale, under every form of
+ * colour blindness, and for a child who has not yet learned what orange means.
+ */
+export type ChoreStatus =
+    /** Expected today, not done yet. The default. */
+    | 'due'
+    /** Done today. */
+    | 'done'
+    /** Was expected on an earlier day and is still not done. */
+    | 'overdue'
+    /** Someone else's chore, or not expected today. Visible, not actionable. */
+    | 'locked';
+
+/** How large the card is drawn. */
+export type ChoreCardVariant = 'phone' | 'kiosk';
+
+/** The member a chore belongs to, when the board shows more than one person. */
+export interface ChoreAssignee {
+    /** Member id — used as the identity-colour seed. */
+    id: string;
+    /** Display name. */
+    name: string;
+    /** Avatar key. */
+    avatar?: string | null;
+    /** Identity colour. */
+    color?: MemberColor | string | null;
+}
+
+/** Props for {@link ChoreCard}. */
+export interface ChoreCardProps {
+    /** What the chore is called on the board. */
+    title: string;
+    /** Difficulty, 1–10. */
+    difficulty: number;
+    /**
+     * What this chore pays THIS member, in whole kroner — already scaled by
+     * diminishing returns. Never the base reward.
+     */
+    reward: number;
+    /** What this chore gives THIS member in experience, already scaled. */
+    experience: number;
+    /** Current state. Defaults to `'due'`. */
+    status?: ChoreStatus;
+    /** Size. Defaults to `'phone'`. */
+    variant?: ChoreCardVariant;
+    /** Whose chore this is. Omit on a single-member board — it is just noise there. */
+    assignee?: ChoreAssignee;
+    /** Called when the member taps to complete. Omit to render a non-interactive card. */
+    onComplete?: () => void;
+    /** A completion is in flight. The card stays visible and stops accepting taps. */
+    busy?: boolean;
+    /** Play the completion celebration. Clear it after `--home-duration-linger`. */
+    celebrating?: boolean;
+    /** Why the chore is locked — shown instead of the reward row. */
+    lockedReason?: string;
+    /**
+     * This member has levelled past the chore's difficulty, so the reward shown
+     * is lower than the chore's base price. Surfaced honestly rather than hidden:
+     * "you have outgrown this" is the whole point of the mechanic.
+     */
+    outgrown?: boolean;
+    className?: string;
+}
+
+interface StatusVisuals {
+    /** The mark drawn in the status disc. */
+    icon: IconName;
+    /** Card fill + border. */
+    card: string;
+    /** Status disc fill + mark colour. */
+    disc: string;
+    /** Title treatment. */
+    title: string;
+}
+
+const statusVisuals: Record<ChoreStatus, StatusVisuals> = {
+    due: {
+        icon: 'circle',
+        card: 'bg-home-surface border-home-border-default',
+        disc: 'bg-home-due-soft text-home-due-ink border-home-due-border',
+        title: 'text-home-text-primary',
+    },
+    done: {
+        icon: 'check',
+        card: 'bg-home-done-soft border-home-done-border',
+        disc: 'bg-home-done-fill text-home-text-inverse border-home-done-fill',
+        title: 'text-home-done-ink line-through decoration-2',
+    },
+    overdue: {
+        icon: 'bell',
+        card: 'bg-home-overdue-soft border-home-overdue-border',
+        disc: 'bg-home-overdue-fill text-home-text-inverse border-home-overdue-fill',
+        title: 'text-home-overdue-ink',
+    },
+    locked: {
+        icon: 'lock',
+        card: 'bg-home-locked-soft border-home-locked-border',
+        disc: 'bg-home-locked-soft text-home-locked-ink border-home-locked-border',
+        title: 'text-home-locked-ink',
+    },
+};
+
+const layout: Record<ChoreCardVariant, {
+    card: string;
+    disc: string;
+    discIcon: number;
+    title: string;
+    meter: 'sm' | 'md' | 'lg';
+    coin: 'md' | 'lg' | 'xl';
+    xp: string;
+}> = {
+    phone: {
+        card: 'min-h-chore-card gap-4 p-4',
+        disc: 'size-tap-child',
+        discIcon: 32,
+        title: 'text-home-title-s',
+        meter: 'md',
+        coin: 'lg',
+        xp: 'text-home-body px-3 py-1',
+    },
+    kiosk: {
+        card: 'min-h-chore-card-kiosk gap-6 p-6',
+        disc: 'size-tap-kiosk',
+        discIcon: 48,
+        title: 'text-home-title-m',
+        meter: 'lg',
+        coin: 'xl',
+        xp: 'text-home-title-s px-4 py-1.5',
+    },
+};
+
+/**
+ * The chore card — the central object of the whole application.
+ *
+ * Everything about it is arranged around one interaction: a seven-year-old sees
+ * a thing she has to do, taps it once, and is told she was rewarded.
+ *
+ *   • The WHOLE card is the tap target, not a checkbox on it. A 64 px disc
+ *     beside a 64 px card that also works is a trap for imprecise aim.
+ *   • The status disc is on the LEFT, where a left-to-right reader's eye starts
+ *     and where a right-handed child's thumb rests on a phone.
+ *   • Reward and experience are shown as *what you get*, side by side and equally
+ *     weighted — the money is not the headline, because the money runs out and
+ *     the level does not.
+ *   • Completion is optimistic in appearance and honest in fact: `busy` keeps
+ *     the card on screen and inert while the command round-trips, so a failed
+ *     completion never silently vanishes a chore.
+ */
+export const ChoreCard = ({
+    title,
+    difficulty,
+    reward,
+    experience,
+    status = 'due',
+    variant = 'phone',
+    assignee,
+    onComplete,
+    busy = false,
+    celebrating = false,
+    lockedReason,
+    outgrown = false,
+    className,
+}: ChoreCardProps) => {
+    const visuals = statusVisuals[status];
+    const size = layout[variant];
+    const actionable = Boolean(onComplete) && status !== 'done' && status !== 'locked';
+
+    const body = (
+        <>
+            {/* Status disc */}
+            <span
+                aria-hidden='true'
+                className={cn(
+                    'inline-flex items-center justify-center shrink-0 rounded-home-pill border-2',
+                    size.disc,
+                    visuals.disc,
+                    celebrating && 'animate-home-pop'
+                )}
+            >
+                {busy ? (
+                    <svg
+                        className='animate-spin'
+                        width={size.discIcon}
+                        height={size.discIcon}
+                        viewBox='0 0 24 24'
+                        fill='none'
+                        stroke='currentColor'
+                        strokeWidth='2.5'
+                        strokeLinecap='round'
+                    >
+                        <circle cx='12' cy='12' r='9' strokeOpacity='0.25' />
+                        <path d='M12 3a9 9 0 0 1 9 9' />
+                    </svg>
+                ) : (
+                    <Icon name={visuals.icon} size={size.discIcon} strokeWidth={2.6} />
+                )}
+            </span>
+
+            {/* Title + metadata */}
+            <span className='flex min-w-0 flex-1 flex-col items-start gap-2'>
+                <span className={cn('font-bold text-left', size.title, visuals.title)}>{title}</span>
+
+                <DifficultyMeter
+                    value={difficulty}
+                    size={size.meter}
+                    dimmed={status === 'done' || status === 'locked'}
+                />
+
+                {status === 'locked' && lockedReason ? (
+                    <span className='text-home-body-s text-home-locked-ink'>{lockedReason}</span>
+                ) : (
+                    <span className='flex flex-wrap items-center gap-3'>
+                        <span
+                            className={cn(
+                                'inline-flex items-center gap-1.5 rounded-home-pill font-bold home-tnum',
+                                'bg-home-xp-track text-home-xp-ink',
+                                size.xp
+                            )}
+                        >
+                            <Icon name='sparkle' size={variant === 'kiosk' ? 26 : 18} strokeWidth={2.2} />
+                            {experience} xp
+                        </span>
+                        <CoinAmount
+                            amount={reward}
+                            size={size.coin}
+                            tone={status === 'done' || status === 'locked' ? 'muted' : 'coin'}
+                        />
+                        {outgrown && (
+                            <span className='inline-flex items-center gap-1 text-home-body-s text-home-text-tertiary'>
+                                <Icon name='arrow-right' size={16} />
+                                you have outgrown this one
+                            </span>
+                        )}
+                    </span>
+                )}
+            </span>
+
+            {/* Whose chore it is — only on a shared board */}
+            {assignee && (
+                <Avatar
+                    name={assignee.name}
+                    avatar={assignee.avatar}
+                    color={assignee.color}
+                    seed={assignee.id}
+                    size={variant === 'kiosk' ? 'lg' : 'sm'}
+                    className='self-start'
+                />
+            )}
+
+            {/* The floating reward. Purely decorative — the numbers above are the
+                record, this is only the moment of being told. */}
+            {celebrating && (
+                <span
+                    aria-hidden='true'
+                    className='pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 animate-home-rise text-home-title-m font-bold text-home-xp-ink home-tnum drop-shadow-sm'
+                >
+                    +{experience} xp
+                </span>
+            )}
+        </>
+    );
+
+    const shared = cn(
+        'relative flex w-full items-center overflow-hidden rounded-home-xl border-2 text-left',
+        'shadow-home-card',
+        size.card,
+        visuals.card,
+        celebrating && 'shadow-home-pop',
+        className
+    );
+
+    if (!actionable) {
+        return (
+            <div className={shared} aria-disabled={status === 'locked' || undefined}>
+                {body}
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type='button'
+            onClick={onComplete}
+            disabled={busy}
+            aria-label={`Mark ${title} as done. ${experience} experience and ${reward} kroner.`}
+            className={cn(
+                shared,
+                transitionBase,
+                pressable,
+                'home-focus-ring hover:shadow-home-lg hover:-translate-y-0.5',
+                'disabled:cursor-progress disabled:active:scale-100'
+            )}
+        >
+            {body}
+        </button>
+    );
+};

@@ -1,0 +1,19 @@
+{
+    "name": "Home",
+    "short_name": "Home",
+    "description": "The family board — chores, levels and pocket money.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#F4F6FC",
+    "theme_color": "#F4F6FC",
+    "icons": [
+        {
+            "src": "/favicon.png",
+            "sizes": "any",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

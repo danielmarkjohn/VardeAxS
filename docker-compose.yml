@@ -1,23 +1,34 @@
+# Local development infrastructure only. This does not deploy the app — see deploy/ for that.
+#
+# The Chronicle tag is pinned in lockstep with CratisChronicleVersion in Directory.Packages.props.
+# They must move together: the client and the kernel negotiate wire shapes, and a drifted pair fails
+# in ways that look like domain bugs rather than version bugs.
+volumes:
+    chronicle-data:
+
 services:
-  chronicle:
-    image: cratis/chronicle:14.0.8-development
-    environment:
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
-    ports:
-      - 27017:27017 # MongoDB
-      - 8080:8080 
-      - 11111:11111 
-      - 30000:30000 
-      - 35000:35000 
+    chronicle:
+        # The -development image bundles its own MongoDB, which is why 27017 is published here.
+        # Production points a plain release image at a real Mongo instead.
+        image: cratis/chronicle:16.17.0-development
+        environment:
+            - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+        ports:
+            - 27017:27017 # MongoDB
+            - 8080:8080 # Workbench
+            - 11111:11111 # Orleans silo
+            - 30000:30000 # Orleans gateway
+            - 35000:35000 # Chronicle client (gRPC)
+        volumes:
+            - chronicle-data:/data/db
 
-  aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
-    environment:
-      - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
-      - DOTNET_DASHBOARD_OTLP_ENDPOINT_URL=http://chronicle:18889
-      - ALLOW_UNSECURED_TRANSPORT=true
-      - DOTNET_ENVIRONMENT=Development
-    ports:
-      - 18888:18888 # Dashboard UI
-      - 4317:18889 # OTLP endpoint
-
+    aspire-dashboard:
+        image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+        environment:
+            - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
+            - DOTNET_DASHBOARD_OTLP_ENDPOINT_URL=http://chronicle:18889
+            - ALLOW_UNSECURED_TRANSPORT=true
+            - DOTNET_ENVIRONMENT=Development
+        ports:
+            - 18888:18888 # Dashboard UI
+            - 4317:18889 # OTLP endpoint

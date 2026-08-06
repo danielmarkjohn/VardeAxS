@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+
+    <!--
+      ⚠ LOAD-BEARING, AND IT MUST STAY THE FIRST THING IN <head>.
+
+      This declares the CSS cascade layer order before ANY stylesheet is parsed.
+      `primereact` is declared LAST, so it outranks Tailwind's `base` layer and
+      preflight cannot reset the widget chrome the pass-through preset draws.
+
+      It cannot live in index.css: the Tailwind Vite plugin rewrites the layer
+      statement it finds there and re-orders `primereact` to the LOWEST priority,
+      at which point preflight wipes every button, input and dialog in the app.
+      An inline <style> in the document is parsed first and locks the order.
+    -->
+    <style>@layer properties, theme, base, components, utilities, primereact;</style>
+
+    <!--
+      viewport-fit=cover so the kiosk board can reach the physical edges of a
+      wall-mounted tablet; the shell uses env(safe-area-inset-*) padding.
+      maximum-scale is deliberately NOT set — pinch-zoom is an accessibility
+      feature and locking it out fails WCAG 1.4.4.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- Both values so the browser chrome matches whichever palette is painted. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F6FC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10131F" />
+
+    <!-- Installable PWA: the wall tablet runs this full-screen with no browser UI. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Home" />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- The app is on a household LAN and talks to nothing else. -->
+    <meta name="referrer" content="no-referrer" />
+
+    <title>Home</title>
+</head>
+
+<body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+</body>
+
+</html>

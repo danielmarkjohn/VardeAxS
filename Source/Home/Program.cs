@@ -1,0 +1,112 @@
+using System.Globalization;
+using Cratis.Arc;
+using Cratis.Arc.MongoDB;
+using Cratis.Chronicle;
+using Cratis.Chronicle.AspNetCore;
+using Home.Identity;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+
+// The backend speaks invariant culture end to end; anything user-facing is localized at the edge.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Routes are generated from the slice namespace, with the leading "Home." segment dropped and the
+// command name left out — so Home.Chores.Complete.Complete serves POST /api/chores/complete rather
+// than /api/chores/complete/complete.
+builder.AddCratis(
+    configureArcOptions: options =>
+    {
+        options.GeneratedApis.RoutePrefix = "api";
+        options.GeneratedApis.IncludeCommandNameInRoute = false;
+        options.GeneratedApis.SegmentsToSkipForRoute = 1;
+    },
+    configureArcBuilder: arc => arc.WithMongoDB(
+        configureMongoDB: mongo => mongo.WithCamelCaseNamingPolicy(pluralizeReadModels: true)),
+    configureChronicleOptions: options => options.EventStore = "Home",
+    configureChronicleBuilder: chronicle => chronicle.WithCamelCaseNamingPolicy());
+
+builder.Services.Configure<ChronicleOptions>(options => options.ProgramIdentifier = "HomeApp");
+
+// HomeApp runs on the household LAN with no identity provider in front of it, so the app owns
+// authentication itself: a member taps their avatar and types a PIN, and that exchange mints the
+// cookie every later request is authorized from. Household-scale means one cookie scheme is enough
+// — there is no second audience to federate with.
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = HouseholdCookie.Name;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+
+        // The wall tablet in the kitchen is signed in permanently; a phone should not have to
+        // re-authenticate every day either. Sliding expiration keeps an active member signed in.
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+
+        // There is no login *page* to redirect to — the SPA renders the member picker itself, so an
+        // unauthenticated API call must answer 401 rather than 302 to an HTML document.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+
+// Secure by default: a command or query that forgets its [Roles]/[AllowAnonymous] attribute is
+// denied rather than silently public. Development keeps the fallback off so the API is explorable.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddAuthorizationBuilder()
+        .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+}
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IHouseholdClock, HouseholdClock>();
+builder.Services.AddSingleton<IPinHasher, PinHasher>();
+builder.Services.AddScoped<IMemberSession, MemberSession>();
+
+var app = builder.Build();
+
+// Two cultures, and they are not the same thing.
+//
+//   CurrentCulture   — how numbers and dates are parsed and formatted. Stays InvariantCulture on
+//                      every request (pinned above, and pinned again here by a SupportedCultures
+//                      list with exactly one entry). The backend speaks invariant end to end;
+//                      letting a decimal separator follow the caller's browser is how a reward of
+//                      12.50 becomes 1250 and nobody notices until pocket money is wrong.
+//
+//   CurrentUICulture — which .resx a message is read from. This one DOES follow the request, from
+//                      the Accept-Language header the frontend sends on every call. It is what
+//                      makes .WithMessage(_ => <Module>Messages.<Key>) answer in Norwegian for the
+//                      family and English for the developer, from one running process.
+//
+// Placed before the endpoints so the UI culture is already set when a validator, or an identity
+// endpoint, reaches for a message. See Resources/HomeRequestLocalization.cs.
+app.UseRequestLocalization(HomeRequestLocalization.Create());
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseWebSockets();
+
+app.MapIdentityEndpoints();
+app.UseCratis();
+
+app.MapFallbackToFile("/index.html");
+
+await app.RunAsync();
