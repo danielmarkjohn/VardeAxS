@@ -158,7 +158,14 @@ public record UnreadNotifications(MemberId MemberId, int Count)
     /// <param name="memberId">The member.</param>
     /// <param name="readModels">Reads everything the composition needs.</param>
     /// <returns>The count.</returns>
+    /// <remarks>
+    /// Named <c>CountForMember</c> rather than the more natural <c>ForMember</c> because
+    /// <see cref="MemberInbox"/> in this same namespace already has one. The proxy generator emits
+    /// every query as a top-level class named after its method, so two same-named queries under one
+    /// namespace land in the same <c>.ts</c> file as two classes with the same name — a duplicate
+    /// identifier that fails the frontend compile while the backend builds perfectly happily.
+    /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-    public static async Task<UnreadNotifications> ForMember(MemberId memberId, IReadModels readModels) =>
+    public static async Task<UnreadNotifications> CountForMember(MemberId memberId, IReadModels readModels) =>
         new(memberId, (await MemberInbox.ForMember(memberId, readModels)).UnreadCount);
 }

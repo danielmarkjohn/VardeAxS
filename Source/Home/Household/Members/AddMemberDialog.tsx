@@ -87,6 +87,13 @@ export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
                      * keypad without bringing the spinner, the scroll-wheel increment or the
                      * exponent notation a `number` input carries. The four-digit rule itself is
                      * `AddValidator`'s, and it answers localized.
+                     *
+                     * Deliberately NOT `required`. A child is meant to be addable with no code at
+                     * all — that is D12, and it is the whole point of the change that made this
+                     * field optional. Marking it required here would put the old rule back in the
+                     * one place the server can no longer contradict it. Who may go without is a
+                     * rule about roles, and the server owns it: leave a parent's blank and it comes
+                     * back refused, already in the household's language.
                      */}
                     <HomeTextField<Add>
                         value={command => command.pin}
@@ -94,7 +101,6 @@ export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
                         type='tel'
                         placeholder={f.pinField.placeholder}
                         maxLength={4}
-                        required
                     />
                     <p className={helperText}>{f.pinField.help}</p>
                 </div>

@@ -172,17 +172,4 @@ public static class HomeJsonSerialization
         return options;
     }
 
-    /// <summary>
-    /// Installs the flags-enum converter into the process-wide Cratis serializer options.
-    /// </summary>
-    /// <remarks>
-    /// A module initializer rather than a line in <c>Program.cs</c>, because the specs are compiled
-    /// into this same assembly and never run <c>Program.cs</c> — and
-    /// <c>Cratis.Chronicle.Testing</c> materializes every projected read model through
-    /// <c>Globals.JsonSerializerOptions</c>. The runtime guarantees this runs before any other code
-    /// in the assembly, which is the only ordering that works: <see cref="JsonSerializerOptions"/>
-    /// becomes read-only the first time it is used, so there is no later point at which a converter
-    /// can still be added.
-    /// </remarks>
-    internal static void Install() => Globals.JsonSerializerOptions.WithFlagsEnums();
 }

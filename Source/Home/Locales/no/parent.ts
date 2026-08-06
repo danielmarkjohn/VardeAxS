@@ -227,7 +227,7 @@ const parent = {
             pinField: {
                 label: 'Firesifret PIN',
                 placeholder: '••••',
-                help: 'Fire sifre, tastet inn på det store tastaturet ved innlogging.',
+                help: 'Fire sifre, tastet inn på det store tastaturet ved innlogging. La den stå tom for et barn som logger inn ved å trykke på sitt eget bilde. En forelder eller administrator trenger en.',
             },
         },
     },

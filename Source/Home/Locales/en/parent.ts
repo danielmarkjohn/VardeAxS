@@ -245,7 +245,7 @@ const parent = {
             pinField: {
                 label: 'Four-digit PIN',
                 placeholder: '••••',
-                help: 'Four digits, typed on the big keypad at sign-in.',
+                help: 'Four digits, typed on the big keypad at sign-in. Leave it empty for a child who signs in by tapping her own picture. A parent or an administrator needs one.',
             },
         },
     },
