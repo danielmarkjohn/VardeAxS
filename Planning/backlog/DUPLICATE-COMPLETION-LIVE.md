@@ -1,77 +1,108 @@
 # The same chore can be completed repeatedly in one day — confirmed live
 
-🔴 **The money bug is real after all, and it was found by running the app.**
+🔴 **Open. Diagnosed, not fixed.** Money-affecting: on an Oppdrag this pays out every time.
+
+Full investigation: [`../agent-reports/af8fdb93d5885ecc8.md`](../agent-reports/af8fdb93d5885ecc8.md).
+⚠️ **The store it was observed against no longer exists** — the stack was torn down during wrap-up,
+so the evidence quoted here and in that report is the only surviving record. A fresh
+`docker compose up -d` reseeds and **Emily's id changes.**
 
 ## What happened
 
-First live run, 2026-08-06. Signed in as Emily, took an unlocked chore off her board, and posted
-`POST /api/chores/complete` three times with the same `choreId` — twice back to back, then once more
-after a five-second pause to rule out projection lag.
+First live run, 2026-08-06. Signed in as Emily, took an unlocked chore off her board, posted
+`POST /api/chores/complete` four times with the same `choreId` — twice back to back, once after a
+five-second pause, once more during diagnosis. **Every one returned `isSuccess: true` with an empty
+`validationResults`.** The "already done today" rule never fired.
 
-**All three returned `isSuccess: true` with an empty `validationResults`.** The
-"already done today" rule never fired.
-
-The completion log confirms all three were appended and projected:
-
-```
-entries for that chore: 3
-  completedOn="2026-08-06T12:00:00.000Z"  id=81626569-…
-  completedOn="2026-08-06T12:00:00.000Z"  id=08009bb3-…
-  completedOn="2026-08-06T12:00:00.000Z"  id=bda05717-…
+```json
+{"correlationId":"1e35e305-…","isSuccess":true,"isAuthorized":true,"isValid":true,
+ "hasExceptions":false,"validationResults":[],"exceptionMessages":[]}
 ```
 
-The chore used was a Plikt, so no money moved. **On an Oppdrag it would have paid out three times.**
+`hasExceptions: false` and `isValid: true` — the validator ran, did not throw, and found nothing
+wrong. The completion log in the real MongoDB held **42 entries, three of them for that chore on
+that date.**
 
-## What this rules out
+## Diagnosis
 
-⚠️ **This is not the `[ChildrenFrom]` + `[AddFrom]` defect.** That one was traced to
-`Cratis.Chronicle.Testing` and the production kernel was cleared *by code reading* — see
-[`CHILDRENFROM-KERNEL-UNVERIFIED.md`](CHILDRENFROM-KERNEL-UNVERIFIED.md). **That reading is now
-confirmed correct:** `memberCompletionLogs` in the real MongoDB holds a 42-element `completions`
-array, so the children projection genuinely works live. The split was still the right fix.
+### Ruled out — do not re-investigate
 
-It is also not projection lag: the third attempt came five seconds later, after the array had
-demonstrably grown.
+- **The date comparison.** Settled by a *differential* observation, which is stronger than
+  instrumentation: `Chores/Board/Board.cs` calls **the identical predicate**
+  (`MemberCompletionLog.HasCompleted(choreId, clock.Today())`) with the identical clock against the
+  identical stored `DateOnly`, and reported `isDone: true` for that chore — while the validator, in
+  the same second, let the completion through. Same method, same data, same instant. So the
+  `"…T12:00:00.000Z"` → `DateOnly` deserialization and the equality both work.
+- **The `[ChildrenFrom]`+`[AddFrom]` projection defect.** 42 entries in Mongo prove the projection
+  works in the kernel. That earlier fix was right.
+- **Projection lag.** The array had demonstrably grown before later attempts.
+- **A wholesale-default injected instance.** An unregistered non-nullable parameter throws
+  `CannotResolveValidatorDependency`, and a null `Completions` would throw out of `HasCompleted` —
+  neither happened. So `Completions` is **non-null and empty**.
 
-And `HasCompleted`/`StreakOn` are themselves specced and correct — the `for_MemberCompletionLog`
-specs build a log by hand and pass.
+### The fault
 
-## So the fault is between the data and the rule
+**The DCB-injected `MemberCompletionLog` in `CompleteValidator` arrives with an empty `Completions`.**
 
-`CompleteValidator` takes `MemberCompletionLog` by DCB injection on the command's event source id.
-The two candidates, in order of suspicion:
+### Leading hypothesis — `Release`, unverified
 
-1. **The injected log is empty.** Arc resolves a read model into a validator by the command's
-   resolved event source id; `Complete` implements `ICanProvideEventSourceId` returning the
-   `MemberId`. If that resolution yields a default instance rather than the materialized one, the
-   collection is empty, `HasCompleted` is always false, and the rule can never fire. This is the
-   same *shape* as the original defect — a correct rule that cannot see its data — with a different
-   cause.
-2. **The date comparison fails.** `CompletedOn` is stored as `"2026-08-06T12:00:00.000Z"`, a
-   `DateOnly` widened to midday UTC. If it deserializes back to a different local date than
-   `IHouseholdClock.Today()` returns, the equality in `HasCompleted` never matches. The noon offset
-   looks deliberately chosen to survive a ±12h shift, which argues against this — but it is cheap to
-   rule out.
+`ResolveReadModel` does something the query path does not:
 
-## Why every spec missed it
+```csharp
+if (commandContext.GetSubject() != null && result != null)
+    return ReleaseReadModel(readModels, readModelType, result);   // ← command path only
+return result;
+```
 
-The `Complete` command specs pin their read models by hand with
-`Given.ForEventSource(id).ReadModel(instance)`, so they measure the command's rule against data the
-spec placed there. **They cannot tell you whether the injection that supplies that data in production
-works.** The corpus already records this class — *"a spec that hand-seeds its read models cannot tell
-you the projection works"* — and this is the second time it has bitten.
+`ReleaseReadModel` reflects onto Chronicle's compliance/PII `Release<T>()` and **returns the released
+instance in place of the materialized one**. `Board` never calls it. The resolver's own XML doc adds
+that a command-side instance *"is deserialized from a JSON payload with `System.Text.Json`, so it
+never meets the MongoDB driver"* — a different serialization boundary entirely.
 
-The regression spec written for the earlier fix, `and_the_same_chore_is_completed_twice_in_one_day`,
-deliberately refuses to seed and drives off real events. It passes. So whatever differs, it differs
-between the spec harness's injection and the kernel's.
+This fits every observation: no exception, `Id` binds, `Completions` empty, the board unaffected —
+**and the specs unaffected, because they run without an authenticated subject, so `GetSubject()` is
+null and `Release` never runs.** That last point explains the whole "specs pass while production is
+broken" shape.
+
+Corroborating: `MemberStanding` injected into `Complete.Provide` **demonstrably works live** — the
+appended events carry `levelAtCompletion: 6, 6, 7`, which can only come from a materialized standing
+that grew between calls. `MemberStanding` is all scalars; `MemberCompletionLog` is the only injected
+read model in the codebase carrying a `[ChildrenFrom]` child collection.
+
+So this is **not** "validator read-model injection is broken wholesale" — it is specifically the
+**child collection** arriving empty on the command-side path.
+
+### The cheapest next experiment
+
+Log `completionLog.Completions.Count()` and `completionLog.Id` inside `CompleteValidator`, and
+compare against a `readModels.GetInstanceById<MemberCompletionLog>` call made in `Provide` on the
+same request. **If `Id` matches and the count differs, `Release`/JSON is confirmed.**
+
+## Blast radius — static reading only, re-verify live
+
+`PayOutValidator`, `ClaimValidator` and `SetPinValidator` all inject **scalar-only** read models
+(`MemberStanding`, `Member`). Under the leading hypothesis all three are fine.
+
+⚠️ Worth knowing how you *would* notice: if the injected instance were a wholesale default,
+`PayOut` **fails closed, not open** — `MemberStanding` normalises its nullable totals to zero, so
+`Owed()` returns 0 and every payout is rejected. Nobody has seen that, which is itself evidence the
+instance is not a default.
+
+## The fix, when someone takes it
+
+`ClaimValidator` **already uses the fallback** — it reads `RewardOffering` through `IReadModels`
+rather than by injection, with an inline comment explaining why. That pattern is in the codebase,
+working live, and is the template. `Complete.Provide` already takes `IReadModels` and already reads
+`ChoreDefinition` by id successfully.
 
 **Done when:** posting the same chore twice in one day against a running stack returns
 `isSuccess: false` the second time, with the "already done today" message.
 
-**Verify by:** the reproduction above — sign in, complete, complete again, and read
-`validationResults`. Not by a spec alone; a spec is what missed it.
+**Verify by:** the reproduction above. ⚠️ **Not by a spec.** If `Release` is the mechanism, the
+trigger is an authenticated subject on the command context, which the spec harness never sets — so
+any spec written against the harness will keep passing. The guard has to be a **live smoke check
+against a running stack with a signed-in member**: complete a chore twice, assert the second is
+refused. That is a scripted-HTTP shape, not an xUnit shape, and it is the first thing this project
+needs that the existing gates cannot express.
 
-**Size by:** no new slices. One diagnosis and a fix in `Chores/Complete`, plus whatever the diagnosis
-implies about DCB injection everywhere else it is used — `Rewards/PayOut`, `Rewards/Claim` and
-`Household/Members/SetPin` all inject a read model into a validator the same way, and if the
-mechanism is broken it is broken for all of them.
+**Size by:** no new slices. One fix in `Chores/Complete`, plus the live smoke check.

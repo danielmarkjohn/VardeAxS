@@ -61,8 +61,9 @@ Full record: [`backlog/DUPLICATE-COMPLETION-LIVE.md`](backlog/DUPLICATE-COMPLETI
 Posting `POST /api/chores/complete` three times with the same chore — twice back to back, once after
 a five-second pause — **all three succeeded.** On an Oppdrag that pays out three times.
 
-**An agent was mid-investigation when the session ended.** Check `git status` and
-`Planning/agent-reports/` for its report before starting.
+Full investigation: [`agent-reports/af8fdb93d5885ecc8.md`](agent-reports/af8fdb93d5885ecc8.md).
+⚠️ **The store it was observed against is gone** — the stack was torn down during wrap-up, so that
+report and the backlog record are the only surviving evidence. A reseed changes Emily's id.
 
 Already ruled out, so nobody re-treads it:
 - Not the `[ChildrenFrom]`+`[AddFrom]` defect — the real Mongo holds a 42-element completions array,
@@ -70,9 +71,29 @@ Already ruled out, so nobody re-treads it:
 - Not projection lag — the array had demonstrably grown before the third attempt
 - Not `HasCompleted` itself — it is specced directly and correct
 
-Prime suspect: the DCB-injected `MemberCompletionLog` in `CompleteValidator` arriving empty.
-⚠️ **If that mechanism is broken it is broken in `Rewards/PayOut` too**, which is the rule stopping a
-parent settling more than is owed.
+**Diagnosed, not fixed.** The DCB-injected `MemberCompletionLog` in `CompleteValidator` arrives with
+an **empty `Completions`** — non-null, just empty. The date comparison is ruled out by a differential
+observation: `Board` calls the identical predicate with the identical clock against the identical
+stored date and correctly reports `isDone: true`, in the same second the validator lets the
+completion through.
+
+Leading hypothesis, unverified: `ResolveReadModel` calls Chronicle's compliance `Release<T>()` on the
+command path only, and returns the released instance in place of the materialized one — and a
+command-side instance is deserialized with `System.Text.Json` rather than through the MongoDB driver.
+**It fits everything, including why the specs pass: they run without an authenticated subject, so
+`GetSubject()` is null and `Release` never runs.**
+
+⚠️ It is specifically the **child collection**. `MemberStanding` — all scalars — demonstrably works
+live. `PayOut`, `Claim` and `SetPin` all inject scalar-only read models and are probably fine, but
+that is static reading and wants re-checking live.
+
+`ClaimValidator` already uses the fix pattern (read through `IReadModels` rather than by injection),
+so the template is in the codebase and working.
+
+⚠️ **A spec cannot guard this.** If `Release` is the mechanism, the trigger is an authenticated
+subject that the spec harness never sets. It needs a **live smoke check** — complete a chore twice
+against a running stack, assert the second is refused. That is the first thing this project needs
+that the existing gates cannot express.
 
 ### Why this matters beyond the bug
 
@@ -160,7 +181,7 @@ and **there is no Harvard Grant Study on chores at all.**
 
 ## 7. Research preserved
 
-`Planning/agent-reports/` — **63 reports**, indexed in its README. Read the index before
+`Planning/agent-reports/` — **64 reports**, indexed in its README. Read the index before
 re-researching anything. The most valuable: Reference's agentic system and Cratis slice reference, the
 deployment study, the product research that produced the unlock ladder and the Norwegian ukelønn
 numbers, and the 1,910-line neurodivergence design doc.
@@ -189,9 +210,11 @@ Then, in order:
 
 1. **Re-run the three gates and record real numbers.** Do not trust §2 — agents were writing while it
    was authored, and a test number from this tree is a snapshot
-2. **Finish the duplicate-completion fix.** An agent was mid-investigation; check `git status` and
-   `Planning/agent-reports/` for its report. **Check `Rewards/PayOut` live too** — same mechanism,
-   and it is the rule guarding a payout
+2. **Finish the duplicate-completion fix.** It is diagnosed — read the backlog record, then run the
+   one cheap experiment it names: log `Completions.Count()` and `Id` inside `CompleteValidator` and
+   compare against a `GetInstanceById` call in `Provide` on the same request. Matching ids with
+   differing counts confirms it. **Re-check `PayOut` live too** — probably fine, but it is the rule
+   guarding a payout
 3. **Serve the frontend against the running API** and walk one path in a browser: pick Emily, see the
    board, complete a chore, watch the XP move, find it in the parent payout queue. That is the first
    thing nobody has ever seen

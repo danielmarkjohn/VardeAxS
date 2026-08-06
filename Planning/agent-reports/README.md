@@ -11,27 +11,52 @@ about a moment.
 
 ## The ones that matter
 
+### Investigations — read these before re-deriving anything
+
 | File | What it holds |
 |---|---|
-| `a7fd2add58f938277.md` | **Reference's agentic system** — the `.ai/` corpus, the four-layer authority model, the symlink fan-out, gates and evidence, the falsification ledger. The blueprint for what Varde still needs. |
-| `a7584e8b06568a566.md` | **Reference's event modeling + Cratis Arc/Chronicle** — slice anatomy, the four slice types, every invariant, the full API surface in use, spec conventions. The single most useful reference for writing a new slice. |
-| `a31a216f7c488b615.md` | **Reference's frontend** — Arc hooks with real signatures, `@cratis/components` unstyled + pass-through preset, proxy generation, the Tailwind v4 setup. |
-| `ad027adb14dfdd634.md` | **Reference's Planning system** — index/record split, the ADR library, acceptance grammar, hygiene checkers, and an opinionated "what a solo developer should actually copy". |
-| `aeccadd852d368127.md` | **Deployment** — Reference and Studio compared, and a concrete minimal recommendation for a home server (compose + Caddy + Tailscale, GHCR, two workflows). |
-| `a9beb3ccd97fb6cdd.md` | **Product research** — prior art and why these apps die, the child-development evidence, the XP/reward maths that produced the unlock ladder, the Norwegian ukelønn and Vipps findings, the domain glossary. The source of most settled rulings. |
-| `ad4678ec4a7559357.md` | **The audit of the original repo** — what was broken and why, kept so the rebuild's scope is re-derivable. |
-| `a318f159eb74f0d45.md` | Design system + UX decisions. |
-| `a2f9f8a47c497deac.md` | Naming analysis — why **Varde**, and the collision findings that disqualified the alternatives. |
-| `aa606c35f1c20d5c0.md` | The spec suite, and the two production defects it found. |
-| `a38f709c25805f6ce.md` | The reward catalogue module. |
+| `af8fdb93d5885ecc8.md` | **The duplicate-completion diagnosis.** Why the "already done today" rule never fires live, how the date comparison was ruled out by differential observation, and the `Release`/JSON hypothesis with the decompiled call chain. ⚠️ The store it was observed against no longer exists — this is the only surviving record of the evidence |
+| `ad4678ec4a7559357.md` | The audit of the original repo, kept so the rebuild's scope stays re-derivable |
 
-The remaining files are nested research agents spawned by the above. They are noisier but carry the
-primary-source digging — several load-bearing claims were *refuted* in them, which is why the product
-story no longer cites the "chores predict success" study or the non-existent Harvard Grant Study.
+### Reference — the systems this project was modelled on
 
-## Known gap
+| File | What it holds |
+|---|---|
+| `a7fd2add58f938277.md` | **Reference's agentic system** — the `.ai/` corpus, the four-layer authority model, the symlink fan-out, gates and evidence, the falsification ledger |
+| `a7584e8b06568a566.md` | **Cratis event modeling** — slice anatomy, the four slice types, every invariant, the API surface, spec conventions. The most useful single reference for writing a slice |
+| `a31a216f7c488b615.md` | **Arc frontend** — hooks with real signatures, `@cratis/components` unstyled + pass-through preset, proxy generation, Tailwind v4 |
+| `ad027adb14dfdd634.md` | **Reference's Planning system** — index/record split, ADR library, acceptance grammar, and an opinionated "what a solo developer should actually copy" |
+| `aeccadd852d368127.md` | **Deployment** — two production repos compared, ending in the recommendation this repo followed |
 
-The **ASD-supportive design research** (`a522c845fd61967d0`) had not produced a final report when this
-was extracted, so it is absent. That work needs re-running. Its brief covered executive function,
-monotropism, demand avoidance and declarative language, alexithymia, sensory-safe defaults, the
-token-economy/ABA tension, and where the existing design actively conflicts with autistic needs.
+### Product and design
+
+| File | What it holds |
+|---|---|
+| `a9beb3ccd97fb6cdd.md` | **Product research** — prior art and why these apps die, the child-development evidence, the maths that produced the unlock ladder, Norwegian ukelønn and Vipps findings, the domain glossary. The source of most settled rulings |
+| `ac3111bf82323c524.md` | **Neurodivergence design** — the 1,910-line brief's summary, the token-economy answer, and the conflicts it found with what was already built |
+| `a318f159eb74f0d45.md` | Design system and UX decisions |
+| `a2f9f8a47c497deac.md` | Naming — why **Varde**, and the collisions that disqualified the alternatives |
+
+### Build reports — one per module or workstream
+
+`a672266ba4d5a0c93` AI corpus · `a8127c1a043a8cdb9` deployment and CI · `a07bb673ce5f53504` Calendar ·
+`a2d220084e3571504` Routines · `a57dbf23bb56816b5` Notifications · `aa685b586205bf1a0` Kitchen specs ·
+`a38f709c25805f6ce` reward catalogue · `aa606c35f1c20d5c0` the first spec suite ·
+`a3df736675f3a81db` dev seeder and health probes · `a6cea2ebbfcac401e` neurodivergence implementation ·
+`ab51c74a2e4965162` child sign-in · `a3ca8a611c825d8f3` flags-enum round trip ·
+`ae8b20f7fc2346d34` child frontend · `a1c1fd7696f867ee1` parent frontend ·
+`a2bc1f4effa3f8cf8` Calendar spec audit and mutation proofs
+
+The remainder are nested research agents spawned by the above. They are noisier but carry the
+primary-source digging — several load-bearing claims were **refuted** in them, which is why the
+product story no longer cites the "chores predict success" study or the Harvard Grant Study that
+turned out not to exist.
+
+## Notes
+
+The ASD-supportive design research was lost on its first run (a session limit killed it before it
+reported) and **re-run successfully** — see `ac3111bf82323c524.md` and the full 1,910-line document at
+`Planning/design/NEURODIVERGENCE.md`.
+
+A few agents were terminated mid-work by session limits or by the wrap-up teardown. Where that
+happened the report says so and describes exactly where it stopped.
