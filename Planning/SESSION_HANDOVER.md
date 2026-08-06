@@ -59,7 +59,13 @@ Source/Home/                       # namespace Home.*, assembly Home — NOT yet
 ├── Chores/                        # ChoreId, ChoreKind, Weekdays, Define, Retire, Complete, Catalog, Board
 ├── Progression/                   # Experience, Levelling, UnlockLadder, Standing/, Profile/
 ├── Rewards/                       # RewardId, RewardKind, Catalog/{Offer,Withdraw}, Claim, Showcase, PayOut, Queue
+├── Kitchen/                       # dish registry, tags, meal calendar, balance observations, tag suggester
 ├── Planning/                      # household lists + adult tasks (NOT gamified — deliberate)
+├── Calendar/                      # events, recurrence, day/week/upcoming, agenda, ICS export
+├── Routines/                      # if-then chains anchored to daily events
+├── Notifications/                 # inbox as a projection, digests, quiet hours, delivery seam
+├── Development/                   # dev-only household seeder (dev-only structurally, not by comment)
+├── Health/                        # /health/live and /health/ready
 └── given/                         # spec helpers: FakeHouseholdClock, FakeMemberSession, CommandScenarioExtensions
 ```
 
@@ -89,23 +95,33 @@ TypeScript proxy beside each `.cs`.
 
 ## 4. Verification state — be precise about this
 
-At the last full check **before the concurrent agents landed**:
-
 - `dotnet build HomeApp.slnx -c Debug -t:Rebuild -m:1 /nr:false` → **0 Warning(s), 0 Error(s)**
 - `dotnet build HomeApp.slnx -c Release -t:Rebuild -m:1 /nr:false` → **0 Warning(s), 0 Error(s)**
-- `dotnet test HomeApp.slnx -c Debug` → **245 specs, 245 passed, 0 failed** (up from 110 with 10
-  failing; both §5 defects are fixed and landed)
+- `dotnet test HomeApp.slnx -c Debug` → **917 specs, 917 passed, 0 failed**
 
-⚠️ One warning survives: `IDE0017` in `Source/Home/Resources/HomeRequestLocalization.cs`, from the
-i18n agent's work. It is the only thing standing between the tree and a clean zero-warning gate.
+⚠️ **Any single test number from this tree is a snapshot.** Agents were writing throughout; one run
+showed two `UnlockLadder` specs red between two green runs, because that file was edited mid-run.
+Re-run the gates before trusting a number here — including this one.
 
-⚠️ **Nothing has ever been run live.** No stack has been booted, no browser has loaded a page, no
-command has been executed against a real Chronicle. Everything above is gate-verified only. The
-frontend has never been installed (`yarn install` has not been run) or built.
+⚠️ **Almost nothing has been run live.** `docker compose up -d` has been done and Chronicle and the
+Aspire dashboard come up. Beyond that: no `dotnet run`, no browser, no command against the real
+kernel, no projection materialized into a real MongoDB, no cookie minted by a running server. The
+frontend is installed but has never been compiled or served. See
+[`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md) — it is still the top row.
 
-**The next session should re-run all three gates before trusting any number in this document.**
+### What the specs are actually worth
 
----
+Several agents mutation-proved their work — planting a defect, observing which spec went red, then
+reverting by editing the code back. That is the difference between a suite that passes and a suite
+that can fail. Recorded proofs include:
+
+- Reading *planned* meals instead of *made* ones turns a fortnight that never happened into seven
+  dinners of meat — the Kitchen balance engine's defining property
+- Removing an ownership rule flips `should_not_succeed` to "but it was", which proves the spec
+  reaches the rule rather than being denied earlier by authorization — the false green the whole
+  `.AsRole` convention exists to prevent
+- Reintroducing the `[ChildrenFrom]` + root-level `SetFrom` combination empties the collection
+  **silently, with no error at all**
 
 ## 5. Two production defects found by the specs
 
@@ -174,6 +190,19 @@ including `Expected command to not be successful, but it was`.
   warning/error counts; the filtered output reported `0 warnings` while 42 existed.
 - **Concurrent `dotnet build` collides.** Always `-m:1 /nr:false`; retry on MSB3030/MSB4018.
 - **Reference's `.gates/` was 825 MB of *Reference's* build logs** copied into this repo — 99% of its size.
+- ⚠️ **A bare `[Flags]` enum must never reach an event.** Cratis's `EnumConverter` admits a value only
+  if it is a *declared* member, so an undeclared combination writes fine and **throws on read, taking
+  the projection with it**. Confirmed across three enums: `Weekdays` (`Tuesday|Thursday` = 10),
+  `MainIngredient` (`Beef|Shellfish` = 20), `Occasion` (`Christmas|Birthday` = 72). Only combinations
+  that happen to have a name survive. Carry the mask as an int-backed concept, or fix the converter.
+- ⚠️ **A spec that hand-seeds its read models cannot tell you the projection works.** That gap let a
+  real defect survive here — the rule was correct, the data feeding it was not.
+- **A read model's static query method is an HTTP endpoint.** Making it non-public does not keep it
+  off the wire; Arc routes by return shape. Pure composition helpers belong in a static class beside
+  the domain maths, not on the read model.
+- **`ISystemExecution` is how a hosted service authorizes a command** — but it only satisfies
+  `[Roles]`. `IMemberSession` reads the HTTP context, so a seeder must publish to both seams or its
+  commands are rejected as somebody else's.
 
 ---
 
