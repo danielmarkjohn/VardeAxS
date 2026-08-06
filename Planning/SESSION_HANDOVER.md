@@ -200,6 +200,15 @@ including `Expected command to not be successful, but it was`.
 - **A read model's static query method is an HTTP endpoint.** Making it non-public does not keep it
   off the wire; Arc routes by return shape. Pure composition helpers belong in a static class beside
   the domain maths, not on the read model.
+- ⚠️ **Two "helpful" fixes that break the entire host, both measured:**
+  **(a)** Adding `[ModuleInitializer]` to install a JSON converter into
+  `Cratis.Json.Globals.JsonSerializerOptions` — it runs before Cratis's own static initialization,
+  which then comes up with an unpopulated service dictionary. **290 specs fail** with
+  `KeyNotFoundException: 'Chronicle.ReadModels'`, across modules that have nothing to do with JSON.
+  **(b)** Adding a `[Roles]` attribute to a bare static query method that deliberately has none —
+  **280 specs fail** with `Unable to resolve service for type 'Cratis.Chronicle.EventStoreName'`.
+  `MemberPreferences.Default` and `MemberNotificationPreferences.Unspoken` are both deliberately
+  bare. Both of these look like obvious omissions. Neither is.
 - **`ISystemExecution` is how a hosted service authorizes a command** — but it only satisfies
   `[Roles]`. `IMemberSession` reads the HTTP context, so a seeder must publish to both seams or its
   commands are rejected as somebody else's.

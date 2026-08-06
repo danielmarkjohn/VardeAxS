@@ -29,7 +29,8 @@ import { AllMembers, type Member } from './Listing';
  *     the name sits inside it. A seven-year-old signs in by recognising her own face; the colour
  *     ring is the third redundant signal after the picture and the name, never the first.
  *   • **The keypad appears on the same screen**, with the chosen member pinned above it, so she can
- *     see she picked right before she starts typing.
+ *     see she picked right before she starts typing — and it appears only for a member whose
+ *     `requiresPin` says so. A member without a code is signed in by the tap itself.
  *   • **Order never changes.** A list that re-sorts itself by "most recent" destroys the muscle
  *     memory a child navigates it with, so this sorts by role then name — the same deliberate,
  *     rank-free ordering `Profile.Everyone` uses — and nothing else.
@@ -82,7 +83,6 @@ export const MemberPicker = () => {
 
     const choose = useCallback(
         async (member: Member) => {
-            const id = member.id.toString();
             setError(undefined);
             setLockedOut(false);
             setPin('');
@@ -90,18 +90,25 @@ export const MemberPicker = () => {
             // than a blank pause followed by a screen change.
             setSelected(member);
 
-            // A child signs in by tapping her face. She is seven, she does this several times a day
-            // on a tablet in her own kitchen, and a four-digit code between her and her chore board
-            // buys nothing the LAN does not already provide.
-            if (member.role !== MemberRole.child || needsPin.current.has(id)) return;
+            // A member with no code signs in by tapping her face. She is seven, she does this
+            // several times a day on a tablet in her own kitchen, and a four-digit code between her
+            // and her chore board buys nothing the LAN does not already provide — see D12.
+            //
+            // `requiresPin` is read straight off the member. Until the backend learned about
+            // credential-less members, this had to attempt a code-less sign-in and remember the
+            // refusal, because there was no way to ask; and that workaround was itself capped at
+            // one attempt per page load, because each refusal counted towards the five-strike
+            // lockout. Both of those exist only in the history now: the server never counts a
+            // code-less sign-in, and the flag says up front whether to draw a keypad.
+            if (member.requiresPin) return;
 
             const outcome = await attempt(member, '');
             if (outcome.kind === 'signed-in') return;
 
-            needsPin.current.add(id);
-            // A wrong-PIN answer here means the server wants a code after all, and saying so would
-            // accuse her of mistyping one she never typed. A lockout is different — that one she
-            // has to be told about, or the greyed-out keypad has no explanation.
+            // Reaching here means the server disagrees with the flag — the projection is behind, or
+            // her code was set from another device a moment ago. A wrong-PIN message would accuse
+            // her of mistyping one she never typed, so the keypad simply appears; a lockout she has
+            // to be told about, or the greyed-out keypad has no explanation.
             setError(outcome.kind === 'locked-out' ? outcome.message : undefined);
         },
         [attempt]
