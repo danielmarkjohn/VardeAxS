@@ -6,6 +6,20 @@ import eslint from '@eslint/js';
 import typescriptEslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 import noNull from 'eslint-plugin-no-null';
+
+// The Cratis proxy generator writes `// eslint-disable-next-line header/header` into every file it
+// emits, so eslint must know that rule name or it errors on ~93 generated files it was told to skip.
+// The banner rule itself is gone deliberately — it mandated a copyright header, which contradicts the
+// no-licence-header invariant in .ai/rules/general.md — so this is a no-op that exists only to keep
+// the generator's disable comments resolvable. Regenerating the proxies will not remove them.
+const header = {
+    rules: {
+        header: {
+            meta: { schema: false },
+            create: () => ({}),
+        },
+    },
+};
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -93,6 +107,7 @@ const defaultConfig = [
         plugins: {
             '@typescript-eslint': typescriptEslint,
             react: reactPlugin,
+            header,
             'no-null': noNull
         },
 

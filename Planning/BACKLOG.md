@@ -44,6 +44,13 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   Shipped as [D12](Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md).
   **Record → [`backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md).**
 
+- 🟡 **eslint lints the generated proxies and they do not pass** — 43 errors, all in machine-written
+  files that regenerate every build. Needs a generated-file exclusion, not rule changes.
+  **Record → [`backlog/ESLINT-LINTS-GENERATED-PROXIES.md`](backlog/ESLINT-LINTS-GENERATED-PROXIES.md).**
+
+- 🟡 **Two modules still carry a bare `[Flags]` enum on an event** — Routines and Kitchen.
+  **Record → [`backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md`](backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md).**
+
 ## Blocked on a ruling
 
 - 🟡 **Unconditional ukelønn is not modelled.** [D2](Decisions/DECIDED-D2-plikt-vs-oppdrag.md) splits
