@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import {
     Avatar,
@@ -15,7 +15,6 @@ import { useSurfaceMode, useTheme } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { useIdentity } from '../../../Identity/IdentityContext';
-import { MemberRole } from '../../MemberId';
 import { AllMembers, type Member } from './Listing';
 
 /**
@@ -45,16 +44,6 @@ export const MemberPicker = () => {
     const [error, setError] = useState<string | undefined>(undefined);
     const [busy, setBusy] = useState(false);
     const [lockedOut, setLockedOut] = useState(false);
-
-    /**
-     * Members whose PIN-less sign-in the server refused.
-     *
-     * A ref rather than state, and it is load-bearing: a refused attempt counts towards the
-     * server's five-strike lockout, so a child who taps her own face five times would lock herself
-     * out of her own board. Remembering the refusal caps the cost at one attempt per member per
-     * page load, and every later tap goes straight to the keypad.
-     */
-    const needsPin = useRef<Set<string>>(new Set());
 
     const ordered = useMemo(
         () =>

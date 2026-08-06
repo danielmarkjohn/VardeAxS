@@ -265,6 +265,18 @@ public record MemberPreferences(
     /// who wants it and clutter for somebody running the house; a clock hint is what makes a week
     /// plannable, and only the adults plan weeks.
     /// </para>
+    /// <para>
+    /// ⚠ <b>Do not put <c>[Roles]</c> on this method.</b> It is a factory rather than a query, but
+    /// Arc still generates a proxy for it because it discovers static methods by their return shape
+    /// — so it looks like it is missing the attribute every other query carries, and adding one is
+    /// the obvious "fix". It is not: annotating it makes Arc register it as a real query endpoint,
+    /// and that registration breaks the container for the whole host — every command in the app then
+    /// fails with <c>Unable to resolve service for type 'Cratis.Chronicle.EventStoreName'</c>,
+    /// taking roughly 280 specs down with it. Measured, not guessed.
+    /// <c>MemberNotificationPreferences.Unspoken</c> is the same shape and is deliberately bare for
+    /// the same reason. Nothing is exposed by leaving it so: the answer is a pure function of the two
+    /// arguments and contains no member's data.
+    /// </para>
     /// </remarks>
     public static MemberPreferences Default(MemberId memberId, MemberRole role)
     {

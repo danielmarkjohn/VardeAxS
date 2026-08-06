@@ -9,7 +9,18 @@ namespace Home.Household.Members.Add;
 /// <param name="Name">What the member is shown as.</param>
 /// <param name="Avatar">The picture the member signs in by.</param>
 /// <param name="Role">What the member is allowed to do.</param>
-/// <param name="Pin">The four-digit code the member signs in with.</param>
+/// <param name="Pin">
+/// The four-digit code the member signs in with, or <see cref="Pin.NotSet"/> for a member who signs
+/// in by tapping their own picture.
+/// </param>
+/// <remarks>
+/// The PIN is optional, and the command says so explicitly rather than the validator inferring it
+/// from the role. That matters: which members go without a code is a decision the household makes
+/// (<c>D12</c>), and a command that carried a mandatory PIN while a validator quietly discarded it
+/// for children would put that decision somewhere nobody reads. What the validator <i>does</i>
+/// enforce is the floor — a parent or administrator may not be credential-less, because those roles
+/// can define chores, settle money and change other members' PINs.
+/// </remarks>
 [Command]
 [Roles(nameof(MemberRole.Administrator))]
 public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin Pin)
@@ -19,21 +30,33 @@ public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin Pin)
     /// must never be appended — only the verifier can ever be stored.
     /// </summary>
     /// <param name="hasher">Hashes the PIN.</param>
-    /// <returns>The hashed PIN.</returns>
-    public PinHash Provide(IPinHasher hasher) => hasher.Hash(Pin);
+    /// <returns>The hashed PIN, or <see cref="PinHash.NotSet"/> when no code was given.</returns>
+    /// <remarks>
+    /// An absent PIN is not hashed into an empty-string verifier — hashing <c>""</c> would produce a
+    /// perfectly valid verifier that an empty submitted PIN then matches, which is a credential that
+    /// looks like one and protects nothing. The unset verifier is the honest record of "there is
+    /// nothing here to check".
+    /// </remarks>
+    public PinHash Provide(IPinHasher hasher) =>
+        Identity.Pin.WasGiven(Pin) ? hasher.Hash(Pin) : PinHash.NotSet;
 
     /// <summary>
     /// Opens the member's own stream. Everything that later happens to this member — chores
     /// completed, experience gained, rewards paid — is appended to the id minted here.
     /// </summary>
-    /// <param name="pinHash">The hashed PIN.</param>
+    /// <param name="pinHash">The hashed PIN, or <see cref="PinHash.NotSet"/>.</param>
     /// <returns>The new member id and the joining event.</returns>
+    /// <remarks>
+    /// This is the one place the verifier and the <c>RequiresPin</c> fact are decided together, so
+    /// they cannot disagree: the flag is read off the hash the command was handed, never off the
+    /// role and never off the raw payload.
+    /// </remarks>
     public (MemberId, MemberJoinedHousehold) Handle(PinHash pinHash) =>
-        (MemberId.New(), new MemberJoinedHousehold(Name, Avatar, Role, pinHash));
+        (MemberId.New(), new MemberJoinedHousehold(Name, Avatar, Role, pinHash, pinHash != PinHash.NotSet));
 }
 
 /// <summary>
-/// Validates that a member can be added under the name and role requested.
+/// Validates that a member can be added under the name, role and credential requested.
 /// </summary>
 public class AddValidator : CommandValidator<Add>
 {
@@ -45,6 +68,20 @@ public class AddValidator : CommandValidator<Add>
         RuleFor(command => command.Role)
             .NotEqual(MemberRole.None)
             .WithMessage(_ => HouseholdMessages.Add_RoleMustBeChosen);
+
+        // Selects the whole command and null-checks inside Must, rather than the more readable
+        // RuleFor(c => c.Pin.Value). A payload that omits the field leaves the concept null, and the
+        // selector would dereference it — directly, or through the concept's implicit conversion to
+        // string — throwing out of the validator instead of producing the validation error the
+        // caller should have received. Analyzer ARC0013 names this exact shape.
+        //
+        // Only a Child may go without a code. A parent defines chores and settles money, and an
+        // administrator can change everybody else's PIN, so a credential-less one turns the whole
+        // household into a tap-to-become-an-administrator screen. D12 trades a child's credential
+        // for a frictionless sign-in; it does not trade the household's.
+        RuleFor(command => command)
+            .Must(command => command.Role == MemberRole.Child || Pin.WasGiven(command.Pin))
+            .WithMessage(_ => HouseholdMessages.Add_ParentMustHaveAPin);
     }
 }
 
@@ -77,10 +114,35 @@ public class UniqueMemberNameConstraint : IConstraint
 /// <remarks>
 /// The first event on every member stream. "Joined" rather than "Created" or "Registered" because
 /// the fact is about a person arriving in a family, not a row appearing in a table.
+/// <para>
+/// <b>Why <c>RequiresPin</c> is its own field rather than <c>PinHash != PinHash.NotSet</c>.</b> An
+/// event property may never be nullable, so "no PIN" had to be either a separate event or a
+/// non-null sentinel; the sentinel is what is used, and the flag is what makes it readable. An
+/// empty verifier and a verifier that failed to project look identical to every future reader, and
+/// "this member deliberately has no credential" is far too consequential a conclusion to draw from
+/// a missing value. The hash records the credential; the flag records the household's decision.
+/// <see cref="Add.Handle"/> is the only place either is minted, so the two cannot drift apart.
+/// </para>
+/// <para>
+/// The flag defaults to requiring a code, and the direction is deliberate: an event constructed
+/// without stating the requirement fails <i>closed</i>, asking for one rather than opening the
+/// door. Every production path states it explicitly.
+/// </para>
 /// </remarks>
 /// <param name="Name">What the member is shown as.</param>
 /// <param name="Avatar">The picture the member signs in by.</param>
 /// <param name="Role">What the member is allowed to do.</param>
-/// <param name="PinHash">The verifier for the member's sign-in PIN. Never the PIN itself.</param>
+/// <param name="PinHash">
+/// The verifier for the member's sign-in PIN, or <see cref="PinHash.NotSet"/> when the member signs
+/// in without one. Never the PIN itself.
+/// </param>
+/// <param name="RequiresPin">
+/// Whether this member has to prove who they are before the app lets them in.
+/// </param>
 [EventType]
-public record MemberJoinedHousehold(DisplayName Name, Avatar Avatar, MemberRole Role, PinHash PinHash);
+public record MemberJoinedHousehold(
+    DisplayName Name,
+    Avatar Avatar,
+    MemberRole Role,
+    PinHash PinHash,
+    bool RequiresPin = true);

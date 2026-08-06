@@ -1,0 +1,29 @@
+#if DEBUG
+using Home.Identity;
+
+using SetMemberPin = Home.Household.Members.SetPin.SetPin;
+
+namespace Home.Household.Members.SetPin.when_setting_a_members_code;
+
+/// <summary>
+/// The floor holds here too, or it does not hold at all.
+/// </summary>
+/// <remarks>
+/// <c>AddValidator</c> refuses a credential-less parent at joining time, and without the same rule
+/// here the refusal is one command away from being undone: add the parent with a code, then take it
+/// off. The role is read off the household's own record of who this person is, never off the
+/// payload.
+/// </remarks>
+public class and_a_parents_code_is_taken_off : given.an_administrator_changing_a_code
+{
+    readonly MemberId _mum = MemberId.New();
+
+    void Establish() => GivenMember(_mum, MemberRole.Parent);
+
+    async Task Because() => Result = await Scenario.Validate(new SetMemberPin(_mum, Pin.NotSet));
+
+    [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
+
+    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+}
+#endif

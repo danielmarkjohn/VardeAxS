@@ -46,9 +46,9 @@ public record Pin(string Value) : ConceptAs<string>(Value)
     /// <returns>True when there is a code to hash and to check against.</returns>
     /// <remarks>
     /// Static and null-tolerant on purpose. A payload that omits the field leaves the concept
-    /// <c>null</c>, and every caller here is either a validator — where dereferencing throws
-    /// <i>out of</i> the validator instead of producing a validation error (analyzer ARC0013) — or a
-    /// <c>Provide</c> that runs before anything has proved the field arrived.
+    /// unset, and every caller here is either a validator — where dereferencing an absent concept
+    /// throws <i>out of</i> the validator instead of producing a validation error (analyzer
+    /// ARC0013) — or a <c>Provide</c> that runs before anything has proved the field arrived.
     /// </remarks>
     public static bool WasGiven(Pin? pin) => !string.IsNullOrEmpty(pin?.Value);
 }

@@ -7,6 +7,7 @@ using Home.Development;
 using Home.Health;
 using Home.Identity;
 using Home.Notifications.Delivery;
+using Home.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
@@ -21,16 +22,27 @@ var builder = WebApplication.CreateBuilder(args);
 // Routes are generated from the slice namespace, with the leading "Home." segment dropped and the
 // command name left out — so Home.Chores.Complete.Complete serves POST /api/chores/complete rather
 // than /api/chores/complete/complete.
+// Both option sets get WithFlagsEnums() — Arc for command bodies and query results, Chronicle for
+// event payloads — because Cratis keeps a separate JsonSerializerOptions for each and neither
+// inherits from the other. Without it a [Flags] enum carrying a combination nobody declared, which
+// is most of them, writes fine and then throws on the way back out. Serialization/FlagsEnums.cs has
+// the whole story; the third copy, the process-wide one the specs run through, is installed from a
+// module initializer there.
 builder.AddCratis(
     configureArcOptions: options =>
     {
         options.GeneratedApis.RoutePrefix = "api";
         options.GeneratedApis.IncludeCommandNameInRoute = false;
         options.GeneratedApis.SegmentsToSkipForRoute = 1;
+        options.JsonSerializerOptions.WithFlagsEnums();
     },
     configureArcBuilder: arc => arc.WithMongoDB(
         configureMongoDB: mongo => mongo.WithCamelCaseNamingPolicy(pluralizeReadModels: true)),
-    configureChronicleOptions: options => options.EventStore = "Home",
+    configureChronicleOptions: options =>
+    {
+        options.EventStore = "Home";
+        options.JsonSerializerOptions.WithFlagsEnums();
+    },
     configureChronicleBuilder: chronicle => chronicle.WithCamelCaseNamingPolicy());
 
 builder.Services.Configure<ChronicleOptions>(options => options.ProgramIdentifier = "HomeApp");

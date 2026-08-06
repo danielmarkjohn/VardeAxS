@@ -18,7 +18,8 @@ public class and_nobody_else_goes_by_that_name : given.an_administrator_adding_a
                 @event.Name == _name &&
                 @event.Avatar.Value == "fox" &&
                 @event.Role == MemberRole.Child &&
-                @event.PinHash.Value == "hashed:1234");
+                @event.PinHash.Value == "hashed:1234" &&
+                @event.RequiresPin);
 
     [Fact] async Task should_append_nothing_besides_the_joining() =>
         await Scenario.EventSequence.ShouldHaveTailSequenceNumber(0);

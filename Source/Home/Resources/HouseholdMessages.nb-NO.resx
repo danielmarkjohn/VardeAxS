@@ -66,6 +66,14 @@
     <value>Noen i huset heter det allerede</value>
     <comment>UniqueMemberNameConstraint — Household/Members/Add/Add.cs. 'i huset' rather than 'i husholdningen': a family, not an administrative unit.</comment>
   </data>
+  <data name="Add_ParentMustHaveAPin" xml:space="preserve">
+    <value>En forelder eller administrator trenger en PIN-kode</value>
+    <comment>AddValidator — Household/Members/Add/Add.cs. Sier hvem som trenger en, ikke at leseren har glemt noe. Et barn kan med vilje være uten; se D12.</comment>
+  </data>
+  <data name="SetPin_ParentMustHaveAPin" xml:space="preserve">
+    <value>En forelder eller administrator trenger en PIN-kode</value>
+    <comment>SetPinValidator — Household/Members/SetPin/SetPin.cs. Samme setning som Add_ParentMustHaveAPin med vilje: det er samme regel, møtt på et annet tidspunkt.</comment>
+  </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
     <value>Disse innstillingene hører til noen andre</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>
