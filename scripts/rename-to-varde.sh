@@ -35,6 +35,18 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
+# A previous aborted run leaves Source/Varde behind holding the untracked bin/ and obj/ that moved
+# with it, and `git reset --hard` does not remove it — reset restores tracked files and leaves
+# directories that still hold ignored ones. `git mv` onto an existing directory then moves the source
+# *inside* it, producing Source/Varde/Home and a "bad source" failure three steps later, by which
+# point the tree is half-renamed again. Fail here instead, where the fix is one rm.
+if [ -e Source/Varde ]; then
+    echo "refusing to run: Source/Varde already exists." >&2
+    echo "Left over from an aborted run — it holds only ignored build output. Remove it first:" >&2
+    echo "    rm -rf Source/Varde" >&2
+    exit 1
+fi
+
 echo "==> moving the source root"
 git mv Source/Home Source/Varde
 
