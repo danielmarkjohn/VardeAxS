@@ -62,6 +62,13 @@ export default defineConfig({
         alias: {
             Components: fileURLToPath(new URL('../Components', import.meta.url)),
             DesignSystem: fileURLToPath(new URL('../DesignSystem', import.meta.url)),
+            // Must mirror the `paths` entries in tsconfig.json — tsc resolves through those and
+            // Vite through these, and a mismatch type-checks clean while failing to bundle.
+            // Both aliases land on real files under ../Locales, so `'Strings'` and
+            // `'Locales/Strings'` resolve to the same id and the module — which owns the mutable
+            // `currentLocale` — is instantiated once.
+            Strings: fileURLToPath(new URL('../Locales/Strings.ts', import.meta.url)),
+            Locales: fileURLToPath(new URL('../Locales', import.meta.url)),
         },
     },
 

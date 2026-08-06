@@ -1,3 +1,5 @@
+import strings from 'Strings';
+
 import { cn } from './cn';
 import { pressable, transitionFast } from './styles';
 
@@ -29,38 +31,44 @@ export const weekend = Weekdays.saturday | Weekdays.sunday;
 /** All seven days. */
 export const everyDay = schoolDays | weekend;
 
-interface DayDefinition {
-    flag: number;
-    /** One or two letters — all that fits in a square toggle. */
-    short: string;
-    /** The full name, used as the accessible label. */
-    full: string;
-}
+/**
+ * The days, in the order they are drawn.
+ *
+ * Only the flag and the strings key are fixed here; the letters and names themselves come from the
+ * locale tree on read. They have to: the week reads M T W T F S S in English and M T O T F L S in
+ * Bokmål, so a hardcoded initial is wrong on Wednesday and Saturday in one of the two languages, and
+ * abbreviating by slicing a translated full name is the same bug with extra steps.
+ */
+const dayKeys = [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+] as const;
 
-const days: DayDefinition[] = [
-    { flag: Weekdays.monday, short: 'M', full: 'Monday' },
-    { flag: Weekdays.tuesday, short: 'T', full: 'Tuesday' },
-    { flag: Weekdays.wednesday, short: 'W', full: 'Wednesday' },
-    { flag: Weekdays.thursday, short: 'T', full: 'Thursday' },
-    { flag: Weekdays.friday, short: 'F', full: 'Friday' },
-    { flag: Weekdays.saturday, short: 'S', full: 'Saturday' },
-    { flag: Weekdays.sunday, short: 'S', full: 'Sunday' },
-];
-
-const shortcuts: { label: string; value: number }[] = [
-    { label: 'Every day', value: everyDay },
-    { label: 'School days', value: schoolDays },
-    { label: 'Weekend', value: weekend },
-];
+const dayFlags: Record<(typeof dayKeys)[number], number> = {
+    monday: Weekdays.monday,
+    tuesday: Weekdays.tuesday,
+    wednesday: Weekdays.wednesday,
+    thursday: Weekdays.thursday,
+    friday: Weekdays.friday,
+    saturday: Weekdays.saturday,
+    sunday: Weekdays.sunday,
+};
 
 /** Human-readable summary of a day mask — used on chore cards and the catalogue. */
 export const describeSchedule = (mask: number): string => {
-    if (mask === everyDay) return 'Every day';
-    if (mask === schoolDays) return 'School days';
-    if (mask === weekend) return 'Weekend';
-    const selected = days.filter(day => (mask & day.flag) !== 0);
-    if (selected.length === 0) return 'Never';
-    return selected.map(day => day.full.slice(0, 3)).join(', ');
+    const days = strings.common.weekdays;
+    if (mask === everyDay) return days.shortcuts.everyDay;
+    if (mask === schoolDays) return days.shortcuts.schoolDays;
+    if (mask === weekend) return days.shortcuts.weekend;
+
+    const selected = dayKeys.filter(key => (mask & dayFlags[key]) !== 0);
+    if (selected.length === 0) return days.never;
+    return selected.map(key => days[key].abbreviation).join(', ');
 };
 
 /** Props for {@link WeekdayToggle}. */
@@ -75,7 +83,7 @@ export interface WeekdayToggleProps {
     invalid?: boolean;
     /** Hide the Every day / School days / Weekend shortcuts. */
     hideShortcuts?: boolean;
-    /** Accessible name for the group. */
+    /** Accessible name for the group. Defaults to `strings.common.weekdays.groupLabel`. */
     ariaLabel?: string;
     className?: string;
 }
@@ -94,10 +102,20 @@ export const WeekdayToggle = ({
     disabled = false,
     invalid = false,
     hideShortcuts = false,
-    ariaLabel = 'Days this chore is expected on',
+    ariaLabel,
     className,
 }: WeekdayToggleProps) => {
     const toggle = (flag: number) => onChange((value & flag) !== 0 ? value & ~flag : value | flag);
+
+    // Read inside the render, not at module scope: `strings` resolves against whichever language is
+    // active at the moment it is touched, so a value captured in a module constant would be frozen
+    // in whatever language the bundle happened to boot in.
+    const days = strings.common.weekdays;
+    const shortcuts = [
+        { key: 'everyDay', label: days.shortcuts.everyDay, value: everyDay },
+        { key: 'schoolDays', label: days.shortcuts.schoolDays, value: schoolDays },
+        { key: 'weekend', label: days.shortcuts.weekend, value: weekend },
+    ];
 
     return (
         <div className={cn('flex flex-col gap-3', className)}>
@@ -107,7 +125,7 @@ export const WeekdayToggle = ({
                         const active = value === shortcut.value;
                         return (
                             <button
-                                key={shortcut.label}
+                                key={shortcut.key}
                                 type='button'
                                 aria-pressed={active}
                                 disabled={disabled}
@@ -131,21 +149,22 @@ export const WeekdayToggle = ({
 
             <div
                 role='group'
-                aria-label={ariaLabel}
+                aria-label={ariaLabel ?? days.groupLabel}
                 aria-invalid={invalid || undefined}
                 className='flex flex-wrap gap-2'
             >
-                {days.map(day => {
-                    const active = (value & day.flag) !== 0;
+                {dayKeys.map(key => {
+                    const flag = dayFlags[key];
+                    const active = (value & flag) !== 0;
                     return (
                         <button
-                            key={day.full}
+                            key={key}
                             type='button'
                             role='switch'
                             aria-checked={active}
-                            aria-label={day.full}
+                            aria-label={days[key].full}
                             disabled={disabled}
-                            onClick={() => toggle(day.flag)}
+                            onClick={() => toggle(flag)}
                             className={cn(
                                 'inline-flex size-tap-child items-center justify-center rounded-home-md border-2 text-home-body-l font-bold',
                                 transitionFast,
@@ -157,7 +176,7 @@ export const WeekdayToggle = ({
                                 invalid && !active && 'border-home-overdue-border'
                             )}
                         >
-                            <span aria-hidden='true'>{day.short}</span>
+                            <span aria-hidden='true'>{days[key].initial}</span>
                         </button>
                     );
                 })}

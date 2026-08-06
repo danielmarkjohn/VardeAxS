@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { cn } from './cn';
 import { Icon } from './Icon';
 
@@ -59,7 +61,7 @@ export const StreakFlame = ({
     return (
         <span
             role='img'
-            aria-label={lit ? `${days} day streak` : 'No streak yet'}
+            aria-label={lit ? format(strings.progression.streak.days, { days }) : strings.progression.streak.none}
             className={cn(
                 'inline-flex items-center rounded-home-pill font-bold home-tnum select-none',
                 lit ? 'bg-home-streak-soft text-home-streak-ink' : 'bg-home-locked-soft text-home-locked-ink',

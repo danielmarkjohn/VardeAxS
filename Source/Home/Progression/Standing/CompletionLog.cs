@@ -28,28 +28,40 @@ public record CompletionEntry(
 /// What a member has actually done: every chore completion, in full.
 /// </summary>
 /// <remarks>
-/// <b>Do not merge this back into <see cref="MemberStanding"/>.</b> It was one read model, and the
-/// merge is precisely what broke it: when the same event type feeds both a root-level
-/// <c>[AddFrom&lt;T&gt;]</c> and a <c>[ChildrenFrom&lt;T&gt;]</c> on one model, the children clause
-/// contributes nothing and the collection stays permanently empty while the root total projects
-/// correctly. That is silent — nothing throws, nothing logs, the totals look right — and it disabled
-/// the "already done today" rule in <c>CompleteValidator</c> entirely, which meant one chore could be
-/// completed and paid for an unlimited number of times in a single day.
+/// <b>Do not merge this back into <see cref="MemberStanding"/>.</b> It used to live there, and that
+/// is what broke it: when one event type feeds both a root-level <c>[AddFrom&lt;T&gt;]</c> and a
+/// <c>[ChildrenFrom&lt;T&gt;]</c> on the same model, the children clause contributes nothing — the
+/// collection stays empty while the root total projects correctly. Nothing throws and the totals look
+/// right, which is why it went unnoticed; what it cost was the "already done today" rule in
+/// <c>CompleteValidator</c>, the rule that stops one chore being completed and paid out over and over
+/// in a single day.
 /// <para>
-/// The conflict was checked for an escape and does not have one. Declaring the children property
-/// before the <c>[AddFrom]</c> one makes no difference; nor does <c>identifiedBy</c>. <c>[Nested]</c>
-/// does not apply — it maps a single nullable object, not a collection. Hand-authoring the
-/// projection through the fluent <c>IProjectionFor&lt;T&gt;</c> with both a root
-/// <c>.From&lt;ChoreCompleted&gt;(…​.Add(…))</c> and a <c>.Children(…)</c> reproduces the same empty
-/// collection, while the identical fluent definition with the root <c>.Add</c> removed yields the
-/// child correctly. So the suppression lives in the projection engine, below the attribute mapping,
-/// and one read model cannot carry both.
+/// Be precise about where that failure lives, because it decides whether this split may ever be
+/// undone. Reproduced under the in-process read model harness four ways: the attributes as written;
+/// the children property declared before the <c>[AddFrom]</c> one; and a hand-authored fluent
+/// <c>IProjectionFor&lt;T&gt;</c> carrying both a root <c>.From&lt;ChoreCompleted&gt;(….Add(…))</c> and
+/// a <c>.Children(…)</c> — all three yield zero children, while the identical fluent definition with
+/// the root <c>.Add</c> removed yields the child correctly. <c>[Nested]</c> is not an escape either;
+/// it maps a single nullable object, not a collection. Reading the engine, the harness resolves one
+/// key from the <i>root</i> projection and reuses it for every child, so the child's key arrives
+/// without the array indexer it needs and the add is dropped; the kernel's own dispatch re-resolves
+/// per child and so may well be unaffected in production. That last part is a code-reading claim,
+/// not something verified here — and the kernel carries an explicit TODO that only one key resolver
+/// can exist per event type per projection, child projections included, so it is thin ice either way.
+/// </para>
+/// <para>
+/// Which is the point: whether or not production would have got away with it, a money-affecting rule
+/// that no spec can cover is not a rule anyone can rely on. Split, it is provable — see
+/// <c>when_completing_a_chore/and_the_same_chore_is_completed_twice_in_one_day</c>, which drives the
+/// command off real events rather than a seeded read model and would go red the moment these two are
+/// recombined.
 /// </para>
 /// <para>
 /// Splitting is the better design regardless, which is why this is a fix rather than a workaround.
-/// The totals and the history have different readers and different shapes — <see cref="Owed"/> and
-/// <see cref="MemberStanding.CurrentLevel"/> never look at the log, and the board and the streak
-/// never look at the totals — so a per-consumer read model is what the project asks for anyway.
+/// The totals and the history have different readers and different shapes —
+/// <see cref="MemberStanding.Owed"/> and <see cref="MemberStanding.CurrentLevel"/> never look at the
+/// log, and the board and the streak never look at the totals — so a per-consumer read model is what
+/// the project asks for anyway.
 /// </para>
 /// </remarks>
 /// <param name="Id">The member's id. The same key <see cref="MemberStanding"/> uses, so anything

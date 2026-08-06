@@ -24,6 +24,7 @@ export * from './Difficulty';
 export * from './EmptyState';
 export * from './Field';
 export * from './Icon';
+export * from './LanguageToggle';
 export * from './LevelBadge';
 export * from './NumberInput';
 export * from './PageHeader';

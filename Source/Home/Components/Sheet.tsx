@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
+import strings from 'Strings';
+
 import { IconButton } from './Button';
 import { cn } from './cn';
 
@@ -133,7 +135,7 @@ export const Sheet = ({
                         )}
                     </div>
                     {!hideClose && (
-                        <IconButton icon='x' label='Close' variant='ghost' size='md' onClick={onClose} />
+                        <IconButton icon='x' label={strings.common.close} variant='ghost' size='md' onClick={onClose} />
                     )}
                 </header>
 

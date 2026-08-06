@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import strings from 'Strings';
+
 import { cn } from './cn';
 import { IconButton } from './Button';
 
@@ -18,7 +20,7 @@ export interface PageHeaderProps {
     actions?: ReactNode;
     /** Renders a back control before everything else. */
     onBack?: () => void;
-    /** Accessible name for the back control. Defaults to `'Back'`. */
+    /** Accessible name for the back control. Defaults to `strings.common.back`. */
     backLabel?: string;
     /** Title size. Defaults to `'md'`. */
     size?: PageHeaderSize;
@@ -44,7 +46,7 @@ export const PageHeader = ({
     leading,
     actions,
     onBack,
-    backLabel = 'Back',
+    backLabel,
     size = 'md',
     className,
 }: PageHeaderProps) => (
@@ -58,7 +60,7 @@ export const PageHeader = ({
             {onBack && (
                 <IconButton
                     icon='chevron-left'
-                    label={backLabel}
+                    label={backLabel ?? strings.common.back}
                     variant='ghost'
                     size={size === 'kiosk' ? 'kiosk' : 'lg'}
                     onClick={onBack}

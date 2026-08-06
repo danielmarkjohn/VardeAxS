@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { cn } from './cn';
 
 /** Size steps for {@link LevelBadge}. */
@@ -64,7 +66,7 @@ export const LevelBadge = ({
     return (
         <span
             role='img'
-            aria-label={`Level ${level}`}
+            aria-label={format(strings.progression.level, { level })}
             className={cn(
                 'inline-flex flex-col items-center justify-center shrink-0 rounded-home-pill',
                 'bg-home-level-fill text-home-level-on font-bold leading-none select-none',

@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  The lang attribute is a first guess only, and it is Norwegian because the
+  household this app runs in is. `Locales/Strings.ts` overwrites it at module
+  load from the resolved locale (stored choice → browser language → Norwegian),
+  before React's first render — so this value is what a screen reader sees for
+  the handful of milliseconds before the bundle executes, and nothing more.
+-->
+<html lang="nb-NO">
 
 <head>
     <meta charset="UTF-8" />

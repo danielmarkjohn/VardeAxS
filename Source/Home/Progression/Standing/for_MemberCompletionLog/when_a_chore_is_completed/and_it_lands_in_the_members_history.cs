@@ -7,8 +7,8 @@ namespace Home.Progression.Standing.for_MemberCompletionLog.when_a_chore_is_comp
 
 // The projection-level pin for the defect that made the split necessary: this history used to hang
 // off MemberStanding next to a root-level [AddFrom] fed by the same ChoreCompleted event, and the
-// children clause then contributed nothing at all. Every assertion below passed as "0 entries"
-// while the totals beside it were correct, which is exactly how it stayed unnoticed.
+// children clause then contributed nothing at all. The history came back empty while the totals
+// beside it were correct, which is exactly how it stayed unnoticed. See MemberCompletionLog.
 public class and_it_lands_in_the_members_history : Specification
 {
     readonly MemberId _emily = MemberId.New();

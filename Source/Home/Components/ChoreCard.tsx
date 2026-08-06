@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { Avatar } from './Avatar';
 import { cn } from './cn';
 import { CoinAmount } from './CoinAmount';
@@ -231,7 +233,7 @@ export const ChoreCard = ({
                             )}
                         >
                             <Icon name='sparkle' size={variant === 'kiosk' ? 26 : 18} strokeWidth={2.2} />
-                            {experience} xp
+                            {experience} {strings.chores.card.experienceSuffix}
                         </span>
                         <CoinAmount
                             amount={reward}
@@ -241,7 +243,7 @@ export const ChoreCard = ({
                         {outgrown && (
                             <span className='inline-flex items-center gap-1 text-home-body-s text-home-text-tertiary'>
                                 <Icon name='arrow-right' size={16} />
-                                you have outgrown this one
+                                {strings.chores.card.outgrown}
                             </span>
                         )}
                     </span>
@@ -267,7 +269,7 @@ export const ChoreCard = ({
                     aria-hidden='true'
                     className='pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 animate-home-rise text-home-title-m font-bold text-home-xp-ink home-tnum drop-shadow-sm'
                 >
-                    +{experience} xp
+                    +{experience} {strings.chores.card.experienceSuffix}
                 </span>
             )}
         </>
@@ -295,7 +297,7 @@ export const ChoreCard = ({
             type='button'
             onClick={onComplete}
             disabled={busy}
-            aria-label={`Mark ${title} as done. ${experience} experience and ${reward} kroner.`}
+            aria-label={format(strings.chores.card.completeAction, { title, experience, reward })}
             className={cn(
                 shared,
                 transitionBase,

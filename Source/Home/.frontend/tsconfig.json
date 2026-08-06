@@ -28,6 +28,15 @@
             ],
             "DesignSystem/*": [
                 "DesignSystem/*"
+            ],
+            // Every user-facing string is read through `import strings from 'Strings'`. The alias
+            // exists so no file ever reaches the locale tree by relative path — a relative import
+            // is how a second, half-translated copy of the strings gets started.
+            "Strings": [
+                "Locales/Strings"
+            ],
+            "Locales/*": [
+                "Locales/*"
             ]
         },
         "strict": true,

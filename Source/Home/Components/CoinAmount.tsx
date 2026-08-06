@@ -1,3 +1,5 @@
+import strings from 'Strings';
+
 import { cn } from './cn';
 import { Icon } from './Icon';
 
@@ -78,7 +80,7 @@ export const CoinAmount = ({
 }: CoinAmountProps) => {
     const withIcon = showIcon ?? (tone === 'coin' || tone === 'pending');
     const prefix = signed && amount > 0 ? '+' : '';
-    const text = `${prefix}${formatter.format(amount)} kr`;
+    const text = `${prefix}${formatter.format(amount)} ${strings.common.kroner}`;
 
     return (
         <span

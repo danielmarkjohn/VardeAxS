@@ -12,10 +12,12 @@ namespace Home.Chores.Complete.when_completing_a_chore;
 // the rule is only reachable if the projection genuinely populates it.
 //
 // That distinction is the whole spec. The history used to hang off MemberStanding beside a
-// root-level [AddFrom] fed by the same ChoreCompleted event, which silently left it empty forever —
-// so this rule could never fire, and one chore could be completed and paid out an unlimited number
-// of times in a single day. Nothing threw and the totals looked right, which is why it survived: the
-// only thing that catches it is driving a command off real events rather than a seeded read model.
+// root-level [AddFrom] fed by the same ChoreCompleted event, and that combination projects no
+// children at all — so this rule could never fire, and one chore could be completed and paid out
+// again and again in a single day. Nothing threw and the totals looked right, which is why it
+// survived; a spec that seeds the read model by hand cannot see it, because it never asks the
+// projection to produce the history in the first place. See MemberCompletionLog for how far that
+// failure reaches and why the two must stay apart.
 public class and_the_same_chore_is_completed_twice_in_one_day : Specification
 {
     readonly DateOnly _today = new(2026, 3, 14);

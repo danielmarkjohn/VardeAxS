@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { Avatar } from './Avatar';
 import { cn } from './cn';
 import { Icon } from './Icon';
@@ -23,21 +25,36 @@ export interface AvatarOption {
     label: string;
 }
 
-/** The built-in avatar catalogue. */
-export const avatarCatalogue: AvatarOption[] = [
-    { key: 'fox', label: 'Fox' },
-    { key: 'cat', label: 'Cat' },
-    { key: 'dog', label: 'Dog' },
-    { key: 'owl', label: 'Owl' },
-    { key: 'bear', label: 'Bear' },
-    { key: 'rabbit', label: 'Rabbit' },
-    { key: 'frog', label: 'Frog' },
-    { key: 'penguin', label: 'Penguin' },
-    { key: 'dragon', label: 'Dragon' },
-    { key: 'unicorn', label: 'Unicorn' },
-    { key: 'astronaut', label: 'Astronaut' },
-    { key: 'robot', label: 'Robot' },
-];
+/**
+ * The keys in the built-in catalogue, in the order they are drawn.
+ *
+ * The keys are the stored `Home.Common.Avatar` values and never change. The names beside them do —
+ * "the fox" is "reven" to the child who signs in by finding it, and the label is precisely the part
+ * she and the screen reader both use. So the catalogue is built on read from
+ * `strings.household.avatars` rather than being a module constant, which would freeze whichever
+ * language the bundle happened to boot in.
+ */
+const avatarKeys = [
+    'fox',
+    'cat',
+    'dog',
+    'owl',
+    'bear',
+    'rabbit',
+    'frog',
+    'penguin',
+    'dragon',
+    'unicorn',
+    'astronaut',
+    'robot',
+] as const;
+
+/**
+ * The built-in avatar catalogue, in the language currently being rendered.
+ * @returns One option per avatar, keyed by its stored value.
+ */
+export const avatarCatalogue = (): AvatarOption[] =>
+    avatarKeys.map(key => ({ key, label: strings.household.avatars[key] }));
 
 /** Props for {@link AvatarPicker}. */
 export interface AvatarPickerProps {
@@ -70,16 +87,16 @@ export interface AvatarPickerProps {
 export const AvatarPicker = ({
     value,
     onChange,
-    options = avatarCatalogue,
+    options = avatarCatalogue(),
     taken = [],
     disabled = false,
     invalid = false,
-    ariaLabel = 'Choose a picture',
+    ariaLabel,
     className,
 }: AvatarPickerProps) => (
     <div
         role='radiogroup'
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? strings.household.avatarPicker.label}
         aria-invalid={invalid || undefined}
         className={cn('grid grid-cols-3 gap-3 sm:grid-cols-4', className)}
     >
@@ -93,7 +110,7 @@ export const AvatarPicker = ({
                     type='button'
                     role='radio'
                     aria-checked={selected}
-                    aria-label={isTaken ? `${option.label}, already taken` : option.label}
+                    aria-label={isTaken ? format(strings.household.avatarPicker.taken, { avatar: option.label }) : option.label}
                     disabled={disabled || isTaken}
                     onClick={() => onChange(option.key)}
                     className={cn(

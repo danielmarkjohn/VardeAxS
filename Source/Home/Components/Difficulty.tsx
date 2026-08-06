@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { cn } from './cn';
 import { pressable, transitionFast } from './styles';
 
@@ -18,11 +20,12 @@ const meterSteps = 5;
  * interpret "difficulty: 7".
  */
 export const difficultyLabel = (value: number): string => {
-    if (value <= 2) return 'Easy peasy';
-    if (value <= 4) return 'Easy';
-    if (value <= 6) return 'Medium';
-    if (value <= 8) return 'Hard';
-    return 'Boss level';
+    const words = strings.common.difficulty;
+    if (value <= 2) return words.easyPeasy;
+    if (value <= 4) return words.easy;
+    if (value <= 6) return words.medium;
+    if (value <= 8) return words.hard;
+    return words.bossLevel;
 };
 
 /** Size steps for {@link DifficultyMeter}. */
@@ -71,7 +74,11 @@ export const DifficultyMeter = ({
         <span
             className={cn('inline-flex items-center gap-2', className)}
             role='img'
-            aria-label={`Difficulty ${difficulty} of ${maxDifficulty}, ${difficultyLabel(difficulty)}`}
+            aria-label={format(strings.common.difficulty.meter, {
+                value: difficulty,
+                max: maxDifficulty,
+                word: difficultyLabel(difficulty),
+            })}
         >
             <span aria-hidden='true' className='inline-flex items-center gap-1'>
                 {Array.from({ length: meterSteps }, (_, index) => (
@@ -138,7 +145,7 @@ export const DifficultyPicker = ({
 }: DifficultyPickerProps) => (
     <div
         role='radiogroup'
-        aria-label={ariaLabel ?? 'Difficulty'}
+        aria-label={ariaLabel ?? strings.common.difficulty.label}
         aria-invalid={invalid || undefined}
         className={cn('flex flex-col gap-2', className)}
     >

@@ -1,3 +1,5 @@
+import strings, { format } from 'Strings';
+
 import { cn } from './cn';
 
 /** Size steps for {@link XpBar}. */
@@ -84,8 +86,8 @@ export const XpBar = ({
                 aria-valuemax={100}
                 aria-label={
                     atMaxLevel
-                        ? `Level ${level}, the highest level`
-                        : `${percent}% of the way to level ${level + 1}`
+                        ? format(strings.progression.xpBar.atMaxLevel, { level })
+                        : format(strings.progression.xpBar.towardsNextLevel, { percent, level: level + 1 })
                 }
                 className={cn(
                     'relative w-full overflow-hidden rounded-home-pill bg-home-xp-track',
@@ -109,10 +111,13 @@ export const XpBar = ({
             {showLabel && (
                 <p className={cn('home-tnum text-home-text-secondary', labelSizes[size])}>
                     {atMaxLevel
-                        ? 'Top level!'
+                        ? strings.progression.xpBar.topLevel
                         : xpToNextLevel !== undefined
-                          ? `${xpToNextLevel} xp to level ${level + 1}`
-                          : `Level ${level}`}
+                          ? format(strings.progression.xpBar.xpToNextLevel, {
+                                xp: xpToNextLevel,
+                                level: level + 1,
+                            })
+                          : format(strings.progression.level, { level })}
                 </p>
             )}
         </div>

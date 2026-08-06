@@ -21,12 +21,12 @@ public record DueDate(DateOnly Value) : ConceptAs<DateOnly>(Value)
     /// <summary>The sentinel value representing no due date.</summary>
     public static readonly DueDate NotSet = new(DateOnly.MinValue);
 
+    /// <summary>Gets a value indicating whether a date was given at all.</summary>
+    public bool IsSet => Value != DateOnly.MinValue;
+
     /// <summary>Implicitly converts a <see cref="DateOnly"/> to a <see cref="DueDate"/>.</summary>
     /// <param name="value">The value to convert from.</param>
     public static implicit operator DueDate(DateOnly value) => new(value);
-
-    /// <summary>Gets a value indicating whether a date was given at all.</summary>
-    public bool IsSet => Value != DateOnly.MinValue;
 
     /// <summary>
     /// Whether the day has passed, as of a given day.

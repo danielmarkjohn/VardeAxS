@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import strings, { format } from 'Strings';
 
 import { cn } from './cn';
 import { Icon } from './Icon';
@@ -22,7 +23,7 @@ export interface PinKeypadProps {
     disabled?: boolean;
     /** Show a "go back" affordance above the keypad. */
     onCancel?: () => void;
-    /** Accessible name for the whole control. */
+    /** Accessible name for the whole control. Defaults to `strings.identity.pin.label`. */
     ariaLabel?: string;
     className?: string;
 }
@@ -55,10 +56,11 @@ export const PinKeypad = ({
     busy = false,
     disabled = false,
     onCancel,
-    ariaLabel = 'Enter your PIN',
+    ariaLabel,
     className,
 }: PinKeypadProps) => {
     const inert = disabled || busy;
+    const pin = strings.identity.pin;
 
     const press = useCallback(
         (digit: string) => {
@@ -105,13 +107,13 @@ export const PinKeypad = ({
     );
 
     return (
-        <div className={cn('flex flex-col items-center gap-6', className)} aria-label={ariaLabel}>
+        <div className={cn('flex flex-col items-center gap-6', className)} aria-label={ariaLabel ?? pin.label}>
             {/* Progress dots — the only feedback that a digit registered. */}
             <div
                 className={cn('flex items-center gap-4', error && 'animate-home-shake')}
                 role='status'
                 aria-live='polite'
-                aria-label={`${value.length} of ${length} digits entered`}
+                aria-label={format(pin.progress, { entered: value.length, length })}
             >
                 {Array.from({ length }, (_, index) => (
                     <span
@@ -138,7 +140,7 @@ export const PinKeypad = ({
                     error ? 'text-home-overdue-ink' : 'text-home-text-tertiary'
                 )}
             >
-                {error ?? (busy ? 'Checking…' : ' ')}
+                {error ?? (busy ? strings.common.checking : ' ')}
             </p>
 
             <div className='grid grid-cols-3 gap-4'>
@@ -159,7 +161,7 @@ export const PinKeypad = ({
                         type='button'
                         onClick={onCancel}
                         disabled={busy}
-                        aria-label='Pick someone else'
+                        aria-label={pin.pickSomeoneElse}
                         className={cn(keyClasses, 'text-home-text-secondary')}
                     >
                         <Icon name='chevron-left' size={36} />
@@ -181,7 +183,7 @@ export const PinKeypad = ({
                     type='button'
                     onClick={backspace}
                     disabled={inert || value.length === 0}
-                    aria-label='Delete the last digit'
+                    aria-label={pin.deleteLastDigit}
                     className={cn(keyClasses, 'text-home-text-secondary')}
                 >
                     <Icon name='backspace' size={36} />

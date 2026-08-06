@@ -78,12 +78,12 @@ public record Quantity(string Value) : ConceptAs<string>(Value)
     /// <summary>The sentinel value representing no quantity given.</summary>
     public static readonly Quantity NotSet = new(string.Empty);
 
+    /// <summary>Gets a value indicating whether a quantity was given at all.</summary>
+    public bool IsSet => !string.IsNullOrWhiteSpace(Value);
+
     /// <summary>Implicitly converts a <see cref="string"/> to a <see cref="Quantity"/>.</summary>
     /// <param name="value">The value to convert from.</param>
     public static implicit operator Quantity(string value) => new(value);
-
-    /// <summary>Gets a value indicating whether a quantity was given at all.</summary>
-    public bool IsSet => !string.IsNullOrWhiteSpace(Value);
 }
 
 /// <summary>

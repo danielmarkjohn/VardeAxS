@@ -17,12 +17,12 @@ public record Note(string Value) : ConceptAs<string>(Value)
     /// <summary>The sentinel value representing no note.</summary>
     public static readonly Note None = new(string.Empty);
 
+    /// <summary>Gets a value indicating whether anything was written at all.</summary>
+    public bool IsSet => !string.IsNullOrWhiteSpace(Value);
+
     /// <summary>Implicitly converts a <see cref="string"/> to a <see cref="Note"/>.</summary>
     /// <param name="value">The value to convert from.</param>
     public static implicit operator Note(string value) => new(value);
-
-    /// <summary>Gets a value indicating whether anything was written at all.</summary>
-    public bool IsSet => !string.IsNullOrWhiteSpace(Value);
 }
 
 /// <summary>
