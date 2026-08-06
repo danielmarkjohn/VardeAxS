@@ -201,7 +201,10 @@ Six agents were writing when this was authored. Their work may be complete, part
 
 ## 9. Research gathered this session — the durable findings
 
-Full reports are in the session transcript. The conclusions that should survive:
+**The full reports are committed at `Planning/agent-reports/`** — 48 of them, indexed in that
+folder's `README.md`. Read the index before re-researching anything; most questions this project
+will ask over the next month already have a measured answer in there. The summary below is only the
+part that should survive without opening a file.
 
 **On Reference's agentic system** (the model being adapted): a `.ai/` corpus is the single source of truth,
 fanned out by symlink to `.claude/` and by one-line path-reference files to `.github/instructions/`.
