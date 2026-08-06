@@ -1,3 +1,4 @@
+using Home.Household.Members.Preferences;
 using Home.Identity;
 using Home.Progression;
 using Home.Progression.Standing;
@@ -104,13 +105,29 @@ public class ClaimValidator : CommandValidator<Claim>
         // The rules below stay silent when there is no offering at all: the rule above has already
         // rejected the claim, and telling a child she has not levelled far enough for something that
         // does not exist sends her chasing a level that would not have helped.
+        //
+        // The member's ShowLevels preference is read here rather than assumed, and it is not
+        // optional. A member who switched levels off has every chore unlocked on their board; if the
+        // catalogue still gated the prizes those chores pay for, they would have been handed half an
+        // exit — the work available and the reason for doing it withheld — which is worse than no
+        // exit at all. The showcase already shows them everything, so a rejection here would also be
+        // the app contradicting the screen the claim was made from.
         RuleFor(command => command)
             .MustAsync(async (command, _) =>
             {
                 var reward = await Offering(command);
-                return reward is null || UnlockLadder.IsUnlocked(standing.CurrentLevel(), reward.UnlocksAt);
+                if (reward is null)
+                {
+                    return true;
+                }
+
+                var preferences = await MemberPreferences.ForMember(command.MemberId, readModels);
+                return UnlockLadder.IsUnlocked(
+                    standing.CurrentLevel(),
+                    reward.UnlocksAt,
+                    preferences.ShowLevels);
             })
-            .WithMessage(_ => "You have not unlocked that one yet");
+            .WithMessage(_ => RewardsMessages.Claim_RewardMustBeUnlocked);
 
         RuleFor(command => command)
             .MustAsync(async (command, _) =>

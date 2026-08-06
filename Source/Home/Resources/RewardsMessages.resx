@@ -99,7 +99,7 @@
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_MustBeOwnReward" xml:space="preserve">
-    <value>You can only claim your own rewards</value>
+    <value>That reward is on somebody else's list</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_RewardMustBeOnCatalogue" xml:space="preserve">
@@ -107,11 +107,11 @@
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_RewardMustBeUnlocked" xml:space="preserve">
-    <value>You have not unlocked that one yet</value>
-    <comment>STAGED for Rewards/Claim/Claim.cs. Child-facing: 'ennå' keeps it a matter of time, not of failing.</comment>
+    <value>That one is not open yet</value>
+    <comment>ClaimValidator — Rewards/Claim/Claim.cs. Child-facing: a fact about the reward, never about the reader. 'Not open yet' is a schedule; 'you have not unlocked' is a verdict on the person.</comment>
   </data>
   <data name="Claim_MustHaveEnoughSaved" xml:space="preserve">
-    <value>You have not saved up enough for that yet</value>
+    <value>That one costs more than is saved so far</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_NothingToCashOut" xml:space="preserve">

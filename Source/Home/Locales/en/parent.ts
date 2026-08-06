@@ -115,9 +115,17 @@ const parent = {
         form: {
             title: 'New chore',
             titleField: {
-                label: 'What is it called?',
-                placeholder: 'Empty the dishwasher',
-                help: 'Keep it short — it has to fit on a card.',
+                /**
+                 * ⚠ "What is it about?", not "What is it called?", and the hint is the point.
+                 *
+                 * Chore titles are free text a parent types, and parents type imperatives — *Empty
+                 * the dishwasher*, *Make your bed*. The app cannot rewrite them, so it changes what
+                 * it invites. A board of nouns reads as an inventory of the day's things; a board of
+                 * imperatives reads as a list of orders from somebody who is not in the room.
+                 */
+                label: 'What is it about?',
+                placeholder: 'The dishwasher',
+                help: 'A thing, not an instruction. "The dishwasher", not "Empty the dishwasher". Keep it short — it has to fit on a card.',
             },
             kindField: {
                 label: 'What kind is it?',
@@ -142,7 +150,7 @@ const parent = {
                 label: 'Which days?',
             },
             assignedToField: {
-                label: 'Who does it?',
+                label: 'Whose is it?',
                 placeholder: 'Anyone',
             },
         },

@@ -235,7 +235,9 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
         var pullForward = today >= from && today <= to;
 
         var placed = tasks
-            .Select(task => (Task: task with { IsOverdue = task.Due < today }, On: PlaceOn(task, from, to, today, pullForward)))
+            .Select(task => (
+                Entry: task with { IsOverdue = task.Due < today },
+                On: PlaceOn(task, from, to, today, pullForward)))
             .Where(entry => entry.On is not null)
             .ToList();
 
@@ -252,7 +254,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
                     .OrderBy(meal => meal.Name.Value, StringComparer.OrdinalIgnoreCase)],
                 [.. placed
                     .Where(entry => entry.On == day)
-                    .Select(entry => entry.Task)
+                    .Select(entry => entry.Entry)
                     .OrderByDescending(task => task.IsOverdue)
                     .ThenBy(task => task.Due)
                     .ThenBy(task => task.Title.Value, StringComparer.OrdinalIgnoreCase)]));
@@ -270,14 +272,25 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     /// <param name="today">Today's date in the household's time zone.</param>
     /// <param name="pullForward">Whether today falls inside the span, so arrears have somewhere to go.</param>
     /// <returns>The day it lands on, or null when it does not belong on this agenda.</returns>
+    /// <remarks>
+    /// Three cases, and the middle one is the whole point. A task whose day has already passed is
+    /// pulled onto today — including one whose day is still <i>inside</i> the window, because nobody
+    /// re-reads Tuesday on Wednesday and a task sitting there is exactly as invisible as one that
+    /// scrolled off the top. A task still ahead stays on the day it is wanted by. And when today is
+    /// outside the window entirely — a future week, or a retrospective one — nothing is pulled
+    /// anywhere: an agenda for a week that has not started is a question about that week, and
+    /// stacking last month's arrears on its Monday would be an answer to something else.
+    /// </remarks>
     static DateOnly? PlaceOn(AgendaTask task, DateOnly from, DateOnly to, DateOnly today, bool pullForward)
     {
-        if (task.Due >= from && task.Due <= to)
+        var isArrears = pullForward && task.Due < today;
+
+        if (!isArrears && task.Due >= from && task.Due <= to)
         {
             return task.Due;
         }
 
-        return task.Due < today && pullForward ? today : null;
+        return isArrears ? today : null;
     }
 
     static async Task<HouseholdAgenda> Compose(

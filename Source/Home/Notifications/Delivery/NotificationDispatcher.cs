@@ -69,7 +69,7 @@ public partial class NotificationDispatcher(
             // that has already succeeded and appended — there is nothing left to roll back and
             // nobody left to tell. Letting it escape would fail the observer and stall every later
             // notification behind a household's flaky wifi.
-            LogMessages.DispatchFailed(logger, kind, exception);
+            DispatchFailed(logger, kind, exception);
         }
     }
 
@@ -82,7 +82,7 @@ public partial class NotificationDispatcher(
         var quietHours = await HouseholdQuietHours.Current(readModels);
         if (quietHours.Covers(timeProvider.GetLocalNow().Hour))
         {
-            LogMessages.HeldForQuietHours(logger, kind);
+            HeldForQuietHours(logger, kind);
             return;
         }
 
@@ -127,41 +127,33 @@ public partial class NotificationDispatcher(
                 {
                     // Per channel, so one unreachable transport does not silence the others — the log
                     // channel is registered precisely so there is always one that cannot fail.
-                    LogMessages.ChannelFailed(logger, channel.Name.Value, kind, exception);
+                    ChannelFailed(logger, channel.Name.Value, kind, exception);
                 }
             }
         }
     }
 
-    /// <summary>
-    /// The log lines dispatching writes.
-    /// </summary>
-    /// <remarks>
-    /// Every one of these is a warning or below. A failed notification is never an error in this
-    /// app: nothing was lost, because the inbox holds the fact regardless.
-    /// </remarks>
-    static partial class LogMessages
-    {
-        [LoggerMessage(
-            EventId = 0,
-            Level = LogLevel.Warning,
-            Message = "Could not work out who to tell about {Kind}; nobody was reached")]
-        internal static partial void DispatchFailed(ILogger logger, NotificationKind kind, Exception exception);
+    // Every line below is a warning or quieter, and none of them is an error. A failed notification
+    // never loses anything: the fact is in the log and the notice is in the inbox regardless.
+    [LoggerMessage(
+        EventId = 0,
+        Level = LogLevel.Warning,
+        Message = "Could not work out who to tell about {Kind}; nobody was reached")]
+    static partial void DispatchFailed(ILogger logger, NotificationKind kind, Exception exception);
 
-        [LoggerMessage(
-            EventId = 1,
-            Level = LogLevel.Warning,
-            Message = "Channel {Channel} could not deliver {Kind}; it stays in the inbox")]
-        internal static partial void ChannelFailed(
-            ILogger logger,
-            string channel,
-            NotificationKind kind,
-            Exception exception);
+    [LoggerMessage(
+        EventId = 1,
+        Level = LogLevel.Warning,
+        Message = "Channel {Channel} could not deliver {Kind}; it stays in the inbox")]
+    static partial void ChannelFailed(
+        ILogger logger,
+        string channel,
+        NotificationKind kind,
+        Exception exception);
 
-        [LoggerMessage(
-            EventId = 2,
-            Level = LogLevel.Debug,
-            Message = "Quiet hours; {Kind} was not delivered and waits in the inbox")]
-        internal static partial void HeldForQuietHours(ILogger logger, NotificationKind kind);
-    }
+    [LoggerMessage(
+        EventId = 2,
+        Level = LogLevel.Debug,
+        Message = "Quiet hours; {Kind} was not delivered and waits in the inbox")]
+    static partial void HeldForQuietHours(ILogger logger, NotificationKind kind);
 }

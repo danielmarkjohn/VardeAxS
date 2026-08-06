@@ -105,9 +105,10 @@ const parent = {
         form: {
             title: 'Ny oppgave',
             titleField: {
-                label: 'Hva heter den?',
-                placeholder: 'Tømme oppvaskmaskinen',
-                help: 'Hold den kort — den skal få plass på et kort.',
+                /** ⚠ «Hva gjelder den?», ikke «Hva heter den?» — se den engelske kommentaren. */
+                label: 'Hva gjelder den?',
+                placeholder: 'Oppvaskmaskinen',
+                help: 'En ting, ikke en beskjed. «Oppvaskmaskinen», ikke «Tøm oppvaskmaskinen». Hold den kort — den skal få plass på et kort.',
             },
             kindField: {
                 label: 'Hva slags oppgave er det?',
@@ -132,7 +133,7 @@ const parent = {
                 label: 'Hvilke dager?',
             },
             assignedToField: {
-                label: 'Hvem skal gjøre den?',
+                label: 'Hvem er den til?',
                 placeholder: 'Hvem som helst',
             },
         },

@@ -66,4 +66,36 @@
     <value>Noen i huset heter det allerede</value>
     <comment>UniqueMemberNameConstraint — Household/Members/Add/Add.cs. 'i huset' rather than 'i husholdningen': a family, not an administrative unit.</comment>
   </data>
+  <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
+    <value>Disse innstillingene hører til noen andre</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>
+  </data>
+  <data name="Preferences_CelebrationMustBeChosen" xml:space="preserve">
+    <value>En feiring er full, rolig eller stille</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_MotionMustBeChosen" xml:space="preserve">
+    <value>Bevegelse følger systemet eller er dempet</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_PaletteMustBeChosen" xml:space="preserve">
+    <value>Fargene er vanlige eller dempede</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_TimeDisplayMustBeChosen" xml:space="preserve">
+    <value>Tid vises som holdepunkt, holdepunkt med klokkeslett, eller klokkeslett</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_StepsMustBeChosen" xml:space="preserve">
+    <value>Trinn vises alltid, ved trykk, eller aldri</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_BoardOrderMustBeChosen" xml:space="preserve">
+    <value>Tavla følger husets rekkefølge eller sin egen</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_BoardCapCannotBeNegative" xml:space="preserve">
+    <value>En tavle rommer null kort eller flere</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Null betyr at ingen grense er satt, ikke en tavle uten kort.</comment>
+  </data>
 </root>

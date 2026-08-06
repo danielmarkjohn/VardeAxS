@@ -39,10 +39,10 @@ public sealed class SeedingClock(IHouseholdClock actual) : IHouseholdClock
     /// <returns>A scope that restores the previous day when disposed.</returns>
     /// <remarks>
     /// Synchronous on purpose, and it has to stay that way. An <see cref="AsyncLocal{T}"/> written
-    /// inside an <c>async</c> method is written into that method's own copy of the execution context
+    /// inside an asynchronous method is written into that method's own copy of the execution context
     /// and is lost to its caller when it returns; written from a synchronous call it lands in the
-    /// caller's context and flows forward through every subsequent <c>await</c>, which is exactly the
-    /// lifetime a <c>using</c> block here is meant to describe.
+    /// caller's context and flows forward through every subsequent await, which is exactly the
+    /// lifetime a using block here is meant to describe.
     /// </remarks>
     public static IDisposable On(DateOnly day)
     {

@@ -1,0 +1,34 @@
+#if DEBUG
+using Home.Calendar.given;
+
+using CancelEvent = Home.Calendar.Events.Cancel.Cancel;
+
+namespace Home.Calendar.Events.Cancel.when_cancelling_an_event;
+
+public class and_it_was_already_called_off : Specification
+{
+    readonly CalendarEventId _training = CalendarEventId.New();
+    readonly MemberId _mum = MemberId.New();
+    readonly CommandScenario<CancelEvent> _scenario = new();
+    CommandResult _result;
+
+    void Establish()
+    {
+        _scenario.AsMember(_mum, MemberRole.Parent).WithToday(new DateOnly(2026, 3, 2));
+
+        _scenario.Given.ForEventSource(_training).ReadModel(
+            AnEvent.Called(
+                "Fotballtrening",
+                new DateOnly(2026, 3, 3),
+                id: _training,
+                kind: EventKind.Activity,
+                isCancelled: true));
+    }
+
+    async Task Because() => _result = await _scenario.Validate(new CancelEvent(_training));
+
+    [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
+
+    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+}
+#endif

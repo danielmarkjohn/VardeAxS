@@ -71,8 +71,8 @@
     <comment>DefineValidator — Chores/Define/Define.cs. Plikt/oppdrag are the domain terms and stay Norwegian in both languages.</comment>
   </data>
   <data name="Define_ScheduleMustHaveADay" xml:space="preserve">
-    <value>Pick at least one day the chore is expected on</value>
-    <comment>DefineValidator — Chores/Define/Define.cs.</comment>
+    <value>A chore needs at least one day it is on the board</value>
+    <comment>DefineValidator — Chores/Define/Define.cs. States what the chore needs rather than instructing the reader to pick — and the Norwegian drops 'skal gjøres', the obligation modal, because a chore on the board is an offer that is open that day rather than an order.</comment>
   </data>
   <data name="Define_RewardTooHigh" xml:space="preserve">
     <value>A single chore cannot be worth more than {0} kr</value>
@@ -95,11 +95,15 @@
     <comment>Complete.Provide — Chores/Complete/Complete.cs.</comment>
   </data>
   <data name="Complete_MustBeOwnChore" xml:space="preserve">
-    <value>You can only complete your own chores</value>
-    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: short, no blame.</comment>
+    <value>That chore is on somebody else's board</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: short, no blame. States where the chore is rather than what the reader may not do — 'you can only…' puts the reader in the sentence and makes an ordinary mis-tap read as being caught at something.</comment>
   </data>
   <data name="Complete_AlreadyDoneToday" xml:space="preserve">
     <value>That one is already done today</value>
     <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: states the fact, never 'you already did that'.</comment>
+  </data>
+  <data name="Decline_MustBeOwnBoard" xml:space="preserve">
+    <value>That chore is on somebody else's board</value>
+    <comment>DeclineValidator — Chores/Decline/Decline.cs. The only rule the decline has, and the only one it may ever have: a decline that can be refused is not free. Same wording as Complete_MustBeOwnChore because it is the same fact about the same mis-tap.</comment>
   </data>
 </root>

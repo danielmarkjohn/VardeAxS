@@ -1,3 +1,4 @@
+using Home.Household.Members.Preferences;
 using Home.Progression;
 using Home.Progression.Standing;
 using Home.Rewards.Catalog;
@@ -48,7 +49,9 @@ public record ShowcaseEntry(
 /// <param name="Spendable">What the member has left to spend.</param>
 /// <param name="Affordable">Unlocked rewards claimable right now, dearest first.</param>
 /// <param name="SavingUpFor">Unlocked rewards that cost more than is saved, closest first.</param>
-/// <param name="Locked">A few rewards the coming levels would unlock, nearest first.</param>
+/// <param name="Locked">A few rewards the coming levels would unlock, nearest first. Always empty for
+/// a member who has switched levels off, because for them nothing is locked.</param>
+/// <param name="ShowsLevels">Whether this member is in the levelling game at all.</param>
 [ReadModel]
 public record RewardShowcase(
     MemberId MemberId,
@@ -56,7 +59,8 @@ public record RewardShowcase(
     RewardAmount Spendable,
     IEnumerable<ShowcaseEntry> Affordable,
     IEnumerable<ShowcaseEntry> SavingUpFor,
-    IEnumerable<ShowcaseEntry> Locked)
+    IEnumerable<ShowcaseEntry> Locked,
+    bool ShowsLevels)
 {
     /// <summary>
     /// How many locked rewards to show beyond the member's current level.
@@ -91,6 +95,13 @@ public record RewardShowcase(
         var level = standing?.CurrentLevel() ?? Level.Start;
         var spendable = standing?.Owed() ?? RewardAmount.Nothing;
 
+        // The same ladder gates the catalogue as gates the board, so the same opt-out has to reach
+        // both. A member who left the levelling game and found their chores unlocked but the prizes
+        // those chores pay for still behind a level would have been given half an exit, which is the
+        // one outcome worse than none: the work is available and the reason for doing it is not.
+        var preferences = await MemberPreferences.ForMember(memberId, readModels);
+        var levelsInPlay = preferences.ShowLevels;
+
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household offers tens of rewards, not
@@ -102,7 +113,7 @@ public record RewardShowcase(
             .ToList();
 
         var unlocked = mine
-            .Where(reward => UnlockLadder.IsUnlocked(level, reward.UnlocksAt))
+            .Where(reward => UnlockLadder.IsUnlocked(level, reward.UnlocksAt, levelsInPlay))
             .ToList();
 
         // Cash is not priced and cannot be saved towards: what makes a cash-out claimable is that
@@ -117,7 +128,7 @@ public record RewardShowcase(
             .Where(reward => CanAfford(reward, spendable))
             .OrderByDescending(reward => reward.Price.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(reward => From(reward, memberId, level, spendable))
+            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
             .ToList();
 
         // Cash is excluded rather than filtered out by price, for the reason given above.
@@ -125,20 +136,29 @@ public record RewardShowcase(
             .Where(reward => reward.Kind != RewardKind.Cash && reward.Price.Value > spendable.Value)
             .OrderBy(reward => reward.Price.Value - spendable.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(reward => From(reward, memberId, level, spendable))
+            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
             .ToList();
 
         // Locked rewards ignore affordability on purpose: this is a preview of what levelling up
-        // makes possible, not a claim about what could be paid for today.
+        // makes possible, not a claim about what could be paid for today. It empties itself for a
+        // member with levels switched off, because the three-argument IsUnlocked has already opened
+        // the whole catalogue to them and there is nothing left to preview.
         var locked = mine
-            .Where(reward => !UnlockLadder.IsUnlocked(level, reward.UnlocksAt))
+            .Where(reward => !UnlockLadder.IsUnlocked(level, reward.UnlocksAt, levelsInPlay))
             .OrderBy(reward => reward.UnlocksAt.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
             .Take(LockedTeasersShown)
-            .Select(reward => From(reward, memberId, level, spendable))
+            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
             .ToList();
 
-        return new RewardShowcase(memberId, level, spendable, affordable, savingUpFor, locked);
+        return new RewardShowcase(
+            memberId,
+            levelsInPlay ? level : Level.Start,
+            spendable,
+            affordable,
+            savingUpFor,
+            locked,
+            levelsInPlay);
     }
 
     static bool CanAfford(RewardOffering reward, RewardAmount spendable) =>
@@ -146,7 +166,12 @@ public record RewardShowcase(
             ? spendable.Value > 0
             : reward.Price.Value <= spendable.Value;
 
-    static ShowcaseEntry From(RewardOffering reward, MemberId memberId, Level level, RewardAmount spendable)
+    static ShowcaseEntry From(
+        RewardOffering reward,
+        MemberId memberId,
+        Level level,
+        RewardAmount spendable,
+        bool levelsInPlay)
     {
         var stillNeeded = Math.Max(0, reward.Price.Value - spendable.Value);
 
@@ -163,7 +188,7 @@ public record RewardShowcase(
             reward.Price,
             reward.UnlocksAt,
             reward.AvailableTo == memberId,
-            UnlockLadder.LevelsUntilUnlocked(level, reward.UnlocksAt),
+            UnlockLadder.LevelsUntilUnlocked(level, reward.UnlocksAt, levelsInPlay),
             new RewardAmount(stillNeeded),
             progress);
     }

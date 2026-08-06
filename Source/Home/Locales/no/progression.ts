@@ -24,7 +24,7 @@ const progression = {
         title: 'Framgangen min',
         streak: 'Rekke',
         /** «Venter på deg», aldri «saldo». Pengene er tjent i appen, men gitt av en voksen. */
-        waiting: 'Venter på deg',
+        waiting: 'Venter',
         earned: 'Tjent til nå',
         handedOver: 'Utbetalt',
         doneToday: 'Gjort i dag',

@@ -167,6 +167,7 @@ public static class HealthEndpoints
     /// <param name="services">The request's services.</param>
     /// <param name="cancellationToken">Cancels the probe.</param>
     /// <returns>A completed task when connected.</returns>
+    /// <exception cref="ChronicleIsNotConnected">Thrown when the client holds no connection.</exception>
     /// <remarks>
     /// The client keeps its own connection state, maintained by the connection's keep-alive, so this
     /// reads a fact the client already knows rather than issuing a call of its own — which is what

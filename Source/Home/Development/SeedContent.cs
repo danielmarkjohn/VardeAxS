@@ -1,3 +1,4 @@
+using Home.Calendar;
 using Home.Chores;
 using Home.Kitchen;
 using Home.Planning;
@@ -109,6 +110,33 @@ public sealed record SeedList(string Title, ListKind Kind, string StartedBy, IRe
 /// <param name="DueInDays">How many days from today it is wanted by, or null when no day was given.</param>
 /// <param name="Owner">The member who has taken it on, or null for whoever gets to it.</param>
 public sealed record SeedTask(string Title, string Note, int? DueInDays, string? Owner);
+
+/// <summary>
+/// Something on the household calendar, on a day counted from the day the seed runs.
+/// </summary>
+/// <param name="Title">What it is called.</param>
+/// <param name="Notes">Anything else worth knowing, or empty.</param>
+/// <param name="DaysFromToday">How many days from today it happens.</param>
+/// <param name="StartsAt">When it starts, or null for an all-day entry.</param>
+/// <param name="EndsAt">When it ends, or null.</param>
+/// <param name="Kind">What sort of thing it is.</param>
+/// <param name="Location">Where it happens, or empty.</param>
+/// <param name="Owner">Whose it is, or null when it belongs to the whole household.</param>
+/// <param name="RepeatsEveryWeeks">
+/// How many weeks apart it comes round, or zero when it happens once. A repeat lands on the same
+/// weekday the entry itself falls on, which is worked out when the seed runs rather than written
+/// here — the day of the week a relative date lands on depends on when somebody boots the app.
+/// </param>
+public sealed record SeedEvent(
+    string Title,
+    string Notes,
+    int DaysFromToday,
+    TimeOnly? StartsAt,
+    TimeOnly? EndsAt,
+    EventKind Kind,
+    string Location,
+    string? Owner,
+    int RepeatsEveryWeeks);
 
 /// <summary>
 /// The household the development seeder creates: a Norwegian family of three, two and a half weeks
@@ -242,9 +270,14 @@ public static class SeedContent
             .Select(daysAgo => new SeedCompletion(Emily, "Dekke bordet", daysAgo)),
         .. new[] { 16, 13, 10, 8, 6, 3, 1 }
             .Select(daysAgo => new SeedCompletion(Emily, "Tømme oppvaskmaskinen", daysAgo)),
-        .. new[] { 16, 9, 2 }
+
+        // Late on purpose. Both of these unlock above level 1, and the replay is chronological, so
+        // dating them early would have Emily completing chores the board had not yet shown her —
+        // valid, because completing does not re-check the ladder, but a history no board could have
+        // produced. "Sortere sokker" lands once she is past level 2, "Støvsuge stua" past level 5.
+        .. new[] { 13, 6, 2 }
             .Select(daysAgo => new SeedCompletion(Emily, "Sortere sokker", daysAgo)),
-        .. new[] { 9, 2 }
+        .. new[] { 4, 1 }
             .Select(daysAgo => new SeedCompletion(Emily, "Støvsuge stua", daysAgo)),
         new(Pappa, "Tømme oppvaskmaskinen", 11),
         new(Pappa, "Tømme oppvaskmaskinen", 4),
@@ -403,6 +436,93 @@ public static class SeedContent
                 new("Stramme dørhåndtaket på kjøkkenet", string.Empty, string.Empty, false),
                 new("Bytte filter i kjøkkenvifta", string.Empty, string.Empty, true),
             ]),
+    ];
+
+    /// <summary>
+    /// What is on the household calendar over the next fortnight.
+    /// </summary>
+    /// <remarks>
+    /// Two repeating activities, two appointments, a birthday, a trip and a weekly reminder — enough
+    /// shapes that the agenda, the week view and the ICS feed each have something they alone render:
+    /// a recurrence, an all-day entry, an entry owned by nobody in particular.
+    /// <para>
+    /// "Fotballtrening" is Emily's own and is scheduled <i>by</i> Emily, which is the one case the
+    /// module's ownership rule exists to allow — a child writing down her own training is the
+    /// calendar working, and it is the only place in the seed a child schedules anything.
+    /// </para>
+    /// </remarks>
+    public static readonly IReadOnlyList<SeedEvent> Events =
+    [
+        new(
+            "Fotballtrening",
+            "Ta med drikkeflaske og leggbeskyttere",
+            1,
+            new TimeOnly(17, 0),
+            new TimeOnly(18, 0),
+            EventKind.Activity,
+            "Grusbanen ved skolen",
+            Emily,
+            1),
+        new(
+            "Svømming",
+            string.Empty,
+            3,
+            new TimeOnly(16, 0),
+            new TimeOnly(17, 0),
+            EventKind.Activity,
+            "Svømmehallen",
+            Emily,
+            1),
+        new(
+            "Handle til helga",
+            string.Empty,
+            4,
+            null,
+            null,
+            EventKind.Reminder,
+            string.Empty,
+            Pappa,
+            1),
+        new(
+            "Tannlege",
+            "Husk innkallingen som ligger på kjøkkenbenken",
+            6,
+            new TimeOnly(14, 30),
+            new TimeOnly(15, 0),
+            EventKind.Appointment,
+            "Tannlegesenteret",
+            Emily,
+            0),
+        new(
+            "Foreldremøte",
+            string.Empty,
+            9,
+            new TimeOnly(18, 0),
+            new TimeOnly(19, 30),
+            EventKind.School,
+            "Skolen, klasserom 2B",
+            null,
+            0),
+        new(
+            "Bestemors bursdag",
+            "Emily vil bake boller til henne",
+            12,
+            null,
+            null,
+            EventKind.Birthday,
+            "Hos bestemor",
+            null,
+            0),
+        new(
+            "Hyttetur",
+            string.Empty,
+            16,
+            null,
+            null,
+            EventKind.Trip,
+            "Hytta på Sjusjøen",
+            null,
+            0),
     ];
 
     /// <summary>

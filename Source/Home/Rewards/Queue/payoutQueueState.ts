@@ -46,9 +46,30 @@ export interface QueueEntryLike {
     readonly owed: number;
     /** The day of the oldest chore still unpaid. */
     readonly oldestUnsettledOn: DateOnlyLike;
-    /** The completions making up the balance, oldest first. */
-    readonly unsettled: readonly UnsettledLike[];
+    /**
+     * The completions making up the balance, oldest first.
+     *
+     * Optional here even though the read model declares it required: the balance and the completion
+     * log are two separate read models — see `MemberCompletionLog` — and the log can lag or be
+     * missing entirely for a member whose standing already shows a debt. The queue's whole job is to
+     * chase the right amount; the itemisation only explains it.
+     */
+    readonly unsettled?: readonly UnsettledLike[];
 }
+
+/**
+ * What a member is owed, as a number that is safe to print.
+ *
+ * `MemberStanding` leaves its int-backed concepts unset for a member who has only just joined, so a
+ * balance can arrive as nothing at all. `NaN kr` beside a real amount in a payout queue is worse
+ * than a zero — a parent cannot act on it and has no way to tell whether the app or the child is
+ * wrong.
+ *
+ * @param entry The queue entry.
+ * @returns The balance in whole kroner, never negative and never `NaN`.
+ */
+export const outstandingFor = (entry: QueueEntryLike): number =>
+    Number.isFinite(entry.owed) ? Math.max(0, entry.owed) : 0;
 
 /** The date the backend uses for "nothing here", which must never be printed as a real day. */
 const minimumYear = 2;
@@ -125,7 +146,7 @@ export const formatDay = (value: DateOnlyLike, locale: Locale): string => {
  * @returns The total in whole kroner.
  */
 export const totalOutstanding = (entries: readonly QueueEntryLike[]): number =>
-    entries.reduce((total, entry) => total + entry.owed, 0);
+    entries.reduce((total, entry) => total + outstandingFor(entry), 0);
 
 /**
  * What the itemisation adds up to.
@@ -138,7 +159,7 @@ export const totalOutstanding = (entries: readonly QueueEntryLike[]): number =>
  * @returns The sum of the listed completions.
  */
 export const breakdownTotal = (entry: QueueEntryLike): number =>
-    entry.unsettled.reduce((total, completion) => total + completion.reward, 0);
+    (entry.unsettled ?? []).reduce((total, completion) => total + (completion.reward ?? 0), 0);
 
 /**
  * Whether the itemisation explains the balance.
@@ -146,7 +167,7 @@ export const breakdownTotal = (entry: QueueEntryLike): number =>
  * @returns True when there are line items and they add up to what is owed.
  */
 export const breakdownExplainsBalance = (entry: QueueEntryLike): boolean =>
-    entry.unsettled.length > 0 && breakdownTotal(entry) === entry.owed;
+    (entry.unsettled ?? []).length > 0 && breakdownTotal(entry) === outstandingFor(entry);
 
 /**
  * What the amount field starts at.
@@ -158,7 +179,7 @@ export const breakdownExplainsBalance = (entry: QueueEntryLike): boolean =>
  * @param entry The queue entry.
  * @returns The amount to pre-fill.
  */
-export const defaultSettlement = (entry: QueueEntryLike): number => Math.max(0, entry.owed);
+export const defaultSettlement = (entry: QueueEntryLike): number => outstandingFor(entry);
 
 /**
  * Keeps a typed amount inside what the stepper may reach.

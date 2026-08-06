@@ -88,4 +88,30 @@ describe('when checking that an itemisation explains the balance', () => {
     it('should refuse to vouch for an empty breakdown', () => {
         expect(breakdownExplainsBalance(entry(18, []))).toBe(false);
     });
+
+    it('should survive a member whose completion log has not arrived at all', () => {
+        // Two read models, one of which can lag. The queue still has to chase the right amount.
+        const subject: QueueEntryLike = {
+            name: 'Emily',
+            owed: 18,
+            oldestUnsettledOn: undefined,
+            unsettled: undefined,
+        };
+
+        expect(breakdownTotal(subject)).toEqual(0);
+        expect(breakdownExplainsBalance(subject)).toBe(false);
+        expect(totalOutstanding([subject])).toEqual(18);
+    });
+
+    it('should treat an unset balance as nothing rather than as NaN', () => {
+        // `MemberStanding` leaves int-backed concepts unset for a brand-new member, and NaN in a
+        // total would print as "NaN kr" beside a real one.
+        const subject = {
+            name: 'Oskar',
+            owed: undefined as unknown as number,
+            oldestUnsettledOn: undefined,
+        };
+
+        expect(totalOutstanding([subject])).toEqual(0);
+    });
 });

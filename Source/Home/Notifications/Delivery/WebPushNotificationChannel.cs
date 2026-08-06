@@ -84,19 +84,13 @@ public partial class WebPushNotificationChannel(ILogger<WebPushNotificationChann
             }
         }
 
-        LogMessages.NotWired(logger, delivery.RecipientName.Value, delivery.Kind);
+        NotWired(logger, delivery.RecipientName.Value, delivery.Kind);
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// The log lines this channel writes.
-    /// </summary>
-    static partial class LogMessages
-    {
-        [LoggerMessage(
-            EventId = 0,
-            Level = LogLevel.Debug,
-            Message = "Web Push is not wired; would have told {Recipient} about {Kind}")]
-        internal static partial void NotWired(ILogger logger, string recipient, NotificationKind kind);
-    }
+    [LoggerMessage(
+        EventId = 0,
+        Level = LogLevel.Debug,
+        Message = "Web Push is not wired; would have told {Recipient} about {Kind}")]
+    static partial void NotWired(ILogger logger, string recipient, NotificationKind kind);
 }

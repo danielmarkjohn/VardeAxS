@@ -71,8 +71,8 @@
     <comment>DefineValidator — Chores/Define/Define.cs. Plikt/oppdrag are the domain terms and stay Norwegian in both languages.</comment>
   </data>
   <data name="Define_ScheduleMustHaveADay" xml:space="preserve">
-    <value>Velg minst én dag oppgaven skal gjøres</value>
-    <comment>DefineValidator — Chores/Define/Define.cs.</comment>
+    <value>En oppgave trenger minst én dag den står på tavla</value>
+    <comment>DefineValidator — Chores/Define/Define.cs. «står på tavla» heller enn «skal gjøres»: «skal» er pliktmodalen, og en oppgave på tavla er et tilbud som er åpent den dagen, ikke en ordre.</comment>
   </data>
   <data name="Define_RewardTooHigh" xml:space="preserve">
     <value>Én oppgave kan ikke være verdt mer enn {0} kr</value>
@@ -95,11 +95,15 @@
     <comment>Complete.Provide — Chores/Complete/Complete.cs.</comment>
   </data>
   <data name="Complete_MustBeOwnChore" xml:space="preserve">
-    <value>Du kan bare krysse av dine egne oppgaver</value>
-    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: short, no blame.</comment>
+    <value>Den oppgaven står på tavla til noen andre</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: short, no blame. Sier hvor oppgaven står, ikke hva leseren ikke får lov til — «du kan bare …» setter leseren inn i setningen og gjør et vanlig feiltrykk til noe en blir tatt for.</comment>
   </data>
   <data name="Complete_AlreadyDoneToday" xml:space="preserve">
     <value>Den er allerede gjort i dag</value>
     <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: states the fact, never 'you already did that'.</comment>
+  </data>
+  <data name="Decline_MustBeOwnBoard" xml:space="preserve">
+    <value>Den oppgaven står på tavla til noen andre</value>
+    <comment>DeclineValidator — Chores/Decline/Decline.cs. Den eneste regelen «ikke i dag» har, og den eneste den noen gang kan få: en avvisning som kan avvises er ikke gratis.</comment>
   </data>
 </root>

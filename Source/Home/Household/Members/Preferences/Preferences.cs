@@ -1,0 +1,313 @@
+using Home.Household.Members.Listing;
+using Home.Household.Members.Preferences.Set;
+
+namespace Home.Household.Members.Preferences;
+
+/// <summary>
+/// How much a completion is allowed to move on screen.
+/// </summary>
+/// <remarks>
+/// <see cref="Still"/> is <b>not</b> "no feedback" — the state still changes, the tick still appears
+/// and the bar still fills; it simply does not animate. A member who cannot tolerate motion must not
+/// thereby lose the confirmation that the tap worked.
+/// <para>
+/// <see cref="Quiet"/> is the default rather than <see cref="Full"/>: the full tier's floating
+/// "+18 xp" carries no information the card and the header do not already show, and free-floating
+/// text crossing a large kitchen display is the most aversive motion class in the app. The full tier
+/// stays available for the members who enjoy it.
+/// </para>
+/// </remarks>
+public enum CelebrationLevel
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>Everything: the scale, the tick draw, the floating experience, the overshoot.</summary>
+    Full = 1,
+
+    /// <summary>Tick draw, bar fill and reorder. No float, no overshoot.</summary>
+    Quiet = 2,
+
+    /// <summary>The state changes with no animation at all.</summary>
+    Still = 3,
+}
+
+/// <summary>
+/// Whether a member wants less motion than the operating system already asks for.
+/// </summary>
+/// <remarks>
+/// There is deliberately no <c>Increased</c>. The OS <c>prefers-reduced-motion</c> flag can only ever
+/// be tightened here, never overridden upward — a wall tablet has one OS setting and four users, so a
+/// member must be able to reduce further on their own account, but no member setting may re-enable
+/// motion the machine's owner has switched off.
+/// </remarks>
+public enum MotionPreference
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>Follow whatever the operating system asks for.</summary>
+    FromSystem = 1,
+
+    /// <summary>Reduce motion regardless of what the operating system asks for.</summary>
+    Reduced = 2,
+}
+
+/// <summary>
+/// How saturated the colours are.
+/// </summary>
+/// <remarks>
+/// <see cref="LowStimulus"/> is the same layout and the same tokens at reduced chroma, with no
+/// gradients and no full-bleed saturated fills — identical information, lower load. It is a
+/// token-level change rather than a second component tree, which is what keeps it from rotting.
+/// </remarks>
+public enum Palette
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>The household's ordinary identity colours.</summary>
+    Standard = 1,
+
+    /// <summary>The same layout at reduced chroma, without gradients or saturated fills.</summary>
+    LowStimulus = 2,
+}
+
+/// <summary>
+/// Whether a member reads time as a routine anchor, a clock, or both.
+/// </summary>
+/// <remarks>
+/// The anchor is the default for a reason that is unusually well evidenced: Landsiedel, Williams and
+/// Abbot-Smith (2017) found time-based prospective memory impaired in autism while event-based
+/// prospective memory was largely intact. "After breakfast" is an event cue and works; "08:15" is a
+/// time cue and does not.
+/// <para>
+/// The escape hatch matters just as much. An adult planning a week cannot put «etter middag» in a
+/// calendar or coordinate it with a plumber, so adults default to the anchor <i>plus</i> a clock
+/// hint. The clock never orders or gates anything — it is revealed by this setting and is otherwise
+/// inert.
+/// </para>
+/// </remarks>
+public enum TimeDisplay
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>The routine anchor alone: «Etter frokost».</summary>
+    Anchor = 1,
+
+    /// <summary>The anchor with the clock time it usually means: «Etter frokost · ca. 08:15».</summary>
+    AnchorWithClock = 2,
+
+    /// <summary>The clock time alone: «08:15».</summary>
+    Clock = 3,
+}
+
+/// <summary>
+/// When a chore's steps are on screen.
+/// </summary>
+/// <remarks>
+/// <see cref="OnTap"/> is the default because opening the steps must not be a commitment, and a card
+/// that always shows five lines has quintupled the density of the board for the benefit of the days
+/// somebody needed it. <see cref="Never"/> exists because for some members five checkboxes are five
+/// demands where there was one.
+/// <para>
+/// Whichever this is set to, steps never gate completion. The moment steps gate completion they stop
+/// being help and become a procedure you can fail.
+/// </para>
+/// </remarks>
+public enum StepVisibility
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>Steps are always open on the card.</summary>
+    Always = 1,
+
+    /// <summary>Steps are hidden until the member opens them, and closed again the next day.</summary>
+    OnTap = 2,
+
+    /// <summary>Steps are never shown.</summary>
+    Never = 3,
+}
+
+/// <summary>
+/// Whether a member's board follows the household's ordering or one they arranged themselves.
+/// </summary>
+/// <remarks>
+/// A fixed personal order is both an autonomy expression and a predictability guarantee, and it costs
+/// one field. Whichever is chosen, the board sorts — it never <i>sequences</i>: there is no "next
+/// chore", no wizard, and no gating of the second card behind the first.
+/// </remarks>
+public enum BoardOrder
+{
+    /// <summary>Unset — never a valid choice for a member who has expressed one.</summary>
+    None = 0,
+
+    /// <summary>The household's ordering: assigned first, then by unlock level, then by name.</summary>
+    Household = 1,
+
+    /// <summary>An order the member arranged for themselves.</summary>
+    Mine = 2,
+}
+
+/// <summary>
+/// How many cards a member wants on their board at once.
+/// </summary>
+/// <param name="Value">The number of cards, where zero means no cap was ever stated.</param>
+/// <remarks>
+/// A cap is a member's own decision about how much of the day they want to look at, taken in advance
+/// on a good day — which is the only time anybody can take it well. It is never adjusted by the app
+/// on the member's behalf: an invisible rule that changes underfoot is the precise opposite of
+/// predictability, and an automatic reduction would be a hidden performance model of a child that she
+/// cannot see, question or correct.
+/// </remarks>
+public record BoardCap(int Value) : ConceptAs<int>(Value)
+{
+    /// <summary>No cap has been stated, which means <see cref="Default"/> applies.</summary>
+    public static readonly BoardCap Nothing = new(0);
+
+    /// <summary>The cap a member gets before they change anything — the existing six-card board.</summary>
+    public static readonly BoardCap Default = new(6);
+
+    /// <summary>Every card that is due, however many that is.</summary>
+    public static readonly BoardCap All = new(int.MaxValue);
+
+    /// <summary>Implicitly converts an <see cref="int"/> to a <see cref="BoardCap"/>.</summary>
+    /// <param name="value">The value to convert from.</param>
+    public static implicit operator BoardCap(int value) => new(value);
+}
+
+/// <summary>
+/// How one member's app behaves — all of it presentation, none of it changing what anyone owes
+/// anyone.
+/// </summary>
+/// <remarks>
+/// <b>Every field here is named for what it does, never for who is assumed to need it.</b> There is
+/// deliberately no "autism mode" and no profile flag: one switch that changes everything labels the
+/// person on a shared kitchen kiosk where they do not get to choose who sees it, bundles unrelated
+/// preferences so somebody who wanted low motion also gets hidden levels, and implies the other mode
+/// is the one for normal people. A parent with a headache should reach for the same switch and not
+/// feel they are borrowing something.
+/// <para>
+/// <b>A member who has never changed anything has no document at all</b>, and the defaults in
+/// <see cref="Default"/> are what applies. That is deliberate, and it is the same reasoning
+/// <c>MemberNotificationPreferences</c> uses: materializing the defaults into the read model would
+/// freeze them at whatever they happened to be on the day each member joined, and the household
+/// would have no way to tell a deliberate choice from a stale one.
+/// </para>
+/// <para>
+/// <b><see cref="ShowLevels"/> is the one with a domain consequence rather than a presentation
+/// one.</b> Off means every chore and every reward open to the member is available — see
+/// <c>UnlockLadder.IsUnlocked</c>. That is the difference between "you may hide the game" and "you
+/// may leave the game", and only the second is a real opt-out. Without it, a member who finds the
+/// points stressful has no exit that is not "stop participating in the household", which makes the
+/// points the terms of participation rather than a record of what happened. Experience still
+/// accumulates while it is off; nothing is lost, and turning it back on restores exactly the level
+/// the member would have had.
+/// </para>
+/// </remarks>
+/// <param name="Id">The member. The same key every other per-member read model uses.</param>
+/// <param name="Celebration">How much a completion is allowed to move on screen.</param>
+/// <param name="Motion">Whether to reduce motion beyond what the operating system asks for.</param>
+/// <param name="Palette">How saturated the colours are.</param>
+/// <param name="TimeDisplay">Whether time reads as a routine anchor, a clock, or both.</param>
+/// <param name="Steps">When a chore's steps are on screen.</param>
+/// <param name="BoardCap">How many cards the member wants on the board at once.</param>
+/// <param name="BoardOrder">Whether the board follows the household's order or the member's own.</param>
+/// <param name="ShowLevels">Whether the member is in the levelling game at all. Off unlocks everything.</param>
+/// <param name="ShowStreak">Whether the streak is shown. Off by default — see <see cref="Default"/>.</param>
+/// <param name="ShowLockedWork">Whether locked chores appear as teasers.</param>
+/// <param name="ShowMoneyWaiting">Whether the money a parent still owes is shown.</param>
+/// <param name="TickSteps">Whether steps carry a tick box. The ticks are never stored.</param>
+[ReadModel]
+[FromEvent<MemberPresentationSet>]
+public record MemberPreferences(
+    MemberId Id,
+    CelebrationLevel Celebration,
+    MotionPreference Motion,
+    Palette Palette,
+    TimeDisplay TimeDisplay,
+    StepVisibility Steps,
+    BoardCap BoardCap,
+    BoardOrder BoardOrder,
+    bool ShowLevels,
+    bool ShowStreak,
+    bool ShowLockedWork,
+    bool ShowMoneyWaiting,
+    bool TickSteps)
+{
+    /// <summary>
+    /// What applies to a member who has never changed anything.
+    /// </summary>
+    /// <param name="memberId">The member.</param>
+    /// <param name="role">What the member is allowed to do, which decides two of the defaults.</param>
+    /// <returns>The preferences in force before anybody has expressed one.</returns>
+    /// <remarks>
+    /// <b>A default is a design position, not a neutral one.</b> The rule applied here is: default on
+    /// what is a <i>record</i>, default off what is a <i>demand</i>.
+    /// <para>
+    /// <b><see cref="ShowStreak"/> defaults to false, and this must not be "tidied" to true.</b> A
+    /// streak is the only mechanic in this app that gets harder every day you succeed: on day 40 the
+    /// cost of one bad day is 40 days. It penalises exactly the days when capacity is lowest —
+    /// illness, a shutdown, a bad sensory week — and day-to-day capacity in this household is not
+    /// predictable from yesterday, so it is a bet against a distribution the member does not control.
+    /// It is also the one mechanic that violates the product's own constitution that nothing can
+    /// decrease: it is a quantity that can only be destroyed, by a single miss. Restraint in how it
+    /// is drawn cannot fix that, because the problem is structural rather than presentational. It
+    /// stays in the model because some people genuinely love a streak and it is a real motivator for
+    /// some autistic people specifically — but it is a thing you choose to take on, not the thing the
+    /// app hands you on day one. See <c>Planning/Decisions/DECIDED-D11-*</c>.
+    /// </para>
+    /// <para>
+    /// <see cref="ShowLockedWork"/> and <see cref="TimeDisplay"/> are the only two that differ by
+    /// role, and neither is about age. Locked teasers are information about the future for somebody
+    /// who wants it and clutter for somebody running the house; a clock hint is what makes a week
+    /// plannable, and only the adults plan weeks.
+    /// </para>
+    /// </remarks>
+    public static MemberPreferences Default(MemberId memberId, MemberRole role)
+    {
+        var isAdult = role is MemberRole.Parent or MemberRole.Administrator;
+
+        return new MemberPreferences(
+            memberId,
+            CelebrationLevel.Quiet,
+            MotionPreference.FromSystem,
+            Palette.Standard,
+            isAdult ? TimeDisplay.AnchorWithClock : TimeDisplay.Anchor,
+            StepVisibility.OnTap,
+            BoardCap.Default,
+            BoardOrder.Household,
+            ShowLevels: true,
+            ShowStreak: false,
+            ShowLockedWork: !isAdult,
+            ShowMoneyWaiting: true,
+            TickSteps: false);
+    }
+
+    /// <summary>
+    /// The preferences in force for a member, whether or not they have ever changed one.
+    /// </summary>
+    /// <param name="memberId">The member whose settings to read.</param>
+    /// <param name="readModels">Reads the member and their stored preferences.</param>
+    /// <returns>The stored preferences, or the defaults for the member's role.</returns>
+    /// <remarks>
+    /// The single resolver every composition goes through, so "what is in force" has exactly one
+    /// implementation. <c>Chores/Board</c>, <c>Progression/Profile</c> and <c>Rewards/Showcase</c>
+    /// all call it rather than each deciding for themselves what an absent document means — a rule
+    /// enforced in one place per caller is a rule that is one new caller away from being wrong, and
+    /// this one decides what work a person is allowed to be paid for.
+    /// <para>
+    /// Own settings, or a parent reading a child's. They say nothing about anybody else and carry no
+    /// balance, but they are still a personal choice rather than a household noticeboard.
+    /// </para>
+    /// </remarks>
+    [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
+    public static async Task<MemberPreferences> ForMember(MemberId memberId, IReadModels readModels)
+    {
+        var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
+        var stored = await readModels.GetInstanceById<MemberPreferences>(memberId.Value.ToString());
+        return stored ?? Default(memberId, member?.Role ?? MemberRole.None);
+    }
+}

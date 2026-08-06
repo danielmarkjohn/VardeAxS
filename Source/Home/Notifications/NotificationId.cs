@@ -44,7 +44,13 @@ public record NotificationId(long Value) : ConceptAs<long>(Value)
     /// </summary>
     /// <param name="context">The context the event was appended with.</param>
     /// <returns>The notice's id.</returns>
-    public static NotificationId For(EventContext context) => new((long)context.SequenceNumber.Value);
+    /// <remarks>
+    /// One past the sequence number, so the first event in the household's log gets id 1 rather than
+    /// 0. That single offset is what keeps <c>NotSet</c> usable as a read-watermark: a member who has
+    /// read nothing holds 0, and "everything at or below 0 is read" must not quietly swallow the very
+    /// first notice the household ever produced.
+    /// </remarks>
+    public static NotificationId For(EventContext context) => new((long)context.SequenceNumber.Value + 1);
 }
 
 /// <summary>

@@ -24,8 +24,10 @@
              validators for state and phase checks where the stream is guaranteed to exist.
              Nullable is used only where absence is a real branch.
              MA0036: fires on the Program class the compiler synthesizes for top-level statements,
-             which we do not declare and therefore cannot make static. -->
-        <NoWarn>$(NoWarn);ARC0006;MA0036</NoWarn>
+             which we do not declare and therefore cannot make static.
+             SA1204: source-generated [LoggerMessage] partials are static by requirement and read
+             better beside the code that logs them than hoisted above it. -->
+        <NoWarn>$(NoWarn);ARC0006;MA0036;SA1204</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

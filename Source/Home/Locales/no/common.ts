@@ -14,19 +14,26 @@ const common = {
         no: 'Norsk',
     },
 
+    /**
+     * Måleren 1–10 på et oppgavekort.
+     *
+     * ⚠ Ordene sier **når en oppgave åpner**, aldri hvor vanskelig den er — se den engelske
+     * kommentaren. «Lett» er en dom over oppgaven som blir en dom over personen i det øyeblikket
+     * hun synes den er vanskelig. Nøklene beholder de gamle navnene bare fordi det å døpe dem om
+     * ville måtte røre komponentene.
+     */
     difficulty: {
-        label: 'Vanskelighet',
-        meter: 'Vanskelighet {value} av {max}, {word}',
-        /** Ord for skalaen 1–10. Korte og konkrete, slik en sjuåring sier det selv. */
-        easyPeasy: 'Lett som bare det',
-        easy: 'Lett',
-        medium: 'Middels',
-        hard: 'Vanskelig',
-        bossLevel: 'Bossnivå',
+        label: 'Åpner på',
+        meter: 'Åpner på nivå {value} av {max}, {word}',
+        easyPeasy: 'Åpen fra start',
+        easy: 'Åpner tidlig',
+        medium: 'Åpner midtveis',
+        hard: 'Åpner seinere',
+        bossLevel: 'Åpner nær toppen',
     },
 
     weekdays: {
-        groupLabel: 'Dagene oppgaven skal gjøres',
+        groupLabel: 'Dagene oppgaven står på tavla',
         never: 'Aldri',
         monday: { initial: 'M', abbreviation: 'man', full: 'Mandag' },
         tuesday: { initial: 'T', abbreviation: 'tir', full: 'Tirsdag' },

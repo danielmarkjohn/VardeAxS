@@ -16,9 +16,9 @@ public class and_a_task_was_wanted_before_the_week_started : given.a_week_the_ho
             [],
             [],
             [
-                Task(new DateOnly(2026, 2, 20), "Levere selvangivelsen"),
-                Task(Tuesday, "Bestille dekkskift"),
-                Task(new DateOnly(2026, 3, 6), "Ringe rørleggeren")
+                WantedBy(new DateOnly(2026, 2, 20), "Levere selvangivelsen"),
+                WantedBy(Tuesday, "Bestille dekkskift"),
+                WantedBy(new DateOnly(2026, 3, 6), "Ringe rørleggeren")
             ]);
 
         _today = Agenda.Days.Single(day => day.Date == _wednesday);

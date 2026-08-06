@@ -32,7 +32,7 @@ const progression = {
          * "Waiting for you", never "balance". HomeApp does not pretend money has moved: it is
          * earned in the app and handed over by a parent, and those are different facts.
          */
-        waiting: 'Waiting for you',
+        waiting: 'Waiting',
         earned: 'Earned so far',
         handedOver: 'Handed over',
         doneToday: 'Done today',

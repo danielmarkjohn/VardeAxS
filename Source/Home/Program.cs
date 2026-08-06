@@ -3,6 +3,8 @@ using Cratis.Arc;
 using Cratis.Arc.MongoDB;
 using Cratis.Chronicle;
 using Cratis.Chronicle.AspNetCore;
+using Home.Development;
+using Home.Health;
 using Home.Identity;
 using Home.Notifications.Delivery;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -88,6 +90,14 @@ builder.Services.AddSingleton<INotificationChannel, LogNotificationChannel>();
 builder.Services.AddSingleton<INotificationChannel, WebPushNotificationChannel>();
 builder.Services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
 
+// A brand new event store means a household with no members, which means nobody can sign in and
+// nothing can be exercised. This fills an empty store with a plausible Norwegian family, driving
+// every fact through the command pipeline so the seed cannot produce a state the domain would
+// reject. Called unconditionally on purpose: the environment gate lives inside, so a composition
+// root cannot forget it, and outside Development this registers nothing at all. See
+// Development/README.md.
+builder.AddDevelopmentSeeding();
+
 var app = builder.Build();
 
 // Two cultures, and they are not the same thing.
@@ -114,6 +124,11 @@ app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseWebSockets();
+
+// Before UseCratis, so the probes are plain routes that never touch the command or query pipeline —
+// whatever is supervising this process must be able to ask whether it is alive without the answer
+// depending on the machinery it is asking about.
+app.MapHealthEndpoints();
 
 app.MapIdentityEndpoints();
 app.UseCratis();

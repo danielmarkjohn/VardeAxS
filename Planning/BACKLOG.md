@@ -17,6 +17,11 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   persisted data and nothing has written to it yet.
   **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
 
+- 🔴 **Child sign-in still requires a PIN**, so [D4](Decisions/README.md) landed on the frontend only.
+  ⚠️ Worse than a gap: a failed attempt counts toward the five-strike lockout, so a seven-year-old
+  tapping her own face five times locks herself out.
+  **Record → [`backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md).**
+
 - 🟠 **Dependencies are behind, Cratis included** — Chronicle is two minors back, and four analyzer
   packages have majors waiting that will surface new warnings against a zero-warning gate.
   **Record → [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).**

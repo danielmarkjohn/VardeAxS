@@ -4,6 +4,53 @@ using Home.Kitchen;
 namespace Home.Calendar;
 
 /// <summary>
+/// The weekdays a calendar entry comes round on, as a bit set.
+/// </summary>
+/// <param name="Value">The bits, one per weekday, matching <see cref="Chores.Weekdays"/>.</param>
+/// <remarks>
+/// <b>An <see cref="int"/> concept wrapping the mask, rather than the <see cref="Chores.Weekdays"/>
+/// enum itself, and this is not decoration.</b> Chronicle serializes an enum through
+/// <c>Cratis.Json.EnumConverter</c>, which reads a value back only if it is a <i>declared member</i>
+/// of the enum. A combination nobody named — Tuesday and Thursday, which is <c>10</c> — writes to the
+/// log without complaint and then throws <c>"Unable to convert 10 to Enum … Value is not defined"</c>
+/// on the way out, taking the projection with it.
+/// <para>
+/// That is survivable for a chore, where <see cref="Chores.Weekdays.SchoolDays"/>,
+/// <see cref="Chores.Weekdays.Weekend"/> and <see cref="Chores.Weekdays.EveryDay"/> are declared and
+/// cover almost every real schedule. It is fatal here, because an arbitrary pair of weekdays <i>is</i>
+/// the feature — "svømming tirsdag og torsdag" is the single most common shape a family activity
+/// has. Declaring all 128 combinations is not a model, so the bits travel as a number and
+/// <see cref="Mask"/> gives back the enum at the point of use, where nothing serializes it.
+/// </para>
+/// </remarks>
+public record RepeatDays(int Value) : ConceptAs<int>(Value)
+{
+    /// <summary>The sentinel value representing no days — an entry that does not repeat weekly.</summary>
+    public static readonly RepeatDays None = new(0);
+
+    /// <summary>Gets the mask as <see cref="Chores.Weekdays"/>, for reasoning rather than storage.</summary>
+    public Weekdays Mask => (Weekdays)Value;
+
+    /// <summary>Gets a value indicating whether any day was chosen at all.</summary>
+    public bool IsSet => Value != 0;
+
+    /// <summary>Implicitly converts <see cref="Chores.Weekdays"/> to <see cref="RepeatDays"/>.</summary>
+    /// <param name="days">The mask to convert from.</param>
+    public static implicit operator RepeatDays(Weekdays days) => new((int)days);
+
+    /// <summary>Implicitly converts an <see cref="int"/> to <see cref="RepeatDays"/>.</summary>
+    /// <param name="value">The value to convert from.</param>
+    public static implicit operator RepeatDays(int value) => new(value);
+
+    /// <summary>
+    /// Whether the mask includes a given date's weekday.
+    /// </summary>
+    /// <param name="date">The date to test.</param>
+    /// <returns>True when the entry's mask covers that weekday.</returns>
+    public bool Includes(DateOnly date) => Mask.Includes(date);
+}
+
+/// <summary>
 /// How many weeks apart a repeat lands.
 /// </summary>
 /// <param name="Value">The number of weeks. One means every week.</param>

@@ -11,9 +11,9 @@ public class and_three_modules_land_on_the_same_day : given.a_week_the_household
             Monday,
             Sunday,
             Monday,
-            Occurrences.Between(Calendar(), Monday, Sunday),
+            Occurrences.Between(WhatIsOn(), Monday, Sunday),
             [Dinner(Tuesday, "Fiskegrateng"), Dinner(new DateOnly(2026, 3, 4), "Fårikål")],
-            [Task(Tuesday, "Bestille dekkskift"), Task(new DateOnly(2026, 3, 6), "Ringe rørleggeren")]);
+            [WantedBy(Tuesday, "Bestille dekkskift"), WantedBy(new DateOnly(2026, 3, 6), "Ringe rørleggeren")]);
 
         _tuesday = Agenda.Days.Single(day => day.Date == Tuesday);
     }

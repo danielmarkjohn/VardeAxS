@@ -2,8 +2,18 @@ const chores = {
     /** `Plikt` og `Oppdrag` står uoversatt i begge trærne — se kommentaren i `en/chores.ts`. */
     kind: {
         plikt: {
+            /**
+             * ⚠ «gjør», ikke «skal gjøre», og det ene ordet er ikke til å bytte tilbake.
+             *
+             * «Skal» er pliktmodalen. Den gjør selve forklaringen til et krav, og dette er den
+             * aller første setninga et barn leser om begrepet. «noe alle i huset gjør» sier
+             * nøyaktig det samme sosiale faktumet — sånn fungerer dette huset — som en
+             * beskrivelse i stedet for en regel rettet mot leseren. En beskrivelse lar leseren
+             * sitte igjen med et faktum og sin egen vilje; et krav lar henne bare velge mellom
+             * å adlyde og å nekte.
+             */
             name: 'Plikt',
-            gloss: 'noe alle i huset skal gjøre — den gir erfaring, aldri penger',
+            gloss: 'noe alle i huset gjør — den gir erfaring, aldri penger',
         },
         oppdrag: {
             name: 'Oppdrag',
@@ -12,12 +22,21 @@ const chores = {
     },
 
     card: {
-        completeAction: 'Kryss av {title} som gjort. {experience} erfaring og {reward} kroner.',
+        /**
+         * ⚠ En beskrivelse, ikke en beskjed — se den engelske kommentaren. «Kryss av … som
+         * gjort» er bydeform, og skjermleseren er den eneste kanalen et blindt barn har.
+         */
+        completeAction: '{title}. Ikke gjort ennå. {experience} erfaring, {reward} kroner.',
         /** Samme, for en plikt. En plikt gir ingen penger, så teksten nevner ingen heller. */
-        completeActionWithoutReward: 'Kryss av {title} som gjort. {experience} erfaring.',
+        completeActionWithoutReward: '{title}. Ikke gjort ennå. {experience} erfaring.',
         experienceSuffix: 'xp',
-        /** Liten bisetning, med liten forbokstav — ikke en dom over at hun har blitt større. */
-        outgrown: 'du har vokst fra denne',
+        /**
+         * Liten bisetning, med liten forbokstav — ikke en dom over at hun har blitt større.
+         *
+         * ⚠ Ingen andreperson. «Du har vokst fra denne» sier noe om leseren; «fra et tidligere
+         * nivå» sier noe om oppgaven. Samme opplysning, og bare den ene har en person i seg.
+         */
+        outgrown: 'fra et tidligere nivå',
     },
 
     /**
@@ -35,19 +54,23 @@ const chores = {
         /** Entall er skrevet ut for hånd, så det aldri står «1 nivåer igjen». */
         oneLevelToGo: 'Ett nivå igjen',
         levelsToGo: '{levels} nivåer igjen',
-        /** En tom tavle klokka fem er det beste som kan skje, og feires deretter. */
-        allDone: 'Alt er gjort!',
+        /**
+         * ⚠ En opplysning om dagen, ikke en dom over den — se den engelske kommentaren. «Alt er
+         * gjort! Flink jente!» er ros utstedt av en maskin som har fulgt med. Dette leses kaldere,
+         * og det er byttet: varmen skal komme fra en voksen, i rommet, høyt, der den betyr noe.
+         */
+        allDone: 'Tavla er tom for i dag.',
         earnedToday: 'I dag: {experience} xp og {reward} kr',
         /** For en dag som bare besto av plikter. Ingen penger nevnes, for ingen ble tjent. */
         earnedTodayExperienceOnly: 'I dag: {experience} xp',
-        nothingToday: 'Ingenting å gjøre i dag',
-        nothingTodayHint: 'Kom tilbake i morgen.',
+        nothingToday: 'Ingenting står på tavla i dag.',
+        nothingTodayHint: 'Tavla fylles på igjen i morgen.',
         /** Sier hva hun skal gjøre, aldri hva som gikk galt. Feilen er ikke hennes. */
         completionFailed: 'Det gikk ikke. Prøv en gang til.',
         /** Den ene gullinja under toppen etter et nytt nivå. Borte igjen etter 1,4 sekunder. */
         levelUp: 'Nivå {level}!',
         /** Merkelapp på penger en voksen fortsatt skylder. Aldri «saldo» — de har ikke flyttet seg. */
-        waiting: 'Venter på deg',
+        waiting: 'Venter',
         openProfile: 'Åpne framgangen min',
     },
 } as const;

@@ -66,4 +66,36 @@
     <value>Someone in the household already has that name</value>
     <comment>UniqueMemberNameConstraint — Household/Members/Add/Add.cs. 'i huset' rather than 'i husholdningen': a family, not an administrative unit.</comment>
   </data>
+  <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
+    <value>These settings belong to somebody else</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. States whose the settings are, rather than what the reader is not allowed to do.</comment>
+  </data>
+  <data name="Preferences_CelebrationMustBeChosen" xml:space="preserve">
+    <value>A celebration is full, quiet or still</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Names the options as facts about the setting, not as an instruction to pick one.</comment>
+  </data>
+  <data name="Preferences_MotionMustBeChosen" xml:space="preserve">
+    <value>Motion follows the system or is reduced</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_PaletteMustBeChosen" xml:space="preserve">
+    <value>The palette is standard or low stimulus</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_TimeDisplayMustBeChosen" xml:space="preserve">
+    <value>Time shows as an anchor, an anchor with a clock, or a clock</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_StepsMustBeChosen" xml:space="preserve">
+    <value>Steps show always, on a tap, or never</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_BoardOrderMustBeChosen" xml:space="preserve">
+    <value>The board follows the household's order or its own</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
+  <data name="Preferences_BoardCapCannotBeNegative" xml:space="preserve">
+    <value>A board holds nought cards or more</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Zero means no cap was stated; it is not a board with no cards on it.</comment>
+  </data>
 </root>

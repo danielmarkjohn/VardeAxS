@@ -22,23 +22,34 @@ const common = {
         no: 'Norsk',
     },
 
+    /**
+     * The 1–10 meter on a chore card.
+     *
+     * ⚠ These words describe **when a chore opens**, never how hard it is, and the keys keep their
+     * old names only because renaming them would touch components. "Easy" is an evaluation of the
+     * task that becomes an evaluation of the person the moment they find it hard — and on a
+     * low-capacity day the easy-peasy chore is exactly the one that did not happen, sitting there
+     * with a label describing how easy it was supposed to be. For a spiky profile — fluent reader,
+     * cannot start the dishwasher — a household-wide difficulty scale is systematically wrong about
+     * somebody in a way they will notice and cannot argue with.
+     *
+     * The board feeds `unlocksAt` into this meter, so availability is what the number has always
+     * actually meant. Difficulty keeps its real job in the model: it decides `unlocksAt`, and the
+     * chore form explains that consequence to the parent where the decision is made.
+     */
     difficulty: {
-        label: 'Difficulty',
+        label: 'Opens at',
         /** Accessible name for the meter. `{value}` of `{max}`, then the word for it. */
-        meter: 'Difficulty {value} of {max}, {word}',
-        /**
-         * Words for the 1–10 scale. Short, concrete, and inside a seven-year-old's vocabulary —
-         * nothing on a child surface should ask her to interpret "difficulty: 7".
-         */
-        easyPeasy: 'Easy peasy',
-        easy: 'Easy',
-        medium: 'Medium',
-        hard: 'Hard',
-        bossLevel: 'Boss level',
+        meter: 'Opens at level {value} of {max}, {word}',
+        easyPeasy: 'Open from the start',
+        easy: 'Opens early',
+        medium: 'Opens midway',
+        hard: 'Opens later',
+        bossLevel: 'Opens near the top',
     },
 
     weekdays: {
-        groupLabel: 'Days this chore is expected on',
+        groupLabel: 'Days this chore is on the board',
         /** Summary shown when a chore's day mask is empty. */
         never: 'Never',
         /**

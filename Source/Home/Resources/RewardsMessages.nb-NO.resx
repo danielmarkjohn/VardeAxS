@@ -99,7 +99,7 @@
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_MustBeOwnReward" xml:space="preserve">
-    <value>Du kan bare hente dine egne belønninger</value>
+    <value>Den belønningen står på lista til noen andre</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_RewardMustBeOnCatalogue" xml:space="preserve">
@@ -107,15 +107,15 @@
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_RewardMustBeUnlocked" xml:space="preserve">
-    <value>Du har ikke låst opp den ennå</value>
-    <comment>STAGED for Rewards/Claim/Claim.cs. Child-facing: 'ennå' keeps it a matter of time, not of failing.</comment>
+    <value>Den er ikke åpen ennå</value>
+    <comment>ClaimValidator — Rewards/Claim/Claim.cs. Child-facing: en opplysning om belønningen, aldri om leseren. «ikke åpen ennå» er en tidsplan; «du har ikke låst opp» er en dom over personen.</comment>
   </data>
   <data name="Claim_MustHaveEnoughSaved" xml:space="preserve">
-    <value>Du har ikke spart nok til den ennå</value>
+    <value>Den koster mer enn det som er spart så langt</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
   <data name="Claim_NothingToCashOut" xml:space="preserve">
-    <value>Du har ingen penger å ta ut ennå</value>
+    <value>Det står ingen penger og venter ennå</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
 </root>

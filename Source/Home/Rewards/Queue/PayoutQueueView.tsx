@@ -23,6 +23,7 @@ import {
     clampSettlement,
     defaultSettlement,
     formatDay,
+    outstandingFor,
     totalOutstanding,
 } from './payoutQueueState';
 
@@ -81,6 +82,11 @@ const QueueRow = ({
     const since = formatDay(entry.oldestUnsettledOn, locale);
     const explains = breakdownExplainsBalance(entry);
 
+    // The completion log is a second read model and can lag behind the balance, so the itemisation
+    // may simply not be there for a member who is genuinely owed money.
+    const unsettled = entry.unsettled ?? [];
+    const owed = outstandingFor(entry);
+
     return (
         <Card padding='md' className='flex flex-col gap-4'>
             <div className='flex flex-wrap items-center justify-between gap-4'>
@@ -96,18 +102,18 @@ const QueueRow = ({
                             {entry.name}
                         </p>
                         <p className='text-home-body-s text-home-text-secondary'>
-                            {entry.unsettled.length > 0 && countOfChores(entry.unsettled.length)}
-                            {entry.unsettled.length > 0 && since && ' · '}
+                            {unsettled.length > 0 && countOfChores(unsettled.length)}
+                            {unsettled.length > 0 && since && ' · '}
                             {since && format(p.waitingSince, { date: since })}
                         </p>
                     </div>
                 </div>
 
                 {/* Dashed gold, never solid: the app does not pretend the money has moved yet. */}
-                <CoinAmount amount={entry.owed} tone='pending' size='xl' />
+                <CoinAmount amount={owed} tone='pending' size='xl' />
             </div>
 
-            {entry.unsettled.length > 0 && (
+            {unsettled.length > 0 && (
                 <div className='flex flex-col gap-2'>
                     <button
                         type='button'
@@ -134,7 +140,7 @@ const QueueRow = ({
                         <div className='rounded-home-lg bg-home-subtle px-4 py-3'>
                             <p className='sr-only'>{p.breakdownHeading}</p>
                             <ul className='m-0 flex list-none flex-col gap-2 p-0'>
-                                {entry.unsettled.map((completion, index) => (
+                                {unsettled.map((completion, index) => (
                                     <li
                                         key={`${completion.title}-${index}`}
                                         className='flex flex-wrap items-baseline justify-between gap-3'
@@ -163,7 +169,7 @@ const QueueRow = ({
                 </div>
             )}
 
-            {entry.unsettled.length === 0 && <p className={helperText}>{p.breakdownMissing}</p>}
+            {unsettled.length === 0 && <p className={helperText}>{p.breakdownMissing}</p>}
 
             <div className='flex flex-wrap items-end justify-between gap-4'>
                 <Field
@@ -175,9 +181,9 @@ const QueueRow = ({
                         <NumberInput
                             id={id}
                             value={amount}
-                            onChange={value => setAmount(clampSettlement(value, entry.owed))}
+                            onChange={value => setAmount(clampSettlement(value, owed))}
                             min={0}
-                            max={entry.owed}
+                            max={owed}
                             suffix={` ${strings.common.kroner}`}
                             disabled={isSettling}
                             invalid={problems.length > 0}

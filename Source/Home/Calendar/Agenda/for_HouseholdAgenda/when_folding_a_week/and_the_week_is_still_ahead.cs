@@ -4,6 +4,7 @@ namespace Home.Calendar.Agenda.for_HouseholdAgenda.when_folding_a_week;
 public class and_the_week_is_still_ahead : given.a_week_the_household_has_things_on
 {
     void Because() =>
+
         // Today is a fortnight before the week being asked about.
         Agenda = HouseholdAgenda.Fold(
             Monday,
@@ -11,7 +12,7 @@ public class and_the_week_is_still_ahead : given.a_week_the_household_has_things
             new DateOnly(2026, 2, 16),
             [],
             [],
-            [Task(new DateOnly(2026, 2, 10), "Levere selvangivelsen"), Task(Tuesday, "Bestille dekkskift")]);
+            [WantedBy(new DateOnly(2026, 2, 10), "Levere selvangivelsen"), WantedBy(Tuesday, "Bestille dekkskift")]);
 
     // Arrears are pulled forward onto today, and today is not in this window. An agenda for a future
     // week is a question about that week; stacking last month's late work on its Monday would be an
