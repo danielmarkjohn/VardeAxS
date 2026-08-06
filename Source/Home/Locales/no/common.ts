@@ -2,6 +2,7 @@ const common = {
     back: 'Tilbake',
     close: 'Lukk',
     checking: 'Sjekker …',
+    tryAgain: 'Prøv igjen',
 
     /** Valutasuffikset på alle beløp. Likt på begge språk. */
     kroner: 'kr',

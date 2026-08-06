@@ -2,6 +2,7 @@ const common = {
     back: 'Back',
     close: 'Close',
     checking: 'Checking…',
+    tryAgain: 'Try again',
 
     /**
      * The currency suffix on every amount of pocket money.

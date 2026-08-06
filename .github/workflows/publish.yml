@@ -1,0 +1,258 @@
+name: Publish
+
+# Builds the multi-arch image and pushes it to GHCR. THAT IS ALL IT DOES.
+#
+# PUBLISHING IS NOT DEPLOYING, and the separation is deliberate. Nothing in this workflow touches
+# the home server, restarts a container, or changes what is running. A new image sits in the
+# registry until someone runs `deploy/deploy.sh <version>` — a deliberate act, at a time of their
+# choosing, with a rollback that is the same command and the previous tag. There is no
+# continuous-deployment job here and there should not be one: the blast radius of an automatic
+# rollout at household scale is "the kitchen tablet stops working during dinner", and the person who
+# would have to fix it is the same person who merged the PR.
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Exact version to publish, e.g. 0.2.0. Leave blank to derive one from the run number.'
+                required: false
+                default: ''
+                type: string
+    # Merging a PR into main publishes. `types: [closed]` fires on close-without-merge too, so every
+    # job below is guarded on `merged == true`.
+    pull_request:
+        types: [closed]
+        branches: [main]
+        paths:
+            - 'Source/**'
+            - 'Directory.Build.props'
+            - 'Directory.Packages.props'
+            - 'global.json'
+            - 'package.json'
+            - 'HomeApp.slnx'
+            - '.github/workflows/publish.yml'
+
+# Least privilege at workflow level; each job elevates only what it needs. `packages: write` appears
+# on exactly one job below and nowhere else.
+permissions:
+    contents: read
+
+# Never cancel a publish in flight — a half-pushed multi-arch manifest is a worse state than a
+# queued run.
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+env:
+    DOTNET_VERSION: '10.0.x'
+    NODE_VERSION: '22.x'
+
+jobs:
+    version:
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            version: ${{ steps.compute.outputs.version }}
+        steps:
+            # HOW THE VERSION IS DECIDED, AND WHY IT IS NOT SEMVER YET.
+            #
+            # The reference repositories this deployment shape came from use `cratis/release-action@v1`:
+            # merging a PR labelled `major` / `minor` / `patch` computes the next semantic version,
+            # creates the GitHub release and tag, and emits version / should-publish / prerelease.
+            # That is the better mechanism and it is where this should end up.
+            #
+            # It is not used here because THIS REPOSITORY CARRIES NO SUCH LABELS — the label set is
+            # still the GitHub default (bug, enhancement, documentation, …) plus dependabot's. The
+            # action would have nothing to read, and every merge would either fail or silently pick a
+            # default. So the version is derived from the run number instead, and this comment is the
+            # "say so" part.
+            #
+            # TO SWITCH: create `major`, `minor` and `patch` labels on the repository, then replace
+            # this step with
+            #
+            #   - id: compute
+            #     uses: cratis/release-action@v1
+            #     with:
+            #       version: ${{ github.event.inputs.version }}
+            #
+            # and give this job `permissions: contents: write` so it can create the release and tag.
+            # The rest of the workflow already consumes `steps.compute.outputs.version` and needs no
+            # other change.
+            #
+            # 0.1.<run_number> is monotonic and unique, which is the only property deploy.sh and the
+            # rollback story actually require of a tag. It is NOT semantic — a run number says
+            # nothing about compatibility — which is precisely why this is a stopgap.
+            - name: Compute version
+              id: compute
+              env:
+                  INPUT_VERSION: ${{ github.event.inputs.version }}
+                  RUN_NUMBER: ${{ github.run_number }}
+              run: |
+                  set -euo pipefail
+                  if [ -n "${INPUT_VERSION}" ]; then
+                      version="${INPUT_VERSION}"
+                      echo "Using the explicitly dispatched version ${version}"
+                  else
+                      version="0.1.${RUN_NUMBER}"
+                      echo "No version supplied and no semver labels on this repository — derived ${version} from the run number."
+                  fi
+                  echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+    publish-image:
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+        needs: [version]
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            # The only elevation in this workflow, and only here. GITHUB_TOKEN with packages:write is
+            # all GHCR needs — no registry VM, no htpasswd, no Caddy in front of it, no CA to
+            # distribute, and no `provenance: false` workaround forced by a self-hosted registry:2.
+            packages: write
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            # Yarn 4 comes from the `packageManager` pin in package.json via corepack; no yarn
+            # release binary is committed.
+            - name: Enable corepack (provisions the pinned Yarn 4)
+              run: corepack enable
+
+            - uses: actions/cache@v4
+              with:
+                  path: |
+                      .yarn/cache
+                      **/node_modules
+                  key: ${{ runner.os }}-yarn-${{ hashFiles('**/package.json', 'yarn.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-yarn-
+
+            - name: Cache NuGet packages
+              uses: actions/cache@v4
+              with:
+                  path: ~/.nuget/packages
+                  key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+                  restore-keys: |
+                      ${{ runner.os }}-nuget-
+
+            - name: Yarn install
+              run: yarn install --immutable
+
+            # BLOCKING HERE, unlike in build.yml. An image whose wwwroot is empty is a backend with
+            # no UI — the exact failure the `!**/out/**/wwwroot` re-include in /.dockerignore exists
+            # to prevent — and shipping one is worse than not shipping. So publish stays red until
+            # the frontend compiles, which is the correct state today.
+            #
+            # From the workspace, not the root: run-task-on-workspaces.cjs skips `"private": true`
+            # workspaces, and Source/Home is one. A root `yarn build` would build nothing.
+            #
+            # `yarn build` writes Source/Home/wwwroot; the publish step below carries it into out/.
+            - name: Build frontend
+              working-directory: Source/Home
+              env:
+                  NODE_OPTIONS: '--max-old-space-size=4096'
+              run: yarn build
+
+            # Portable (RID-less, framework-dependent) publish. No RID, no apphost, so the output is
+            # architecture-neutral IL that the base image's shared runtime executes on amd64 and
+            # arm64 alike — which is why the Dockerfile is a file copy and the arm64 leg is not an
+            # emulated compile.
+            #
+            # About the two proxy-generator properties:
+            #   -p:DisableProxyGenerator=true is carried over from the reference repository, where an
+            #     older generator honoured it. The Cratis Arc 21 targets do NOT read that property —
+            #     their only guard is `Condition="'$(CratisProxiesOutputPath)' != ''"` — so on this
+            #     repository it is inert. It is left in place because it is harmless and because it
+            #     will start working again if the generator reintroduces it.
+            #   -p:CratisProxiesOutputPath= is the switch that actually applies here: an empty global
+            #     property overrides the value Home.csproj sets and the AfterBuild target is skipped.
+            #     Worth having, because that target writes .ts files back into the SOURCE tree
+            #     (CratisProxiesOutputPath is the project directory itself), and a publish job has no
+            #     business rewriting checked-out sources. Drift is build.yml's job, not this one's.
+            - name: Publish backend (portable, framework-dependent)
+              env:
+                  MSBUILDDISABLENODEREUSE: '1'
+              run: |
+                  dotnet publish Source/Home/Home.csproj -c Release -m:1 /nr:false \
+                    --self-contained false \
+                    -p:UseAppHost=false \
+                    -p:DisableProxyGenerator=true \
+                    -p:CratisProxiesOutputPath= \
+                    -p:Version=${{ needs.version.outputs.version }} \
+                    -p:SourceRevisionId=${{ github.sha }} \
+                    -o Source/Home/out
+
+            # QEMU provides the arm64 emulation the second platform leg runs under. It only ever has
+            # to emulate `COPY` and one `rm`, so it costs seconds — see Source/Home/Dockerfile.
+            - name: Set up QEMU
+              uses: docker/setup-qemu-action@v3
+              with:
+                  platforms: all
+
+            - name: Set up Docker Buildx
+              id: buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Log in to GHCR
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            # GHCR requires a lowercase path; this repository is `woksin/HomeApp`. Deriving it from
+            # $GITHUB_REPOSITORY rather than hardcoding means the rename to Varde moves the image
+            # name automatically — the only thing that then needs a hand edit is the `image:` line in
+            # deploy/docker-compose.yml.
+            - name: Compute image name
+              id: image
+              run: |
+                  set -euo pipefail
+                  name="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+                  echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+            # One tag, exact, and deliberately NO `:latest`.
+            #
+            # deploy/docker-compose.yml already refuses to start without an explicit HOMEAPP_VERSION,
+            # so `:latest` could never be deployed by accident — but pushing it at all leaves a
+            # moving tag lying around for someone to `docker run` against "just to check something",
+            # and then the thing they checked is not the thing that is deployed. Rollback is
+            # "deploy the previous exact tag"; a floating tag has no place in that model.
+            - name: Build and push
+              uses: docker/build-push-action@v6
+              with:
+                  builder: ${{ steps.buildx.outputs.name }}
+                  context: .
+                  file: ./Source/Home/Dockerfile
+                  platforms: linux/amd64,linux/arm64
+                  push: true
+                  tags: ${{ steps.image.outputs.name }}:${{ needs.version.outputs.version }}
+                  # Attestation manifests are noise for a single-consumer image and are the first
+                  # thing to break on a non-Docker-Hub registry. Off, as in the reference repository.
+                  provenance: false
+
+            - name: Job summary
+              env:
+                  IMAGE: ${{ steps.image.outputs.name }}
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  {
+                      echo "### Published \`${IMAGE}:${VERSION}\`"
+                      echo ""
+                      echo "Nothing has been deployed. To roll it out:"
+                      echo ""
+                      echo '```bash'
+                      echo "HOMEAPP_HOST=you@your-host ./deploy/deploy.sh ${VERSION}"
+                      echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"

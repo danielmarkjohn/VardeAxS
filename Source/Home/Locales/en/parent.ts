@@ -1,0 +1,268 @@
+/*
+ * The parent and administrator surfaces.
+ *
+ * A module of its own rather than keys scattered through `chores`, `rewards`, `household` and
+ * `progression`, because these strings are written in a different register from everything else in
+ * the app. The child surfaces are capped at a six-year-old's vocabulary and eight-word sentences
+ * (UX.md §5.3); the parent surfaces are allowed to be denser and wordier precisely so hers do not
+ * have to be. Keeping the two registers in separate files is what stops a phrase written for a
+ * parent drifting onto a child's board.
+ *
+ * The chore kinds (`Plikt`/`Oppdrag`) and reward kinds (`Penger`/`Opplevelse`/`Sparemål`) are NOT
+ * repeated here — they live in `chores.kind` / `rewards.kind` and stay untranslated in both trees.
+ */
+const parent = {
+    nav: {
+        /** Accessible name for the parent navigation landmark. */
+        label: 'Parent screens',
+        payouts: 'Pay out',
+        chores: 'Chores',
+        rewards: 'Rewards',
+        household: 'Household',
+        family: 'Family',
+    },
+
+    gate: {
+        signedOut: {
+            title: 'Sign in first',
+            description: 'These screens are for parents. Sign in to open them.',
+        },
+        notAllowed: {
+            title: 'Not your screen',
+            description: 'Ask a parent — this part of the app is theirs.',
+        },
+        administratorOnly: {
+            title: 'Administrator only',
+            description: 'Only the household administrator can change who lives here.',
+        },
+    },
+
+    /** Chrome shared by every parent screen. */
+    shared: {
+        loading: 'Loading…',
+        failed: 'That did not load',
+        retry: 'Try again',
+        cancel: 'Cancel',
+        save: 'Save',
+        anyone: 'Anyone',
+        /** A level, shown in a table cell. `progression.level` is the spoken form. */
+        levelShort: 'L{level}',
+        unlocksAt: 'Unlocks at level {level}',
+        experienceSuffix: 'xp',
+        /** Fallback for a member id that no longer resolves to anybody. */
+        unknownMember: 'Someone who has left',
+    },
+
+    roles: {
+        none: 'Not set',
+        child: 'Child',
+        parent: 'Parent',
+        administrator: 'Administrator',
+    },
+
+    payouts: {
+        title: 'Pay out',
+        subtitle: 'What the household owes right now, longest wait first.',
+        /** Neutral by construction. A queue is a list of what is owed, never a telling-off. */
+        empty: {
+            title: 'Nothing owed',
+            description: 'Everything that has been earned has been handed over.',
+        },
+        totalOwed: 'Owed in total',
+        owedTo: 'Owed to {name}',
+        waitingSince: 'Waiting since {date}',
+        choresOne: '1 chore',
+        choresMany: '{count} chores',
+        showBreakdown: 'Show what this is made of',
+        hideBreakdown: 'Hide what this is made of',
+        breakdownHeading: 'What it is made of',
+        breakdownMissing: 'The itemisation has not caught up yet — the total is still right.',
+        amountLabel: 'Handing over',
+        amountHelp: 'Starts at the whole balance. Hand over less and the rest stays in the queue.',
+        /** Records a physical act that already happened, so the wording says so. */
+        handOver: 'Handed over',
+        settling: 'Recording…',
+    },
+
+    chores: {
+        title: 'Chores',
+        subtitle: 'Everything the household expects, retired ones included.',
+        define: 'Define chore',
+        empty: {
+            title: 'No chores yet',
+            description: 'Define the first one and it appears on the board the same day.',
+        },
+        columns: {
+            chore: 'Chore',
+            kind: 'Kind',
+            unlocksAt: 'Unlocks at',
+            pays: 'Pays',
+            gives: 'Gives',
+            days: 'Days',
+            who: 'Who',
+            actions: 'Actions',
+        },
+        retire: 'Retire',
+        retireLabel: 'Retire {title}',
+        retired: 'Retired',
+        /** Why a retired chore is still on this table at all. */
+        retiredNote: 'Retired chores stay listed so it is clear why they stopped appearing.',
+        activeCount: '{count} on the board',
+        retiredCount: '{count} retired',
+        showRetired: 'Show retired',
+        hideRetired: 'Hide retired',
+
+        form: {
+            title: 'New chore',
+            titleField: {
+                label: 'What is it called?',
+                placeholder: 'Empty the dishwasher',
+                help: 'Keep it short — it has to fit on a card.',
+            },
+            kindField: {
+                label: 'What kind is it?',
+                /** The distinction the whole money model rests on, stated where it is chosen. */
+                help: 'A Plikt earns experience and never money. An Oppdrag earns both.',
+            },
+            unlocksAtField: {
+                label: 'Which level does it unlock at?',
+                help: 'It appears on a member’s board once they reach this level. Level 1 means everyone sees it from the start.',
+            },
+            rewardField: {
+                label: 'What does it pay?',
+                help: 'Up to {max} kr.',
+                /** Shown in place of the help text the moment Plikt is chosen. */
+                pliktHelp: 'A Plikt pays nothing. That is what makes it a Plikt.',
+            },
+            experienceField: {
+                label: 'What does it give?',
+                help: 'Experience. Every chore gives some, whichever kind it is.',
+            },
+            scheduleField: {
+                label: 'Which days?',
+            },
+            assignedToField: {
+                label: 'Who does it?',
+                placeholder: 'Anyone',
+            },
+        },
+    },
+
+    rewards: {
+        title: 'Rewards',
+        subtitle: 'What earnings can be spent on, withdrawn ones included.',
+        offer: 'Offer reward',
+        empty: {
+            title: 'Nothing on the catalogue',
+            description: 'Offer something and it shows up for everyone who has the level for it.',
+        },
+        columns: {
+            reward: 'Reward',
+            kind: 'Kind',
+            price: 'Price',
+            unlocksAt: 'Unlocks at',
+            who: 'Who',
+            actions: 'Actions',
+        },
+        withdraw: 'Withdraw',
+        withdrawLabel: 'Withdraw {title}',
+        withdrawn: 'Withdrawn',
+        withdrawnNote: 'Withdrawn rewards stay listed because a claim in someone’s history points at one.',
+        availableCount: '{count} on the catalogue',
+        withdrawnCount: '{count} withdrawn',
+        showWithdrawn: 'Show withdrawn',
+        hideWithdrawn: 'Hide withdrawn',
+        /** A cash-out is worth whatever is owed, so the price column is empty for it. */
+        unpriced: 'No price',
+
+        form: {
+            title: 'New reward',
+            titleField: {
+                label: 'What is it called?',
+                placeholder: 'Film night',
+                help: 'Keep it short — it has to fit on a card.',
+            },
+            kindField: {
+                label: 'What kind is it?',
+                help: 'Penger is worth whatever is owed. The other two cost a fixed amount.',
+            },
+            priceField: {
+                label: 'What does it cost?',
+                help: 'What a member spends to claim it.',
+                /** Replaces the help text, and the field is disabled, when Penger is chosen. */
+                cashHelp: 'Penger has no price — it is worth whatever is owed that week.',
+            },
+            unlocksAtField: {
+                label: 'Which level does it unlock at?',
+                help: 'It appears in the showcase once a member reaches this level.',
+            },
+            availableToField: {
+                label: 'Who is it for?',
+                placeholder: 'Anyone',
+            },
+        },
+    },
+
+    household: {
+        title: 'Household',
+        subtitle: 'Who lives here and what they are allowed to do.',
+        addMember: 'Add member',
+        empty: {
+            title: 'Nobody here yet',
+            description: 'Add the first member and the sign-in picker fills itself in.',
+        },
+        columns: {
+            member: 'Member',
+            role: 'Role',
+            colour: 'Colour',
+        },
+        /** The kernel enforces this; saying it here stops an administrator trying. */
+        administratorNote: 'Exactly one administrator is required, and names have to be unique — two Emilys make the sign-in picker ambiguous at exactly the moment it must not be.',
+        memberCount: '{count} members',
+
+        form: {
+            title: 'New member',
+            nameField: {
+                label: 'What are they called?',
+                placeholder: 'Emily',
+                help: 'What everybody in the house calls them.',
+            },
+            avatarField: {
+                label: 'Pick a picture',
+                help: 'This is what they tap to sign in, so pick something they can name.',
+            },
+            roleField: {
+                label: 'What are they allowed to do?',
+            },
+            pinField: {
+                label: 'Four-digit PIN',
+                placeholder: '••••',
+                help: 'Four digits, typed on the big keypad at sign-in.',
+            },
+        },
+    },
+
+    family: {
+        title: 'Family',
+        subtitle: 'Where everyone stands, in role and name order.',
+        /*
+         * Load-bearing, not a disclaimer. D-3 in the product decisions: no leaderboards, nothing
+         * that can decrease. The order is the server's (role, then name) and there is deliberately
+         * no sort control — automated sibling comparison is the specific harm this screen must not
+         * cause.
+         */
+        notARanking: 'Not a scoreboard. Nobody is ahead of anybody, and this list never re-sorts itself.',
+        empty: {
+            title: 'Nobody here yet',
+            description: 'Add somebody to the household and they show up here.',
+        },
+        experience: 'Experience',
+        streak: 'Streak',
+        waiting: 'Waiting to be paid',
+        doneToday: 'Done today',
+        choresOne: '1 chore',
+        choresMany: '{count} chores',
+    },
+} as const;
+
+export default parent;

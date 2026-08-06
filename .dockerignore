@@ -1,0 +1,71 @@
+# Build context filter for Source/Home/Dockerfile.
+#
+# The build context is the REPOSITORY ROOT (the Dockerfile does `COPY Source/Home/out`), so every
+# pattern below is matched from here. The image is a file copy of an already-published output, so
+# the only thing the context genuinely needs is `Source/Home/out`. Everything else is either dead
+# weight uploaded to the daemon on every build, or an active hazard.
+#
+# Docker's matcher is not git's: `*` does not cross a `/`, `**` matches zero or more path segments,
+# and a later `!` line re-includes. Order matters — the `!**/out/**/wwwroot` block below MUST stay
+# after `**/wwwroot`.
+
+# Build intermediates. Large, and worse than large: an obj/ directory carries assets for whichever
+# configuration was last built locally, so shipping it into a context that is supposed to hold one
+# clean publish is how a stale or Debug artefact reaches an image nobody expected it in.
+**/bin
+**/obj
+
+# Never runtime input, frequently hundreds of megabytes.
+**/node_modules
+.yarn
+.git
+.github
+.idea
+.vscode
+.claude
+.config
+scripts
+
+# Repository prose and planning material. `*.md` only matches the root level (Docker's `*` does not
+# cross `/`); `Planning` covers the rest of it.
+Planning
+*.md
+
+# Tooling leftovers and caches.
+yarn-error.log
+**/*.tsbuildinfo
+**/.eslintcache
+**/storybook-static
+**/dist
+
+# The Dockerfile itself is passed to buildx out of band (`file:` in docker/build-push-action), so it
+# does not need to travel in the context.
+Dockerfile
+**/Dockerfile
+docker-compose.yml
+deploy
+
+# The frontend's *source-tree* build output. `yarn build` writes Source/Home/wwwroot, and
+# `dotnet publish` then copies that into Source/Home/out/wwwroot. Only the published copy belongs in
+# the image; the source-tree one is a duplicate of it and is .gitignore'd for the same reason.
+**/wwwroot
+
+# ...except that the broad `**/wwwroot` above ALSO matches Source/Home/out/wwwroot, which IS the
+# built frontend the image must ship.
+#
+# READ THIS BEFORE TIDYING THE LIST. Without these two re-includes: the COPY still succeeds, the
+# image still builds, the container still starts and answers on 8080 — and serves a backend with no
+# UI. Every page request falls through MapFallbackToFile to an index.html that is not there. This is
+# a real recorded bug from the reference repository this pattern was taken from, not a hypothetical,
+# and it costs a full publish-and-deploy cycle to rediscover. Keep both lines: the first re-includes
+# the directory so the walker descends into it, the second re-includes its contents.
+!**/out/**/wwwroot
+!**/out/**/wwwroot/**
+
+# Development settings must never reach a production image — see the `RUN rm -f` in
+# Source/Home/Dockerfile for why this one is worth locking twice.
+#
+# `**/` prefix is load-bearing: a bare `appsettings.Development.json` matches only at the CONTEXT
+# ROOT, and the copy that would actually reach the image is `Source/Home/out/appsettings.Development.json`,
+# several levels down. Docker's `*` does not cross a `/`.
+**/appsettings.Development.json

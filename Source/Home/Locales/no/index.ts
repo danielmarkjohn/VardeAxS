@@ -11,6 +11,7 @@ import chores from './chores';
 import common from './common';
 import household from './household';
 import identity from './identity';
+import parent from './parent';
 import progression from './progression';
 import rewards from './rewards';
 
@@ -22,6 +23,7 @@ const no = {
     chores,
     rewards,
     progression,
+    parent,
 } as const;
 
 export default no;

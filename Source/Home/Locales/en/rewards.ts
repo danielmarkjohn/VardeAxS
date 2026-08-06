@@ -19,6 +19,29 @@ const rewards = {
             gloss: 'a named thing you are saving up for, usually over several weeks',
         },
     },
+
+    /**
+     * What a member can spend on — the screen that makes the money mean something.
+     *
+     * Three groups, in this order: what she can have now, what she is saving towards, and what
+     * another level or two would put within reach. The last group is the point of the unlock
+     * ladder, so it is drawn as an invitation and never as a wall.
+     */
+    showcase: {
+        title: 'Prizes',
+        /** Precedes a `CoinAmount`, so the number is not repeated in words. */
+        youHave: 'You have',
+        affordable: 'You can get this now',
+        savingUpFor: 'You are saving for',
+        locked: 'Coming soon',
+        stillNeeded: '{amount} kr to go',
+        savedSoFar: '{percent}% saved',
+        /** Singular spelled out, so it never reads "1 levels to go". */
+        oneLevelToGo: 'One level to go',
+        levelsToGo: '{levels} levels to go',
+        empty: 'No prizes yet',
+        emptyHint: 'A grown-up adds them.',
+    },
 } as const;
 
 export default rewards;

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RoutineTitle_MustBeSet" xml:space="preserve">
+    <value>Rutinen trenger et navn</value>
+    <comment>RoutineTitleValidator — Routines/RoutineId.cs.</comment>
+  </data>
+  <data name="RoutineTitle_TooLong" xml:space="preserve">
+    <value>Navnet på rutinen må være 40 tegn eller kortere</value>
+    <comment>RoutineTitleValidator — Routines/RoutineId.cs.</comment>
+  </data>
+  <data name="WhenClause_MustBeSet" xml:space="preserve">
+    <value>Skriv når steget skjer — «når jeg …»-halvdelen</value>
+    <comment>AddStepValidator — Routines/AddStep/AddStep.cs. The if-then phrasing is the mechanic, so the message names the half that is missing rather than saying "required".</comment>
+  </data>
+  <data name="WhenClause_TooLong" xml:space="preserve">
+    <value>«Når»-halvdelen må være 80 tegn eller kortere</value>
+    <comment>WhenClauseValidator — Routines/StepId.cs.</comment>
+  </data>
+  <data name="ThenAction_MustBeSet" xml:space="preserve">
+    <value>Skriv hva som blir gjort — «så …»-halvdelen</value>
+    <comment>AddStepValidator — Routines/AddStep/AddStep.cs.</comment>
+  </data>
+  <data name="ThenAction_TooLong" xml:space="preserve">
+    <value>«Så»-halvdelen må være 80 tegn eller kortere</value>
+    <comment>ThenActionValidator — Routines/StepId.cs.</comment>
+  </data>
+  <data name="Define_AnchorMustBeChosen" xml:space="preserve">
+    <value>Velg øyeblikket i dagen rutinen starter ved</value>
+    <comment>DefineValidator — Routines/Define/Define.cs. Never says "time" — anchors replace clock times on purpose.</comment>
+  </data>
+  <data name="Define_DaysMustHaveADay" xml:space="preserve">
+    <value>Velg minst én dag rutinen går på</value>
+    <comment>DefineValidator — Routines/Define/Define.cs.</comment>
+  </data>
+  <data name="Define_MustBelongToSomeone" xml:space="preserve">
+    <value>Si hvem rutinen er til</value>
+    <comment>DefineValidator — Routines/Define/Define.cs. A routine always belongs to one member; there is no household routine.</comment>
+  </data>
+  <data name="Step_RoutineMustBeLive" xml:space="preserve">
+    <value>Den rutinen er pensjonert</value>
+    <comment>Shared by AddStepValidator, ReorderStepsValidator, RemoveStepValidator, RetireValidator and RehearseValidator.</comment>
+  </data>
+  <data name="Step_MustBeOnTheRoutine" xml:space="preserve">
+    <value>Det steget er ikke en del av rutinen</value>
+    <comment>RemoveStepValidator — Routines/RemoveStep/RemoveStep.cs, and CompleteStep.Provide.</comment>
+  </data>
+  <data name="AddStep_TooManySteps" xml:space="preserve">
+    <value>En rutine rommer høyst {0} steg — lag heller en ny rutine senere på dagen</value>
+    <comment>AddStepValidator — Routines/AddStep/AddStep.cs. {0} is AddStepValidator.MaximumSteps. Addressed to a parent writing the plan, never to the child doing it.</comment>
+  </data>
+  <data name="ReorderSteps_OrderMustCoverEveryStep" xml:space="preserve">
+    <value>Den nye rekkefølgen må ha med hvert steg i rutinen nøyaktig én gang</value>
+    <comment>ReorderStepsValidator — Routines/ReorderSteps/ReorderSteps.cs.</comment>
+  </data>
+  <data name="Rehearse_RoutineMustHaveSteps" xml:space="preserve">
+    <value>Legg til et steg eller to før dere går gjennom rutinen</value>
+    <comment>RehearseValidator — Routines/Rehearsal/Rehearse.cs.</comment>
+  </data>
+  <data name="Routine_MustExist" xml:space="preserve">
+    <value>Den rutinen finnes ikke</value>
+    <comment>CompleteStep.Provide — Routines/CompleteStep/CompleteStep.cs.</comment>
+  </data>
+  <data name="Routine_MustBeOwnRoutine" xml:space="preserve">
+    <value>Du kan bare gjøre dine egne rutiner</value>
+    <comment>CompleteStepValidator, UndoStepValidator, RehearseValidator. Child-facing: short, no blame.</comment>
+  </data>
+  <data name="CompleteStep_AlreadyDoneToday" xml:space="preserve">
+    <value>Den er alt gjort i dag</value>
+    <comment>CompleteStepValidator — Routines/CompleteStep/CompleteStep.cs. Child-facing: states the fact, never 'you already did that'.</comment>
+  </data>
+  <data name="UndoStep_NotDoneToday" xml:space="preserve">
+    <value>Det steget er ikke huket av i dag</value>
+    <comment>UndoStep.Provide — Routines/UndoStep/UndoStep.cs. Child-facing: describes the state, never suggests a mistake.</comment>
+  </data>
+</root>

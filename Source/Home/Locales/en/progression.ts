@@ -18,6 +18,26 @@ const progression = {
         /** Zero is "not started", never "you failed". No number, no red, no past tense. */
         none: 'No streak yet',
     },
+
+    /**
+     * The child's progress screen — the one place in the app where numbers are allowed to be big.
+     *
+     * Note what is NOT here: nothing comparing one member to another. A household is not a
+     * competition, and the child who came last every week would simply stop playing.
+     */
+    profile: {
+        title: 'My progress',
+        streak: 'Streak',
+        /**
+         * "Waiting for you", never "balance". HomeApp does not pretend money has moved: it is
+         * earned in the app and handed over by a parent, and those are different facts.
+         */
+        waiting: 'Waiting for you',
+        earned: 'Earned so far',
+        handedOver: 'Handed over',
+        doneToday: 'Done today',
+        nothingToday: 'Nothing done yet today',
+    },
 } as const;
 
 export default progression;

@@ -1,0 +1,188 @@
+name: Build
+
+# The gate every change passes. Two jobs: the backend (blocking) and the frontend (NOT blocking yet
+# — see the comment on that job, and delete `continue-on-error` once it is true).
+#
+# No path filters. This repository is one project and one frontend workspace; a filter here would
+# buy a few seconds of runner time and cost the guarantee that every PR was actually built.
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: ['**']
+    workflow_dispatch:
+
+# Least privilege by default. Nothing in this workflow writes anything back; publish.yml is where
+# permissions get elevated, and only on the job that needs them.
+permissions:
+    contents: read
+
+concurrency:
+    group: build-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    DOTNET_VERSION: '10.0.x'
+    NODE_VERSION: '22.x'
+
+jobs:
+    backend:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            - name: Cache NuGet packages
+              uses: actions/cache@v4
+              with:
+                  path: ~/.nuget/packages
+                  key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+                  # Without a prefix restore, any package bump is a full cache miss and a cold
+                  # restore; this lets the job start from the previous cache and fetch the delta.
+                  restore-keys: |
+                      ${{ runner.os }}-nuget-
+
+            # -warnaserror is the zero-warning bar, enforced mechanically instead of by convention.
+            # Directory.Build.props turns on AnalysisMode=AllEnabledByDefault plus five analyzer
+            # packages, so this is a real gate, not a formality.
+            #
+            # -m:1 /nr:false + MSBUILDDISABLENODEREUSE=1 are NOT belt-and-braces. Concurrent MSBuild
+            # collides in this repository: the proxy generator runs AfterBuild and reads the freshly
+            # written assembly, and a parallel node can be holding it — the symptom is MSB4018 /
+            # MSB3030 with "being used by another process" while every project reports zero warnings.
+            # Do not "optimize" these flags away for build time.
+            #
+            # The proxy generator stays ON here (no property disabling it) — that is the whole point
+            # of building Release before the drift check below.
+            - name: Build (Release)
+              env:
+                  MSBUILDDISABLENODEREUSE: '1'
+              run: dotnet build HomeApp.slnx -c Release -m:1 /nr:false -warnaserror
+
+            # Cratis Arc writes a TypeScript proxy beside every command/query .cs file, and those
+            # proxies are TRACKED files the frontend imports and compiles against. A backend change
+            # whose regenerated proxies were not committed produces a frontend built against stale
+            # contracts — the C# compiles, the TypeScript compiles, and the shapes disagree at
+            # runtime. Nothing local catches it; this costs seconds on a build already paid for.
+            #
+            # `git status --porcelain`, not `git diff --exit-code`: diff sees tracked files only, so
+            # the FIRST proxy of a brand-new slice — which is untracked — would sail straight
+            # through. Porcelain reports untracked files too.
+            #
+            # Two pathspecs: git's default (non-`:(glob)`) matching makes `Source/Home/**/*.ts` miss
+            # a .ts sitting directly in Source/Home, because the `**` cannot match an empty segment
+            # there. Generated proxies always live at least one folder deep, but the second pathspec
+            # costs nothing and removes the question.
+            - name: Verify committed proxies match regenerated (proxy drift)
+              run: |
+                  drift="$(git status --porcelain -- 'Source/Home/**/*.ts' 'Source/Home/*.ts')"
+                  if [ -n "$drift" ]; then
+                      echo "$drift"
+                      echo "::error::Generated TypeScript proxies drifted from (or are missing from) this commit. Run 'dotnet build HomeApp.slnx -c Release -m:1 /nr:false' locally and commit the regenerated proxies (scripts/commit-generated-proxies.sh does exactly that)."
+                      exit 1
+                  fi
+
+            # Debug, and it has to be Debug. Source/Directory.Build.props adds the xunit/test-SDK
+            # package references only when Configuration=Debug, and Source/Directory.Build.targets
+            # STRIPS every when_*/ , for_*/ and given/ folder from Release compiles. So a Release
+            # build contains no specs at all and `dotnet test -c Release` would cheerfully report
+            # success having run nothing. This is a separate compile from the Release build above;
+            # --no-build is not an option.
+            - name: Test (Debug)
+              env:
+                  MSBUILDDISABLENODEREUSE: '1'
+              run: dotnet test HomeApp.slnx -c Debug -m:1 /nr:false --logger "trx;LogFileName=debug-tests.trx"
+
+            - name: Upload test results
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: debug-test-results
+                  path: '**/TestResults/*.trx'
+                  retention-days: 30
+
+    frontend:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+
+        # ⚠️  NON-BLOCKING ON PURPOSE — AND TEMPORARILY.
+        #
+        # `yarn install` has never been run in this repository, there is no committed lockfile (see
+        # the install step below), and the frontend is mid-construction: the design system exists but
+        # no slice has a .tsx yet. A hard failure here would red-X every pull request over work that
+        # is known-incomplete, which trains everyone to ignore the signal — and a gate people ignore
+        # is worse than no gate.
+        #
+        # It still RUNS, so the output is visible and the day it goes green is visible too.
+        #
+        # DELETE THIS LINE the moment `yarn compile && yarn build` succeeds locally. That is the
+        # entire exit condition, and leaving it in past that point is how a repository ends up with
+        # a frontend nobody has compiled in a year.
+        continue-on-error: true
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            # Yarn 4 is pinned by the `packageManager` field in package.json and there is no
+            # .yarn/releases binary committed, so corepack is what actually provisions it. Without
+            # this the runner's bundled Yarn 1 would run and fail on the workspace protocol.
+            - name: Enable corepack (provisions the pinned Yarn 4)
+              run: corepack enable
+
+            - uses: actions/cache@v4
+              with:
+                  path: |
+                      .yarn/cache
+                      **/node_modules
+                      **/.eslintcache
+                  key: ${{ runner.os }}-yarn-${{ hashFiles('**/package.json', 'yarn.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-yarn-
+
+            # --immutable is the right flag for CI: it fails rather than silently rewriting the
+            # lockfile, which is how a runner ends up resolving different versions than a developer.
+            #
+            # KNOWN BLOCKER: .gitignore line 297 is `**/yarn.lock`, so yarn.lock is NOT tracked in
+            # this repository — the file exists locally and git has never seen it. --immutable
+            # against a missing lockfile fails. Committing the lockfile (add `!yarn.lock` to
+            # .gitignore) is a prerequisite for making this job blocking, and is a deliberate repo
+            # decision rather than something CI should paper over.
+            - name: Yarn install
+              run: yarn install --immutable
+
+            # Run these from the workspace, NOT from the repository root. The root scripts fan out
+            # through run-task-on-workspaces.cjs, which skips any workspace whose package.json says
+            # `"private": true` — and Source/Home/package.json does. It also requires `edit-json-file`
+            # and `glob`, neither of which is in the root devDependencies. So the root `yarn build`
+            # would either crash or, worse, succeed having built nothing. `lint:ci` does not exist as
+            # a root script at all.
+            - name: TypeScript compile
+              working-directory: Source/Home
+              run: yarn compile
+
+            - name: Lint
+              working-directory: Source/Home
+              run: yarn lint:ci
+
+            - name: Test
+              working-directory: Source/Home
+              run: yarn test
+
+            - name: Build
+              working-directory: Source/Home
+              env:
+                  NODE_OPTIONS: '--max-old-space-size=4096'
+              run: yarn build

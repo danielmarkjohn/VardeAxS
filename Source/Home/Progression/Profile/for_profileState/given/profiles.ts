@@ -1,0 +1,28 @@
+import { Guid } from '@cratis/fundamentals';
+
+import { MemberRole } from '../../../../Household/MemberId';
+import type { MemberProfile } from '../../Profile';
+
+/**
+ * A member's standing with everything filled in, so a spec states only what it is about.
+ *
+ * A plain object rather than a constructed `MemberProfile`: the read model is data-only, so an
+ * object literal satisfies it structurally.
+ */
+export const aProfile = (overrides: Partial<MemberProfile> = {}): MemberProfile => ({
+    memberId: Guid.parse('00000000-0000-0000-0000-000000000001'),
+    name: 'Emily',
+    avatar: 'fox',
+    role: MemberRole.child,
+    level: 6,
+    totalExperience: 1000,
+    experienceIntoLevel: 60,
+    experienceForNextLevel: 240,
+    progressThroughLevel: 0.25,
+    streak: 6,
+    choresDoneToday: 3,
+    totalEarned: 210,
+    totalPaidOut: 198,
+    owed: 12,
+    ...overrides,
+});

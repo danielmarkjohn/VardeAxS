@@ -2,6 +2,14 @@ const app = {
     /** Produktnavnet. Et merkenavn, så det er likt på begge språk. */
     name: 'Home',
     skipToBoard: 'Hopp til tavla',
+    /** Vises mens appen spør serveren om hvem som er logget inn. */
+    loading: 'Et øyeblikk …',
+    /** De tre stedene et barn kan gå. Skrevet i jeg-form — alt tre er hennes. */
+    nav: {
+        board: 'Oppgavene mine',
+        progress: 'Framgangen min',
+        rewards: 'Premier',
+    },
     theme: {
         light: 'Lys',
         dark: 'Mørk',

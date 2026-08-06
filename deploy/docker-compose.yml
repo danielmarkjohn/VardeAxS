@@ -1,0 +1,272 @@
+# HomeApp — the production stack.
+#
+# This is NOT the file at the repository root. That one is the local development stack (a single
+# Chronicle -development container with a bundled MongoDB, plus an Aspire dashboard) and it deploys
+# nothing. This one runs the real thing on one host.
+#
+# TOPOLOGY
+#
+#   host :80 :443
+#        └── caddy ──────────► home:8080            (the only container that publishes a host port)
+#                                ├── mongo:27017    read models + Chronicle's own storage
+#                                ├── chronicle:35000  event store, TLS-multiplexed single port
+#                                └── aspire-dashboard:18889 (OTLP)
+#                              aspire-dashboard:18888 (UI) — reachable only over SSH tunnel/tailnet
+#            mongo-init ──────► one-shot: rs.initiate() for the single-node replica set
+#            backup ──────────► nightly mongodump into ./backups
+#
+# Everything except Caddy is `expose` only. On a compose network `expose` is documentation rather
+# than enforcement — containers on the same network can reach each other's ports regardless — but
+# the thing that actually matters is that no `ports:` mapping exists, so nothing but 80/443 is
+# listening on a host interface. The dashboard, Mongo and Chronicle are reachable from the household
+# LAN only through an SSH tunnel or over Tailscale. See deploy/README.md.
+#
+# The security boundary of this deployment is the tailnet (or the LAN), not per-service auth. That
+# is the whole reason this is six containers instead of a Kubernetes cluster with an OIDC proxy: a
+# single household, a single process, single-digit concurrent users.
+#
+# Usage: never `docker compose up` this by hand. Run deploy/deploy.sh <version>, which writes
+# HOMEAPP_VERSION into the host's .env and rolls the stack over.
+
+volumes:
+    mongo-data:
+    chronicle-data-protection:
+    caddy-data:
+    caddy-config:
+
+services:
+    caddy:
+        image: caddy:2
+        restart: unless-stopped
+        # The ONLY published ports in the whole stack. 443/udp carries HTTP/3; harmless if unused.
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            # caddy-data holds the local CA that `tls internal` issues from. Losing it re-issues a
+            # NEW root, and every device that trusted the old one starts warning again. Back it up
+            # with the same care as mongo-data, or accept re-trusting every phone in the house.
+            - caddy-data:/data
+            - caddy-config:/config
+        depends_on:
+            - home
+
+    home:
+        # Pinned exact, never `:latest`. `:?` makes an unset version a HARD FAILURE at `compose up`
+        # rather than a silent rollout of whatever `:latest` happens to point at today — the same
+        # instinct that makes rollback simply "deploy the previous tag". deploy.sh sets this.
+        image: ghcr.io/woksin/homeapp:${HOMEAPP_VERSION:?set HOMEAPP_VERSION (deploy/deploy.sh writes it into .env)}
+        restart: unless-stopped
+        environment:
+            - ASPNETCORE_URLS=http://+:8080
+            # Explicit. Program.cs skips the authorization fallback policy in Development, so the
+            # environment name is a security setting here, not a convenience.
+            - ASPNETCORE_ENVIRONMENT=Production
+
+            # Read models (Cratis Arc MongoDB). Overrides the localhost default in appsettings.json.
+            # `replicaSet=rs0` rather than `directConnection=true`: the driver discovers the topology
+            # from the replica-set config, which mongo-init writes with the member host set to
+            # exactly `mongo:27017` — the name this container resolves. If those two ever disagree
+            # the driver hangs looking for a primary it cannot name, which reads like a Mongo
+            # outage. Keep them in lockstep.
+            - Cratis__MongoDB__Server=mongodb://mongo:27017/?replicaSet=rs0
+            - Cratis__MongoDB__Database=Home
+
+            # Chronicle client. Without this the client falls back to the Cratis dev default
+            # (localhost:35000), which inside a container resolves to the app itself — it fails as a
+            # connection timeout with no hint that the address was wrong.
+            #
+            # `skipTlsValidation=true` is not optional sloppiness. Chronicle 16 multiplexes gRPC,
+            # Workbench, REST and OAuth onto a single TLS port 35000, the client validates the server
+            # certificate by default, and 16.x REMOVED the older `disableTls` option — the current
+            # client-side switch is `skipTlsValidation`. A household deployment has no CA to
+            # distribute and no cert-manager to run, and this connection never leaves the compose
+            # bridge network. THIS IS THE FIRST LINE TO SUSPECT if the app starts but cannot reach
+            # the event store.
+            - Cratis__Chronicle__ConnectionString=chronicle://chronicle:35000/?skipTlsValidation=true
+
+            - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+            - OTEL_SERVICE_NAME=home
+        expose:
+            - '8080'
+        depends_on:
+            mongo-init:
+                condition: service_completed_successfully
+            chronicle:
+                condition: service_started
+        # No healthcheck yet, deliberately, and this is worth fixing. Source/Home/Program.cs has no
+        # /health/live or /health/ready endpoints, and the aspnet:10.0-noble base image ships neither
+        # curl nor wget — so any healthcheck written today would be a lie that Docker reports as
+        # green. When the two endpoints land, add:
+        #
+        #   healthcheck:
+        #     test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/ready || exit 1"]
+        #     interval: 15s
+        #     timeout: 5s
+        #     retries: 3
+        #
+        # ...along with whatever puts wget in the image. Until then `restart: unless-stopped` only
+        # catches a process that exits, not one that is wedged.
+
+    chronicle:
+        # PIN IN LOCKSTEP WITH `CratisChronicleVersion` IN /Directory.Packages.props (16.17.0 today).
+        # The client and the kernel negotiate wire shapes; a drifted pair fails in ways that look
+        # like domain bugs rather than version bugs. Three places move together: this tag, that
+        # property, and the tag in the root docker-compose.yml dev stack.
+        #
+        # This is the plain release image, NOT the `-development` variant the dev stack uses. The
+        # -development image bundles its own MongoDB, which is fine for a laptop and catastrophic
+        # here: it would store the event log inside the container's own filesystem.
+        image: cratis/chronicle:16.17.0
+        restart: unless-stopped
+        environment:
+            # THESE TWO ARE LOAD-BEARING. Without them the Chronicle image falls back to its OWN
+            # bundled localhost MongoDB instead of the `mongo` service below. Everything appears to
+            # work — events append, projections run — and then the container is recreated and the
+            # entire event store is gone. It looks exactly like data loss and it is really a missing
+            # env var. Do not remove them "because the compose file already has a mongo service".
+            - Cratis__Chronicle__Storage__Type=MongoDB
+            - Cratis__Chronicle__Storage__ConnectionDetails=mongodb://mongo:27017/?replicaSet=rs0
+
+            - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+            - OTEL_SERVICE_NAME=chronicle
+        volumes:
+            # ASP.NET Data Protection keys. Without a volume the kernel mints a new key ring on every
+            # container recreate, which invalidates anything it had encrypted with the old one — the
+            # symptom is being logged out of the Workbench after every deploy, with a warning buried
+            # in the log about keys not being persisted.
+            - chronicle-data-protection:/home/app/.aspnet/DataProtection-Keys
+        expose:
+            - '35000' # Chronicle client — gRPC + Workbench + REST + OAuth, all multiplexed over TLS
+            - '11111' # Orleans silo-to-silo
+            - '30000' # Orleans gateway
+        depends_on:
+            mongo-init:
+                condition: service_completed_successfully
+        # If the kernel refuses the app's anonymous connection with an authentication error, this
+        # deployment needs a client credential pair. Uncomment here AND add the matching userinfo to
+        # the app's connection string above (chronicle://<id>:<secret>@chronicle:35000/?...):
+        #
+        #   - Cratis__Chronicle__Clients__0__ClientId=home
+        #   - Cratis__Chronicle__Clients__0__ClientSecret=${CHRONICLE_CLIENT_SECRET:?set it in .env}
+
+    mongo:
+        image: mongo:8
+        restart: unless-stopped
+        # --replSet is what makes this a replica set of one. Chronicle's MongoDB storage and Arc's
+        # observable queries both need change streams AND multi-document transactions, and MongoDB
+        # offers neither on a standalone server — it is a replica-set-only feature, not a scale
+        # feature. A single-node rs0 is the idiomatic small-scale answer: same guarantees, one
+        # process, no HA. --bind_ip_all is required because the default binds loopback only, and
+        # loopback inside a container is not reachable from the sibling containers.
+        command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+        volumes:
+            - mongo-data:/data/db
+        expose:
+            - '27017'
+        healthcheck:
+            # `ping` answers before rs.initiate() has run, which is exactly what mongo-init needs to
+            # wait for. start_period keeps a slow cold start from counting as failures.
+            test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+            start_period: 20s
+
+    mongo-init:
+        image: mongo:8
+        # One shot. `no` is already Compose's default, but every other service in this file says
+        # `unless-stopped`, so leaving it implicit reads like an oversight — and a restarting init
+        # container would re-run rs.initiate() in a loop. Stated so nobody "fixes" it.
+        # `up -d` starts this container again on every deploy; that is fine, the eval below is
+        # idempotent.
+        restart: 'no'
+        depends_on:
+            mongo:
+                condition: service_healthy
+        # rs.status() throws with NotYetInitialized on a fresh volume and succeeds on every later
+        # run, so this is idempotent: initiate once, no-op thereafter. The member host MUST be
+        # `mongo:27017` — the name the other containers resolve. Writing `localhost:27017` here
+        # produces a replica set that only mongod itself can talk to, and every client then hangs
+        # looking for a primary at an address it cannot reach.
+        command:
+            - /bin/bash
+            - -c
+            - |
+                mongosh --host mongo --quiet --eval "
+                  try {
+                    rs.status();
+                    print('replica set already initiated');
+                  } catch (e) {
+                    print('initiating single-node replica set rs0');
+                    rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] });
+                  }"
+
+    aspire-dashboard:
+        image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+        restart: unless-stopped
+        environment:
+            # Anonymous and unsecured is safe ONLY because nothing publishes these ports to the host.
+            # Reach the UI with `ssh -L 18888:localhost:18888 <host>` or over the tailnet. If you
+            # ever add a `ports:` mapping here, you have published every trace, log and metric the
+            # app emits — including request URLs — to the whole LAN with no authentication.
+            - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
+            - ALLOW_UNSECURED_TRANSPORT=true
+            # Bind on all interfaces, not loopback: the OTLP receiver has to accept connections from
+            # the `home` and `chronicle` containers, which are a different network namespace.
+            - ASPNETCORE_URLS=http://0.0.0.0:18888
+            - DOTNET_DASHBOARD_OTLP_ENDPOINT_URL=http://0.0.0.0:18889
+        expose:
+            - '18888' # dashboard UI
+            - '18889' # OTLP/gRPC receiver
+
+    backup:
+        # Same major as the server, so mongodump and the wire protocol agree. The official mongo
+        # image carries the database tools (mongodump/mongorestore); they are NOT part of mongod
+        # itself and are absent from slimmer Mongo images.
+        image: mongo:8
+        restart: unless-stopped
+        depends_on:
+            mongo:
+                condition: service_healthy
+        volumes:
+            # A bind mount, not a named volume, on purpose: the archives have to be findable and
+            # syncable off-host by rclone/restic/rsync from the host filesystem. A named volume
+            # buries them under /var/lib/docker where nobody looks at 2am.
+            - ./backups:/backups
+        environment:
+            - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+        # `$$` is how a literal `$` survives compose's own interpolation — a single `$` would be
+        # substituted at compose-parse time and the script would see empty strings. `${...}` inside
+        # the running script therefore has to be written `$${...}`.
+        #
+        # The dump runs FIRST and then sleeps, so bringing the stack up always produces an archive
+        # immediately — that is what proves the backup path works, rather than assuming it and
+        # finding out in 24 hours. A failed dump deletes its own partial file so a truncated archive
+        # can never be mistaken for a good one.
+        #
+        # This is a 24h sleep loop, not cron: it drifts by however long a dump takes, and it resets
+        # whenever the container is recreated. Accepted trade at household scale. If a fixed
+        # wall-clock time ever matters, move it to a systemd timer on the host and delete this
+        # service.
+        #
+        # RESTORING FROM ONE OF THESE ARCHIVES: the two commands are written out in
+        # deploy/README.md, next to this config, because an untested backup is not a backup and the
+        # restore has to be findable in the dark.
+        command:
+            - /bin/bash
+            - -c
+            - |
+                while true; do
+                  ts=$$(date -u +%Y%m%dT%H%M%SZ)
+                  if mongodump --host mongo --archive="/backups/home-$${ts}.archive.gz" --gzip --quiet; then
+                    echo "backup ok $${ts}"
+                  else
+                    echo "backup FAILED $${ts}"
+                    rm -f "/backups/home-$${ts}.archive.gz"
+                  fi
+                  find /backups -name 'home-*.archive.gz' -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
+                  sleep 86400
+                done

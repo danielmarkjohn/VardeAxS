@@ -1,0 +1,96 @@
+# HomeApp — Caddy configuration.
+#
+# Caddy is the only container in deploy/docker-compose.yml that publishes a host port. Everything
+# else — the app, Mongo, Chronicle, the Aspire dashboard — lives on the private compose network and
+# is reached through here or not at all.
+#
+# TLS story, in one paragraph: this app has no public IP. It sits on the household LAN behind CGNAT
+# or a consumer router, so the ACME HTTP-01/TLS-ALPN challenges Let's Encrypt uses cannot reach it.
+# The answer is not to punch a hole in the router — it is `tls internal`, which makes Caddy issue
+# from its own local CA, plus Tailscale so the host is reachable from phones off the LAN. The
+# tailnet IS the authentication boundary: the set of devices on it is the household. That replaces
+# an entire OIDC proxy, and for a single household it is a better fit, not a lesser one.
+#
+# Three variants below. Exactly one should be uncommented.
+
+{
+	# No public ACME account exists in the LAN variant, so no email is configured. Uncomment the
+	# `email` line together with the public variant at the bottom.
+	# email you@example.com
+
+	# The admin API is an unauthenticated config-write endpoint on :2019. Nothing here uses it and
+	# it is not published to the host, but turning it off removes the question entirely.
+	admin off
+}
+
+# ---------------------------------------------------------------------------------------------
+# VARIANT 1 (ACTIVE) — household LAN + Tailscale, Caddy's own local CA.
+# ---------------------------------------------------------------------------------------------
+#
+# Replace the names below with what this host actually answers to. Multiple names on one site block
+# is deliberate: the kitchen wall tablet reaches it by .local over mDNS, phones off the LAN reach it
+# by its tailnet name, and `localhost` keeps an SSH-tunnelled check working.
+#
+# `tls internal` issues a certificate from a root CA that Caddy generates and stores in the
+# caddy-data volume. Browsers will warn until that root is trusted on each device — install
+# /data/caddy/pki/authorities/local/root.crt once per device (see deploy/README.md), or switch to
+# VARIANT 2 to get certificates browsers already trust.
+#
+# LOSING THE caddy-data VOLUME MINTS A NEW ROOT and every device starts warning again. Back it up.
+
+home.local, homeapp.local, localhost {
+	tls internal
+
+	encode zstd gzip
+
+	reverse_proxy home:8080 {
+		# Cratis Arc's observable queries stream results over Server-Sent Events / WebSockets, and
+		# Program.cs calls app.UseWebSockets(). Caddy upgrades WebSockets transparently, but a
+		# response buffer would hold SSE frames until the buffer filled — the UI would sit still and
+		# then jump. -1 disables response buffering outright, which is what a streaming API needs.
+		flush_interval -1
+	}
+}
+
+# ---------------------------------------------------------------------------------------------
+# VARIANT 2 — Tailscale-issued certificates (publicly trusted, no CA to install).
+# ---------------------------------------------------------------------------------------------
+#
+# Tailscale can obtain real Let's Encrypt certificates for a `*.ts.net` MagicDNS name without the
+# host being publicly reachable, because the challenge is answered through Tailscale's own
+# infrastructure. This is strictly nicer than VARIANT 1 when it is available: no root CA to
+# distribute to every phone in the house, and no browser warnings.
+#
+# Requires: HTTPS certificates enabled in the tailnet's admin console, the `caddy` container able to
+# talk to the host's tailscaled socket (mount /var/run/tailscale into the container), and a Caddy
+# build with the Tailscale certificate getter. Verify the mount before relying on this.
+#
+# <your-host>.<your-tailnet>.ts.net {
+#     tls {
+#         get_certificate tailscale
+#     }
+#     encode zstd gzip
+#     reverse_proxy home:8080 {
+#         flush_interval -1
+#     }
+# }
+
+# ---------------------------------------------------------------------------------------------
+# VARIANT 3 — public hostname with automatic Let's Encrypt.
+# ---------------------------------------------------------------------------------------------
+#
+# Only if this host really does have a public name pointed at it and ports 80/443 reachable from the
+# internet. Caddy then does the whole certificate story — issuance, renewal, OCSP — with no further
+# configuration; that single fact is what replaces cert-manager + a ClusterIssuer + an ingress
+# controller + a load balancer in the Kubernetes shape this deployment deliberately does not use.
+#
+# READ THIS FIRST IF YOU ARE ABOUT TO UNCOMMENT IT: the app's authentication is a household PIN, and
+# publishing it removes the tailnet boundary that the threat model rests on. At minimum add
+# `basic_auth` in front, or keep the public name limited to something that does not expose the API.
+#
+# home.example.com {
+#     encode zstd gzip
+#     reverse_proxy home:8080 {
+#         flush_interval -1
+#     }
+# }

@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import type { CommandResult } from '@cratis/arc/commands';
+import { ValidationResultReason } from '@cratis/arc/validation';
+import { EmptyState, PageShell } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
+import strings from 'Strings';
+
+import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
+import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
+import { hasLoaded } from '../../Progression/Profile/profileState';
+import { Complete, type ChoreCompleted } from '../Complete/Complete';
+import { ForMember as BoardForMember } from './Board';
+import { buildBoard, type BoardCard, type BoardSignals } from './boardState';
+import { BoardView } from './BoardView';
+
+/*
+ * ── The celebration clock ────────────────────────────────────────────────────────────────────────
+ *
+ * Straight out of UX.md → Motion. The numbers are here rather than in `tokens.css` because they are
+ * a *sequence* rather than a duration — CSS owns how long each beat lasts, this owns when each one
+ * starts, and the two have to be read together.
+ */
+
+/**
+ * When the completed card re-orders under "Done today".
+ *
+ * The only layout motion in the whole sequence, and it happens after every interactive beat has
+ * finished. Moving it any earlier would pull a tap target out from under a finger already
+ * travelling towards the next chore.
+ */
+const settleAfterMs = 480;
+
+/** How long the completed card keeps celebrating. Matches `--home-duration-linger`. */
+const celebrationLingerMs = 1400;
+
+/**
+ * The earliest the level badge may flip after a tap.
+ *
+ * A level-up is deliberately the SECOND beat: the child has to see the cause before the effect, so
+ * the badge waits for the completion it came from even when the server answers faster than that.
+ */
+const levelUpAfterMs = 620;
+
+/** How long the "Level 7!" line stays before fading out. */
+const levelUpLingerMs = 1400;
+
+/**
+ * What a rejected completion says.
+ *
+ * Only a rejection whose reason is `rule` carries a message written for a person — everything else
+ * ("choreId is required", a concurrency violation, a malformed body) is a developer diagnostic that
+ * a seven-year-old must never be shown. So the server's own words are preferred where they exist,
+ * and our own four-word sentence covers the rest.
+ */
+const failureMessage = (result: CommandResult<ChoreCompleted>): string =>
+    result.validationResults.find(rejection => rejection.reason === ValidationResultReason.Rule)
+        ?.message ?? strings.chores.board.completionFailed;
+
+/** Adds an id to one of the signal lists without duplicating it. */
+const including = (ids: readonly string[] | undefined, id: string): string[] =>
+    (ids ?? []).includes(id) ? [...(ids ?? [])] : [...(ids ?? []), id];
+
+/** Removes an id from one of the signal lists. */
+const excluding = (ids: readonly string[] | undefined, id: string): string[] =>
+    (ids ?? []).filter(candidate => candidate !== id);
+
+/**
+ * The child's daily board — the screen this whole application exists for.
+ *
+ * This container owns exactly three things: the two queries, the `Complete` command, and the clock
+ * that stages the celebration. Everything it knows about *what a card is* comes from `boardState`,
+ * and everything it knows about how to draw one comes from `BoardView`.
+ *
+ * Completion is optimistic in appearance and honest in fact. The card turns green on press, before
+ * the command is sent, because that is the only feedback that has to be instant; but the entry
+ * itself is never mutated, and a rejection puts the card back exactly where it was with a shake
+ * rather than removing it. A chore that disappears and reappears is worse than one that never
+ * moved.
+ */
+export const BoardPage = () => {
+    const member = useSignedInMember();
+    const { signOut } = useIdentity();
+    const { surface } = useSurfaceMode();
+    const navigate = useNavigate();
+
+    const memberId = member.memberId;
+    const [board, refreshBoard] = BoardForMember.use({ memberId });
+    const [profile, refreshProfile] = ProfileForMember.use({ memberId });
+    const [complete] = Complete.use();
+
+    const [signals, setSignals] = useState<BoardSignals>({});
+    const [levellingUp, setLevellingUp] = useState(false);
+    const [error, setError] = useState<string | undefined>(undefined);
+
+    /*
+     * `useQuery` hands back a fresh `perform` closure on every render, so it is held in a ref rather
+     * than in a dependency array — otherwise the completion handler would be rebuilt on every
+     * keystroke of the render loop it is supposed to be independent of.
+     */
+    const refresh = useRef({ board: refreshBoard, profile: refreshProfile });
+    refresh.current = { board: refreshBoard, profile: refreshProfile };
+
+    /** Every timer the celebration schedules, so none of them fires into an unmounted screen. */
+    const timers = useRef<number[]>([]);
+    const schedule = useCallback((action: () => void, delay: number) => {
+        timers.current.push(window.setTimeout(action, delay));
+    }, []);
+
+    useEffect(
+        () => () => {
+            for (const timer of timers.current) window.clearTimeout(timer);
+            timers.current = [];
+        },
+        []
+    );
+
+    /** When the last completion was tapped, so the level-up can be staged relative to it. */
+    const tappedAt = useRef(0);
+
+    /** The level the header is currently showing. `undefined` until the first profile arrives. */
+    const shownLevel = useRef<number | undefined>(undefined);
+
+    const memberKey = memberId.toString();
+    useEffect(() => {
+        // A different member on the same tablet starts from nothing: her board has none of the
+        // previous member's optimistic completions on it, and her level is not a level-up.
+        setSignals({});
+        setError(undefined);
+        setLevellingUp(false);
+        shownLevel.current = undefined;
+    }, [memberKey]);
+
+    const level = profile.data?.level;
+    useEffect(() => {
+        if (typeof level !== 'number') return;
+
+        const previous = shownLevel.current;
+        shownLevel.current = level;
+
+        // The first profile establishes the baseline. Arriving at level 6 is not levelling up to it.
+        if (previous === undefined || level <= previous) return;
+
+        const delay = Math.max(0, levelUpAfterMs - (Date.now() - tappedAt.current));
+        schedule(() => setLevellingUp(true), delay);
+        schedule(() => setLevellingUp(false), delay + levelUpLingerMs);
+    }, [level, schedule]);
+
+    const onComplete = useCallback(
+        async (card: BoardCard) => {
+            setError(undefined);
+            tappedAt.current = Date.now();
+
+            // Beat one, immediately and optimistically: the disc turns green and the tick draws
+            // itself. The card does NOT move — see `settleAfterMs`.
+            setSignals(current => ({
+                ...current,
+                celebrating: including(current.celebrating, card.id),
+                failed: excluding(current.failed, card.id),
+                busy: card.id,
+            }));
+
+            schedule(
+                () => setSignals(current => ({ ...current, settled: including(current.settled, card.id) })),
+                settleAfterMs
+            );
+            schedule(
+                () =>
+                    setSignals(current => ({
+                        ...current,
+                        celebrating: excluding(current.celebrating, card.id),
+                    })),
+                celebrationLingerMs
+            );
+
+            complete.choreId = card.entry.choreId;
+            complete.memberId = memberId;
+            const result = await complete.execute();
+
+            setSignals(current => ({
+                ...current,
+                busy: current.busy === card.id ? undefined : current.busy,
+            }));
+
+            if (!result.isSuccess) {
+                setSignals(current => ({
+                    ...current,
+                    settled: excluding(current.settled, card.id),
+                    celebrating: excluding(current.celebrating, card.id),
+                    failed: including(current.failed, card.id),
+                }));
+                setError(failureMessage(result));
+                return;
+            }
+
+            // The board tells us the chore is done; the profile tells us what it was worth. Both
+            // are refreshed together so the header and the cards can never disagree.
+            await Promise.all([
+                refresh.current.board({ memberId }),
+                refresh.current.profile({ memberId }),
+            ]);
+        },
+        [complete, memberId, schedule]
+    );
+
+    const groups = useMemo(() => buildBoard(board.data, signals), [board.data, signals]);
+
+    if (!hasLoaded(profile.data)) {
+        return (
+            <PageShell variant={surface}>
+                <EmptyState icon='clock' title={strings.app.loading} size='lg' />
+            </PageShell>
+        );
+    }
+
+    return (
+        <BoardView
+            profile={profile.data}
+            groups={groups}
+            surface={surface}
+            levellingUp={levellingUp}
+            error={error}
+            onComplete={card => void onComplete(card)}
+            onOpenProfile={() => navigate('/progress')}
+            onOpenRewards={() => navigate('/rewards')}
+            onSignOut={() => void signOut()}
+        />
+    );
+};

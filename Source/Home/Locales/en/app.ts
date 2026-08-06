@@ -2,6 +2,19 @@ const app = {
     /** The product name. A brand, so it is identical in both languages. */
     name: 'Home',
     skipToBoard: 'Skip to the board',
+    /** Shown while the app is asking the server who is signed in. */
+    loading: 'Just a moment…',
+    /**
+     * The three child-facing destinations.
+     *
+     * Written in the first person because the child owns all three — they are her chores, her
+     * progress and her prizes, not "the board" and "the profile".
+     */
+    nav: {
+        board: 'My chores',
+        progress: 'My progress',
+        rewards: 'Prizes',
+    },
     theme: {
         light: 'Light',
         dark: 'Dark',

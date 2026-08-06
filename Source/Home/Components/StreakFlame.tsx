@@ -58,10 +58,16 @@ export const StreakFlame = ({
 }: StreakFlameProps) => {
     const lit = days > 0;
 
+    // One string for both the spoken and the visible form. It used to be `days === 1 ? 'day' :
+    // 'days'` inline, which is English hardcoded onto a Norwegian child's board — and the phrasing
+    // in each tree is already written to read correctly at one as well as at seven, so no plural
+    // rules are needed on either side.
+    const spoken = lit ? format(strings.progression.streak.days, { days }) : strings.progression.streak.none;
+
     return (
         <span
             role='img'
-            aria-label={lit ? format(strings.progression.streak.days, { days }) : strings.progression.streak.none}
+            aria-label={spoken}
             className={cn(
                 'inline-flex items-center rounded-home-pill font-bold home-tnum select-none',
                 lit ? 'bg-home-streak-soft text-home-streak-ink' : 'bg-home-locked-soft text-home-locked-ink',
@@ -76,10 +82,7 @@ export const StreakFlame = ({
                 strokeWidth={2.2}
                 className={cn(lit && !atRisk && 'animate-home-flame')}
             />
-            <span aria-hidden='true'>
-                {lit ? days : '–'}
-                {!compact && lit && <span className='font-semibold'> {days === 1 ? 'day' : 'days'}</span>}
-            </span>
+            <span aria-hidden='true'>{compact ? (lit ? days : '–') : spoken}</span>
         </span>
     );
 };

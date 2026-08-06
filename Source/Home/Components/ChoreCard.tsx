@@ -48,10 +48,14 @@ export interface ChoreCardProps {
     /** Difficulty, 1–10. */
     difficulty: number;
     /**
-     * What this chore pays THIS member, in whole kroner — already scaled by
-     * diminishing returns. Never the base reward.
+     * What this chore pays THIS member, in whole kroner.
+     *
+     * OMIT IT ENTIRELY for a Plikt. A duty carries no money at all, and `0 kr` is not the same
+     * statement — it says "this one pays nothing", which invites the comparison with the oppdrag
+     * next to it that pays six. The absence says "money is not what this is about", which is the
+     * rule the household actually argues from. See UX.md → the plikt/oppdrag distinction.
      */
-    reward: number;
+    reward?: number;
     /** What this chore gives THIS member in experience, already scaled. */
     experience: number;
     /** Current state. Defaults to `'due'`. */
@@ -235,11 +239,13 @@ export const ChoreCard = ({
                             <Icon name='sparkle' size={variant === 'kiosk' ? 26 : 18} strokeWidth={2.2} />
                             {experience} {strings.chores.card.experienceSuffix}
                         </span>
-                        <CoinAmount
-                            amount={reward}
-                            size={size.coin}
-                            tone={status === 'done' || status === 'locked' ? 'muted' : 'coin'}
-                        />
+                        {reward !== undefined && (
+                            <CoinAmount
+                                amount={reward}
+                                size={size.coin}
+                                tone={status === 'done' || status === 'locked' ? 'muted' : 'coin'}
+                            />
+                        )}
                         {outgrown && (
                             <span className='inline-flex items-center gap-1 text-home-body-s text-home-text-tertiary'>
                                 <Icon name='arrow-right' size={16} />
@@ -297,7 +303,13 @@ export const ChoreCard = ({
             type='button'
             onClick={onComplete}
             disabled={busy}
-            aria-label={format(strings.chores.card.completeAction, { title, experience, reward })}
+            aria-label={
+                // A Plikt announces no money either. The spoken name is the only channel a blind
+                // child has, so it must not describe a reward the screen deliberately withholds.
+                reward === undefined
+                    ? format(strings.chores.card.completeActionWithoutReward, { title, experience })
+                    : format(strings.chores.card.completeAction, { title, experience, reward })
+            }
             className={cn(
                 shared,
                 transitionBase,
