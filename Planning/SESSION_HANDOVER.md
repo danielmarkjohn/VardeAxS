@@ -33,10 +33,24 @@ and the browser tab all say Varde.
 | Lint | `yarn lint` and `yarn lint:ci` **exit 0** — they did not at the start of this session |
 | Live | Boots, seeds, serves real projections, and **passes a 12-check live smoke script** |
 
-⚠️ **Still not done live: no browser has ever rendered a page.** Everything HTTP can reach was
-checked — the bundle is served, all 16 API routes the bundle calls resolve, and the sign-in
-websocket delivers the member list — but whether React actually renders is unverified. That is the
-single biggest remaining unknown and it needs a human at `http://localhost:5000`.
+⚠️ **Still not done live: no browser has ever rendered a page.** That is the single biggest remaining
+unknown and it needs a human at `http://localhost:5000`. Browser tooling was declined this session.
+
+Everything HTTP *can* reach was checked, so the gap is narrower than it was:
+
+- The app serves the built frontend at `/` — `index.html` plus its `/assets/*.js` (864 KB) and
+  `/assets/*.css` (56 KB), all 200.
+- **All 16 API routes the bundle actually calls resolve** — extracted from the built bundle and
+  probed with a signed-in cookie. Zero 404s, zero 500s. The one `403` is correct: Emily is a Child
+  hitting the parent-only payout queue. The `202`s are the observable queries awaiting a websocket.
+- **The sign-in websocket works.** `ws://…/api/household/members/listing/all-members` delivers an
+  empty frame and then the three members, so the avatar picker will populate. This mattered because
+  `AllMembers` is an **observable** query and the *only* anonymous way to list members — over plain
+  HTTP it answers `isReady: false` with null data, so if that transport were broken nobody could sign
+  in at all.
+
+What remains genuinely unverified is whether React mounts and renders, and whether the flow works by
+touch.
 
 ---
 

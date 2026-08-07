@@ -77,3 +77,13 @@ report says so in its own words; keep that caveat attached when quoting them.
 | `research-spec-false-greens.md` | **Which of the 986 specs cannot go red.** Rewards is unspecced; all 60 rejection specs use an assertion that also passes when the validator throws. Decompiled the testing assemblies rather than inferring, which put three of the seven suspected shapes at zero — nobody needs to hunt those again |
 | `research-feature-opportunities.md` | Eight opportunities filtered against what is built, what `design/` already specifies, and what `domain.md` deliberately refuses. Source of the savings-bar finding behind D14 |
 | `research-deployment-readiness.md` | 14 ranked gaps and a first-deploy checklist, with an explicit *not worth doing* list — over-engineering a one-household LAN app is a real failure mode |
+
+## Extracted agent reports, 2026-08-07
+
+Preserved at wrap-up because the files an agent writes are only half its output.
+
+| File | What it holds |
+|---|---|
+| `2026-08-07-finishing-the-varde-rename.md` | Why `^using Home\.` was the leakiest rule that looked safest, the 1380-occurrence enumeration that proved un-anchoring safe, the SA1210 reorder nobody predicted, and the fresh-clone re-run that proved the fixed script does it in one pass |
+| `2026-08-07-eslint-generated-proxies.md` | The census that measured the exclusion — 192 hand-written files linted, 0 of 93 proxies, no omissions either way — plus a `**DO NOT EDIT**` false-positive risk left in place deliberately |
+| `evidence-2026-08-06-stale-store/` | **Primary evidence, irreplaceable.** The 125 events, 48 schemas and read models of the store the duplicate-completion defect was observed against. That store has been destroyed; these dumps are the only copy |
