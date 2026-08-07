@@ -198,6 +198,13 @@ mutation attached, not as a finding.
 
 ## 9. Kickoff for the next session
 
+Read this file → [`BACKLOG.md`](BACKLOG.md) → [`WAVE-2-BRIEFS.md`](WAVE-2-BRIEFS.md) →
+[`../.ai/rules/general.md`](../.ai/rules/general.md).
+
+**[`WAVE-2-BRIEFS.md`](WAVE-2-BRIEFS.md) is where items 3, 4 and 5 below are already scoped in
+detail** — four tasks were briefed on 2026-08-07 and stopped before any code was written. The
+scoping is the expensive part and it survived; start from it rather than re-deriving it.
+
 1. **Write D13, D14 and D15 up as ADRs** and curate the 50 records — dedupe (the agents flagged
    quiet-day and read-aloud overlaps themselves), split defects from ideas, and put rows in
    `BACKLOG.md`. Until this happens the backlog is 50 files nobody can navigate.
