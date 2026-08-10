@@ -56,9 +56,16 @@ Work that is everybody's own is still paid to each of them
 So a shared job is paid once **and** unshared work still reaches every member. The second assertion
 is the one no money check can see on its own — the card has to stay on the other member's board.
 
-⚠️ **And the avatars are now visibly the gap.** The picker says *"Tap your own face"* and draws the
-letters E, P and M, because `/avatars/*.svg` 404. [D4](../Decisions/README.md) makes tapping a face
-how a child signs in; right now she taps an initial.
+✅ **The avatars have since been drawn**, and the picker now shows Emily's unicorn, Pappa's bear and
+Mamma's fox, each inside their own identity ring under *"Tap your own face"* — which is finally
+literally true. [D4](../Decisions/README.md)'s sign-in mechanism works end to end. The only 404 left
+on that page is the webfont, which is a documented manual step.
+
+⚠️ **One thing to look at again, from the live render rather than the contact sheet:** the unicorn's
+eyes are angular and dark and read slightly stern, where the bear and fox read friendly. It is the
+avatar most likely to be chosen by the seven-year-old this app is for. The agent that drew them
+flagged fox/dragon as its weak pair at small sizes and did not flag this; it only shows at picker
+size, against the identity ring.
 
 ## The third run — the new shell, rendered
 
