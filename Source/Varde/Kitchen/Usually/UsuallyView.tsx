@@ -1,4 +1,4 @@
-import { Card, EmptyState, cardSurface, cn } from 'Components';
+import { Card, EmptyState, PageHeader } from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -86,10 +86,15 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
 };
 
 /**
- * The institutional-memory panel: what the household usually has.
+ * The institutional-memory screen: what the household usually has.
  *
  * Three lists of at most ten, side by side on a wide screen and stacked on a phone. Ten fits and gets
  * read; the eleventh never does.
+ *
+ * It leads with a `PageHeader` because it is a route — `/house/usually` — rather than the panel it
+ * started as. That is not cosmetic: every other screen in the shell opens with the `h1` `PageHeader`
+ * draws, and a route whose first heading is an `h2` puts a hole in the document outline of the one
+ * app in the house that a child navigates by listening to.
  *
  * Nothing here is a recommendation and nothing is ranked against anything but itself — "not for a
  * long time" is a fact about the diary, not a suggestion that the household has been neglecting
@@ -105,15 +110,13 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
  * with three lists and the fourth is absent rather than broken.
  */
 export const UsuallyView = ({ lists }: UsuallyViewProps) => (
-    <section className={cn(cardSurface, 'flex flex-col gap-4 p-5')}>
-        <h2 className='text-home-title-s font-bold text-home-text-primary'>
-            {strings.kitchen.usually.heading}
-        </h2>
+    <div className='flex flex-col gap-4'>
+        <PageHeader title={strings.kitchen.usually.heading} />
 
         <div className='grid grid-cols-1 gap-3 md:grid-cols-3'>
             {lists.map(list => (
                 <MemoryColumn key={list.key} list={list} />
             ))}
         </div>
-    </section>
+    </div>
 );

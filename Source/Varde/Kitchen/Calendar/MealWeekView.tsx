@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Button, Card, Chip, EmptyState, PageHeader, cardSurface, cn, pressable } from 'Components';
 import strings, { format } from 'Strings';
 
@@ -48,8 +46,6 @@ export interface MealWeekViewProps {
     onWriteUpOn: (day: MealDay) => void;
     /** A command that came back refused, in the server's words. */
     error?: string;
-    /** What goes under the strip — the memory lists, which share this screen rather than a route. */
-    footer?: ReactNode;
 }
 
 const observationText = (line: ObservationLine): string => {
@@ -235,7 +231,6 @@ export const MealWeekView = ({
     onPlanOn,
     onWriteUpOn,
     error,
-    footer,
 }: MealWeekViewProps) => {
     const week = strings.kitchen.week;
     const balance = strings.kitchen.balance;
@@ -334,7 +329,6 @@ export const MealWeekView = ({
                 )}
             </section>
 
-            {footer}
         </div>
     );
 };

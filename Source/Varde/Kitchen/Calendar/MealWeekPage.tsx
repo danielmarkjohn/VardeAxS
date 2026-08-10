@@ -16,7 +16,6 @@ import { Move } from '../Move/Move';
 import { Plan } from '../Plan/Plan';
 import { PlannedEntrySheet } from '../PlannedEntrySheet';
 import { AllDishes } from '../Registry/Registry';
-import { UsuallyPage } from '../Usually/UsuallyPage';
 import { Today as BalanceToday } from '../Balancing/Balancing';
 import { ForWeekOf, ThisWeek } from './Calendar';
 import { MealWeekView } from './MealWeekView';
@@ -235,7 +234,6 @@ export const MealWeekPage = () => {
                 onPlanOn={day => openSheet({ kind: 'plan', day })}
                 onWriteUpOn={day => openSheet({ kind: 'make', day })}
                 error={sheet ? undefined : error}
-                footer={<UsuallyPage />}
             />
 
             <DishPickerSheet

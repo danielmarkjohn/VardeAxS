@@ -15,6 +15,8 @@ const kitchen = {
     nav: {
         /** The `/house/meals` pill — what is on the table this week. */
         meals: 'Meals',
+        /** The `/house/usually` pill — what this house has a history of eating. */
+        usually: 'Usually',
         /** The `/parent/kitchen` pill — where the week is planned. */
         planner: 'Meal plan',
     },

@@ -11,11 +11,11 @@ import { rememberedCards } from './usuallyState';
  * the house. They are read-only and nothing on this panel writes anything, so there is no refresh to
  * arrange: the panel is re-read whenever the screen it sits on is mounted.
  *
- * ⚠ **It is a panel, not a route.** `HouseShell` is not this module's file to edit, so the memory
- * lists reach the household by sharing `/house/meals` with the week rather than by claiming a path
- * of their own. The design brief names both arrangements ("as a second panel, or its own tab") and
- * this is the one that needs nobody else's file. A `/house/usually` route is the better long-term
- * shape once the shell can take one.
+ * Mounted at `/house/usually`. It began as a footer panel under `/house/meals`, because `HouseShell`
+ * was not this module's file to edit at the time — the design brief named both arrangements ("as a
+ * second panel, or its own tab") and the panel was the one that needed nobody else's file. It has
+ * its own path now, which is the shape the brief preferred: the week and the household's history
+ * with a dish are two questions, and the second one was arriving unasked underneath the first.
  *
  * ⚠ **`ForOccasion` is deliberately absent** — the query that answers "what do we usually have at
  * Christmas". See {@link UsuallyView} for what is broken and why nothing here works around it.

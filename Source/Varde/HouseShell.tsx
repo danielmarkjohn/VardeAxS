@@ -8,6 +8,7 @@ import strings, { format } from 'Strings';
 
 import { AgendaPage } from './Calendar/Agenda/AgendaPage';
 import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
+import { UpcomingPage } from './Calendar/Upcoming/UpcomingPage';
 import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
     houseNavItemsFor,
@@ -19,6 +20,7 @@ import {
 } from './houseShellState';
 import { useIdentity } from './Identity/IdentityContext';
 import { MealWeekPage } from './Kitchen/Calendar/MealWeekPage';
+import { UsuallyPage } from './Kitchen/Usually/UsuallyPage';
 import { CountForMember } from './Notifications/Inbox/Inbox';
 import { InboxPage } from './Notifications/Inbox/InboxPage';
 import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
@@ -56,8 +58,12 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
             return strings.calendar.nav.today;
         case 'calendar':
             return strings.calendar.nav.calendar;
+        case 'upcoming':
+            return strings.calendar.nav.upcoming;
         case 'meals':
             return strings.kitchen.nav.meals;
+        case 'usually':
+            return strings.kitchen.nav.usually;
         case 'lists':
             return strings.planning.nav.lists;
         case 'routines':
@@ -256,10 +262,26 @@ export const HouseShell = () => {
                     }
                 />
                 <Route
+                    path={housePaths.upcoming}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <UpcomingPage />
+                        </Screen>
+                    }
+                />
+                <Route
                     path={housePaths.meals}
                     element={
                         <Screen member={member} requires='member'>
                             <MealWeekPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.usually}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <UsuallyPage />
                         </Screen>
                     }
                 />

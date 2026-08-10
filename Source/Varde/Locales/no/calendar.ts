@@ -15,6 +15,7 @@ const calendar = {
     nav: {
         today: 'I dag',
         calendar: 'Kalender',
+        upcoming: 'Framover',
         event: 'Hendelse',
     },
 

@@ -24,6 +24,8 @@ const calendar = {
         today: 'Today',
         /** The `/house/calendar` pill — the week grid. */
         calendar: 'Calendar',
+        /** The `/house/upcoming` pill — the flat list of what is coming, further out than a week. */
+        upcoming: 'Coming up',
         /** One event, opened from the week. */
         event: 'Event',
     },

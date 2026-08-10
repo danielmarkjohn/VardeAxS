@@ -60,11 +60,16 @@ describe('when building the house navigation', () => {
         expect(houseNavItemsFor(undefined)).toEqual([]);
     });
 
-    it('should draw all six pills for a child', () => {
+    it('should draw every pill for a child', () => {
+        // The order is the assertion, not just the set: each long view sits directly after the
+        // screen it is the long view of, so `upcoming` follows `calendar` and `usually` follows
+        // `meals`.
         expect(houseNavItemsFor(child).map(item => item.path)).toEqual([
             housePaths.today,
             housePaths.calendar,
+            housePaths.upcoming,
             housePaths.meals,
+            housePaths.usually,
             housePaths.lists,
             housePaths.routines,
             housePaths.inbox,
@@ -81,14 +86,24 @@ describe('when building the house navigation', () => {
     it('should ask nothing more than a signed-in member of any pill', () => {
         // Decision D13 forbids an `'administrator'` requirement in this shell outright: household
         // setup stays on `/parent/household`, where its refusal already reads correctly.
-        expect(houseNavItemsFor(child).map(item => item.requires)).toEqual([
-            'member',
-            'member',
-            'member',
-            'member',
-            'member',
-            'member',
-        ]);
+        //
+        // Written as "every entry" rather than as a list of one string per pill on purpose. The
+        // list form asserts the pill COUNT as a side effect, so it goes red for the harmless reason
+        // (a screen was added) and stops being read for the reason it exists (a screen started
+        // refusing a child). A pill added with the wrong requirement fails this either way.
+        const requirements = houseNavItemsFor(child).map(item => item.requires);
+
+        expect(requirements.length).toBeGreaterThan(0);
+        expect(requirements.every(requires => requires === 'member')).toBe(true);
+    });
+
+    it('should keep every house screen reachable by a child', () => {
+        // The set of pills a child sees IS the set of house screens. If a screen is ever added that
+        // a child cannot open, this goes red — and per D13 that is a product decision needing an
+        // answer, not a routing detail.
+        expect(houseNavItemsFor(child).map(item => item.path).sort()).toEqual(
+            Object.values(housePaths).sort()
+        );
     });
 
     it('should put today first for everyone who can see it', () => {

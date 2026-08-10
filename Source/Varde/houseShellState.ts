@@ -18,14 +18,22 @@ import { isParent, type ShellMember } from './appShellState';
 /**
  * The household screens, as route segments under the shell's base path.
  *
- * Six, matching the pill row. Nothing here is a parent screen: the authoring counterparts —
+ * Eight, matching the pill row. Nothing here is a parent screen: the authoring counterparts —
  * planning the week's meals, writing routine steps, handing out tasks, choosing what gets sent —
  * are segments of `parentPaths` instead.
+ *
+ * `upcoming` and `usually` were added after the first six. Both existed as built, specified React
+ * surfaces with nowhere to be: `UpcomingPanel` was mounted nowhere at all, and `UsuallyPage` was
+ * rendered as a footer panel underneath the meal week because `HouseShell` was not its module's
+ * file to edit. Each is a sibling of the pill above it — `upcoming` is the long view of the
+ * calendar, `usually` the long view of the kitchen — which is why both sit directly after theirs.
  */
 export const housePaths = {
     today: 'today',
     calendar: 'calendar',
+    upcoming: 'upcoming',
     meals: 'meals',
+    usually: 'usually',
     lists: 'lists',
     routines: 'routines',
     inbox: 'inbox',
@@ -65,9 +73,25 @@ export interface HouseNavItem {
      * different locale modules — each pill is named by the module whose screen it opens, so
      * `HouseShell` owns the mapping and this file stays free of the string tree.
      */
-    readonly labelKey: 'today' | 'calendar' | 'meals' | 'lists' | 'routines' | 'inbox';
+    readonly labelKey:
+        | 'today'
+        | 'calendar'
+        | 'upcoming'
+        | 'meals'
+        | 'usually'
+        | 'lists'
+        | 'routines'
+        | 'inbox';
     /** The `Icon` name drawn beside the label. */
-    readonly icon: 'clock' | 'calendar' | 'utensils' | 'basket' | 'repeat' | 'inbox';
+    readonly icon:
+        | 'clock'
+        | 'calendar'
+        | 'arrow-right'
+        | 'utensils'
+        | 'star'
+        | 'basket'
+        | 'repeat'
+        | 'inbox';
     /** What the screen requires. */
     readonly requires: HouseScreenRequirement;
 }
@@ -83,7 +107,9 @@ export interface HouseNavItem {
 export const houseNavItems: readonly HouseNavItem[] = [
     { path: housePaths.today, labelKey: 'today', icon: 'clock', requires: 'member' },
     { path: housePaths.calendar, labelKey: 'calendar', icon: 'calendar', requires: 'member' },
+    { path: housePaths.upcoming, labelKey: 'upcoming', icon: 'arrow-right', requires: 'member' },
     { path: housePaths.meals, labelKey: 'meals', icon: 'utensils', requires: 'member' },
+    { path: housePaths.usually, labelKey: 'usually', icon: 'star', requires: 'member' },
     { path: housePaths.lists, labelKey: 'lists', icon: 'basket', requires: 'member' },
     { path: housePaths.routines, labelKey: 'routines', icon: 'repeat', requires: 'member' },
     { path: housePaths.inbox, labelKey: 'inbox', icon: 'inbox', requires: 'member' },
