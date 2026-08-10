@@ -29,7 +29,11 @@ echo "Deploying ${VERSION} to ${HOST}:${DIR}"
 
 # `bash -s` with a heredoc rather than one long quoted ssh command string: the quoting stays sane,
 # and `set -euo pipefail` applies on the remote side too, so a failed pull stops before `up -d`.
-ssh "$HOST" bash -euo pipefail -s -- "$VERSION" "$DIR" <<'REMOTE'
+# `|| deploy_status=$?` rather than a bare call: `set -e` is on, so an unguarded failure would exit
+# here and the rollback hint below would never print — which is the one line you want when a deploy
+# has just gone wrong.
+deploy_status=0
+ssh "$HOST" bash -euo pipefail -s -- "$VERSION" "$DIR" <<'REMOTE' || deploy_status=$?
 version="$1"
 dir="$2"
 cd "$dir"
@@ -64,7 +68,33 @@ docker compose up -d --remove-orphans
 docker image prune -f
 
 docker compose ps
+
+# `Up` means a process started, not that the app is serving — `home` has no healthcheck, and the
+# failure this catches is a container that is running and answering nothing. Without this you find
+# out when a child taps her face during dinner.
+printf 'waiting for the app to answer'
+ready=no
+for _ in $(seq 1 45); do
+    if curl -sk -o /dev/null -w '%{http_code}' https://localhost/health/ready 2>/dev/null | grep -q '^204$'; then
+        ready=yes; break
+    fi
+    printf '.'; sleep 2
+done
+echo
+if [ "$ready" = yes ]; then
+    echo "/health/ready is 204 — Chronicle and Mongo are reachable."
+else
+    echo "UNHEALTHY: /health/ready never returned 204 within 90s."
+    echo "  The reason is in the log, never in the response body:  docker compose logs --tail=100 home"
+    exit 1
+fi
 REMOTE
 
 echo
+if [ "$deploy_status" -ne 0 ]; then
+    echo "Deploy of ${VERSION} did NOT come up healthy."
+    echo "Roll back with:  ./deploy.sh <previous-version>  — the version you replaced is printed"
+    echo "as 'currently deployed' at the top of this run."
+    exit "$deploy_status"
+fi
 echo "Deployed ${VERSION}. To roll back:  ./deploy.sh <previous-version>"
