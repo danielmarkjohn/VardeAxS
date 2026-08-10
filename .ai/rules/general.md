@@ -213,3 +213,8 @@ wins.
   can get to it. So when a decision lands, the last check is not a green suite: it is naming the
   screen, the control, and the role of the human who taps it. If you cannot, the decision is
   documentation.
+
+  The standing audit — every command with a generated proxy and no React caller, and which absences
+  are deliberate — is
+  `Planning/backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md`. ⚠️ Run it by **import path**, never
+  by type name: two different slices are both called `Set`.
