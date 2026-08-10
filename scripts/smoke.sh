@@ -20,10 +20,13 @@
 # Environment:
 #   BASE_URL      default http://localhost:5000
 #   CHRONICLE     docker container running Chronicle, default homeapp-chronicle-1
+#   STORE_DB      the read-model database; discovered by looking for a `members` collection
 #   EMILY_ID / PAPPA_ID   skip the Mongo lookup and use these instead
 #
 # Requires the Development seed (three members, PIN 1234). Re-running on the same day is safe: the
-# completion checks adapt to a board where today's work is already done.
+# completion checks adapt to a board where today's work is already done. The one that cannot adapt
+# is the everybody's-own control at the end — it needs work the second member has not done today —
+# and it says so and skips rather than passing.
 #
 # bash 3.2 compatible on purpose — macOS ships 3.2, so no mapfile and no readarray.
 
@@ -106,9 +109,44 @@ member_id() {
 EMILY_ID="${EMILY_ID:-$(member_id Emily)}"
 PAPPA_ID="${PAPPA_ID:-$(member_id Pappa)}"
 
+# Why nothing came back, when nothing came back. Four different problems all surface as an empty
+# lookup, and only one of them is the one a reader guesses — an empty answer reads as "the seed has
+# not run" whatever caused it, and sends the next person looking at the seeder. The likeliest cause
+# by a distance is that CHRONICLE names a container that is not there: the default matches what
+# `docker compose up` produces from a directory still called HomeApp, so a checkout under any other
+# name has a different one. Answers empty when the container and the database are both fine, which
+# is the only case where "has the seed run?" is the right question.
+chronicle_trouble() {
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "docker is not on PATH, so nothing here can be read out of Chronicle at all"
+        return
+    fi
+    if ! docker ps --format '{{.Names}}' >/dev/null 2>&1; then
+        echo "the docker daemon is not answering — 'docker ps' failed; is Docker started?"
+        return
+    fi
+    if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$CHRONICLE"; then
+        running=$(docker ps --format '{{.Names}}' 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')
+        if [ -z "$running" ]; then
+            echo "no container named '$CHRONICLE' is running, and neither is anything else — docker compose up -d"
+        else
+            echo "no container named '$CHRONICLE' (CHRONICLE) — running: $running"
+        fi
+        return
+    fi
+    if [ -z "${STORE_DB:-}" ]; then
+        echo "container '$CHRONICLE' is running, but no database in it has a 'members' collection — has the seed run?"
+        return
+    fi
+    echo ""
+}
+
 if [ -z "$EMILY_ID" ] || [ -z "$PAPPA_ID" ]; then
-    fail "found the seeded members" \
-         "no Emily/Pappa in database '${STORE_DB:-<none found>}' via '$CHRONICLE' — has the seed run?"
+    trouble="$(chronicle_trouble)"
+    if [ -z "$trouble" ]; then
+        trouble="no Emily/Pappa in database '$STORE_DB' via '$CHRONICLE' — has the seed run?"
+    fi
+    fail "found the seeded members" "$trouble"
     echo; echo "Set EMILY_ID and PAPPA_ID by hand to run against a non-seeded stack." >&2
     exit 1
 fi
@@ -249,11 +287,11 @@ fi
 
 # ---------------------------------------------------------------------------- one job, one payment
 #
-# ⚠️ UNRUN. Every other check in this file was watched failing before it was trusted; these were
-# written against a machine with no ports free for the stack, so nobody has yet seen them go either
-# way. Treat a pass here as unconfirmed until someone has also seen them go red — plant the defect by
-# making CompleteValidator's shared-work rule read `completionLog` instead of ChoreCompletionLog, and
-# the Pappa refusal below is what should turn.
+# ⚠️ SEEN GREEN, NEVER SEEN RED. Every other check in this file was watched failing before it was
+# trusted. These have since run green against a live stack — 19 of 19, recorded in
+# Planning/SESSION_HANDOVER.md — but the defect they guard has not been planted since, so a pass here
+# is still an unconfirmed one. Plant it by making CompleteValidator's shared-work rule read
+# `completionLog` instead of ChoreCompletionLog, and the Pappa refusal below is what should turn.
 #
 # What they are for: the defect they guard is invisible to the whole xUnit suite in the way that
 # matters, because the suite has one member per scenario and the harness materializes read models per
@@ -373,52 +411,227 @@ fi
 
 # ---------------------------------------------------------------------------- and the other half
 #
-# The regression control. A fix that refused every open chore a sibling had touched would satisfy
-# every check above and quietly halve what a household of two children earns. «Sortere sokker» is
-# open to anyone and is NOT one job — everybody has their own socks — so both members must still be
-# paid for it. It is a weekend chore, so on a weekday there is nothing to check and the section says
-# so rather than passing silently.
+# ⚠️ UNRUN, all of it. The section above has at least been seen green; nothing below this line has
+# been run against a stack in either direction, because the machine it was rewritten on had no ports
+# free for one. Treat a pass here as unconfirmed. Plant the money defect by deleting the
+# `is not { IsSharedWork: true }` early return from CompleteValidator's shared-work rule, which makes
+# it refuse every second completion whether or not there is only one of the job, and «Pappa does his
+# own and is paid too» is what should turn. Plant the board defect by dropping the
+# `.Where(chore => chore.IsSharedWork)` from Board.SharedWorkDoneToday, and «it is still on Pappa's
+# board» is what should turn. They are separate leaks and either can ship without the other.
+#
+# The regression control, and the direction a bad fix breaks. A fix that refused every open chore a
+# sibling had touched would satisfy every check above and quietly halve what a household of two
+# children earns, with nothing on any screen saying so.
+#
+# The chore is discovered rather than named, because naming one is what made this section unrunnable
+# five days out of seven: it asked for «Sortere sokker» by title and that was a weekend chore, so on
+# a weekday the control silently did not run. What it actually needs is a chore that is on today's
+# board for two members, unlocked for both, work everybody owes separately, and worth money — money
+# is the direction the leak breaks.
+#
+# All of that is in the board payload except "everybody owes it separately", which is absent on
+# purpose: a card tells a member what a job gives, never that somebody else may take it first. So
+# that one answer is read from the ChoreDefinition read model in Mongo, through the same door the
+# member ids came through. It is independent of the rule under test — IsSharedWork is projected
+# straight off ChoreDefined and no completion ever writes it — which is what keeps this a control
+# rather than the rule marking its own work.
 
 head1 "Work that is everybody's own is still paid to each of them"
 
-ordinary_title="Sortere sokker"
+# Which chores the household needs done only once, as `<chore-id> true|false`, one to a line. The
+# collection is found by the field rather than by name for the reason the database above is found by
+# contents: a rename must not quietly turn this control into "nothing to check". Concatenated onto a
+# string because the key is a BSON binary UUID and prints as UUID('…') otherwise, and grepped into
+# shape so that a lookup which answered something else entirely cannot be mistaken for an answer.
+chore_sharing() {
+    docker exec "$CHRONICLE" mongosh "$STORE_DB" --quiet --eval \
+        'db.getCollectionNames()
+            .filter(name => db.getCollection(name).findOne({ isSharedWork: { $exists: true } }) !== null)
+            .slice(0, 1)
+            .forEach(name => db.getCollection(name)
+                .find({}, { isSharedWork: 1 })
+                .forEach(chore => print("" + chore._id + " " + (chore.isSharedWork === true))));' \
+        2>/dev/null \
+        | tr -d '\r' \
+        | grep -E '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12} (true|false)$'
+}
 
+sharing=$(chore_sharing | jq -R -s '
+    split("\n")
+        | map(select(length > 0) | split(" ") | {key: (.[0] | ascii_downcase), value: (.[1] == "true")})
+        | from_entries')
+sharing_count=$(printf '%s' "$sharing" | jq 'length' 2>/dev/null)
+[ -z "$sharing_count" ] && sharing_count=0
+
+# One sign-in for both boards: anyone in the household may read anyone's board, deliberately, and
+# reading his as her is a smaller lie about what the app does than signing in twice would suggest.
 sign_in "$EMILY_ID" 1234 >/dev/null
-board=$(get "/api/chores/board/for-member?memberId=$EMILY_ID")
-ordinary=$(echo "$board" | jq -r --arg t "$ordinary_title" 'first(.data[] | select(.title == $t)) | .choreId // empty')
+her_board=$(get "/api/chores/board/for-member?memberId=$EMILY_ID")
+his_board=$(get "/api/chores/board/for-member?memberId=$PAPPA_ID")
 
-if [ -z "$ordinary" ]; then
-    info "\"$ordinary_title\" is a weekend chore and is not on today's board, so this cannot be checked"
-    info "Run this on a Saturday or a Sunday for the control that matters most."
+boards_loaded=false
+if echo "$her_board" | jq -e '.isSuccess == true' >/dev/null 2>&1 &&
+   echo "$his_board" | jq -e '.isSuccess == true' >/dev/null 2>&1; then
+    boards_loaded=true
+fi
+
+selection=""
+if [ "$boards_loaded" = true ]; then
+    selection=$(jq -n --argjson hers "$her_board" --argjson his "$his_board" --argjson sharing "$sharing" '
+        # Locked teasers ride along in the payload and ignore the weekday schedule, so a card with
+        # levels still to climb is not work anybody is being offered today.
+        def due: [.data[]? | select(.levelsUntilUnlocked == 0) | {
+            choreId: (.choreId | ascii_downcase),
+            title: .title,
+            reward: (.reward // 0),
+            isDone: .isDone
+        }];
+        ($hers | due) as $hers
+        | ($his | due) as $his
+        | ($his | map({key: .choreId, value: .isDone}) | from_entries) as $hisDone
+        # Bound to $card because a pipe rebinds `.`: inside `$sharing | has(.choreId)` the input is
+        # $sharing, so .choreId is read off the map rather than off the card. It throws rather than
+        # answering wrongly, which is the good version of this mistake, and it was caught that way.
+        | {
+            # A chore on her board that the definitions said nothing about means the lookup found
+            # the wrong collection. Reported rather than shrugged at: `$sharing[.choreId] | not`
+            # would call every unknown chore everybody-owns-their-own, which is the same mistake
+            # `// empty` makes about false, and it would pick a shared chore for a control whose
+            # whole claim is that the chore is not shared.
+            unknown: [$hers[] | . as $card | select($sharing | has($card.choreId) | not) | .title],
+            ours: [$hers[] | . as $card
+                | select(($hisDone | has($card.choreId)) and $sharing[$card.choreId] == false)]
+        }
+        | {
+            unknown: .unknown,
+            ours: [.ours[].title],
+            # His, not hers: he is the second member, and the control is a claim about what the
+            # second member is still allowed to earn.
+            chosen: ([.ours[] | select($hisDone[.choreId] == false)]
+                | sort_by([-.reward, (.title | ascii_downcase)])
+                | first)
+        }')
+fi
+
+unknown=$(printf '%s' "$selection" | jq -r '.unknown | join(", ")' 2>/dev/null)
+ours=$(printf '%s' "$selection" | jq -r '.ours | join(", ")' 2>/dev/null)
+chosen=$(printf '%s' "$selection" | jq -r '.chosen.choreId // empty' 2>/dev/null)
+chosen_title=$(printf '%s' "$selection" | jq -r '.chosen.title // empty' 2>/dev/null)
+chosen_reward=$(printf '%s' "$selection" | jq -r '.chosen.reward // 0' 2>/dev/null)
+
+if [ "$boards_loaded" != true ]; then
+    hers_verdict=$(echo "$her_board" | jq -c '{isSuccess,hasExceptions}' 2>/dev/null)
+    his_verdict=$(echo "$his_board" | jq -c '{isSuccess,hasExceptions}' 2>/dev/null)
+    fail "both boards load for the everybody's-own control" \
+         "hers ${hers_verdict:-<unreadable>}, his ${his_verdict:-<unreadable>}"
+elif [ -z "$selection" ]; then
+    fail "the two boards can be compared" "the board payload did not read as the expected shape"
+elif [ "$sharing_count" -eq 0 ]; then
+    trouble="$(chronicle_trouble)"
+    info "no chore definitions came back, so one job cannot be told apart from work everybody owes"
+    info "separately, and this control did not run."
+    if [ -n "$trouble" ]; then
+        info "$trouble"
+    else
+        info "'$STORE_DB' via '$CHRONICLE' holds no collection with an isSharedWork field on it."
+    fi
+elif [ -n "$unknown" ]; then
+    info "the chore definitions in '$STORE_DB' do not cover Emily's board ($unknown), so which of"
+    info "her chores are one job cannot be told and this control did not run. The lookup is reading"
+    info "the wrong collection — set STORE_DB, or reseed."
+elif [ -z "$chosen" ]; then
+    if [ -z "$ours" ]; then
+        info "everything due on both boards today is one job the household needs done once, so there"
+        info "is nothing here that two members may both be paid for and this control did not run."
+        info "The seed has to carry at least one unshared chore due every day — «Sortere sokker» is"
+        info "the one — or this control is only runnable on the days that chore happens to fall on."
+    else
+        info "Pappa has already done today's unshared work ($ours), so there is nothing left he can"
+        info "be paid for and this control did not run. It needs work he has not done today:"
+        info "docker compose down -v && docker compose up -d"
+    fi
 else
-    ordinary_state=$(echo "$board" | card_state "$ordinary")
-    if [ "$ordinary_state" != "done" ]; then
-        first_sort=$(post /api/chores/complete "{\"memberId\":\"$EMILY_ID\",\"choreId\":\"$ordinary\"}")
-        if echo "$first_sort" | accepted; then
-            pass "Emily sorts her own socks and is paid"
+    info "using \"$chosen_title\" — $chosen_reward kr, and everybody has their own"
+
+    her_before_owed=""
+    her_state=$(echo "$her_board" | card_state "$chosen")
+    if [ "$her_state" = "done" ]; then
+        info "Emily has already done hers today, so her half is skipped"
+    else
+        her_before_owed=$(owed_for "$EMILY_ID")
+        hers=$(post /api/chores/complete "{\"memberId\":\"$EMILY_ID\",\"choreId\":\"$chosen\"}")
+        if echo "$hers" | accepted; then
+            pass "Emily does her own and it is accepted"
         else
-            fail "Emily sorts her own socks and is paid" "$(echo "$first_sort" | verdict)"
+            fail "Emily does her own and it is accepted" "$(echo "$hers" | verdict)"
+        fi
+    fi
+
+    # The board half, and the exact inversion of the check in the section above: a finished shared
+    # job leaves everybody else's board, and work everybody owes separately must not. A card that
+    # vanishes here costs the same as a payment that never arrives — the job is simply gone from the
+    # day of everybody who did not get to it first, and nothing explains where it went.
+    his_board=$(get "/api/chores/board/for-member?memberId=$PAPPA_ID")
+    his_state=$(echo "$his_board" | card_state "$chosen")
+    if [ "$his_state" = "not-done" ]; then
+        pass "it is still on Pappa's board after Emily has done hers"
+    else
+        fail "it is still on Pappa's board after Emily has done hers" "his card came back '$his_state'"
+        info "The board's shared-work filter has leaked into work everybody owes separately."
+    fi
+
+    # Read after the board round trip above, which is what makes this a reading of a projection that
+    # has demonstrably caught up rather than one that might not have.
+    if [ -n "$her_before_owed" ] && [ "$chosen_reward" != "0" ]; then
+        her_after_owed=$(owed_for "$EMILY_ID")
+        her_expected=$((her_before_owed + chosen_reward))
+        if [ "$her_after_owed" = "$her_expected" ]; then
+            pass "and she is owed $chosen_reward kr more for it ($her_before_owed → $her_after_owed)"
+        else
+            fail "and she is owed $chosen_reward kr more for it" \
+                 "was $her_before_owed, expected $her_expected, got ${her_after_owed:-<empty>}"
+        fi
+    fi
+
+    me=$(sign_in "$PAPPA_ID" 1234)
+    if echo "$me" | jq -e '.memberId' >/dev/null 2>&1; then
+        before_owed=$(owed_for "$PAPPA_ID")
+
+        his=$(post /api/chores/complete "{\"memberId\":\"$PAPPA_ID\",\"choreId\":\"$chosen\"}")
+        if echo "$his" | accepted; then
+            pass "and Pappa does his own and is paid too"
+        else
+            fail "and Pappa does his own and is paid too" "$(echo "$his" | verdict)"
+            info "The shared-work rule has leaked into work everybody owes separately. A household of"
+            info "two is now earning half of what it should, and no screen anywhere says so."
+        fi
+
+        his_board=$(get "/api/chores/board/for-member?memberId=$PAPPA_ID")
+        his_state=$(echo "$his_board" | card_state "$chosen")
+        if [ "$his_state" = "done" ]; then
+            pass "his own card is ticked on his own board"
+        else
+            fail "his own card is ticked on his own board" "his card came back '$his_state'"
+        fi
+
+        after_owed=$(owed_for "$PAPPA_ID")
+        if [ "$chosen_reward" = "0" ]; then
+            info "\"$chosen_title\" is a plikt and pays nothing, so the money half could not be checked"
+        elif [ -n "$before_owed" ] && [ -n "$after_owed" ]; then
+            expected=$((before_owed + chosen_reward))
+            if [ "$after_owed" = "$expected" ]; then
+                pass "and it reached his balance, in full ($before_owed → $after_owed)"
+            else
+                fail "and it reached his balance, in full" \
+                     "was $before_owed, expected $expected, got $after_owed"
+            fi
+        else
+            fail "and it reached his balance, in full" \
+                 "was ${before_owed:-<empty>}, now ${after_owed:-<empty>}"
         fi
     else
-        info "Emily has already sorted hers today"
-    fi
-
-    sign_in "$PAPPA_ID" 1234 >/dev/null
-    before_owed=$(owed_for "$PAPPA_ID")
-    his_sort=$(post /api/chores/complete "{\"memberId\":\"$PAPPA_ID\",\"choreId\":\"$ordinary\"}")
-    if echo "$his_sort" | accepted; then
-        pass "and Pappa sorts his own and is paid too"
-    else
-        fail "and Pappa sorts his own and is paid too" "$(echo "$his_sort" | verdict)"
-        info "The shared-work rule has leaked into ordinary chores. Everybody's own work is now"
-        info "being treated as one job, and a household of two is earning half of what it should."
-    fi
-
-    after_owed=$(owed_for "$PAPPA_ID")
-    if [ -n "$before_owed" ] && [ -n "$after_owed" ] && [ "$after_owed" -gt "$before_owed" ]; then
-        pass "and it reached his balance ($before_owed → $after_owed)"
-    else
-        fail "and it reached his balance" "was ${before_owed:-<empty>}, now ${after_owed:-<empty>}"
+        fail "Pappa signs in for the everybody's-own control" "$(echo "$me" | head -c 200)"
     fi
 fi
 
