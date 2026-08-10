@@ -11,9 +11,9 @@ Two of those are deliberate and say so. The rest are not.
 
 | Command | Reachable? | What it means |
 |---|---|---|
-| `Chores/Decline` | ❌ **gap** | [D10](../Decisions/DECIDED-D10-a-decline-is-free.md) — «Ikke i dag». Being fixed now |
-| `Household/Members/Preferences/Set` | ❌ **gap, and the worst one** | [D11](../Decisions/DECIDED-D11-the-streak-defaults-off.md) — see below |
-| `Household/Members/SetPin` | ❌ gap | *"Gives a member a sign-in code, or takes theirs away."* A PIN can be chosen when a member is created and never changed or removed after. A child who outgrows tapping her picture, or a parent who wants their code changed, has no way to do it |
+| `Chores/Decline` | ✅ **closed** | «Ikke i dag» is on every card. [D10](../Decisions/DECIDED-D10-a-decline-is-free.md) |
+| `Household/Members/Preferences/Set` | ✅ **closed** | Three switches on the member's **own** progress screen — see below |
+| `Household/Members/SetPin` | ✅ **closed** | A sign-in-code column on the household table, with **removing** a code as its own button — it was unreachable twice over, because `SetPin.Pin` was non-nullable too |
 | `Calendar/Events/Reschedule` | ❌ unfinished | The Calendar agent said so plainly: the detail screen offers cancel only |
 | `Calendar/Events/Recur` | ❌ unfinished | Same |
 | `Rewards/Claim` | ✅ **deliberate** | `ShowcasePage.tsx:34`: *"Read-only by design. Claiming a reward is a conversation with a parent that happens in the kitchen."* Consistent with [D8](../Decisions/DECIDED-D8-the-app-never-moves-money.md). **Not a defect** |
@@ -39,6 +39,36 @@ defaults apply and cannot be declined, which is precisely the state D11 exists t
 ⚠️ It is worse than an unreachable feature, because it looks finished from every angle an agent
 normally checks: the slice is built, the specs pass, the read model is wired through three modules,
 and the decision is marked DECIDED.
+
+## ✅ Three of the four closed, 2026-08-10 — and the fixes found more
+
+**D11's switch lives on the member's own progress screen**, not a parent's. A parent settings screen
+would have reproduced the defect one level up: D11 says the exit must be reachable *"without a
+conversation about it"*, and one you ask a parent for is not that. `SetValidator` already permits
+`session.Is(memberId) || session.IsParent`, so a parent can still change a child's — through the
+child's screen, in front of her. Verified in a browser: *"Levels and experience — When this is off,
+every chore is open to me."*
+
+**Three switches, not twelve.** Only `ShowLevels`, `ShowStreak` and `ShowLockedWork` are read by
+anything; the other nine dimensions have zero readers. A switch for a setting nothing honours is a
+promise the app quietly breaks. `Set` replaces the whole record, so the nine are read back and
+re-sent untouched.
+
+Two things fell out of the work that were not on this list:
+
+- **`SetPin` was unreachable twice over.** `SetPin.Pin` was non-nullable, so the form gated Save on
+  typing a code and **removing** one was impossible — the same D12 defect `Add` had already fixed.
+- ⚠️ **The family board rendered a choice as a deficit.** An opted-out member drew as *"Level 1"*
+  beside a sibling at level 5, on the one screen `domain.md` designs never to rank anybody. It reads
+  *Turned off* now.
+
+⚠️ **Still open, and a bigger pass than this record:** `MemberPreferences.Default` publishes
+`/api/household/members/preferences/default` with `roles: []`, and **twelve more files carry the same
+shape** — `Chores/Board`, all four `Calendar` views, several `Kitchen` slices, `Planning/Tasks/Board`
+and `Notifications`. `Household/Members/Listing` is a deliberate `[AllowAnonymous]` and is fine. The
+fix that works is the separate-class move proven twice now (`Arrears`, then `Tally`); ⚠️ note that
+`MemberPreferences.Default`'s own `<remarks>` recommends `[Roles]`, which breaks the container and
+takes ~280 specs with it, and does **not** mention the move that works.
 
 ## Why no gate sees any of this
 
