@@ -93,14 +93,16 @@ builder.Services.AddSingleton<IHouseholdClock, HouseholdClock>();
 builder.Services.AddSingleton<IPinHasher, PinHasher>();
 builder.Services.AddScoped<IMemberSession, MemberSession>();
 
-// Notifications reach people over channels rather than over one hard-coded transport. The log
-// channel is registered unconditionally and first: it needs no configuration, it cannot fail for
-// reasons outside the house, and it makes the audience, preference and quiet-hour rules above it
-// observable on an install where nothing has been set up. Web Push is registered alongside it and
-// deliberately sends nothing yet — see Notifications/Delivery/WebPushNotificationChannel.cs and
-// Planning/design/NOTIFICATIONS.md §5 for what it still needs.
+// Notifications are pull only — D15. Nothing is delivered to a device; a notice lands in the
+// household's inbox and waits until somebody comes and looks. The log channel stays as a
+// diagnostic, because it makes the audience, preference and quiet-hour rules observable on an
+// install where nothing has been set up, and it cannot fail for reasons outside the house.
+//
+// There is deliberately no second channel here. A push transport was refused rather than deferred:
+// see Planning/Decisions/DECIDED-D15-notifications-are-pull-only.md. Do not add one back without
+// overturning that decision — a delivery seam sitting empty is an invitation, which is exactly why
+// the Web Push stub was deleted rather than left registered and inert.
 builder.Services.AddSingleton<INotificationChannel, LogNotificationChannel>();
-builder.Services.AddSingleton<INotificationChannel, WebPushNotificationChannel>();
 builder.Services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
 
 // The production way into a brand new household. Adding a member requires an administrator, and a

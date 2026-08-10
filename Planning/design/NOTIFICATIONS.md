@@ -324,43 +324,24 @@ The digest is composed from **exactly what `MemberInbox` returns**, never from a
 second query of its own. Two screens disagreeing about what is waiting is how a
 parent learns to trust neither.
 
-## 5. What Web Push still needs
+## 5. Web Push was refused, not deferred
 
-`WebPushNotificationChannel` implements the interface and **sends nothing**. It
-records what it would have sent (bounded at 50, so a diagnostic on a home server
-is not a memory leak with good intentions) and logs at Debug. The shape is real,
-specified and registered; the transport is not there.
+**Notifications are pull only — see
+[`../Decisions/DECIDED-D15-notifications-are-pull-only.md`](../Decisions/DECIDED-D15-notifications-are-pull-only.md).**
 
-Web Push is the right eventual answer rather than e-mail or SMS: the frontend is
-an installable PWA on a household LAN with no outbound mail server, no phone
-number and no vendor account, and Web Push is the only transport that reaches a
-locked phone from a server the family owns, for free, with no third party holding
-what a seven-year-old did on a Tuesday.
+This section used to specify what the Web Push transport still needed: a VAPID key pair, a
+subscription store, a service worker, payload encryption. None of that is being built.
+`WebPushNotificationChannel` has been deleted along with its registration, because a stub whose
+remarks explain exactly what three things to add is an invitation rather than a placeholder.
 
-Three things are missing, and none of them is code in that class:
+A notice lands in the household's inbox and waits until somebody comes and looks. That closes the
+quiet-hours delivery-drop problem **by construction** rather than by rule: nothing can be dropped on
+the way to a device when nothing travels to a device.
 
-1. **A VAPID key pair.** Identifies this server to the browser push services.
-   Generated once, kept out of the repository, mounted as a secret and read from
-   configuration. Losing it invalidates every existing subscription.
-2. **A subscription store.** The browser hands back an endpoint URL plus two keys
-   (`p256dh`, `auth`) **per device per member**, and they expire. The
-   event-sourced answer is a `PushSubscriptionRegistered` event on the member's
-   stream and a per-member read model — and the credential-shaped part of it must
-   never reach a read model a query returns, exactly as the PIN verifier does not
-   (see `Household/Members/Credentials/`). Expiry needs a
-   `PushSubscriptionExpired` event when a push service answers 404/410, so a dead
-   endpoint stops being retried.
-3. **A service worker** in the frontend that asks for notification permission at
-   a moment that makes sense — never on first load; after the first reward is
-   claimed is the honest moment — subscribes, posts the subscription to a new
-   command, and renders the payload. Permission denied must be a first-class
-   state the settings screen can explain, not a silent failure.
-
-**A NuGet package will be needed and was deliberately not added.** Sending
-requires payload encryption (RFC 8291) and signed VAPID JWTs (RFC 8292), which is
-not code worth hand-rolling. Adding a dependency for a path that cannot run yet is
-how a household app acquires an unused transitive tree — so the decision, and the
-package choice, belong to whoever wires the keys.
+What survives is the whole read side, unchanged — the reactor, the dispatcher, the audience,
+preference and quiet-hour rules, the digest, read receipts and the inbox. `LogNotificationChannel`
+stays as a labelled diagnostic, because it makes those rules observable on an install where nothing
+has been configured.
 
 ## 6. Open — what this does NOT close
 
