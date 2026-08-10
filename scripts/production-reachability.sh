@@ -47,10 +47,16 @@ fi
 printf '\033[1mStarting Varde with ASPNETCORE_ENVIRONMENT=Production on %s\033[0m\n' "$BASE"
 note "no Household__FirstAdministrator__* is set, so the D16 bootstrap does nothing"
 
+# Mongo and Chronicle are pinned even though nothing here reads a read model: unpinned, the app
+# dials :27017 and :35000, which on this machine belong to a different repository's compose project.
+# It connects perfectly happily and nothing looks wrong, which is exactly the problem.
 (
     cd "$ROOT" || exit 1
     ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_URLS="$BASE" \
+    Cratis__MongoDB__Server=mongodb://localhost:27117 \
+    Cratis__MongoDB__Database=Varde \
+    Cratis__Chronicle__ConnectionString='chronicle://localhost:35100/?skipTlsValidation=true' \
     dotnet run --project Source/Varde -c Debug --no-launch-profile
 ) > "$LOG" 2>&1 &
 APP_PID=$!
@@ -67,6 +73,29 @@ if [ "$ready" -ne 1 ]; then
 fi
 
 status() { curl -s -o /dev/null -w '%{http_code}' --max-time 8 "$BASE$1" 2>/dev/null; }
+body()   { curl -s --max-time 8 "$BASE$1" 2>/dev/null; }
+
+# Every Arc query answers with an envelope carrying a correlationId, whatever else is in it. The SPA
+# fallback answers HTML. That is the only reliable way to tell "this route is not a query" from "this
+# route is a query that answered", because MapFallbackToFile serves index.html with a 200 for any
+# unmatched path that has no file extension — including /api/anything. A status-only check cannot see
+# the difference and would read a deleted route's 200 as a wide-open one, or an alive one as dead.
+answered_with_data() { printf '%s' "$1" | grep -q 'correlationId'; }
+
+# A route that is off the wire: either it refuses a signed-out caller, or it is not an endpoint at all
+# and the SPA fallback picked it up. What it must never do is hand over a query envelope.
+refuses() {
+    local route="$1" what="$2" code payload
+    code=$(status "$route")
+    payload=$(body "$route")
+    if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+        ok "$what refuses a signed-out caller ($code)"
+    elif answered_with_data "$payload"; then
+        bad "$route answered $code with query data to a signed-out caller — $what is on the wire"
+    else
+        ok "$what is not a route at all ($code, and no query envelope)"
+    fi
+}
 
 echo
 printf '\033[1mA signed-out browser can load the shell\033[0m\n'
@@ -127,6 +156,44 @@ fi
 code=$(status "/api/identity/me")
 if [ "$code" = "200" ]; then ok "/api/identity/me still answers anonymously, so sign-in can begin"
 else bad "/api/identity/me is $code — the picker cannot start"; fi
+
+echo
+printf '\033[1mAnd the helpers Arc used to publish are off the wire\033[0m\n'
+note "Arc discovers a static method on a read model by its return shape, not by its accessibility,"
+note "so a composition helper or a factory becomes a route with an empty roles array. These are the"
+note "twelve that were moved onto static classes of their own; none of them is a query anybody asks."
+
+refuses /api/chores/board/from                          "the chore board's card mapper"
+refuses /api/chores/board/shared-work-done-today        "the shared-work lookup"
+refuses /api/planning/tasks/board/from                  "the task board's entry mapper"
+refuses /api/planning/tasks/board/ordered               "the task board's ordering"
+refuses /api/calendar/upcoming/from                     "the upcoming list's entry mapper"
+refuses /api/calendar/upcoming/compose                  "the upcoming list's composition"
+refuses /api/notifications/inbox/nothing-read-yet       "the empty-receipts factory"
+refuses /api/notifications/preferences/unspoken         "the unspoken-preferences factory"
+refuses /api/kitchen/balancing/dinners-from             "the diary-to-registry join"
+refuses /api/kitchen/calendar/compose                   "the kitchen week's composition"
+refuses /api/kitchen/usually/remember                   "the remembered-dish mapper"
+refuses /api/household/members/preferences/default      "the preference-defaults factory"
+
+echo
+printf '\033[1mWhile the one query that must stay open is still open\033[0m\n'
+note "closing routes is easy to overshoot, and overshooting here locks the household out of its own"
+note "app: nothing paints the sign-in picker and nobody can get far enough to be refused anything"
+
+# AllowAnonymous on Member.AllMembers, on purpose — see the remarks there. It is an observable query,
+# so it answers 202 with an empty envelope and delivers its rows over a websocket; curl cannot read
+# the rows and must not try. The envelope is the point: if this route were ever deleted, the SPA
+# fallback would answer 200 with index.html and a status-only check would call that a pass.
+code=$(status "/api/household/members/listing/all-members")
+payload=$(body "/api/household/members/listing/all-members")
+if answered_with_data "$payload" && { [ "$code" = "200" ] || [ "$code" = "202" ]; }; then
+    ok "the member listing still answers a signed-out caller ($code), so the picker can paint"
+elif [ "$code" = "401" ] || [ "$code" = "403" ]; then
+    bad "the member listing is $code — the sign-in screen has been locked behind sign-in"
+else
+    bad "the member listing answered $code with no query envelope — the picker has lost its route"
+fi
 
 echo
 printf '\033[1mResult\033[0m\n'

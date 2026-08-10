@@ -88,7 +88,7 @@ public record KitchenWeek(DateOnly From, DateOnly To, IEnumerable<KitchenDay> Da
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<KitchenWeek> ThisWeek(IReadModels readModels, IHouseholdClock clock) =>
-        Compose(Balance.StartOfWeek(clock.Today()), readModels);
+        Filling.Compose(Balance.StartOfWeek(clock.Today()), readModels);
 
     /// <summary>
     /// The calendar for the week a given day falls in.
@@ -102,11 +102,43 @@ public record KitchenWeek(DateOnly From, DateOnly To, IEnumerable<KitchenDay> Da
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<KitchenWeek> ForWeekOf(DateOnly date, IReadModels readModels) =>
-        Compose(Balance.StartOfWeek(date), readModels);
+        Filling.Compose(Balance.StartOfWeek(date), readModels);
+}
 
-    static async Task<KitchenWeek> Compose(DateOnly monday, IReadModels readModels)
+/// <summary>
+/// Fills the seven days of a week from the registry, the plans and the diary.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than private statics on <see cref="KitchenWeek"/>, and the reason
+/// is authorization rather than taste.</b> Arc discovers a static method on a read model by its return
+/// shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/> does
+/// not opt out of that half — it only hides the method from C# callers. While this sat on the read
+/// model the Release build emitted <c>/api/kitchen/calendar/compose</c> into the proxy with an
+/// <b>empty roles array</b>, beside a <c>ThisWeek</c> and a <c>ForWeekOf</c> that each name all three
+/// roles explicitly.
+/// <para>
+/// This is the method the mutation was run on, and it is worth recording exactly. Against a
+/// Production host the route answered <b>404</b> while it was private and <b>401</b> the moment it was
+/// made public, so the endpoint is registered by accessibility while the proxy entry is written
+/// regardless — the client artifact was the open half. Moving it here removes both.
+/// </para>
+/// <para>
+/// <c>Calendar/Agenda</c>'s <c>Folding</c> records what does <i>not</i> work: a local function is
+/// lowered to a private static on the same type, so the generator still finds it. <b>Do not fold these
+/// back in.</b>
+/// </para>
+/// </remarks>
+public static class Filling
+{
+    /// <summary>
+    /// The seven days of the week beginning on a Monday.
+    /// </summary>
+    /// <param name="monday">The Monday the week starts on.</param>
+    /// <param name="readModels">Reads the registry, the plans and the diary.</param>
+    /// <returns>The week, empty days included.</returns>
+    public static async Task<KitchenWeek> Compose(DateOnly monday, IReadModels readModels)
     {
-        var sunday = monday.AddDays(DaysInWeek - 1);
+        var sunday = monday.AddDays(KitchenWeek.DaysInWeek - 1);
 
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
@@ -129,8 +161,8 @@ public record KitchenWeek(DateOnly From, DateOnly To, IEnumerable<KitchenDay> Da
                 dishes.ContainsKey(making.Dish))
             .ToList();
 
-        var days = new List<KitchenDay>(DaysInWeek);
-        for (var offset = 0; offset < DaysInWeek; offset++)
+        var days = new List<KitchenDay>(KitchenWeek.DaysInWeek);
+        for (var offset = 0; offset < KitchenWeek.DaysInWeek; offset++)
         {
             var date = monday.AddDays(offset);
 
@@ -156,10 +188,11 @@ public record KitchenWeek(DateOnly From, DateOnly To, IEnumerable<KitchenDay> Da
     /// <param name="plan">The plan it came from, or the unset sentinel when it was made unplanned.</param>
     /// <returns>The calendar entry.</returns>
     /// <remarks>
-    /// Named EntryFor rather than the more natural From because <see cref="KitchenWeek"/> already has
-    /// a positional parameter called From — the Monday it starts on — and a record's parameter and a
-    /// member cannot share a name.
+    /// Named EntryFor rather than the more natural From because it was written on
+    /// <see cref="KitchenWeek"/>, which already has a positional parameter called From — the Monday it
+    /// starts on — and a record's parameter and a member cannot share a name. Out here the clash is
+    /// gone, but the name says what it does and is left alone.
     /// </remarks>
-    static CalendarEntry EntryFor(Dish dish, PlanId plan) =>
+    public static CalendarEntry EntryFor(Dish dish, PlanId plan) =>
         new(dish.Id, dish.Name, dish.Kind, dish.MainIngredients, dish.Diet, dish.Effort, dish.Attention, plan);
 }

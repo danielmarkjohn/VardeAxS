@@ -91,7 +91,7 @@ public abstract class a_household_with_two_children : Specification
 
         ReadModels
             .GetInstanceById<MemberPreferences>(member.Value.ToString())
-            .Returns(Task.FromResult(MemberPreferences.Default(member, MemberRole.Child)));
+            .Returns(Task.FromResult(Presentation.Default(member, MemberRole.Child)));
 
         // Nobody has set anything aside, which the query reads as an absent instance rather than an
         // empty one — that is the shape a member who has never declined a chore actually has.

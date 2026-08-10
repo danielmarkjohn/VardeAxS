@@ -76,7 +76,7 @@ public record UpcomingEvent(
         int days,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(memberId, wholeHousehold: false, days, readModels, clock);
+        Counting.Compose(memberId, wholeHousehold: false, days, readModels, clock);
 
     /// <summary>
     /// What is coming up for the whole household.
@@ -90,9 +90,42 @@ public record UpcomingEvent(
         int days,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(MemberId.NotSet, wholeHousehold: true, days, readModels, clock);
+        Counting.Compose(MemberId.NotSet, wholeHousehold: true, days, readModels, clock);
+}
 
-    static async Task<IEnumerable<UpcomingEvent>> Compose(
+/// <summary>
+/// Works out what is still ahead, and how many days off each of it is.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than private statics on <see cref="UpcomingEvent"/>, and the reason
+/// is authorization rather than taste.</b> Arc discovers a static method on a read model by its return
+/// shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/> does
+/// not opt out of that half — it only hides the method from C# callers. While these sat on the read
+/// model the Release build emitted <c>/api/calendar/upcoming/from</c> and
+/// <c>/api/calendar/upcoming/compose</c> into the proxy with an <b>empty roles array</b>, beside a
+/// <c>ForMember</c> and a <c>ForHousehold</c> that each name all three roles explicitly.
+/// <para>
+/// The sibling slices in this module made the same move for the same reason —
+/// <c>Calendar/Day</c>'s <c>Gathering</c> and <c>Calendar/Agenda</c>'s <c>Folding</c> — and
+/// <c>Chores/Board</c>'s <c>Sifting</c> carries the measurement of what <see langword="private"/>
+/// still buys on the server side. A local function does <b>not</b> work: the compiler lowers it to a
+/// private static on the same type and the generator finds it again. <b>Do not fold these back
+/// in.</b>
+/// </para>
+/// </remarks>
+public static class Counting
+{
+    /// <summary>
+    /// What is coming up over a horizon, for the household or for one member.
+    /// </summary>
+    /// <param name="memberId">The member whose list it is, or the unset sentinel for the
+    /// household's.</param>
+    /// <param name="wholeHousehold">Whether to take everything rather than one member's share.</param>
+    /// <param name="days">How many days ahead to look, counting today.</param>
+    /// <param name="readModels">Reads the calendar entries.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The next things, soonest first.</returns>
+    public static async Task<IEnumerable<UpcomingEvent>> Compose(
         MemberId memberId,
         bool wholeHousehold,
         int days,
@@ -100,7 +133,7 @@ public record UpcomingEvent(
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        var to = today.AddDays(Varde.Calendar.Horizon.Days(days, DefaultHorizonDays) - 1);
+        var to = today.AddDays(Varde.Calendar.Horizon.Days(days, UpcomingEvent.DefaultHorizonDays) - 1);
 
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
@@ -116,7 +149,13 @@ public record UpcomingEvent(
         ];
     }
 
-    static UpcomingEvent From(CalendarOccurrence occurrence, DateOnly today) =>
+    /// <summary>
+    /// One calendar landing as it appears on the list.
+    /// </summary>
+    /// <param name="occurrence">The landing.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>The entry, with its countdown filled in.</returns>
+    public static UpcomingEvent From(CalendarOccurrence occurrence, DateOnly today) =>
         new(
             occurrence.EventId,
             occurrence.Title,

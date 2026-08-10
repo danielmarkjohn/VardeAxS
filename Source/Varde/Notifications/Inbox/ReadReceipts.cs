@@ -29,19 +29,6 @@ public record MemberReadReceipts(
     IEnumerable<NotificationId> Read)
 {
     /// <summary>
-    /// A member who has never read anything.
-    /// </summary>
-    /// <param name="memberId">The member.</param>
-    /// <returns>Empty receipts.</returns>
-    /// <remarks>
-    /// A member has no receipts at all until they first tap something, so every reader needs this
-    /// rather than a null check — and "has read nothing" is the same fact as "has no receipts", so it
-    /// is the same value.
-    /// </remarks>
-    public static MemberReadReceipts NothingReadYet(MemberId memberId) =>
-        new(memberId, NotificationId.NotSet, []);
-
-    /// <summary>
     /// Whether a notice has already been taken in.
     /// </summary>
     /// <param name="notificationId">The notice to check.</param>
@@ -68,7 +55,7 @@ public class MemberReadReceiptsReducer : IReducerFor<MemberReadReceipts>
         MemberReadReceipts? current,
         EventContext context)
     {
-        var receipts = current ?? NothingReadYet(context);
+        var receipts = current ?? EmptyFor(context);
         return receipts.HasRead(@event.NotificationId)
             ? receipts
             : receipts with { Read = [.. receipts.Read ?? [], @event.NotificationId] };
@@ -96,13 +83,56 @@ public class MemberReadReceiptsReducer : IReducerFor<MemberReadReceipts>
         MemberReadReceipts? current,
         EventContext context)
     {
-        var receipts = current ?? NothingReadYet(context);
+        var receipts = current ?? EmptyFor(context);
         var watermark = receipts.ReadThrough ?? NotificationId.NotSet;
         return @event.ReadThrough.Value <= watermark.Value
             ? receipts
             : receipts with { ReadThrough = @event.ReadThrough };
     }
 
-    static MemberReadReceipts NothingReadYet(EventContext context) =>
-        MemberReadReceipts.NothingReadYet(new MemberId(Guid.Parse(context.EventSourceId.Value)));
+    static MemberReadReceipts EmptyFor(EventContext context) =>
+        Receipts.NothingReadYet(new MemberId(Guid.Parse(context.EventSourceId.Value)));
+}
+
+/// <summary>
+/// Makes a member's receipts when they have none.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a static factory on <see cref="MemberReadReceipts"/>, and the
+/// reason is authorization rather than taste.</b> Arc discovers a static method on a read model by its
+/// return shape and publishes it as an HTTP query. This one was <see langword="public"/>, so unlike
+/// the private helpers elsewhere in the codebase it was <b>a real registered endpoint</b>:
+/// <c>/api/notifications/inbox/nothing-read-yet</c>, with an <b>empty roles array</b>, measured
+/// answering 401 under Production only because the fallback authorization policy catches everything
+/// that named no roles. An empty roles array is not a role check — it is the absence of one — so any
+/// signed-in member reached it, and outside Production there is no fallback policy to catch it at all.
+/// <para>
+/// It is a factory rather than a query: the answer is a pure function of its argument and contains no
+/// member's data, so nothing was leaked. That is what makes the shape dangerous rather than harmless —
+/// it reviews as fine, and it teaches that a role-less route on a read model is acceptable.
+/// </para>
+/// <para>
+/// ⚠️ <b>Do not "fix" a factory like this by annotating it with <c>[Roles]</c>.</b> That registers it
+/// as a real query endpoint, which breaks the DI container for the whole host: every command then
+/// fails with <c>Unable to resolve service for type 'Cratis.Chronicle.EventStoreName'</c> and roughly
+/// 280 specs go with it. Moving it off the read-model type is the fix that works — the same move
+/// <c>Calendar/Agenda</c>'s <c>Folding</c> and <c>Progression/Profile</c>'s <c>Tally</c> record, and
+/// a local function does not do it, because the compiler lowers one to a private static on the same
+/// type.
+/// </para>
+/// </remarks>
+public static class Receipts
+{
+    /// <summary>
+    /// A member who has never read anything.
+    /// </summary>
+    /// <param name="memberId">The member.</param>
+    /// <returns>Empty receipts.</returns>
+    /// <remarks>
+    /// A member has no receipts at all until they first tap something, so every reader needs this
+    /// rather than a null check — and "has read nothing" is the same fact as "has no receipts", so it
+    /// is the same value.
+    /// </remarks>
+    public static MemberReadReceipts NothingReadYet(MemberId memberId) =>
+        new(memberId, NotificationId.NotSet, []);
 }

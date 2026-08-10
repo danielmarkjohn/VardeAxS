@@ -6,7 +6,7 @@ public class and_they_are_a_parent : Specification
     readonly MemberId _herFather = MemberId.New();
     MemberPreferences _preferences;
 
-    void Because() => _preferences = MemberPreferences.Default(_herFather, MemberRole.Parent);
+    void Because() => _preferences = Presentation.Default(_herFather, MemberRole.Parent);
 
     // The streak default is the household's, not the child's. An adult is no better served by a
     // quantity that can only be destroyed than a seven-year-old is.

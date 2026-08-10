@@ -103,7 +103,7 @@ public record BoardEntry(
         // sent, still counted and still there in the payload a future screen might read.
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         var preferences = await readModels.GetInstanceById<MemberPreferences>(memberId.Value.ToString())
-            ?? MemberPreferences.Default(memberId, member?.Role ?? MemberRole.None);
+            ?? Presentation.Default(memberId, member?.Role ?? MemberRole.None);
         var setAside = await readModels.GetInstanceById<MemberSetAside>(memberId.Value.ToString());
 
         var today = clock.Today();
@@ -129,19 +129,19 @@ public record BoardEntry(
         // household rather than about a member. Read as a batch by chore id — see DoneByAnybodyToday
         // for why the board and the completion rule have to agree about this, and what happens when
         // they do not.
-        var sharedWorkDone = await SharedWorkDoneToday(mine, readModels, today);
+        var sharedWorkDone = await Sifting.SharedWorkDoneToday(mine, readModels, today);
 
         var available = mine
             .Where(chore =>
                 chore.Schedule.Includes(today) &&
                 UnlockLadder.IsUnlocked(level, chore.UnlocksAt, levelsInPlay) &&
-                !SetAsideToday(setAside, completionLog, chore.Id, today) &&
-                !DoneByAnybodyElseToday(sharedWorkDone, completionLog, chore, today))
-            .OrderBy(chore => DoneToday(completionLog, chore.Id, today))
+                !Sifting.SetAsideToday(setAside, completionLog, chore.Id, today) &&
+                !Sifting.DoneByAnybodyElseToday(sharedWorkDone, completionLog, chore, today))
+            .OrderBy(chore => Sifting.DoneToday(completionLog, chore.Id, today))
             .ThenByDescending(chore => chore.AssignedTo == memberId)
             .ThenBy(chore => chore.UnlocksAt.Value)
             .ThenBy(chore => chore.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(chore => From(chore, standing, completionLog, level, today, levelsInPlay));
+            .Select(chore => Sifting.From(chore, standing, completionLog, level, today, levelsInPlay));
 
         // Locked chores ignore the weekday schedule on purpose: this is a preview of what levelling
         // up makes possible, not a claim about what is due today.
@@ -156,13 +156,52 @@ public record BoardEntry(
                 .OrderBy(chore => chore.UnlocksAt.Value)
                 .ThenBy(chore => chore.Title.Value, StringComparer.OrdinalIgnoreCase)
                 .Take(LockedTeasersShown)
-                .Select(chore => From(chore, standing, completionLog, level, today, levelsInPlay))
+                .Select(chore => Sifting.From(chore, standing, completionLog, level, today, levelsInPlay))
             : [];
 
         return [.. available, .. locked];
     }
+}
 
-    static bool DoneToday(MemberCompletionLog? completionLog, ChoreId choreId, DateOnly today) =>
+/// <summary>
+/// Sifts the chore catalogue down to what is on one member's board today.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than private statics on <see cref="BoardEntry"/>, and the reason is
+/// authorization rather than taste.</b> Arc discovers a static method on a read model by its return
+/// shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/> does
+/// not opt out of that half — it only hides the method from C# callers. While these sat on the read
+/// model the Release build emitted <c>/api/chores/board/from</c> and
+/// <c>/api/chores/board/shared-work-done-today</c> into the proxy with an <b>empty roles array</b>,
+/// beside a <c>ForMember</c> naming all three roles explicitly.
+/// <para>
+/// What <see langword="private"/> <i>does</i> still buy is the server side: measured against a
+/// Production host, both of those routes answered <b>404</b> while every real query answered 401, so
+/// the endpoint was never registered and the hole was in the client artifact rather than in the
+/// pipeline. That is not a reason to leave it — a proxy advertising an unauthenticated route is a
+/// standing invitation to make the method public and "fix" the 404 — but it is the honest reading, and
+/// the accessibility is what the mutation moved: flipping one of these to <see langword="public"/>
+/// turned its 404 into a 401 and flipping it back restored the 404.
+/// </para>
+/// <para>
+/// <c>Calendar/Day</c>'s <c>Gathering</c>, <c>Calendar/Agenda</c>'s <c>Folding</c>,
+/// <c>Progression/Profile</c>'s <c>Tally</c> and <c>Rewards/Queue</c>'s <c>Arrears</c> are the same
+/// move for the same reason, and the remarks there record what does <i>not</i> work: a local function
+/// is lowered to a private static on the same type, so the generator still finds it. Only moving the
+/// method off the read-model type takes it off the wire. <b>Do not fold these back in.</b>
+/// </para>
+/// </remarks>
+public static class Sifting
+{
+    /// <summary>
+    /// Whether this member has already completed a chore today.
+    /// </summary>
+    /// <param name="completionLog">The member's completion history, or null when the projection has
+    /// not caught up.</param>
+    /// <param name="choreId">The chore to test.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>True when the member has done it today.</returns>
+    public static bool DoneToday(MemberCompletionLog? completionLog, ChoreId choreId, DateOnly today) =>
         completionLog?.HasCompleted(choreId, today) ?? false;
 
     /// <summary>
@@ -178,7 +217,7 @@ public record BoardEntry(
     /// seeded one costs five. <see cref="ChoreCompletionLog"/> is keyed on the chore, so each is a
     /// direct fetch rather than a scan.
     /// </remarks>
-    static async Task<HashSet<ChoreId>> SharedWorkDoneToday(
+    public static async Task<IReadOnlySet<ChoreId>> SharedWorkDoneToday(
         IEnumerable<ChoreDefinition> chores,
         IReadModels readModels,
         DateOnly today)
@@ -224,8 +263,8 @@ public record BoardEntry(
     /// <param name="chore">The chore to test.</param>
     /// <param name="today">Today's date in the household's time zone.</param>
     /// <returns>True when the chore should leave this member's board.</returns>
-    static bool DoneByAnybodyElseToday(
-        HashSet<ChoreId> sharedWorkDone,
+    public static bool DoneByAnybodyElseToday(
+        IReadOnlySet<ChoreId> sharedWorkDone,
         MemberCompletionLog? completionLog,
         ChoreDefinition chore,
         DateOnly today) =>
@@ -250,14 +289,25 @@ public record BoardEntry(
     /// <param name="choreId">The chore to test.</param>
     /// <param name="today">Today's date in the household's time zone.</param>
     /// <returns>True when the chore should leave today's board.</returns>
-    static bool SetAsideToday(
+    public static bool SetAsideToday(
         MemberSetAside? setAside,
         MemberCompletionLog? completionLog,
         ChoreId choreId,
         DateOnly today) =>
         (setAside?.IsSetAsideOn(choreId, today) ?? false) && !DoneToday(completionLog, choreId, today);
 
-    static BoardEntry From(
+    /// <summary>
+    /// One chore as it appears on this member's board.
+    /// </summary>
+    /// <param name="chore">The chore.</param>
+    /// <param name="standing">The member's totals, which say whose the chore is.</param>
+    /// <param name="completionLog">Their completion history, or null when the projection has not
+    /// caught up.</param>
+    /// <param name="level">The level they are on.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <param name="levelsInPlay">Whether the member is in the levelling game at all.</param>
+    /// <returns>The card.</returns>
+    public static BoardEntry From(
         ChoreDefinition chore,
         MemberStanding standing,
         MemberCompletionLog? completionLog,

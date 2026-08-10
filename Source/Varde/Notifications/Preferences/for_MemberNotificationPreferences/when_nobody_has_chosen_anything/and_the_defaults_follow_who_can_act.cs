@@ -9,7 +9,7 @@ public class and_the_defaults_follow_who_can_act : Specification
 
     void Establish()
     {
-        _unspoken = MemberNotificationPreferences.Unspoken(_member);
+        _unspoken = Answers.Unspoken(_member);
         _completionsTurnedOff = new MemberNotificationPreferences(
             _member,
             [new NotificationPreference(NotificationKind.ChoreCompleted, false)]);

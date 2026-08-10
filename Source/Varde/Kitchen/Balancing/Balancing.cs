@@ -50,13 +50,44 @@ public record MealBalance(DateOnly On, int DescribedDinners, IEnumerable<Balance
     public static async Task<MealBalance> Today(IReadModels readModels, IHouseholdClock clock)
     {
         var today = clock.Today();
-        var dinners = await DinnersFrom(readModels);
+        var dinners = await Joining.DinnersFrom(readModels);
         var described = dinners.Count(dinner => dinner.On <= today && Balance.IsDescribed(dinner));
 
         return new MealBalance(today, described, [.. Balance.Observe(dinners, today)]);
     }
+}
 
-    static async Task<List<EatenDinner>> DinnersFrom(IReadModels readModels)
+/// <summary>
+/// Joins the diary to the registry, so the balance engine has tagged dinners to reason about.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a private static on <see cref="MealBalance"/>, and the reason
+/// is authorization rather than taste.</b> Arc discovers a static method on a read model by its return
+/// shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/> does
+/// not opt out of that half — it only hides the method from C# callers. While this sat on the read
+/// model the Release build emitted <c>/api/kitchen/balancing/dinners-from</c> into the proxy with an
+/// <b>empty roles array</b>, beside a <c>Today</c> naming all three roles explicitly.
+/// <para>
+/// <c>Chores/Board</c>'s <c>Sifting</c> carries the measurement of what <see langword="private"/> does
+/// and does not buy, and <c>Calendar/Agenda</c>'s <c>Folding</c> records what does <i>not</i> work: a
+/// local function is lowered to a private static on the same type, so the generator still finds it.
+/// Only moving the method off the read-model type takes it off the wire. <b>Do not fold it back
+/// in.</b>
+/// </para>
+/// </remarks>
+public static class Joining
+{
+    /// <summary>
+    /// Every dinner the household has written up, with the tags the registry gives it today.
+    /// </summary>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <returns>The diary's dinners, as the engine's input.</returns>
+    /// <remarks>
+    /// The join runs registry-last on purpose: a making carries no tags, so it reads whatever the dish
+    /// says <i>now</i>, which is what makes a tag corrected today fix what the engine says about last
+    /// month.
+    /// </remarks>
+    public static async Task<IReadOnlyList<EatenDinner>> DinnersFrom(IReadModels readModels)
     {
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. A household

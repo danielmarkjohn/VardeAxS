@@ -93,11 +93,11 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
 
         var preferences =
             await readModels.GetInstanceById<MemberNotificationPreferences>(memberId.Value.ToString())
-            ?? MemberNotificationPreferences.Unspoken(memberId);
+            ?? Answers.Unspoken(memberId);
 
         var receipts =
             await readModels.GetInstanceById<MemberReadReceipts>(memberId.Value.ToString())
-            ?? MemberReadReceipts.NothingReadYet(memberId);
+            ?? Receipts.NothingReadYet(memberId);
 
         var logs = await readModels.GetInstances<MemberNotificationLog>();
 
