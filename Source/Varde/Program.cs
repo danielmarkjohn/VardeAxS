@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Varde.Development;
 using Varde.Health;
+using Varde.Household.Bootstrap;
 using Varde.Identity;
 using Varde.Notifications.Delivery;
 using Varde.Serialization;
@@ -101,6 +102,13 @@ builder.Services.AddScoped<IMemberSession, MemberSession>();
 builder.Services.AddSingleton<INotificationChannel, LogNotificationChannel>();
 builder.Services.AddSingleton<INotificationChannel, WebPushNotificationChannel>();
 builder.Services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
+
+// The production way into a brand new household. Adding a member requires an administrator, and a
+// fresh event store has none — so without this the first thing a real deployment does is boot into a
+// house nobody can enter. Two configuration values create exactly one administrator, through the
+// real Add command, and only while the member list is empty. No route and no anonymous surface are
+// added; see Household/Bootstrap/HouseholdBootstrapping.cs and deploy/README.md.
+builder.AddHouseholdBootstrapping();
 
 // A brand new event store means a household with no members, which means nobody can sign in and
 // nothing can be exercised. This fills an empty store with a plausible Norwegian family, driving

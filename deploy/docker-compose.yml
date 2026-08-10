@@ -63,7 +63,42 @@ services:
             - ASPNETCORE_URLS=http://+:8080
             # Explicit. Program.cs skips the authorization fallback policy in Development, so the
             # environment name is a security setting here, not a convenience.
+            #
+            # NEVER set this to Development to get a household bootstrapped. It disables the
+            # fallback policy for the whole run AND seeds Mamma, Pappa and Emily with PIN 1234 into
+            # the real ledger, permanently — no event in this tree retires a member. Use the two
+            # Household__FirstAdministrator__* values below instead; that is what they are for.
             - ASPNETCORE_ENVIRONMENT=Production
+
+            # What "today" means to this household. HouseholdClock already defaults to Europe/Oslo,
+            # so this line is not what makes the board roll over at the right hour — it is what makes
+            # the zone GREPPABLE and changeable without a rebuild. A chore completed at 23:30 in
+            # January lands on tomorrow's board if this is wrong, which reads as a projection bug.
+            #
+            # It falls back to UTC on a zone the container cannot resolve, silently. That is the
+            # failure to look for if the board rolls over an hour or two late: check that the image
+            # actually carries tzdata with
+            #   docker compose exec home ls /usr/share/zoneinfo/Europe/Oslo
+            #
+            # TZ is deliberately NOT set alongside it. Container log timestamps stay UTC, which is
+            # what makes them line up with Chronicle's and Mongo's when something has to be traced
+            # across all three at once.
+            - Household__TimeZone=Europe/Oslo
+
+            # FIRST BOOT ONLY, AND THEN DELETED. Empty unless the host's .env sets them, and empty
+            # means the bootstrap does nothing at all.
+            #
+            # A brand-new event store has no members, and adding one requires an administrator who
+            # does not exist yet. These two values create exactly one, through the real Add command,
+            # and only while the member list is empty — a re-run against a populated store adds
+            # nobody and says so in the log. No route is opened and nothing is served anonymously.
+            #
+            # THE PIN IS CLEARTEXT IN .env AND IN YOUR SHELL HISTORY. It reaches the event store
+            # hashed, which is the part that matters, but the .env line is a real credential at rest
+            # on the host until you delete it. Sign in, then remove both lines from .env and re-run
+            # deploy.sh. Full procedure in deploy/README.md, "The first administrator".
+            - Household__FirstAdministrator__Name=${Household__FirstAdministrator__Name:-}
+            - Household__FirstAdministrator__Pin=${Household__FirstAdministrator__Pin:-}
 
             # Read models (Cratis Arc MongoDB). Overrides the localhost default in appsettings.json.
             # `replicaSet=rs0` rather than `directConnection=true`: the driver discovers the topology

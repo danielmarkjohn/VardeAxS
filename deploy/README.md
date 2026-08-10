@@ -129,7 +129,85 @@ VARDE_HOST=you@your-host ./deploy/deploy.sh <version>
 The first run has no Mongo to snapshot; the script says so and continues. `mongo-init` runs
 `rs.initiate()` once, then Chronicle and the app start.
 
-### 8. Back up the volumes off-host
+### 8. The first administrator
+
+**Do this on the first deploy, and then undo it.** A brand-new event store holds no members.
+`Household/Members/Add` requires an administrator, and there is not one yet — so without this step
+the app comes up healthy, the member picker renders an empty row of avatars, and that is the whole
+application.
+
+Two values in the host's `.env` create exactly one administrator on the next boot. You can add them
+before step 7 and save yourself a round trip; the order below assumes you did not.
+
+```bash
+ssh you@your-host
+cd /opt/varde
+cat >> .env <<'EOF'
+Household__FirstAdministrator__Name=Mamma
+Household__FirstAdministrator__Pin=8214
+EOF
+```
+
+Pick a real name and a real four-digit PIN. Then deploy as usual:
+
+```bash
+VARDE_HOST=you@your-host ./deploy/deploy.sh <version>
+```
+
+Confirm it worked before doing anything else:
+
+```bash
+ssh you@your-host 'cd /opt/varde && docker compose logs home | grep -i administrator'
+```
+
+| What the log says | What happened |
+|---|---|
+| `Created the household's first administrator, Mamma.` | It worked. Go and sign in. |
+| `The household already has members - no first administrator was created.` | Nothing was added. Expected on every boot after the first. |
+| `The household refused the configured first administrator: …` | Your values were rejected — the message is the household's own. Fix `.env`, redeploy. |
+| `Could not create the household's first administrator` | It could not read the member list and refused to guess. Check that Chronicle and Mongo are up, then restart. |
+| *nothing* | Neither value reached the container. Check for a single underscore where there should be two. |
+
+Now open the app from a phone on the LAN, tap the one avatar, enter the PIN, and add the rest of the
+household from the Household screen.
+
+#### Then remove both lines
+
+```bash
+ssh you@your-host
+cd /opt/varde
+grep -v '^Household__FirstAdministrator__' .env > .env.next && mv .env.next .env
+docker compose up -d
+```
+
+**Why this is not optional housekeeping.** The PIN is written to `.env` in cleartext, and it is in
+your shell history too. It reaches the event store *hashed* — `Add.Provide` runs it through
+`PinHasher` before anything is appended, and the raw value never touches the ledger — so the stored
+credential is fine. The `.env` line is the problem: it is a real credential at rest on the host, next
+to a compose file that anybody with shell access is already reading. Deleting it costs one command.
+
+Leaving the lines in place is not *dangerous* — the bootstrap refuses to run against a household that
+already has members, so no second administrator appears no matter how many times you redeploy. It is
+the cleartext PIN sitting on disk that you are cleaning up, nothing else.
+
+#### Never boot with `ASPNETCORE_ENVIRONMENT=Development` to get in
+
+This was the only known way in before the bootstrap existed, and it is worse than the problem. It
+does three things at once, and two of them cannot be undone:
+
+1. It **disables the authorization fallback policy** (`Source/Varde/Program.cs`), so every generated
+   command and query on the household's real event store is anonymous for as long as the container
+   runs.
+2. It **seeds Mamma, Pappa and Emily — PIN `1234` for all three** — into the household's real store.
+3. It makes the store non-empty, so neither the seeder nor the bootstrap will ever run again.
+
+Point 2 is permanent. There are 47 `[EventType]` records in this repository and **not one of them
+retires a member**: `MemberJoinedHousehold` has no counterpart, and there is no `Remove` slice. Three
+people who do not exist stay on the member picker forever, and `UniqueMemberNameConstraint` then
+refuses the real child her own name. `Source/Varde/Dockerfile` and `/.dockerignore` each
+independently delete `appsettings.Development.json` for exactly this reason.
+
+### 9. Back up the volumes off-host
 
 Two volumes matter beyond the nightly dump:
 
@@ -342,6 +420,16 @@ because other work was building concurrently.
    commented-out block in `docker-compose.yml` shows the shape, and it needs something in the image
    that can make an HTTP request first. Until then `restart: unless-stopped` catches a process that
    exits, not one that is wedged.
+8. **The first-administrator bootstrap has never run against a real stack.** Its specs pass
+   in-process — including one that drives the real `Add` command as a trusted system actor and
+   asserts the appended `MemberJoinedHousehold` — but no container has executed it, so the two
+   environment variables have never been shown to *arrive* through compose interpolation. If the log
+   says nothing at all on a fresh store, that is the first thing to check:
+   `docker compose exec home printenv | grep FirstAdministrator`.
+9. **Whether `aspnet:10.0-noble` carries tzdata.** `Household__TimeZone=Europe/Oslo` is now set
+   explicitly, but `HouseholdClock` falls back to UTC *silently* on a zone it cannot resolve, and
+   nothing has confirmed the image can resolve this one. The symptom is a board that rolls over one
+   or two hours late; the check is in the comment beside the setting in `docker-compose.yml`.
 
 ## What you must do by hand, in order
 
@@ -354,3 +442,7 @@ because other work was building concurrently.
 5. Run `publish.yml` once by hand (`workflow_dispatch`) and confirm the image appears in GHCR for
    both architectures: `docker buildx imagetools inspect ghcr.io/woksin/varde:<version>`.
 6. Deploy, then immediately test the restore in *Backups, and the restore*.
+7. Create the first administrator: *First-time host setup* step 8. Sign in from a phone, add the
+   rest of the household, **then delete the two `.env` lines**. Do not reach for
+   `ASPNETCORE_ENVIRONMENT=Development` if it does not work first time — read the log line instead;
+   the reason is in it.
