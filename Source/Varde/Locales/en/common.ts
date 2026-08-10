@@ -22,6 +22,22 @@ const common = {
      */
     kroner: 'kr',
 
+    /**
+     * What a form says when it has opened on something somebody had already started.
+     *
+     * Declarative, per `NEURODIVERGENCE.md` §3.1: it states a fact and stops. Not "You have an
+     * unsaved draft", which turns a convenience into the reader's outstanding obligation, and not a
+     * question, which puts a decision in front of somebody who came here to do something else.
+     *
+     * ⚠ "Nothing has been sent" is the load-bearing half and must survive translation. The fear a
+     * half-filled form provokes on a shared tablet is not that the words were lost — it is that they
+     * went somewhere.
+     */
+    draft: {
+        restored: 'This is where you got to. Nothing has been sent.',
+        startOver: 'Start over',
+    },
+
     language: {
         label: 'Language',
         /**

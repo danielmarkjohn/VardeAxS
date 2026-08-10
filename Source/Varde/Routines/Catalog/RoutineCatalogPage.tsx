@@ -7,6 +7,7 @@ import strings from 'Strings';
 import { AllChores } from '../../Chores/Catalog/Catalog';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
+import { useIdentity } from '../../Identity/IdentityContext';
 import { Rehearse } from '../Rehearsal/Rehearsal';
 import { Retire } from '../Retire/Retire';
 import { AllRoutines } from './Catalog';
@@ -28,6 +29,8 @@ import { RoutineEditor } from './RoutineEditor';
  * wants one member's plans; the catalogue wants all of them.
  */
 export const RoutineCatalogPage = () => {
+    // Only for scoping a kept form draft to whoever is typing it.
+    const { member } = useIdentity();
     const [routinesResult] = AllRoutines.use();
     const [membersResult] = AllMembers.use();
     const [choresResult] = AllChores.use();
@@ -151,6 +154,7 @@ export const RoutineCatalogPage = () => {
                 routine={editingNow}
                 members={members}
                 chores={chores}
+                memberId={member?.memberId.toString() ?? ''}
                 onClose={() => {
                     setEditorOpen(false);
                     setEditing(undefined);

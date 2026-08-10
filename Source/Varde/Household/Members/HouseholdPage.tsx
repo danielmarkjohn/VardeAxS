@@ -1,6 +1,7 @@
 import { useDialog } from '@cratis/arc.react/dialogs';
 import { useMemo, useState } from 'react';
 
+import { useIdentity } from '../../Identity/IdentityContext';
 import { AddMemberDialog, type AddMemberDialogProps } from './AddMemberDialog';
 import { HouseholdView } from './HouseholdView';
 import { AllMembers } from './Listing/Listing';
@@ -20,6 +21,9 @@ import { takenAvatars } from './householdPageState';
  * `roles: ['Administrator']` on the server. The gate is the courtesy; the command is the boundary.
  */
 export const HouseholdPage = () => {
+    // Only for scoping a kept form draft to whoever is typing — never for deciding what this screen
+    // may do. That is `AppShell`'s gate and, behind it, `Add`'s own `[Roles(Administrator)]`.
+    const { member } = useIdentity();
     const [membersResult] = AllMembers.use();
     const [AddMemberDialogWrapper, showAddMemberDialog] = useDialog<object, AddMemberDialogProps>(
         AddMemberDialog
@@ -35,7 +39,12 @@ export const HouseholdPage = () => {
             <HouseholdView
                 members={members}
                 isLoading={membersResult.isPerforming}
-                onAddMember={() => void showAddMemberDialog({ taken })}
+                onAddMember={() =>
+                    void showAddMemberDialog({
+                        taken,
+                        memberId: member?.memberId.toString() ?? '',
+                    })
+                }
                 onChangeCode={member =>
                     setChangingCodeFor({ id: member.id, name: member.name })
                 }

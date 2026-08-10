@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { Button, Field, Select, Sheet, TextArea, TextInput, helperText } from 'Components';
+import {
+    Button,
+    DraftNotice,
+    Field,
+    Select,
+    Sheet,
+    TextArea,
+    TextInput,
+    draftLaidOver,
+    helperText,
+    useFormDraft,
+} from 'Components';
 import strings from 'Strings';
 
 import type { DishKindName } from '../kitchenTags';
@@ -45,6 +56,8 @@ export interface DishRegistration {
 export interface RegisterDishSheetProps {
     /** Whether the sheet is up. */
     open: boolean;
+    /** The signed-in member — the only thing a kept draft is ever scoped to. */
+    memberId: string;
     /** Called when it is dismissed. */
     onClose: () => void;
     /** The command is in flight. */
@@ -57,6 +70,29 @@ export interface RegisterDishSheetProps {
 
 /** How long the typing has to stop before the tag suggestion is asked for. */
 const suggestAfterMs = 400;
+
+/** The four kinds the picker offers, in the order it offers them. */
+const dishKinds = ['dinner', 'baking', 'drink', 'procedure'] as const;
+
+/**
+ * The part of this form that is kept when a parent is interrupted, and what it starts from.
+ *
+ * ⚠ The tag selection is deliberately not in here, and its absence is what the primitives-only rule
+ * in `formDrafts.ts` buys: `DishTagSelection` holds two arrays and three optionals, and a
+ * half-serialized version of it restoring as an empty selection would silently strip ticks a parent
+ * had made. It costs nothing — the tags are a *proposal* the suggestion query makes from the name
+ * and the ingredient note, so restoring those two re-proposes them by itself.
+ */
+const emptyDishDraft = { name: '', kind: '', ingredients: '' };
+
+/**
+ * A stored kind, if it is still one of the four.
+ *
+ * @param stored What came back out of the draft.
+ * @returns The kind, or nothing when the picker no longer offers it.
+ */
+const keptKind = (stored: string): DishKindName | undefined =>
+    dishKinds.find(kind => kind === stored);
 
 /**
  * Writing a dish into the kitchen book.
@@ -83,6 +119,7 @@ const suggestAfterMs = 400;
  */
 export const RegisterDishSheet = ({
     open,
+    memberId,
     onClose,
     busy,
     error,
@@ -91,10 +128,23 @@ export const RegisterDishSheet = ({
     const register = strings.kitchen.register;
     const dish = strings.kitchen.dish;
 
+    const kept = useFormDraft({
+        form: 'kitchen.registerDish',
+        memberId,
+        initial: emptyDishDraft,
+    });
+
     const [name, setName] = useState('');
     const [kind, setKind] = useState<DishKindName | undefined>(undefined);
     const [ingredients, setIngredients] = useState('');
     const [tags, setTags] = useState<DishTagSelection>(noTags);
+    const [restored, setRestored] = useState(false);
+
+    /** Whether the fields hold what this opening should be working on — see the restore effect. */
+    const [hydrated, setHydrated] = useState(false);
+
+    /** Whether the sheet has ever been open — see the reset effect below. */
+    const wasOpen = useRef(false);
 
     /** Set the first time a tick is touched by hand. Proposals stop landing after that. */
     const [touched, setTouched] = useState(false);
@@ -106,17 +156,76 @@ export const RegisterDishSheet = ({
         return () => window.clearTimeout(timer);
     }, [name, ingredients]);
 
-    // A sheet re-opened must be a blank form. Anything else would offer to register the dish the
-    // parent decided against a moment ago.
+    /*
+     * A sheet re-opened must be a blank form. Anything else would offer to register the dish the
+     * parent decided against a moment ago — and the same sentence is why the kept draft is deleted
+     * here rather than preserved. `open` goes false for exactly two reasons, a dismissal and a
+     * successful registration, and both are the parent finishing with the form. **Being interrupted
+     * is not one of them**: a sign-out, a navigation and a closed tab all take the whole component
+     * away without this ever running, which is precisely the difference the draft exists to keep.
+     *
+     * ⚠ `wasOpen` is what stops it running on the very first render, when the planner mounts this
+     * sheet shut. Without it the effect would delete the draft it is here to protect, on every load
+     * of the page, before anybody could open the sheet and see it.
+     */
     useEffect(() => {
-        if (open) return;
+        if (open) {
+            wasOpen.current = true;
+            return;
+        }
+        if (!wasOpen.current) return;
+        wasOpen.current = false;
+
         setName('');
         setKind(undefined);
         setIngredients('');
         setTags(noTags);
         setTouched(false);
+        setRestored(false);
         setSettled({ name: '', ingredients: '' });
-    }, [open]);
+        kept.forget();
+    }, [open, kept]);
+
+    /*
+     * …and a sheet re-opened after an interruption must be the form as it stood. The read happens on
+     * the opening rather than at mount, because the planner keeps this sheet mounted all week.
+     *
+     * ⚠ `hydrated` is what keeps the write effect below off the values this one has only *scheduled*.
+     * Both run in the same commit as the one that opens the sheet, so without it the write would see
+     * a blank form, read it as "nothing typed", and delete the draft it is here to restore. The next
+     * render puts it back — but with a fresh timestamp, and a draft whose age resets every time
+     * somebody opens the sheet never expires.
+     */
+    useEffect(() => {
+        if (!open) {
+            setHydrated(false);
+            return;
+        }
+        const held = kept.recall();
+        setHydrated(true);
+        if (!held) return;
+
+        const laid = draftLaidOver(emptyDishDraft, held);
+        setName(laid.name);
+        setKind(keptKind(laid.kind));
+        setIngredients(laid.ingredients);
+        setRestored(true);
+    }, [open, kept]);
+
+    useEffect(() => {
+        if (!open || !hydrated) return;
+        kept.remember({ name, kind: kind ?? '', ingredients });
+    }, [open, hydrated, name, kind, ingredients, kept]);
+
+    const startOver = () => {
+        setName('');
+        setKind(undefined);
+        setIngredients('');
+        setTags(noTags);
+        setTouched(false);
+        setRestored(false);
+        kept.forget();
+    };
 
     const [proposal] = SuggestTags.when(open && canSuggest(settled.name)).use({
         name: settled.name,
@@ -182,6 +291,8 @@ export const RegisterDishSheet = ({
             }
         >
             <div className='flex flex-col gap-5'>
+                {restored && <DraftNotice onStartOver={startOver} />}
+
                 {error && (
                     <p role='alert' className='text-home-body-s font-medium text-home-overdue-ink'>
                         {error}
@@ -205,9 +316,10 @@ export const RegisterDishSheet = ({
                         <Select
                             id={id}
                             value={kind ?? undefined}
-                            options={(['dinner', 'baking', 'drink', 'procedure'] as const).map(
-                                name_ => ({ value: name_, label: dish.kind[name_] })
-                            )}
+                            options={dishKinds.map(name_ => ({
+                                value: name_,
+                                label: dish.kind[name_],
+                            }))}
                             onChange={value => setKind(value)}
                             size='lg'
                             placeholder={dish.kindLabel}

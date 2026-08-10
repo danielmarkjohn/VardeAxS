@@ -6,6 +6,7 @@ import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useIdentity } from '../../Identity/IdentityContext';
 import { Today as BalanceToday } from '../Balancing/Balancing';
 import { Clear } from '../Clear/Clear';
 import { DishPickerSheet } from '../DishPickerSheet';
@@ -74,6 +75,10 @@ const refusalOf = (result: CommandResult<unknown>, fallback: string): string =>
  */
 export const MealPlannerPage = () => {
     const { locale } = useLocale();
+    // `useIdentity` rather than `useSignedInMember`: the only thing this screen wants the member for
+    // is scoping a kept form draft, and "nobody is signed in" is a perfectly good answer to that —
+    // it turns the draft off rather than throwing at a screen that otherwise works.
+    const { member } = useIdentity();
 
     const [anchor, setAnchor] = useState<DateParts | undefined>(undefined);
     const [sheet, setSheet] = useState<OpenSheet | undefined>(undefined);
@@ -259,6 +264,7 @@ export const MealPlannerPage = () => {
 
             <RegisterDishSheet
                 open={sheet?.kind === 'register'}
+                memberId={member?.memberId.toString() ?? ''}
                 onClose={closeSheet}
                 busy={busy}
                 error={sheet?.kind === 'register' ? error : undefined}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
@@ -6,6 +6,8 @@ import {
     Button,
     Chip,
     cn,
+    draftLaidOver,
+    DraftNotice,
     errorText,
     Field,
     helperText,
@@ -14,6 +16,7 @@ import {
     Select,
     Sheet,
     TextInput,
+    useFormDraft,
     WeekdayToggle,
     Weekdays,
 } from 'Components';
@@ -69,11 +72,28 @@ export interface RoutineEditorProps {
     members: readonly MemberLike[];
     /** The chores a step can be wired to. */
     chores: readonly ChoreOption[];
+    /** The signed-in member, and the only thing a kept draft is ever scoped to. */
+    memberId: string;
     /** Called when the sheet is dismissed. */
     onClose: () => void;
     /** Called after anything the sheet did that the catalogue behind it should re-read. */
     onChanged: () => void;
 }
+
+/**
+ * What the first stage shows before anybody touches it, and what *Start over* puts back.
+ *
+ * ⚠ Only the first stage is kept, and that is not an omission. The steps are written against a
+ * routine that already exists on the server — every `AddStep` is a command that has landed — so
+ * there is nothing there for an interruption to take. Naming the routine is the part that is only
+ * in the parent's head and in this form.
+ */
+const emptyRoutineDraft = {
+    title: '',
+    belongsTo: '',
+    anchor: anchorsInDayOrder[0],
+    days: Weekdays.none as number,
+};
 
 /**
  * Where a routine and its steps are written.
@@ -103,11 +123,18 @@ export const RoutineEditor = ({
     routine,
     members,
     chores,
+    memberId,
     onClose,
     onChanged,
 }: RoutineEditorProps) => {
     const p = strings.routines.plan;
     const s = strings.routines.step;
+
+    const kept = useFormDraft({
+        form: 'routines.define',
+        memberId,
+        initial: emptyRoutineDraft,
+    });
 
     const [define] = Define.use();
     const [addStep] = AddStep.use();
@@ -144,10 +171,32 @@ export const RoutineEditor = ({
 
     const [busy, setBusy] = useState(false);
     const [problems, setProblems] = useState<string[]>([]);
+    const [restored, setRestored] = useState(false);
 
+    /** Whether the fields hold what this opening should be working on — see the restore effect. */
+    const [hydrated, setHydrated] = useState(false);
+
+    /** Whether the sheet has ever been open — see the reset effect below. */
+    const wasOpen = useRef(false);
+
+    /*
+     * Every field resets on close, so the next routine does not open on the last one's answers —
+     * and the kept draft goes with them. `open` turns false for two reasons, a dismissal and having
+     * finished, and both are the parent done with the form. **An interruption is neither**: a
+     * sign-out, a navigation and a closed tab take the whole component away without this running,
+     * which is the difference the draft exists to keep.
+     *
+     * ⚠ `wasOpen` is what stops this deleting the draft on the very first render, when the catalogue
+     * mounts the editor shut.
+     */
     useEffect(() => {
-        if (open) return;
-        // Every field resets on close, so the next routine does not open on the last one's answers.
+        if (open) {
+            wasOpen.current = true;
+            return;
+        }
+        if (!wasOpen.current) return;
+        wasOpen.current = false;
+
         setDefinedId(undefined);
         setTitle('');
         setBelongsTo('');
@@ -157,7 +206,49 @@ export const RoutineEditor = ({
         setThen('');
         setCompletesChore(unsetChoreId);
         setProblems([]);
-    }, [open]);
+        setRestored(false);
+        kept.forget();
+    }, [open, kept]);
+
+    /*
+     * A new routine opens on whatever was half-written when the tablet signed itself out. An
+     * existing one does not: its name, owner, anchor and days are already on the server, and there
+     * is no command to change them — the sheet opens straight on its steps.
+     *
+     * ⚠ `hydrated` keeps the write effect below off the values this one has only *scheduled*. Both
+     * run in the same commit as the one that opens the sheet, so without it the write would see a
+     * blank form, read it as "nothing typed", and delete the draft this is restoring.
+     */
+    useEffect(() => {
+        if (!open || routine) {
+            setHydrated(false);
+            return;
+        }
+        const held = kept.recall();
+        setHydrated(true);
+        if (!held) return;
+
+        const laid = draftLaidOver(emptyRoutineDraft, held);
+        setTitle(laid.title);
+        setBelongsTo(laid.belongsTo);
+        setAnchor(laid.anchor);
+        setDays(laid.days);
+        setRestored(true);
+    }, [open, routine, kept]);
+
+    useEffect(() => {
+        if (!open || !hydrated || routine || definedId) return;
+        kept.remember({ title, belongsTo, anchor, days });
+    }, [open, hydrated, routine, definedId, title, belongsTo, anchor, days, kept]);
+
+    const startOver = () => {
+        setTitle('');
+        setBelongsTo('');
+        setAnchor(anchorsInDayOrder[0]);
+        setDays(Weekdays.none);
+        setRestored(false);
+        kept.forget();
+    };
 
     /**
      * The steps as they currently stand.
@@ -202,9 +293,14 @@ export const RoutineEditor = ({
         const minted = result.response?.toString();
         if (!minted) return;
 
+        // The routine exists now, so the first stage is a record rather than an intention and the
+        // draft is a duplicate of it.
+        kept.forget();
+        setRestored(false);
+
         setDefinedId(minted);
         onChanged();
-    }, [define, title, belongsTo, anchor, days, show, onChanged]);
+    }, [define, title, belongsTo, anchor, days, show, onChanged, kept]);
 
     const onAddStep = useCallback(async () => {
         if (!routineId) return;
@@ -305,6 +401,8 @@ export const RoutineEditor = ({
 
                 {!routineId ? (
                     <div className='flex flex-col gap-5'>
+                        {restored && <DraftNotice onStartOver={startOver} />}
+
                         <Field label={p.titleField} required>
                             {({ id, invalid }) => (
                                 <TextInput

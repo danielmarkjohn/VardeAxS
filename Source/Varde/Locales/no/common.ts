@@ -9,6 +9,18 @@ const common = {
     /** Valutasuffikset på alle beløp. Likt på begge språk. */
     kroner: 'kr',
 
+    /**
+     * Det et skjema sier når det har åpnet på noe noen allerede hadde begynt på.
+     *
+     * Konstaterende, ikke spørrende — se den engelske kommentaren. «Ingenting er sendt» er den
+     * viktigste halvdelen: frykten et halvutfylt skjema på et delt nettbrett skaper, er ikke at
+     * ordene er borte, men at de har gått et sted.
+     */
+    draft: {
+        restored: 'Dette er så langt du kom. Ingenting er sendt.',
+        startOver: 'Begynn på nytt',
+    },
+
     language: {
         label: 'Språk',
         /** Språknavnene står på sitt eget språk i begge trærne — se den engelske kommentaren. */

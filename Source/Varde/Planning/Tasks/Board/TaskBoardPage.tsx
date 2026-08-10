@@ -209,6 +209,7 @@ export const TaskBoardPage = () => {
                     <AddTaskSheet
                         open={adding}
                         members={members}
+                        memberId={memberId.toString()}
                         onClose={() => setAdding(false)}
                         onAdded={() => void reload()}
                     />
