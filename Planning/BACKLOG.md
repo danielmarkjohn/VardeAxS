@@ -58,6 +58,13 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
 - 🟡 **The greeting truncates on the wall tablet.** "Hi, Emily!" renders as "Hi, E…" at 1280×800 —
   worst on the primary surface, not on a narrow phone.
 
+- 🟡 **The dev seeder waits on `IsConnected`, which is true before registration finishes** — and an
+  unregistered projection answers *empty* rather than throwing, so the question "is the household
+  empty?" gets a wrong *yes*. Bounded in the seeder; the same signal in production code would add a
+  second administrator to a populated household, which no event can undo. Filed because the
+  bootstrap author's first instinct was to copy it.
+  **Record → [`backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md`](backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md).**
+
 ## Do now — blocked on nothing
 
 - 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —
