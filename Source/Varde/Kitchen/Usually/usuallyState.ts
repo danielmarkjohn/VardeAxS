@@ -15,8 +15,14 @@
  * The lists are read to be REMINDED, not browsed. `HowManyToRemember = 10` on the server and
  * {@link howManyToRemember} here; there is no "show more", because a list long enough to scroll turns
  * remembering into searching.
+ *
+ * It also decides which occasion the fourth list opens on — {@link occasionInFocus} — which is a
+ * question about the calendar rather than about a dish, and therefore the one thing on this screen
+ * that has to be pinned to a date a spec can supply.
  */
 
+import { Occasion } from '../Occasion';
+import type { DateParts } from '../kitchenDates';
 import type { DishKindName, DishTagNames } from '../kitchenTags';
 import { dishKindNameOf, tagNamesOf } from '../kitchenTags';
 
@@ -104,3 +110,78 @@ export const rememberedCard = (dish: RememberedDishLike): RememberedCard => {
 export const rememberedCards = (
     dishes: readonly RememberedDishLike[] | undefined
 ): readonly RememberedCard[] => (dishes ?? []).slice(0, howManyToRemember).map(rememberedCard);
+
+/**
+ * The stretch of the year each seasonal occasion occupies, as `month * 100 + day` bounds.
+ *
+ * ⚠ **A second copy of `OccasionExtensions._seasons`, and there is nothing keeping the two in
+ * step.** The windows are not on the wire — nothing Arc generates carries them — so the only way to
+ * avoid the copy is a fifth query whose whole answer is "it is December", and that is a read model
+ * and a route minted to relieve the browser of an `if`. The windows are deliberately generous
+ * approximations on both sides, so a day of drift between them costs nothing; a whole window moving
+ * would not, and the specs under `for_usuallyState/when_choosing_which_occasion_to_open_on/` pin all
+ * six boundaries from both sides, so a change made on the C# side and not here has somewhere to go
+ * red.
+ *
+ * Easter is the honest weakness, on this side as on the other: it moves between 22 March and 25
+ * April, and the window covers the span rather than computing the date.
+ */
+const seasons: readonly (readonly [Occasion, number, number])[] = [
+    [Occasion.christmas, 1201, 1231],
+    [Occasion.easter, 320, 425],
+    [Occasion.seventeenthOfMay, 510, 518],
+];
+
+/**
+ * The seasonal occasions a day falls inside.
+ *
+ * A port of `OccasionExtensions.SeasonOn`, and year-agnostic in the same way: it compares month and
+ * day only, which is what makes a date three Decembers ago a Christmas date today.
+ *
+ * Only three of the seven occasions have a season at all. `everyday`, `weekend`, `guests` and
+ * `birthday` describe a situation rather than a time of year, and a birthday's date belongs to a
+ * member rather than to the calendar — so they are never in season and never come out of here.
+ *
+ * @param today The day to place in the year.
+ * @returns The occasions in season, or `Occasion.none` for most of the year.
+ */
+export const seasonOn = (today: DateParts): Occasion => {
+    const value = today.month * 100 + today.day;
+    let season = Occasion.none;
+
+    for (const [occasion, from, to] of seasons) {
+        // A window that wraps the new year reads as two spans. None of the current three wrap, but
+        // the next one added almost certainly will — nyttårsaften and the first of January are one
+        // occasion to a household and two years to a calendar.
+        const within = from <= to ? value >= from && value <= to : value >= from || value <= to;
+        if (within) season |= occasion;
+    }
+
+    return season;
+};
+
+/**
+ * Which occasion the fourth list opens on, before anybody has chosen one.
+ *
+ * ⚠ **Not `seasonOn` on its own, and the difference is the whole point.** "In season" is
+ * containment in three fixed windows — 1–31 December, 20 March–25 April, 10–18 May — which is
+ * eighty-four days of three hundred and sixty-five. For the other two hundred and eighty-one the
+ * answer is `Occasion.none`, and a list whose default is nothing is a list that greets four
+ * openings in five with an empty card.
+ *
+ * The two hundred and eighty-one include the whole of November, which is precisely when the
+ * question gets asked: a parent works out what to shop for at Christmas in the weeks *before*
+ * Christmas, not during it. So the season wins when there is one — December opens on jul without
+ * anybody touching it, and the days around 17. mai open on 17. mai — and Christmas is the fallback
+ * the rest of the year, because it is the question this whole module was built to answer.
+ *
+ * Christmas in June is the cost of that, and it is the right cost: it is one tap away, and it is
+ * honest about which question the screen is for.
+ *
+ * @param today The day the household is looking at the screen on.
+ * @returns A mask with at least one occasion in it, always.
+ */
+export const occasionInFocus = (today: DateParts): Occasion => {
+    const season = seasonOn(today);
+    return season === Occasion.none ? Occasion.christmas : season;
+};

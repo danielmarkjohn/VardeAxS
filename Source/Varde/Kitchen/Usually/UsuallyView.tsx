@@ -1,4 +1,5 @@
 import {
+    Button,
     Card,
     EmptyState,
     PageHeader,
@@ -7,9 +8,10 @@ import {
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
+import type { OccasionName } from '../kitchenTags';
 import type { RememberedCard } from './usuallyState';
 
-/** One of the three lists, with the heading it is drawn under. */
+/** One of the three lists that need no input, with the heading it is drawn under. */
 export interface MemoryList {
     /** The React key, and what the list is called in the locale tree. */
     readonly key: 'atThisTimeOfYear' | 'notForALongTime' | 'mostOften';
@@ -19,9 +21,28 @@ export interface MemoryList {
     readonly loading: boolean;
 }
 
+/** The fourth list — the one that answers a question the household asked. */
+export interface OccasionMemory {
+    /**
+     * The occasions being asked about, already decomposed off the mask.
+     *
+     * Several at once is an ordinary answer rather than an exotic one: `ForOccasion` takes a mask so
+     * that "jul eller bursdag" is one call. Never a named combination — `occasionsIn` sees to that.
+     */
+    readonly occasions: readonly OccasionName[];
+    /** The dishes that occasion has a history of, already capped at ten. */
+    readonly dishes: readonly RememberedCard[];
+    /** The query has not answered yet. */
+    readonly loading: boolean;
+    /** Opens the occasion picker. */
+    readonly onChoose: () => void;
+}
+
 /** Props for {@link UsuallyView}. */
 export interface UsuallyViewProps {
-    /** The lists to draw, in the order they are read. */
+    /** The headline list, and the occasion it is answering about. */
+    occasion: OccasionMemory;
+    /** The lists that need no input, in the order they are read. */
     lists: readonly MemoryList[];
 }
 
@@ -55,34 +76,90 @@ const HistoryLine = ({ dish }: { dish: RememberedCard }) => {
     );
 };
 
-/** One of the three lists. */
-const MemoryColumn = ({ list }: { list: MemoryList }) => {
+/** One dish on any of the four lists. */
+const DishLine = ({ dish }: { dish: RememberedCard }) => (
+    <li className='rounded-home-md bg-home-subtle px-3 py-2'>
+        <span className='block text-home-body-s font-semibold text-home-text-primary'>
+            {dish.name}
+        </span>
+        <HistoryLine dish={dish} />
+        <DishTagChips tags={dish.tags} withOccasions className='mt-1.5 flex flex-wrap gap-1' />
+    </li>
+);
+
+/** What a list says when it has nothing on it — because it is empty, or because it has not arrived. */
+const NothingOnIt = ({ loading }: { loading: boolean }) => (
+    <EmptyState
+        size='sm'
+        icon={loading ? 'clock' : 'utensils'}
+        title={loading ? strings.kitchen.planner.loading : strings.kitchen.usually.nothingYet}
+    />
+);
+
+/** One of the three lists that need no input. */
+const MemoryColumn = ({ list }: { list: MemoryList }) => (
+    <Card padding='sm' className='flex flex-col gap-3'>
+        <h3 className='text-home-body-l font-bold text-home-text-primary'>
+            {strings.kitchen.usually[list.key]}
+        </h3>
+
+        {list.dishes.length === 0 ? (
+            <NothingOnIt loading={list.loading} />
+        ) : (
+            <PlainList
+                ariaLabel={strings.kitchen.usually[list.key]}
+                className='flex flex-col gap-2'
+            >
+                {list.dishes.map(dish => (
+                    <DishLine key={dish.key} dish={dish} />
+                ))}
+            </PlainList>
+        )}
+    </Card>
+);
+
+/**
+ * The fourth list, and the one control it costs.
+ *
+ * Full width and above the other three, because it is the question the module exists to answer and
+ * the only one on the screen that anybody had to ask. The heading names the occasion, so the card
+ * reads as a sentence — *Det vi pleier å ha — Jul* — rather than as a filter applied to something.
+ *
+ * ⚠ The control beside it opens a picker; it is not a select, and the reasoning for that lives in
+ * {@link OccasionPickerSheet} where a later editor will be standing when they reach for one.
+ */
+const OccasionColumn = ({ occasion }: { occasion: OccasionMemory }) => {
     const usually = strings.kitchen.usually;
+    const asked = occasion.occasions.map(name => strings.kitchen.dish.occasion[name]).join(', ');
 
     return (
         <Card padding='sm' className='flex flex-col gap-3'>
-            <h3 className='text-home-body-l font-bold text-home-text-primary'>{usually[list.key]}</h3>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+                <h3 className='text-home-body-l font-bold text-home-text-primary'>
+                    {format(usually.forOccasion, { occasion: asked })}
+                </h3>
 
-            {list.dishes.length === 0 ? (
-                <EmptyState
-                    size='sm'
-                    icon={list.loading ? 'clock' : 'utensils'}
-                    title={list.loading ? strings.kitchen.planner.loading : usually.nothingYet}
-                />
+                <Button
+                    variant='secondary'
+                    size='child'
+                    pill
+                    iconLeft='calendar'
+                    aria-label={format(usually.chooseOccasionLabel, { occasion: asked })}
+                    onClick={occasion.onChoose}
+                >
+                    {usually.chooseOccasion}
+                </Button>
+            </div>
+
+            {occasion.dishes.length === 0 ? (
+                <NothingOnIt loading={occasion.loading} />
             ) : (
-                <PlainList className='flex flex-col gap-2'>
-                    {list.dishes.map(dish => (
-                        <li key={dish.key} className='rounded-home-md bg-home-subtle px-3 py-2'>
-                            <span className='block text-home-body-s font-semibold text-home-text-primary'>
-                                {dish.name}
-                            </span>
-                            <HistoryLine dish={dish} />
-                            <DishTagChips
-                                tags={dish.tags}
-                                withOccasions
-                                className='mt-1.5 flex flex-wrap gap-1'
-                            />
-                        </li>
+                <PlainList
+                    ariaLabel={format(usually.forOccasion, { occasion: asked })}
+                    className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
+                >
+                    {occasion.dishes.map(dish => (
+                        <DishLine key={dish.key} dish={dish} />
                     ))}
                 </PlainList>
             )}
@@ -93,8 +170,9 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
 /**
  * The institutional-memory screen: what the household usually has.
  *
- * Three lists of at most ten, side by side on a wide screen and stacked on a phone. Ten fits and gets
- * read; the eleventh never does.
+ * Four lists of at most ten. The occasion list runs the full width at the top; the other three sit
+ * side by side on a wide screen and stack on a phone. Ten fits and gets read; the eleventh never
+ * does.
  *
  * It leads with a `PageHeader` because it is a route — `/house/usually` — rather than the panel it
  * started as. That is not cosmetic: every other screen in the shell opens with the `h1` `PageHeader`
@@ -106,21 +184,20 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
  * something. The phrasing carries that: `{count} times`, `last time {weeks} weeks ago`, and no verb
  * addressed to anybody.
  *
- * ⚠ **The fourth list is still missing, and it is the headline one** — but it is no longer blocked.
- * "What do we usually have at Christmas" is `ForOccasion`, and when this panel was built the
- * generated proxy had dropped its enum parameter entirely: no `ForOccasionParameters`, an empty
- * `parameterDescriptors`, and a `use(sorting?)` with nowhere to put the value. Every call was
- * answered `MissingArgumentForQuery`, so the screen shipped three lists rather than four broken ones.
- *
- * That is fixed. `ForOccasion` now takes the `DishOccasions` mask the read model already carries,
- * which the generator does emit, and `ForOccasionParameters { occasion: number }` exists. A mask is
- * also the better question: "jul eller bursdag" is one call rather than two.
- *
- * What remains is to draw it — a fourth section, and a way for the household to choose the occasion.
+ * ⚠ **The occasion list is the headline one, and it goes first for that reason.** "What do we
+ * usually have at Christmas" is the sentence the whole module was built around, and `ForOccasion` is
+ * the query that answers it — in one call, because its argument is a mask. It was undrawable for a
+ * while: the generator dropped the enum parameter, leaving an empty `parameterDescriptors` and a
+ * `use(sorting?)` with nowhere to put a value, so every call came back `MissingArgumentForQuery`.
+ * That is fixed — the argument is a `DishOccasions`, and `ForOccasionParameters { occasion: number }`
+ * exists — and the list is drawn here. How the household picks the occasion, and why it is not a
+ * dropdown, is written in {@link OccasionPickerSheet}.
  */
-export const UsuallyView = ({ lists }: UsuallyViewProps) => (
+export const UsuallyView = ({ occasion, lists }: UsuallyViewProps) => (
     <div className='flex flex-col gap-4'>
         <PageHeader title={strings.kitchen.usually.heading} />
+
+        <OccasionColumn occasion={occasion} />
 
         <div className='grid grid-cols-1 gap-3 md:grid-cols-3'>
             {lists.map(list => (

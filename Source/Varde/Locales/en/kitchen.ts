@@ -208,6 +208,30 @@ const kitchen = {
         atThisTimeOfYear: 'Around now, other years',
         notForALongTime: 'Not for a long time',
         mostOften: 'What we have most',
+
+        /**
+         * The fourth list's heading, naming the occasion it is answering about.
+         *
+         * The em dash rather than a preposition on purpose: `{occasion}` is filled from
+         * `dish.occasion`, whose values are capitalised nouns because they are also drawn as chips,
+         * and "…have at Jul" would put a capital in the middle of a Norwegian sentence.
+         */
+        forOccasion: 'What we usually have — {occasion}',
+        /** The one control the fourth list costs on the fifty weeks nobody is asking. */
+        chooseOccasion: 'Another occasion',
+        /**
+         * The accessible name on that control.
+         *
+         * The visible label cannot carry the current occasion — it would change width every time
+         * the household picked a longer word — so the name says it instead.
+         */
+        chooseOccasionLabel: 'Choose another occasion. Showing {occasion}.',
+        /** The picker's title. */
+        whichOccasion: 'Which occasion',
+        /** Under it. Says out loud that the answer may be more than one — that is what the mask buys. */
+        severalOccasions: 'Tick more than one to ask about them together.',
+        /** Confirms the picker. */
+        showOccasion: 'Show these',
         /** ⚠ `timesMade === 0` → never print `lastMadeOn`; it is a sentinel, not a day. */
         neverMade: 'Never written up',
         lastMade: 'Last time {weeks} weeks ago',
