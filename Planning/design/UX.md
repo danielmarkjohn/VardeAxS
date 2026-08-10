@@ -354,7 +354,7 @@ and it is the one place in the app where numbers are allowed to be big.
   dashed-outline `CoinAmount` tone is the visual difference between "you have
   this" and "you are owed this".
 - ⚠️ **The week strip is an open product question, and it is not built.**
-  [D3](../Decisions/DECIDED-D3-nothing-may-decrease.md) rules the fractions out: `3/3  2/2  1/3` is
+  [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) rules the fractions out: `3/3  2/2  1/3` is
   a completion rate and a trend about a person, and Friday's `1/3` renders a shortfall on a
   child-facing surface. D3 removes it and supplies nothing in its place, so **somebody has to
   design the replacement** — dots with no denominators, a plain did-something-today binary, or no
@@ -609,7 +609,7 @@ Rules for the ambient state:
    device, and siblings will use it as one.
 3. **`all done ✓` is celebrated, `2 left` is neutral.** Never red, never a
    warning tone, never a count of overdue items — and **not on her own board
-   either.** [D3](../Decisions/DECIDED-D3-nothing-may-decrease.md) forbids a
+   either.** [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) forbids a
    missed-or-overdue flag on any child-facing surface, so relocating it behind
    sign-in does not satisfy the rule, it just moves the thing the rule bans. A
    chore nobody did is reported to a parent, in person. The chore board's own

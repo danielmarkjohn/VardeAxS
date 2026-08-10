@@ -87,6 +87,7 @@ them when the change could reach a running household.
 | `scripts/production-reachability.sh` | nothing — no Docker, no Chronicle, no Mongo | anything that differs between Development and Production. ⚠️ **The authorization fallback policy is installed *only* outside Development**, so every other gate here runs in the one configuration where it does not exist. It once made the app answer `401` to `GET /` — a blank page on every device, with health returning 204 |
 | `scripts/smoke.sh` | a running stack, a signed-in member | rules that are green in the harness and wrong in production. The harness substitutes the sink, storage, lifecycle and the event context, which is exactly where this project's defects have lived |
 | `node scripts/browser-check.mjs` | a running stack; Chrome | whether React mounts and what a person sees. A bundle that 200s and a bundle that throws on its first line are identical from outside the browser |
+| `.ai/scripts/check-markdown-links.sh` | nothing | a link into the corpus that resolves to no file. Markdown does not compile, so a wrong path is not an error anywhere — it is a link that quietly does nothing. `UX.md` linked twice to a D3 filename that has never existed, once in the very paragraph telling the reader to go and read D3 first |
 
 ## Where to look
 
@@ -196,18 +197,24 @@ symptom is a household that reads *"Nobody lives here yet."* That looks exactly 
 and is not one. It is one `docker compose up` away from writing this project's seed data into
 somebody else's database.
 
-Always launch with all four pinned:
+**So never start it by hand. `scripts/dev.sh` is the whole interface:**
 
 ```bash
-ASPNETCORE_URLS=http://localhost:5050 \
-Cratis__MongoDB__Server=mongodb://localhost:27117 \
-Cratis__MongoDB__Database=Varde \
-Cratis__Chronicle__ConnectionString='chronicle://localhost:35100/?skipTlsValidation=true' \
-dotnet run --project Source/Varde -c Debug --no-launch-profile
+./scripts/dev.sh ports   # what holds each port, and whether it is ours
+./scripts/dev.sh up      # Chronicle and the dashboard
+./scripts/dev.sh run     # the app, wired to exactly that stack
+./scripts/dev.sh reset   # down -v and up again — this project's volumes only
 ```
 
+Every port is declared once in `.env` (template: `.env.example`) and every address is derived from
+it by `scripts/dev-settings.sh`, which `dev.sh`, `smoke.sh`, `production-reachability.sh` and
+`browser-check.mjs` all source. **Nothing else may state a port**, because two places stating one is
+precisely how the app and the stack came to disagree. Without a `.env` the defaults are Chronicle's
+own, so a clean machine needs no setup.
+
 ⚠️ And **do not stop the containers holding the default ports** to free them — one of them is a
-separate project's live database. Shift this project's ports, never theirs.
+separate project's live database. Shift this project's ports in `.env`, never theirs. `dev.sh ports`
+names the owning compose project for exactly this reason.
 
 ⚠️ **`curl` cannot read an observable query, and the status code says so.** A query returning
 `ISubject` answers **202** with an empty envelope and delivers its rows over a websocket, so
