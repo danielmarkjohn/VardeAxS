@@ -48,11 +48,29 @@ Source/Varde/<Module>/<Slice>/              ← when the module has no feature l
 | **State Change** | Accepts a command, appends the fact | `[Command]` + validator + `[EventType]`; optional `IConstraint` | `Chores/Define`, `Chores/Complete` |
 | **State View** | Projects events into a stored, queryable read model | `[ReadModel]` with projection attributes + static query method(s) | `Chores/Catalog`, `Progression/Standing` |
 | **Composed View** | A shape-only read model assembled in the query method from other read models | `[ReadModel]` with **no** projection wiring + a static query method that composes it | `Chores/Board`, `Progression/Profile`, `Rewards/Queue` |
+| **Reduction** | Folds events into a read model in C#, rather than declaratively through projection attributes | `[ReadModel]` + `IReducerFor<T>` | `Notifications/Preferences/QuietHours`, `Notifications/Inbox/NotificationLog` |
 | **Reaction** | A reactor observing events to cause a side effect or append a follow-up fact | `IReactor` | **none in this tree** |
 
-There is no reactor, no `IReducerFor<T>`, no fluent `IProjectionFor<T>`, no `[Passive]` read model
-and no aggregate root anywhere in `Source/`. If a task seems to need one, that is a design decision
-to raise, not a pattern to copy from elsewhere — say so rather than inventing the first one silently.
+There is no reactor, no fluent `IProjectionFor<T>`, no `[Passive]` read model and no aggregate root
+anywhere in `Source/`. If a task seems to need one, that is a design decision to raise, not a pattern
+to copy from elsewhere — say so rather than inventing the first one silently.
+
+⚠️ **`IReducerFor<T>` does exist, and this file said for a long time that it did not.** Four files use
+it, all in `Notifications`: `Inbox/NotificationLog.cs`, `Inbox/ReadReceipts.cs`,
+`Preferences/Preferences.cs` and `Preferences/QuietHours/QuietHours.cs`. The claim was written when it
+was true and never revisited, which made it worse than a gap — an agent reaching for the right
+pattern would have been told to raise a design decision instead of reading the four worked examples
+sitting in the tree.
+
+**Reach for a reducer when the fold needs C# the projection attributes cannot express** — a
+conditional, a merge with a default, anything where "what the new state is" is a function of the old
+state and the event together. Prefer projection attributes when they suffice; they are declarative and
+there is less to get wrong.
+
+**A household-wide setting keys on a well-known stream**, and `QuietHours` is the worked example:
+`HouseholdQuietHours.Stream` is the literal `"household"`, and the command implements
+`ICanProvideEventSourceId` to return it. That is the shape to copy for anything the whole household
+shares rather than one member — there is no `HouseholdId` in this model and there must not be one.
 
 **Pure domain arithmetic is not a slice.** `Progression/Levelling.cs`, `Progression/UnlockLadder.cs`
 and `Kitchen/Balance.cs` are static classes at the module root, specced directly under
