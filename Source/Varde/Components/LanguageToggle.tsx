@@ -1,20 +1,24 @@
 import strings, { type Locale } from 'Strings';
 import { useLocale } from 'Locales/useLocale';
 
-import { cn } from './cn';
-import { pressable, transitionFast } from './styles';
+import { SegmentedControl, type SegmentedControlSize, type SegmentedOption } from './SegmentedControl';
+
+/**
+ * How big the two buttons are drawn.
+ *
+ * `'child'` is used wherever switching back to Norwegian is something a seven-year-old is expected
+ * to do herself — which is the whole reason this control is not a dropdown.
+ */
+export type LanguageToggleSize = SegmentedControlSize;
 
 /** Props for {@link LanguageToggle}. */
 export interface LanguageToggleProps {
     /** Hide the "Language" caption and show only the two buttons. */
     hideLabel?: boolean;
+    /** Target size of the two buttons. Defaults to `'md'`. */
+    size?: LanguageToggleSize;
     className?: string;
 }
-
-const options: { locale: Locale; label: () => string }[] = [
-    { locale: 'no', label: () => strings.common.language.no },
-    { locale: 'en', label: () => strings.common.language.en },
-];
 
 /**
  * The language switch.
@@ -24,52 +28,39 @@ const options: { locale: Locale; label: () => string }[] = [
  * are always visible for the same reason the avatar picker shows taken avatars — the control must
  * not change shape between visits.
  *
- * Each label is written in its own language (`Norsk`, `English`) in both trees. A toggle offering
- * "Norwegian" to somebody who only reads Norwegian is a toggle they cannot use, and the endonym is
- * the one word in the control that is guaranteed legible to the person who needs it.
+ * Each label is written in its own language (`Norsk`, `English`) in both trees, and each button
+ * carries the matching `lang`. A toggle offering "Norwegian" to somebody who only reads Norwegian is
+ * a toggle they cannot use, and the endonym is the one word in the control that is guaranteed
+ * legible to the person who needs it.
  *
  * Switching takes effect immediately and without a reload: `strings` resolves through the current
  * locale on every read, `<html lang>` is rewritten, the choice is persisted to `localStorage`, and
  * the next command or query carries the new `Accept-Language` — so backend validator messages
  * follow along rather than staying in whatever language the page was opened in.
  */
-export const LanguageToggle = ({ hideLabel = false, className }: LanguageToggleProps) => {
+export const LanguageToggle = ({
+    hideLabel = false,
+    size = 'md',
+    className,
+}: LanguageToggleProps) => {
     const { locale, setLocale } = useLocale();
 
-    return (
-        <div className={cn('flex flex-col gap-2', className)}>
-            {!hideLabel && (
-                <span className='text-home-body-s font-semibold text-home-text-secondary'>
-                    {strings.common.language.label}
-                </span>
-            )}
+    // Read inside the render: `strings` resolves against whichever language is active at the moment
+    // it is touched, so a module constant would freeze both labels in the boot language.
+    const options: readonly SegmentedOption<Locale>[] = [
+        { value: 'no', label: strings.common.language.no, lang: 'nb-NO' },
+        { value: 'en', label: strings.common.language.en, lang: 'en' },
+    ];
 
-            <div role='group' aria-label={strings.common.language.label} className='flex gap-2'>
-                {options.map(option => {
-                    const active = locale === option.locale;
-                    return (
-                        <button
-                            key={option.locale}
-                            type='button'
-                            lang={option.locale === 'no' ? 'nb-NO' : 'en'}
-                            aria-pressed={active}
-                            onClick={() => setLocale(option.locale)}
-                            className={cn(
-                                'inline-flex min-h-tap items-center rounded-home-pill border-2 px-4',
-                                'text-home-body-s font-semibold',
-                                transitionFast,
-                                pressable,
-                                'home-focus-ring',
-                                active
-                                    ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
-                                    : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'
-                            )}
-                        >
-                            {option.label()}
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
+    return (
+        <SegmentedControl
+            label={strings.common.language.label}
+            value={locale}
+            options={options}
+            onChange={setLocale}
+            size={size}
+            hideLabel={hideLabel}
+            className={className}
+        />
     );
 };

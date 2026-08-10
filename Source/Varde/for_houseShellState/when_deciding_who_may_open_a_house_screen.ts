@@ -4,6 +4,7 @@ import { MemberRole } from '../Household/MemberId';
 import {
     houseNavItemsFor,
     housePaths,
+    houseShellVariantFor,
     landingHouseScreenFor,
     resolveHouseAccess,
 } from '../houseShellState';
@@ -61,18 +62,42 @@ describe('when building the house navigation', () => {
     });
 
     it('should draw every pill for a child', () => {
-        // The order is the assertion, not just the set: each long view sits directly after the
-        // screen it is the long view of, so `upcoming` follows `calendar` and `usually` follows
-        // `meals`.
+        // The order is the assertion, not just the set, and this is the one shape that can pin an
+        // order — so it also pins the count, and adding a ninth screen turns it red for a harmless
+        // reason. That is the trade: an order is a list or it is nothing. The rule the list encodes
+        // is asserted as a property below, where it survives a screen being added.
         expect(houseNavItemsFor(child).map(item => item.path)).toEqual([
             housePaths.today,
-            housePaths.calendar,
-            housePaths.upcoming,
-            housePaths.meals,
-            housePaths.usually,
-            housePaths.lists,
             housePaths.routines,
+            housePaths.meals,
+            housePaths.calendar,
+            housePaths.lists,
             housePaths.inbox,
+            housePaths.upcoming,
+            housePaths.usually,
+        ]);
+    });
+
+    it('should put the two long views behind every screen the house opens daily', () => {
+        // Eight labelled pills wrap on both surfaces, so the first line is the only one a glance
+        // reaches and what lands on it is a decision. `upcoming` and `usually` answer questions
+        // nobody asks daily; they used to sit second and fifth, directly after the screen each is
+        // the long view of, which cost Routines — the one screen a seven-year-old opens by herself
+        // every morning — its place on that line.
+        //
+        // A property rather than a second literal list, so it keeps holding when a seventh daily
+        // screen arrives.
+        const paths = houseNavItemsFor(child).map(item => item.path);
+
+        expect(paths.slice(-2)).toEqual([housePaths.upcoming, housePaths.usually]);
+    });
+
+    it('should put the child screens on the first line', () => {
+        // The two screens she opens without an adult, in the two positions the row cannot wrap away
+        // from. Today is fixed first by decision D13; Routines is second by this one.
+        expect(houseNavItemsFor(child).slice(0, 2).map(item => item.path)).toEqual([
+            housePaths.today,
+            housePaths.routines,
         ]);
     });
 
@@ -110,6 +135,32 @@ describe('when building the house navigation', () => {
         // It is the one screen that answers all three of the household's standing questions at once.
         expect(houseNavItemsFor(child)[0].path).toEqual(housePaths.today);
         expect(houseNavItemsFor(parent)[0].path).toEqual(housePaths.today);
+    });
+});
+
+describe('when choosing how wide to draw a household screen', () => {
+    it('should never give the wall tablet the phone column', () => {
+        // The defect this whole function exists to make impossible to reintroduce. `phone` caps its
+        // column at 38rem, and `html[data-surface='kiosk']` moves the root font to 20px — so on the
+        // wall tablet that cap is 760 CSS px however large the display is, with 25% larger type
+        // inside it. Measured at 1920x1080: the week grids broke identically to a 1280x800 tablet.
+        expect(houseShellVariantFor('kiosk')).not.toEqual('phone');
+    });
+
+    it('should give the wall tablet a layout that scrolls', () => {
+        // Not the `kiosk` variant either, tempting as the matching name is: that one is
+        // `overflow-hidden` because the always-on board must never scroll. A week grid, a list of
+        // routine steps and a shopping list are all longer than one screen, and clipping at the
+        // bottom is not an improvement on clipping at the right.
+        expect(houseShellVariantFor('kiosk')).toEqual('desktop');
+    });
+
+    it('should still give a phone the phone column', () => {
+        expect(houseShellVariantFor('phone')).toEqual('phone');
+    });
+
+    it('should leave a real desktop alone', () => {
+        expect(houseShellVariantFor('desktop')).toEqual('desktop');
     });
 });
 

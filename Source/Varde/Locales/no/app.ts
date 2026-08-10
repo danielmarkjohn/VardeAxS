@@ -32,13 +32,28 @@ const app = {
         },
     },
 
+    /**
+     * Innstillingene som hører til enheten, og den ene knappen som åpner dem. Språk står først —
+     * se den engelske kommentaren.
+     */
+    settings: {
+        /** Skjermlesernavnet på tannhjulet. Selve knappen har ingen ord. */
+        open: 'Innstillinger',
+        title: 'Denne enheten',
+        subtitle: 'Velges én gang, og huskes bare på denne enheten.',
+        theme: 'Farger',
+        surface: 'Størrelse',
+    },
+
     theme: {
         light: 'Lys',
         dark: 'Mørk',
     },
+    /** De tre størrelsene, oppkalt etter enheten. `desktop` var uten vei inn før denne skuffen. */
     surface: {
         phone: 'Mobilstørrelse',
         kiosk: 'Tavlestørrelse',
+        desktop: 'PC-størrelse',
     },
     placeholder: {
         subtitle: 'Tavla er ikke koblet på ennå — oppgavene dukker opp her.',

@@ -5,6 +5,7 @@ import {
     landingScreenFor,
     navItemsFor,
     parentPaths,
+    parentShellVariantFor,
     resolveAccess,
     type ShellMember,
 } from '../appShellState';
@@ -74,6 +75,28 @@ describe('when building the parent navigation', () => {
         // It is the only parent screen with a deadline attached — see UX.md §3.6.
         expect(navItemsFor(parent)[0].path).toEqual(parentPaths.payouts);
         expect(navItemsFor(administrator)[0].path).toEqual(parentPaths.payouts);
+    });
+});
+
+describe('when choosing how wide to draw a parent screen', () => {
+    it('should never give the wall tablet the phone column', () => {
+        // An admin table in a 760 px column is what lost the right-hand columns off the edge of
+        // /parent/chores, /parent/rewards and /parent/kitchen. `phone` caps at 38rem, and the kiosk
+        // surface rescales rem — so the cap does not grow with the display.
+        expect(parentShellVariantFor('kiosk')).not.toEqual('phone');
+    });
+
+    it('should give the wall tablet a layout that scrolls', () => {
+        expect(parentShellVariantFor('kiosk')).toEqual('desktop');
+    });
+
+    it('should still give a phone the phone column', () => {
+        // The parent's loop must never require the desktop — UX.md 2.2.
+        expect(parentShellVariantFor('phone')).toEqual('phone');
+    });
+
+    it('should leave a real desktop alone', () => {
+        expect(parentShellVariantFor('desktop')).toEqual('desktop');
     });
 });
 

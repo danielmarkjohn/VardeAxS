@@ -1,3 +1,6 @@
+import type { PageShellVariant } from 'Components';
+import type { SurfaceMode } from 'DesignSystem';
+
 import { MemberRole } from './Household/MemberId';
 
 /**
@@ -114,6 +117,30 @@ export const isParent = (role: MemberRole | undefined): boolean =>
  */
 export const isAdministrator = (role: MemberRole | undefined): boolean =>
     role === MemberRole.administrator;
+
+/**
+ * Which `PageShell` layout the parent shell draws on a given surface.
+ *
+ * ⚠ **A wall tablet opening a parent screen used to get the phone's column**, which is `38rem` —
+ * and `rem` is exactly what `html[data-surface='kiosk']` rescales, so the column was 760 CSS px
+ * with 20 px type inside it however large the display was. That is why `/parent/chores`,
+ * `/parent/rewards` and `/parent/kitchen` all lost their right-hand columns off the edge on the
+ * kiosk: an admin table was being asked to fit a handset.
+ *
+ * `desktop` is the layout that scrolls and is wide; re-read at a 20 px root its `72rem` cap is
+ * 1440 px. The `kiosk` variant is not an option here for the reason the old comment gave and got
+ * half right — it is `overflow-hidden`, which is the wrong shape for a table.
+ *
+ * The same mapping is in `houseShellState.houseShellVariantFor`, and the full reasoning is written
+ * out there. Two copies rather than one shared helper, for the reason decision D13 gives about the
+ * two shells generally: these files stay independent so parallel work on either does not collide in
+ * the other.
+ *
+ * @param surface The device's persisted surface mode.
+ * @returns The page layout to draw.
+ */
+export const parentShellVariantFor = (surface: SurfaceMode): PageShellVariant =>
+    surface === 'phone' ? 'phone' : 'desktop';
 
 /** Why a screen is or is not being rendered. */
 export type ShellAccess =

@@ -13,6 +13,9 @@
  * functions without D13 in front of them will read them as an obvious merge.
  */
 
+import type { PageShellVariant } from 'Components';
+import type { SurfaceMode } from 'DesignSystem';
+
 import { isParent, type ShellMember } from './appShellState';
 
 /**
@@ -22,21 +25,21 @@ import { isParent, type ShellMember } from './appShellState';
  * planning the week's meals, writing routine steps, handing out tasks, choosing what gets sent —
  * are segments of `parentPaths` instead.
  *
- * `upcoming` and `usually` were added after the first six. Both existed as built, specified React
- * surfaces with nowhere to be: `UpcomingPanel` was mounted nowhere at all, and `UsuallyPage` was
- * rendered as a footer panel underneath the meal week because `HouseShell` was not its module's
- * file to edit. Each is a sibling of the pill above it — `upcoming` is the long view of the
- * calendar, `usually` the long view of the kitchen — which is why both sit directly after theirs.
+ * `upcoming` and `usually` were added after the first six that decision D13 named. Both existed as
+ * built, specified React surfaces with nowhere to be: `UpcomingPanel` was mounted nowhere at all,
+ * and `UsuallyPage` was rendered as a footer panel underneath the meal week because `HouseShell`
+ * was not its module's file to edit. `upcoming` is the long view of the calendar and `usually` the
+ * long view of the kitchen.
  */
 export const housePaths = {
     today: 'today',
-    calendar: 'calendar',
-    upcoming: 'upcoming',
-    meals: 'meals',
-    usually: 'usually',
-    lists: 'lists',
     routines: 'routines',
+    meals: 'meals',
+    calendar: 'calendar',
+    lists: 'lists',
     inbox: 'inbox',
+    upcoming: 'upcoming',
+    usually: 'usually',
 } as const;
 
 /** One of the household screens. */
@@ -99,21 +102,70 @@ export interface HouseNavItem {
 /**
  * The household navigation, in the order it is drawn.
  *
- * Today is first and stays first. It is the only pill that answers all three of the household's
- * standing questions at once — what is happening, what is for dinner, what still has to be done —
- * so it is both the first tap and the landing screen. Everything after it narrows to one of the
- * three.
+ * **Ordered by how often a household opens the screen, and the first two are the child's.** Eight
+ * labelled pills do not fit one line on a phone and barely fit one on the wall tablet, so this row
+ * wraps — and the first line is the only one a glance ever reaches. What is on it therefore has to
+ * be decided rather than inherited.
+ *
+ * Today is first and stays first, which decision D13 fixes: it is the only pill that answers all
+ * three of the household's standing questions at once — what is happening, what is for dinner, what
+ * still has to be done. Routines is second because it is the one screen a seven-year-old opens by
+ * herself every single morning, and it used to be seventh. Meals is third because *"what's for
+ * dinner"* is the most-asked question in the house and has to be answerable by whoever is standing
+ * at the tablet. Calendar, Lists and Inbox follow.
+ *
+ * **The two long views come last.** `upcoming` and `usually` answer questions nobody asks daily —
+ * what is coming further out than this week, what this house has a history of eating — and they
+ * used to sit second and fifth, directly after the screen each is the long view of. That adjacency
+ * read well in a list and cost the two screens a child actually uses their place on the first line.
+ * Being last is not being hidden: both are still drawn, still one tap, still `'member'`.
  */
 export const houseNavItems: readonly HouseNavItem[] = [
     { path: housePaths.today, labelKey: 'today', icon: 'clock', requires: 'member' },
-    { path: housePaths.calendar, labelKey: 'calendar', icon: 'calendar', requires: 'member' },
-    { path: housePaths.upcoming, labelKey: 'upcoming', icon: 'arrow-right', requires: 'member' },
-    { path: housePaths.meals, labelKey: 'meals', icon: 'utensils', requires: 'member' },
-    { path: housePaths.usually, labelKey: 'usually', icon: 'star', requires: 'member' },
-    { path: housePaths.lists, labelKey: 'lists', icon: 'basket', requires: 'member' },
     { path: housePaths.routines, labelKey: 'routines', icon: 'repeat', requires: 'member' },
+    { path: housePaths.meals, labelKey: 'meals', icon: 'utensils', requires: 'member' },
+    { path: housePaths.calendar, labelKey: 'calendar', icon: 'calendar', requires: 'member' },
+    { path: housePaths.lists, labelKey: 'lists', icon: 'basket', requires: 'member' },
     { path: housePaths.inbox, labelKey: 'inbox', icon: 'inbox', requires: 'member' },
+    { path: housePaths.upcoming, labelKey: 'upcoming', icon: 'arrow-right', requires: 'member' },
+    { path: housePaths.usually, labelKey: 'usually', icon: 'star', requires: 'member' },
 ] as const;
+
+/**
+ * Which `PageShell` layout the household shell draws on a given surface.
+ *
+ * ⚠ **The wall tablet must never get the phone's column, and for four months it did.** The line
+ * this replaces was `surface === 'desktop' ? 'desktop' : 'phone'`, which reads as a safe default and
+ * is not one:
+ *
+ * - `contentWidths.phone` is `38rem`;
+ * - `html[data-surface='kiosk']` moves the root font from 16 px to 20 px;
+ * - so on the kiosk that column is **760 CSS px, at every viewport size**, while the type inside it
+ *   is 25 % larger than the number was written for.
+ *
+ * The cap is expressed in `rem` and `rem` is precisely what the kiosk surface scales, so a bigger
+ * display buys nothing at all: measured at 1920×1080, the calendar and meal week grids broke
+ * identically to a 1280×800 tablet. `desktop` escapes it only by accident — `72rem` at a 16 px root
+ * is 1152 px with no scaling applied.
+ *
+ * That one expression is the root cause of both halves of the visual audit: seven-column grids
+ * overlapping and clipping on `/house/calendar` and `/house/meals`, and the right-hand columns
+ * falling off the parent tables. Several views nest a second `PageShell` inside this one, so the
+ * kiosk gutter was being subtracted from 760 px twice.
+ *
+ * **Why `'desktop'` rather than `'kiosk'`, which is the same-named variant.** The `kiosk` variant is
+ * `overflow-hidden` by design — it is the always-on board, which must never scroll because nobody
+ * standing at a fridge discovers content below the fold. A week grid, a list of routine steps and a
+ * shopping list are all longer than one screen, so a shell that cannot scroll would trade clipping
+ * at the right edge for clipping at the bottom. `desktop` scrolls, and its `72rem` cap re-read at a
+ * 20 px root is 1440 px: the full width of a wall tablet, still bounded on a large monitor so prose
+ * never runs to an unreadable line length.
+ *
+ * @param surface The device's persisted surface mode.
+ * @returns The page layout to draw.
+ */
+export const houseShellVariantFor = (surface: SurfaceMode): PageShellVariant =>
+    surface === 'phone' ? 'phone' : 'desktop';
 
 /** Why a household screen is or is not being rendered. */
 export type HouseAccess =
