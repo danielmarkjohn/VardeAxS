@@ -45,7 +45,7 @@ public record CalendarDay(DateOnly Date, bool IsToday, IEnumerable<CalendarOccur
     public static async Task<CalendarDay> Today(IReadModels readModels, IHouseholdClock clock)
     {
         var today = clock.Today();
-        return await Compose(today, MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        return await Gathering.Compose(today, MemberId.NotSet, wholeHousehold: true, readModels, clock);
     }
 
     /// <summary>
@@ -57,7 +57,7 @@ public record CalendarDay(DateOnly Date, bool IsToday, IEnumerable<CalendarOccur
     /// <returns>That day.</returns>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<CalendarDay> ForDay(DateOnly date, IReadModels readModels, IHouseholdClock clock) =>
-        Compose(date, MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        Gathering.Compose(date, MemberId.NotSet, wholeHousehold: true, readModels, clock);
 
     /// <summary>
     /// Everything on today that concerns one member.
@@ -78,7 +78,7 @@ public record CalendarDay(DateOnly Date, bool IsToday, IEnumerable<CalendarOccur
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        return await Compose(today, memberId, wholeHousehold: false, readModels, clock);
+        return await Gathering.Compose(today, memberId, wholeHousehold: false, readModels, clock);
     }
 
     /// <summary>
@@ -95,9 +95,38 @@ public record CalendarDay(DateOnly Date, bool IsToday, IEnumerable<CalendarOccur
         DateOnly date,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(date, memberId, wholeHousehold: false, readModels, clock);
+        Gathering.Compose(date, memberId, wholeHousehold: false, readModels, clock);
+}
 
-    static async Task<CalendarDay> Compose(
+/// <summary>
+/// Gathers the household's calendar entries onto one date.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a static on <see cref="CalendarDay"/>, and the reason is
+/// authorization rather than taste.</b> Arc publishes a static method on a read model as an HTTP
+/// query, keyed off its return shape, and <see langword="private"/> does not opt out — it only hides
+/// the method from C# callers. While this sat on the read model the Release build emitted
+/// <c>/api/calendar/day/compose</c> into the generated proxy with an <b>empty roles array</b>, beside
+/// four queries that each name all three roles explicitly.
+/// <para>
+/// <c>Progression/Profile</c>'s <c>Tally</c> and <c>Rewards/Queue</c>'s <c>Arrears</c> are the same
+/// move for the same reason, and the remarks there record what does <i>not</i> work: a local function
+/// is lowered to a private static on the same type, so the generator still finds it. Only moving the
+/// method off the read-model type takes it off the wire. <b>Do not fold it back in.</b>
+/// </para>
+/// </remarks>
+public static class Gathering
+{
+    /// <summary>
+    /// Everything landing on one date, for the household or for one member.
+    /// </summary>
+    /// <param name="date">The day wanted.</param>
+    /// <param name="memberId">The member whose day it is, or the unset sentinel for the household's.</param>
+    /// <param name="wholeHousehold">Whether to take everything rather than one member's share.</param>
+    /// <param name="readModels">Reads the calendar entries.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>That day.</returns>
+    public static async Task<CalendarDay> Compose(
         DateOnly date,
         MemberId memberId,
         bool wholeHousehold,

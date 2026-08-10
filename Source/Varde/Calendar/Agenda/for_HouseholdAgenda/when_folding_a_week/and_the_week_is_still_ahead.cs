@@ -6,7 +6,7 @@ public class and_the_week_is_still_ahead : given.a_week_the_household_has_things
     void Because() =>
 
         // Today is a fortnight before the week being asked about.
-        Agenda = HouseholdAgenda.Fold(
+        Agenda = Folding.Fold(
             Monday,
             Sunday,
             new DateOnly(2026, 2, 16),

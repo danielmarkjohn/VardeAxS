@@ -7,7 +7,7 @@ public class and_three_modules_land_on_the_same_day : given.a_week_the_household
 
     void Because()
     {
-        Agenda = HouseholdAgenda.Fold(
+        Agenda = Folding.Fold(
             Monday,
             Sunday,
             Monday,

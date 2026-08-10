@@ -3,7 +3,7 @@ namespace Varde.Calendar.Agenda.for_HouseholdAgenda.when_folding_a_week;
 
 public class and_nothing_at_all_is_planned : given.a_week_the_household_has_things_on
 {
-    void Because() => Agenda = HouseholdAgenda.Fold(Monday, Sunday, Monday, [], [], []);
+    void Because() => Agenda = Folding.Fold(Monday, Sunday, Monday, [], [], []);
 
     // Every day is still returned. An empty Saturday is information — it is frequently the thing the
     // household opened the agenda to find — and a fold that omitted it would be a list, which cannot

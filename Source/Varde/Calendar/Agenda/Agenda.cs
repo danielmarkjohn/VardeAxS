@@ -108,7 +108,7 @@ public record AgendaDay(
 /// any of them a change to this one. Assembled at read time it is a view, and a view can be deleted.
 /// </para>
 /// <para>
-/// <see cref="Fold"/> is public and takes plain lists, so the interesting half — how three sources
+/// <see cref="Folding.Fold"/> is public and takes plain lists, so the interesting half — how three sources
 /// land on days, and where an overdue task goes — is specified without a database, the same treatment
 /// <c>Levelling</c> and <c>Balance</c> get.
 /// </para>
@@ -135,7 +135,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<HouseholdAgenda> Today(IReadModels readModels, IHouseholdClock clock) =>
-        Compose(clock.Today(), 1, MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        Folding.Compose(clock.Today(), 1, MemberId.NotSet, wholeHousehold: true, readModels, clock);
 
     /// <summary>
     /// Everything on this week, from every module.
@@ -149,7 +149,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<HouseholdAgenda> ThisWeek(IReadModels readModels, IHouseholdClock clock) =>
-        Compose(
+        Folding.Compose(
             Balance.StartOfWeek(clock.Today()),
             DefaultSpanDays,
             MemberId.NotSet,
@@ -171,7 +171,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
         int days,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(from, days, MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        Folding.Compose(from, days, MemberId.NotSet, wholeHousehold: true, readModels, clock);
 
     /// <summary>
     /// Everything one member has on, from every module.
@@ -194,8 +194,30 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
         int days,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(clock.Today(), days, memberId, wholeHousehold: false, readModels, clock);
+        Folding.Compose(clock.Today(), days, memberId, wholeHousehold: false, readModels, clock);
+}
 
+/// <summary>
+/// Lands the calendar, the meal plans and the task register onto one run of days.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than statics on <see cref="HouseholdAgenda"/>, and the reason is
+/// authorization rather than taste.</b> Arc publishes a static method on a read model as an HTTP
+/// query, keyed off its return shape, and <see langword="private"/> does not opt out — it only hides
+/// the method from C# callers. While these sat on the read model the Release build emitted
+/// <c>/api/calendar/agenda/fold</c> and <c>/api/calendar/agenda/compose</c> into the generated proxy,
+/// each with an <b>empty roles array</b>, beside a <c>Today</c> and a <c>ThisWeek</c> that both name
+/// all three roles explicitly. Two unauthenticated doors onto the household's whole week — who is out,
+/// what is planned, what is late — stood next to the four that ask who is calling.
+/// <para>
+/// <c>Progression/Profile</c>'s <c>Tally</c> and <c>Rewards/Queue</c>'s <c>Arrears</c> are the same
+/// move for the same reason, and the remarks there record what does <i>not</i> work: a local function
+/// is lowered to a private static on the same type, so the generator still finds it. Only moving the
+/// method off the read-model type takes it off the wire. <b>Do not fold these back in.</b>
+/// </para>
+/// </remarks>
+public static class Folding
+{
     /// <summary>
     /// Lands three sources of days onto one run of days.
     /// </summary>
@@ -264,36 +286,16 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
     }
 
     /// <summary>
-    /// Which day of the agenda a task belongs on, if any.
+    /// Reads the three modules over a span and folds what they hold onto it.
     /// </summary>
-    /// <param name="task">The task to place.</param>
     /// <param name="from">The first day of the agenda.</param>
-    /// <param name="to">The last day, inclusive.</param>
-    /// <param name="today">Today's date in the household's time zone.</param>
-    /// <param name="pullForward">Whether today falls inside the span, so arrears have somewhere to go.</param>
-    /// <returns>The day it lands on, or null when it does not belong on this agenda.</returns>
-    /// <remarks>
-    /// Three cases, and the middle one is the whole point. A task whose day has already passed is
-    /// pulled onto today — including one whose day is still <i>inside</i> the window, because nobody
-    /// re-reads Tuesday on Wednesday and a task sitting there is exactly as invisible as one that
-    /// scrolled off the top. A task still ahead stays on the day it is wanted by. And when today is
-    /// outside the window entirely — a future week, or a retrospective one — nothing is pulled
-    /// anywhere: an agenda for a week that has not started is a question about that week, and
-    /// stacking last month's arrears on its Monday would be an answer to something else.
-    /// </remarks>
-    static DateOnly? PlaceOn(AgendaTask task, DateOnly from, DateOnly to, DateOnly today, bool pullForward)
-    {
-        var isArrears = pullForward && task.Due < today;
-
-        if (!isArrears && task.Due >= from && task.Due <= to)
-        {
-            return task.Due;
-        }
-
-        return isArrears ? today : null;
-    }
-
-    static async Task<HouseholdAgenda> Compose(
+    /// <param name="days">How many days to cover, counting the first.</param>
+    /// <param name="memberId">The member whose agenda it is, or the unset sentinel for the household's.</param>
+    /// <param name="wholeHousehold">Whether to take everything rather than one member's share.</param>
+    /// <param name="readModels">Reads the calendar, the meal plans and the task register.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The span, folded.</returns>
+    public static async Task<HouseholdAgenda> Compose(
         DateOnly from,
         int days,
         MemberId memberId,
@@ -301,7 +303,7 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
         IReadModels readModels,
         IHouseholdClock clock)
     {
-        var to = from.AddDays(Varde.Calendar.Horizon.Days(days, DefaultSpanDays) - 1);
+        var to = from.AddDays(Varde.Calendar.Horizon.Days(days, HouseholdAgenda.DefaultSpanDays) - 1);
         var today = clock.Today();
 
         // GetInstances rather than injected IMongoCollections: an Arc-injected collection resolves
@@ -332,5 +334,35 @@ public record HouseholdAgenda(DateOnly From, DateOnly To, IEnumerable<AgendaDay>
             .Select(task => new AgendaTask(task.Due.Value, task.Id, task.Title, task.Note, task.Owner, false));
 
         return Fold(from, to, today, Occurrences.Between(events, from, to), meals, tasks);
+    }
+
+    /// <summary>
+    /// Which day of the agenda a task belongs on, if any.
+    /// </summary>
+    /// <param name="task">The task to place.</param>
+    /// <param name="from">The first day of the agenda.</param>
+    /// <param name="to">The last day, inclusive.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <param name="pullForward">Whether today falls inside the span, so arrears have somewhere to go.</param>
+    /// <returns>The day it lands on, or null when it does not belong on this agenda.</returns>
+    /// <remarks>
+    /// Three cases, and the middle one is the whole point. A task whose day has already passed is
+    /// pulled onto today — including one whose day is still <i>inside</i> the window, because nobody
+    /// re-reads Tuesday on Wednesday and a task sitting there is exactly as invisible as one that
+    /// scrolled off the top. A task still ahead stays on the day it is wanted by. And when today is
+    /// outside the window entirely — a future week, or a retrospective one — nothing is pulled
+    /// anywhere: an agenda for a week that has not started is a question about that week, and
+    /// stacking last month's arrears on its Monday would be an answer to something else.
+    /// </remarks>
+    static DateOnly? PlaceOn(AgendaTask task, DateOnly from, DateOnly to, DateOnly today, bool pullForward)
+    {
+        var isArrears = pullForward && task.Due < today;
+
+        if (!isArrears && task.Due >= from && task.Due <= to)
+        {
+            return task.Due;
+        }
+
+        return isArrears ? today : null;
     }
 }

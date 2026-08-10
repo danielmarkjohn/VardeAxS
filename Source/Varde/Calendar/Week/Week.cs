@@ -60,7 +60,7 @@ public record CalendarWeek(DateOnly From, DateOnly To, IEnumerable<CalendarWeekD
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<CalendarWeek> ThisWeek(IReadModels readModels, IHouseholdClock clock) =>
-        Compose(Balance.StartOfWeek(clock.Today()), MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        Gathering.Compose(Balance.StartOfWeek(clock.Today()), MemberId.NotSet, wholeHousehold: true, readModels, clock);
 
     /// <summary>
     /// The calendar for the week a given day falls in.
@@ -76,7 +76,7 @@ public record CalendarWeek(DateOnly From, DateOnly To, IEnumerable<CalendarWeekD
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static Task<CalendarWeek> ForWeekOf(DateOnly date, IReadModels readModels, IHouseholdClock clock) =>
-        Compose(Balance.StartOfWeek(date), MemberId.NotSet, wholeHousehold: true, readModels, clock);
+        Gathering.Compose(Balance.StartOfWeek(date), MemberId.NotSet, wholeHousehold: true, readModels, clock);
 
     /// <summary>
     /// The calendar for one member, for the week a given day falls in.
@@ -97,16 +97,45 @@ public record CalendarWeek(DateOnly From, DateOnly To, IEnumerable<CalendarWeekD
         DateOnly date,
         IReadModels readModels,
         IHouseholdClock clock) =>
-        Compose(Balance.StartOfWeek(date), memberId, wholeHousehold: false, readModels, clock);
+        Gathering.Compose(Balance.StartOfWeek(date), memberId, wholeHousehold: false, readModels, clock);
+}
 
-    static async Task<CalendarWeek> Compose(
+/// <summary>
+/// Gathers the household's calendar entries onto the seven days of a week.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a static on <see cref="CalendarWeek"/>, and the reason is
+/// authorization rather than taste.</b> Arc publishes a static method on a read model as an HTTP
+/// query, keyed off its return shape, and <see langword="private"/> does not opt out — it only hides
+/// the method from C# callers. While this sat on the read model the Release build emitted
+/// <c>/api/calendar/week/compose</c> into the generated proxy with an <b>empty roles array</b>, beside
+/// three queries that each name all three roles explicitly.
+/// <para>
+/// <c>Progression/Profile</c>'s <c>Tally</c> and <c>Rewards/Queue</c>'s <c>Arrears</c> are the same
+/// move for the same reason, and the remarks there record what does <i>not</i> work: a local function
+/// is lowered to a private static on the same type, so the generator still finds it. Only moving the
+/// method off the read-model type takes it off the wire. <b>Do not fold it back in.</b>
+/// </para>
+/// </remarks>
+public static class Gathering
+{
+    /// <summary>
+    /// A week of days, for the household or for one member.
+    /// </summary>
+    /// <param name="monday">The Monday the week starts on.</param>
+    /// <param name="memberId">The member whose week it is, or the unset sentinel for the household's.</param>
+    /// <param name="wholeHousehold">Whether to take everything rather than one member's share.</param>
+    /// <param name="readModels">Reads the calendar entries.</param>
+    /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <returns>The seven days of that week.</returns>
+    public static async Task<CalendarWeek> Compose(
         DateOnly monday,
         MemberId memberId,
         bool wholeHousehold,
         IReadModels readModels,
         IHouseholdClock clock)
     {
-        var sunday = monday.AddDays(DaysInWeek - 1);
+        var sunday = monday.AddDays(CalendarWeek.DaysInWeek - 1);
         var today = clock.Today();
 
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
@@ -121,8 +150,8 @@ public record CalendarWeek(DateOnly From, DateOnly To, IEnumerable<CalendarWeekD
         // A repeating entry would otherwise be walked seven times over overlapping windows.
         var occurrences = Occurrences.Between(events, monday, sunday).ToList();
 
-        var days = new List<CalendarWeekDay>(DaysInWeek);
-        for (var offset = 0; offset < DaysInWeek; offset++)
+        var days = new List<CalendarWeekDay>(CalendarWeek.DaysInWeek);
+        for (var offset = 0; offset < CalendarWeek.DaysInWeek; offset++)
         {
             var date = monday.AddDays(offset);
             days.Add(new CalendarWeekDay(

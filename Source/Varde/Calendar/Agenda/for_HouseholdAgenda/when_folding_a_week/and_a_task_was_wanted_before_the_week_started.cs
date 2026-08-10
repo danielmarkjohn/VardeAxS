@@ -9,7 +9,7 @@ public class and_a_task_was_wanted_before_the_week_started : given.a_week_the_ho
     void Because()
     {
         // Today is the Wednesday, so the week is half over and two tasks are already late.
-        Agenda = HouseholdAgenda.Fold(
+        Agenda = Folding.Fold(
             Monday,
             Sunday,
             _wednesday,
