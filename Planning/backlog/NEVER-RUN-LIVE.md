@@ -23,7 +23,32 @@ On 2026-08-10, against a real Chronicle kernel, a real MongoDB and a real Chrome
 Screenshots were captured at tablet (1280×800) and phone (390×844) widths. Headless Chrome driven
 over the DevTools protocol; no new dependency was added to the repository.
 
-## What it found
+## The second run, after the day's fixes landed
+
+The stack was reseeded — `ChoreDefined` gained a property, so every stored one was unreadable — and
+the app restarted on the merged tree. Both of the day's live findings were then verified end to end:
+
+- **The member picker works.** Emily, Pappa and Mamma, each on their own colour ring, under
+  *"Tap your own face"*. The fix was `Cratis:MongoDB:DirectConnection`; see the record below.
+- **`scripts/smoke.sh`: 19 passed, 0 failed**, including the two-member section that was written
+  today and had never been run. *"the finished job is off Pappa's board"*, *"his attempt at the same
+  job is refused: 'That one only needs doing once, and it is done'"*, and *"Pappa is owed no more
+  than before"*.
+
+That last one closes the double-pay defect **live, in both directions**: earlier the same day, on the
+pre-fix binary, Pappa was observed being credited 10 kr for a job Emily had already completed.
+
+⚠️ **One check could not run and says so rather than passing:** the control that proves the fix did
+*not* over-reach — "work that is everybody's own is still paid to each of them" — uses
+*Sortere sokker*, a weekend chore that is not on a weekday board. **Run `smoke.sh` on a Saturday or
+Sunday for the half that matters most.** Until then, "one job is paid once" is verified and "everyone
+still gets paid for their own socks" is not.
+
+⚠️ **And the avatars are now visibly the gap.** The picker says *"Tap your own face"* and draws the
+letters E, P and M, because `/avatars/*.svg` 404. [D4](../Decisions/README.md) makes tapping a face
+how a child signs in; right now she taps an initial.
+
+## What the first run found
 
 1. 🔴 **Every observable query returns an empty set**, so the member picker shows "Nobody lives here
    yet" and **nobody can sign in through the browser at all**. The rest of the app works; the front
