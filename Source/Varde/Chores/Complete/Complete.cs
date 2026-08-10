@@ -108,7 +108,8 @@ public class CompleteValidator : CommandValidator<Complete>
     /// Initializes a new instance of the <see cref="CompleteValidator"/> class.
     /// </summary>
     /// <param name="completionLog">The acting member's completion history, injected by event source id.</param>
-    /// <param name="readModels">Reads the chore, and every member's history, by keys this command does not carry.</param>
+    /// <param name="readModels">Reads the chore's definition and the household's history of it, both
+    /// filed under a key this command does not resolve to.</param>
     /// <param name="session">Who is making the request.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <remarks>
