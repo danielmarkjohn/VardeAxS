@@ -105,7 +105,14 @@ may be a feature for the year a second child arrives. Weakest of the five; do no
 invoked; `Household:CalendarFeedKey` is configured and read by nobody. `CALENDAR.md` §5.1 calls
 subscribe-out *"the largest reduction in typing this module can offer"*, and §5.5 is the sharper
 point: the feed gives every phone reminders **for free without touching D15**, because the phone
-rings from a calendar the household chose to subscribe to. *(In flight.)*
+rings from a calendar the household chose to subscribe to.
+
+✅ **Done and verified the same day.** `MapCalendarFeedEndpoints()` is called, and the guard was
+checked independently against a live Production run: no key → 404, wrong key → 404, correct key →
+200 `text/calendar; charset=utf-8` carrying a well-formed `BEGIN:VCALENDAR` with real events. The
+guard short-circuits before any read model, so mounting it unconfigured is inert rather than open.
+⚠️ **No calendar client has ever subscribed** — every claim about Google and Apple accepting the
+output is from documentation, not a device.
 
 **B. `Chores/Describe`** — the first move, what finished looks like, and **why**.
 `NEURODIVERGENCE.md` §3.2/§5.2 specify it completely: the command, the roles, `ChoreSteps.Most = 5`,
