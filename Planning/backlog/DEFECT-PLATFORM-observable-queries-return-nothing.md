@@ -1,87 +1,108 @@
-# Every observable query returns an empty set, so nobody can sign in
+# Every observable query returned an empty set, and the port was being ignored
 
-🔴 **The application cannot be used by a human, and every gate is green.**
+✅ **Root-caused and fixed on 2026-08-10. Proven live, side by side, in a real browser.**
 
-Found on 2026-08-10, in a real browser, on the first run that ever loaded a page. Unlike everything
-else in this folder, **this is not code reading** — it was observed, reproduced, and narrowed.
+> ⚠️ **This record originally claimed "the application cannot be used by a human" and filed it 🔴.**
+> That was an over-claim by the orchestrator, made from correct observations and a wrong inference,
+> and it is corrected here rather than deleted. The defect was real and worth finding; it was **a
+> development-environment misconfiguration**, not a production blocker. What follows is what was
+> actually true.
 
-## What happens
+## What was observed
 
-A browser at `http://localhost:5050/` renders the sign-in member picker as
-**"Nobody lives here yet"**, with three members in the store. The member picker is the only anonymous
-surface in the application, so there is no way past it. A household cannot enter its own house.
+A browser at `/` rendered the sign-in member picker as **"Nobody lives here yet"** with three members
+in the store. Both `AllMembers` and `AllChores` delivered `data: []` over the websocket, with
+`isSuccess:true isReady:true`, while `scripts/smoke.sh` passed 12/12 and a signed-in child's board
+rendered perfectly.
 
-React is fine. The bundle loads, React mounts, `#root` has children, the empty state is the app
-correctly rendering an empty result. **The data never arrives.**
+## The root cause
 
-## The evidence
+**The MongoDB driver silently re-targets away from the address you configure.**
 
-| Observation | Result |
-|---|---|
-| `ws://…/api/household/members/listing/all-members` | **2 frames, both `data: []`**, `isSuccess:true isReady:true isAuthorized:true` |
-| `ws://…/api/chores/catalog/all-chores`, with a session cookie | **2 frames, 0 items** — so not one slice, and not authorization |
-| `Varde.members` in MongoDB | **3 documents** — Mamma, Pappa, Emily |
-| `Varde.choreDefinitions` | **9 documents** |
-| `db.members.updateOne(...)` while the socket was open | **no frame at all** — the change-stream half is not delivering either |
-| `scripts/smoke.sh` against the same stack | **12 passed, 0 failed** |
-| Signed in as Emily, `/` in a browser | Her **full board, 7 chores**, correct kroner, unlock ladder, locked teasers — all correct |
+The `cratis/chronicle:*-development` image initiates its bundled Mongo as a single-member replica set
+whose member host is literally `localhost:27017` — the address as seen *inside* the container:
 
-So keyed reads work, composed `GetInstances` queries work, commands work, projections materialize,
-the cookie pipeline works, and localization works. **The failure is isolated to one shape.**
-
-## The shape
-
-```csharp
-[AllowAnonymous]
-public static ISubject<IEnumerable<Member>> AllMembers(IMongoCollection<Member> collection) =>
-    collection.Observe();
+```
+rs name: rs0
+  member host: localhost:27017
+hello.hosts: ["localhost:27017"]
 ```
 
-Two instances in the tree: `Household/Members/Listing/Listing.cs` and `Chores/Catalog/Catalog.cs`.
-Both empty.
+Without `directConnection`, the driver treats `Cratis:MongoDB:Server` as a **seed only**. It
+connects, asks `hello`, learns the topology, and re-targets every later operation to
+`localhost:27017`. On the machine where this was found, that port belonged to **a different
+repository's Chronicle stack**, on which no `Varde` database exists — and Mongo answers a nonexistent
+database with **zero rows, not an error**. Hence `totalItems: 0`, `isSuccess: true`, no log line, and
+no red gate.
 
-## ⚠️ It contradicts a documented invariant, and the invariant is what taught us to write it
+⚠️ **The configured port was discarded outright.** Setting
+`Cratis__MongoDB__Server=mongodb://localhost:27117` on a second instance still connected to 27017.
+This could not have been fixed by pointing at the right port.
 
-[`../../.ai/rules/slice.md`](../../.ai/rules/slice.md) invariant 11 currently says an Arc-injected
-`IMongoCollection<T>` resolves against the default namespace so a one-shot `Find` returns nothing —
-and then that *"an injected collection is correct only for the live-observable form:
-`collection.Observe()`"*.
+Evidence, in order: `lsof` on the running app showed **seven** connections to `127.0.0.1:27017`, one
+to Chronicle's gRPC on 35100, and **zero** to the real Mongo on 27117; `$currentOp` on the *other
+project's* server showed Varde's own change-stream cursors (`ns=Varde.members`, `op=getmore`) sitting
+there.
 
-**That exception appears to be false.** `Observe()` returns nothing either. Until this is settled the
-rule is actively instructing people to write the broken shape, which is the worst state for a rule to
-be in. Root-causing is in flight; the rule must be corrected or its exception withdrawn either way.
+**Why only the observables broke:** the app has two independent data paths. `IReadModels.GetInstances`
+and `GetInstanceById` ride the **Chronicle gRPC** connection, which was pointed at the right kernel —
+so keyed reads, composed views, commands and `smoke.sh` all worked. Only an injected
+`IMongoCollection<T>` opens its own MongoDB connection, and only `Observe()` uses one.
 
-## Why no gate caught it, and what that says
+It also explains the two frames that made no sense: frame 1 is the `BehaviorSubject` seeded with
+`Array.Empty<T>()` inside Cratis's `Observe()`; frame 2 is `onNext` after the initial query, empty
+because the `Find` ran against the wrong server. A direct write to the real Mongo produced no frame
+because the change stream was watching the wrong one.
 
-- **No spec covers `Observe()`.** The spec harness substitutes the sink and storage, so there is no
-  in-process way to exercise a change stream; a query returning `ISubject<T>` is never subscribed.
-- **`smoke.sh` never touches it.** All 12 checks are HTTP, signed in, against keyed and composed
-  queries. It passes 12/12 while the front door is bricked.
-- **The frontend specs cannot see it.** They spec pure state modules, which is right, and the state
-  module is correctly turning an empty result into an empty state.
+## Not a Cratis bug
 
-The previous session recorded that this websocket *"delivers an empty frame and then the three
-members"*. Today it delivers empty, then empty. Either the earlier observation was of a differently
-configured stack, or it was mistaken — **it is corrected here rather than deleted**, and it is a
-third instance of the standing lesson that a confident, specific, unverified claim is the most
-expensive thing produced here.
+Standard MongoDB driver SDAM behaviour, and Cratis anticipates it — `MongoDBOptions.DirectConnection`'s
+own documentation names this case: *"in a Docker compose environment and the single replicate points
+to 'localhost'"*. `Observe()` is fine. **The repository simply never set the option.**
 
-**Done when:** a real browser at `/` shows three avatars, and tapping one reaches a PIN prompt.
+## The fix
 
-**Verify by:** the end-to-end check only —
-`ws://localhost:5050/api/household/members/listing/all-members` must deliver a frame containing 3
-members. A unit-level argument is not sufficient; this defect exists precisely because every
-unit-level signal is green.
+`Source/Varde/appsettings.Development.json` sets `Cratis:MongoDB:DirectConnection: true`.
 
-**Size by:** unknown until the root cause is known. If it is ours, one query shape and a spec that
-can actually fail. If it is upstream in Cratis, a documented workaround plus a corrected rule.
+In the Development file, not `appsettings.json`, because it is a property of the development image —
+`deploy/docker-compose.yml` gives Mongo a real hostname whose replica-set member matches, so
+discovery is correct in production and must stay enabled. The typed option is used rather than a
+`?directConnection=true` query string deliberately, so it survives an operator overriding `Server`
+alone, which is the override that would otherwise fail exactly as it did here.
 
-## What this does not excuse
+## Proven live
 
-The rest of the app was seen working, and that is real. But this is the second time a defect has
-lived in exactly the layer the harness substitutes — see
-[`DUPLICATE-COMPLETION-LIVE.md`](DUPLICATE-COMPLETION-LIVE.md). **A gate that cannot reach the
-transport cannot vouch for the transport.** The standing answer is more of what `smoke.sh` is: gates
-that run the application. A smoke check that opens the members websocket anonymously and asserts a
-non-empty frame would have caught this on the day it appeared, and belongs in `smoke.sh` regardless
-of what the root cause turns out to be.
+A second instance of the **same unmodified binary** was run on port 5051 with only the Mongo server
+overridden, so `DirectConnection` had to come from the edited file. Headless Chrome at `:5051`
+rendered **three avatars — Emily, Pappa, Mamma** — where `:5050` rendered "Nobody lives here yet".
+Poking the members collection delivered live frames, so the change stream works too.
+
+**There are nine observable queries, not the two originally identified**, and all nine were affected:
+
+| Route | before | after | docs |
+|---|---|---|---|
+| `household/members/listing/all-members` | 0 | **3** | 3 |
+| `chores/catalog/all-chores` | 0 | **9** | 9 |
+| `rewards/catalog/all-rewards` | 0 | **5** | 5 |
+| `planning/tasks/register/all-tasks` | 0 | **4** | 4 |
+| `calendar/events/detail/all-events` | 0 | **7** | 7 |
+| `kitchen/planner/all-plans` | 0 | **5** | 5 |
+| `kitchen/make/all-makings` | 0 | **11** | 11 |
+| `kitchen/registry/all-dishes` | 0 | **6** | 6 |
+| `routines/catalog/all-routines` | 0 | **2** | 2 |
+
+## What it cost, and what it taught
+
+[`../../.ai/rules/slice.md`](../../.ai/rules/slice.md) invariant 11 was **wrong about the mechanism in
+both halves** — an injected collection does not resolve against another namespace, and a one-shot
+`Find` through it does return rows. The rule is corrected, with the wrong version's claim kept
+visible, because it read perfectly plausibly and would otherwise be re-derived.
+
+The standing lesson holds in both directions this time. A confident unverified claim is expensive —
+including the orchestrator's own 🔴 framing of this record, written from real observations and a
+wrong inference about their scope. **The observations were right; the conclusion drawn from them was
+not, and the A/B run is what settled it.**
+
+**Still true and still worth acting on:** no gate here reaches an injected MongoDB connection. A
+smoke check that opens the members websocket anonymously and asserts a non-empty frame would have
+caught this on the day it appeared, and belongs in `smoke.sh` regardless.

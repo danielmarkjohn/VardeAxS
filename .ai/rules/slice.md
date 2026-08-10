@@ -160,11 +160,39 @@ wrong money or an empty screen.
 
 ### Queries
 
-11. **Use `readModels.GetInstances<T>()` in a composed query, never an injected
-    `IMongoCollection<T>`.** An Arc-injected collection resolves against the default namespace, so a
-    one-shot `Find` returns nothing at all — no error, an empty screen. An injected collection is
-    correct only for the live-observable form: `collection.Observe()` returning
-    `ISubject<IEnumerable<T>>`, as in `Chores/Catalog`.
+11. **One-shot reads in a composed query go through `readModels.GetInstances<T>()`; an injected
+    `IMongoCollection<T>` is only for the live-observable form `collection.Observe()` returning
+    `ISubject<IEnumerable<T>>`, as in `Chores/Catalog`.**
+
+    ⚠️ This rule previously gave a mechanism, and **the mechanism was wrong in both halves** — the
+    correction is kept visible because the wrong version reads perfectly plausibly. An injected
+    collection does *not* resolve against some other namespace: `DefaultMongoDatabaseNameResolver`
+    gives `<Cratis:MongoDB:Database>.<camelCase plural of T>`, which is exactly where Chronicle
+    writes the read model. And a one-shot `Find` through it does return rows — `Observe()`'s own
+    initial query *is* `collection.Find(FilterDefinition.Empty)` on that same injected collection.
+
+    The real reason is that **the two reads travel different configuration.** `GetInstances<T>` rides
+    the Chronicle gRPC connection; an injected collection opens its own MongoDB connection from
+    `Cratis:MongoDB`. An application can therefore have one of its two data paths correct and the
+    other wrong, and the wrong one **fails silently** — Mongo answers a database that does not exist
+    with zero rows rather than an error, so every observable query settles on an empty set with every
+    gate green. Keep the places that depend on that second connection to the ones that cannot avoid
+    it. There are nine today, all `Observe()`.
+
+    ⚠️ **`Cratis:MongoDB:DirectConnection` is load-bearing in development, and the port is ignored
+    without it.** The `cratis/chronicle:*-development` image initiates its bundled Mongo as a
+    single-member replica set whose member host is literally `localhost:27017` — the address seen
+    from *inside* the container. Without `directConnection` the driver treats the configured address
+    as a **seed only**: it connects, asks `hello`, learns the topology, and re-targets every later
+    operation to `localhost:27017`, discarding the host and port that were configured. Overriding
+    `Cratis:MongoDB:Server` does not help, because discovery throws the override away. On a machine
+    where something else owns 27017 the app reads a *different project's* database server, finds no
+    such database, and shows an empty member picker. `appsettings.Development.json` sets it;
+    `deploy/docker-compose.yml` gives Mongo a real hostname whose replica-set member matches, so
+    discovery is correct there and must stay enabled.
+
+    The one genuine namespace trap: a non-default `X-Tenant-Id` suffixes the database to
+    `<Database>+<tenant>`, which Chronicle does not write to. Varde's frontend never sends the header.
 12. **`IReadModels.GetInstanceById<T>()` takes a `ReadModelKey`, not a concept.** Pass
     `id.Value.ToString()`. Handing it the concept compiles and returns null forever.
 13. **Every static query method and every `[Command]` carries an explicit `[Roles(...)]` or

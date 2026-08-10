@@ -39,12 +39,14 @@ Found 2026-08-10 on the first run that ever loaded a page in a browser, against 
 real MongoDB and a real Chrome. **These were seen, not inferred.** Full account of the run, including
 what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
 
-- 🔴 **Every observable query returns an empty set, so nobody can sign in.** The member picker renders
-  "Nobody lives here yet" with three members in the store, and it is the only anonymous surface —
-  the household cannot enter its own house. Both `AllMembers` and `AllChores` deliver `data: []`
-  while `smoke.sh` passes 12/12 and a signed-in board renders perfectly. ⚠️ Contradicts
-  [`.ai/rules/slice.md`](../.ai/rules/slice.md) invariant 11, which currently recommends the broken
-  shape. Root-cause investigation in flight.
+- ✅ **All nine observable queries returned empty, and the configured Mongo port was being ignored.**
+  Fixed: `Cratis:MongoDB:DirectConnection`. The dev image's bundled Mongo advertises its replica-set
+  member as `localhost:27017` — the in-container address — so the driver treated the configured
+  server as a seed and re-targeted there, discarding host and port. Proven live A/B on two ports:
+  three avatars where there had been none. ⚠️ This was filed 🔴 *"nobody can sign in"*; that was an
+  **over-claim** from correct observations — it is a development misconfiguration, not a production
+  blocker, and the record says so. `slice.md` invariant 11 was wrong about the mechanism in both
+  halves and is corrected.
   **Record → [`backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`](backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md).**
 
 - 🟠 **There are no avatar images at all.** `/avatars/unicorn.svg` and friends 404; no `avatars/`
