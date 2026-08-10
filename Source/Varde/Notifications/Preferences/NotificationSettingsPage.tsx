@@ -23,11 +23,16 @@ const unknownWindow: QuietWindow = { from: 0, until: 0 };
  *
  * On `/parent/settings`: reading the inbox is everybody's, deciding what gets sent to whom is not.
  *
- * ⚠ `ForMember` here is the one at the BOTTOM of `Preferences.ts`. The class above it, `Unspoken`, is
- * a reducer seed the proxy generator emitted as a query route because it is a public static returning
- * a read model — it answers "a member who has never expressed a preference", which is empty
- * preferences, so a screen wired to it would render nothing and look like a projection problem. The
- * empty `roles` array is a hint and not the test; the test is the C# declaration.
+ * ⚠ `ForMember` is the query. There used to be a second thing in this proxy to avoid — `Unspoken`, a
+ * reducer seed that Arc emitted as a query route because it was a public static returning a read
+ * model. It answered "a member who has never expressed a preference", so a screen wired to it would
+ * have rendered nothing and looked like a projection problem. It is gone: the seed now lives on its
+ * own class and is off the wire entirely, along with eleven others like it.
+ *
+ * The lesson it leaves behind is still live, so keep it in mind when reading any generated proxy: an
+ * empty `roles` array is a hint that something is wrong, never the test. The test is the C#
+ * declaration, and what it means depends on the accessibility — a private helper is emitted into the
+ * proxy but never registered with the server, while a public one is a real unauthenticated route.
  *
  * ── Whose settings ───────────────────────────────────────────────────────────────────────────────
  *
