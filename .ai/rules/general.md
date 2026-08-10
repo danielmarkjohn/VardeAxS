@@ -122,6 +122,13 @@ unset. Diagnose with `dotnet msbuild -getItem:EditorConfigFiles` — two `.globa
 you have it. Correct it by removing the outer copy from the item list through
 `CustomAfterMicrosoftCSharpTargets`; never by editing either `.globalconfig`.
 
+⚠️ **When correcting it, drop the outer config by `%(FullPath)` and nothing else.** Matching on
+`%(Identity)`, or filtering to "configs under my worktree", also drops the SDK's *generated* MSBuild
+editorconfig, whose path is relative — which kills the Razor generator with `RZ3600` while the build
+still prints `0 Warning(s)`. A build that failed before it compiled anything reports the cleanest
+warning count you will ever see. Raising `global_level` in the worktree's own copy is the other
+correct fix: it wins the tie instead of cancelling it.
+
 ⚠️ **Only a build that actually recompiles measures anything.** Without `-t:Rebuild` an up-to-date
 project skips compilation, no analyzer runs, and the build cheerfully reports zero warnings. That
 reading is not evidence of a clean tree — it is evidence that nothing was checked. This is how the
