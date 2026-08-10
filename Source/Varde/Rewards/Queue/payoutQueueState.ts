@@ -124,3 +124,239 @@ export const clampSettlement = (amount: number | null | undefined, owed: number)
     if (amount === null || amount === undefined || !Number.isFinite(amount)) return 0;
     return Math.min(Math.max(0, Math.round(amount)), Math.max(0, owed));
 };
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ * Payday — settling the whole household in one act.
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * ⚠ THIS SCREEN SHOWS EVERY CHILD'S BALANCE AT ONCE. IT IS NOT A LEADERBOARD AND MUST NOT BECOME ONE.
+ *
+ * Everything below is a function of its arguments. Nothing here decides whether an amount is
+ * acceptable — `PayOutValidator` on the server owns that and answers in the household's language.
+ * What these functions own is the order the members appear in, which members are part of today's
+ * payday, and what a parent is told afterwards when only some of it landed.
+ */
+
+/**
+ * The queue in the order the server gave it: role, then name.
+ *
+ * A copy rather than the input array, so a caller cannot sort the query's data in place — but the
+ * ORDER is never touched. There is no second argument, no comparator and no options object, and none
+ * may be added. The same shape, and the same reasoning, as `householdOrder` on the family screen.
+ *
+ * ⚠ **Never sort this by what anybody is owed.** `PayoutQueueEntry.Outstanding` returns role-then-name
+ * for a reason it states at length: with the whole household on one page under a single confirm, the
+ * vertical order stops being a worklist priority and becomes a statement about the people in it. By
+ * amount is the obvious "helpful" sort and it is a ranking of children by money. Longest-waiting —
+ * which this list used to be — is a ranking too, and a crueller one, because it puts the child who has
+ * been let down most at the top of a column the parent reads as a priority list.
+ *
+ * It exists as a named function rather than as no code at all so that the guarantee has a spec, and
+ * so anyone reaching for `.sort()` has to delete a test that says why not.
+ *
+ * @param entries The queue, as `Outstanding` returned it.
+ * @returns The same members, in the same order.
+ */
+export const paydayOrder = <TEntry>(entries: readonly TEntry[]): TEntry[] => [...entries];
+
+/**
+ * Anything that names a member.
+ *
+ * A `Guid` off the wire, a plain string in a spec. Declared by what this module actually does with it
+ * — stringify it, and use that as the key the screen indexes amounts and outcomes by — rather than as
+ * `Guid`, which would drag the Arc runtime into every spec process for a value used as a map key.
+ */
+export type MemberIdLike = { toString(): string };
+
+/**
+ * A queue entry the payday flow can act on.
+ *
+ * Separate from {@link QueueEntryLike} because reading a balance does not need to know whose it is,
+ * and settling does. Keeping the id off the smaller shape is what lets the specs for the arithmetic
+ * state only the numbers they are about.
+ */
+export interface PaydayEntryLike extends QueueEntryLike {
+    /** Who is owed. */
+    readonly memberId: MemberIdLike;
+}
+
+/** One member's place in today's payday: who, and how much a parent says they handed over. */
+export interface PaydayLine {
+    /** Who is being settled. */
+    readonly memberId: string;
+    /** What they are shown as, so an outcome can be reported by name. */
+    readonly name: string;
+    /** What the parent says changed hands, in whole kroner. */
+    readonly amount: number;
+}
+
+/**
+ * Who today's payday covers, and for how much.
+ *
+ * One line per member with something to record, in the order the rows are drawn. **That the plan and
+ * the rows share an order is the point, not a coincidence:** the report afterwards names members, and
+ * a parent reads it against the list in front of them. A plan built in a different order than the
+ * screen turns "the third one did not go through" into a puzzle.
+ *
+ * **A member whose amount is zero is left out of the payday rather than sent and refused.** That is
+ * the whole of the "settle only one person today" affordance — clear the other fields — and it costs
+ * no extra control on a row that already has an amount on it. Sending a zero would earn a refusal
+ * from `PayOutValidator` saying an amount must be entered, which is a true sentence about a request
+ * nobody meant to make.
+ *
+ * @param entries The queue, in the order it was received.
+ * @param amounts What the parent has typed, keyed by member id. A member with no entry here is taken
+ * to be settling their whole balance, which is what the field is pre-filled with.
+ * @returns One line per member to settle, in row order, each clamped to whole kroner within the
+ * balance.
+ */
+export const paydayPlan = (
+    entries: readonly PaydayEntryLike[],
+    amounts: Readonly<Record<string, number>>
+): PaydayLine[] =>
+    paydayOrder(entries)
+        .map(entry => {
+            const memberId = String(entry.memberId);
+            return {
+                memberId,
+                name: entry.name,
+                amount: clampSettlement(
+                    amounts[memberId] ?? defaultSettlement(entry),
+                    outstandingFor(entry)
+                ),
+            };
+        })
+        .filter(line => line.amount > 0);
+
+/**
+ * What became of one member's settlement.
+ *
+ * Three states rather than two, and the third is the one that matters. `recorded` and `refused` are
+ * both answers; `unrecorded` is the absence of one, and conflating it with `refused` is how a parent
+ * hands over the same coins twice.
+ */
+export type SettlementOutcome = 'recorded' | 'refused' | 'unrecorded';
+
+/** A command result, as only this module needs to read one. */
+export interface CommandOutcomeLike {
+    /** The server accepted it. */
+    readonly isSuccess: boolean;
+    /** The caller was allowed to ask. */
+    readonly isAuthorized: boolean;
+    /** The command passed validation. */
+    readonly isValid: boolean;
+    /** Why validation refused it, if it did. */
+    readonly validationResults: readonly unknown[];
+}
+
+/**
+ * Whether a settlement was recorded, refused, or neither.
+ *
+ * ⚠ **The distinction is about what reached the event store, not about what the parent should read.**
+ *
+ * - `isSuccess` — the append happened. Nothing to do.
+ * - Refused by authorization or by validation — **nothing was appended.** Both run ahead of the
+ *   handler in Arc's pipeline, so a command that fails either has not reached `PayOut.Handle` and no
+ *   `RewardSettled` exists. Re-sending it is safe.
+ * - Anything else — the request failed with an exception and no verdict. Arc's `Command.execute`
+ *   catches a transport failure and hands it back as an ordinary failed result, so a home LAN that
+ *   dropped the connection and a server that threw *after* appending are the same object here. The
+ *   settlement may or may not exist.
+ *
+ * That last case is why {@link retryable} exists and why it deliberately excludes these. A retry that
+ * re-sends an `unrecorded` settlement is the one bug on this screen that costs real money out of a
+ * real wallet.
+ *
+ * @param result What the command came back with.
+ * @returns Which of the three happened.
+ */
+export const classifySettlement = (result: CommandOutcomeLike): SettlementOutcome => {
+    if (result.isSuccess) return 'recorded';
+    if (!result.isAuthorized) return 'refused';
+    if (!result.isValid || result.validationResults.length > 0) return 'refused';
+    return 'unrecorded';
+};
+
+/** One member's line after the attempt, with whatever the server said about it. */
+export interface PaydaySettlement extends PaydayLine {
+    /** What became of it. */
+    readonly outcome: SettlementOutcome;
+    /** What the server said, already localized. Empty when it was recorded. */
+    readonly problems: readonly string[];
+}
+
+/** An honest account of a payday, once every member has been attempted. */
+export interface PaydayAccount {
+    /** Members whose settlement the server accepted. */
+    readonly recorded: readonly PaydaySettlement[];
+    /** Members the server declined before appending anything. Safe to send again. */
+    readonly refused: readonly PaydaySettlement[];
+    /** Members whose settlement got no verdict. May or may not exist. Never re-sent automatically. */
+    readonly unrecorded: readonly PaydaySettlement[];
+    /** What was recorded as handed over, in whole kroner. */
+    readonly recordedTotal: number;
+    /** Nothing was attempted. */
+    readonly isEmpty: boolean;
+    /** Everything attempted was recorded. */
+    readonly everythingWasRecorded: boolean;
+    /** Something needs a person to look at it. */
+    readonly needsAttention: boolean;
+}
+
+/**
+ * What to tell a parent when the batch is over.
+ *
+ * Written as an account rather than as a success flag because a payday is **not** all-or-nothing and
+ * must not be reported as one. The commands go out one member at a time and each is a separate fact
+ * on a separate stream; three landing and one not is an ordinary Saturday, not an error state. A
+ * screen that showed "payday failed" would be telling a parent that Emily, Oskar and Mamma are
+ * unsettled when they are not, and the next thing that happens is somebody pays them again.
+ *
+ * The batch never stops early for the same reason. A refusal for one member says nothing about the
+ * next, and by the time the confirm was tapped the coins were already out of the wallet — declining
+ * to record Oskar's handover because Emily's was refused makes the ledger less true, not safer.
+ *
+ * @param settlements Every member attempted, in the order they were attempted.
+ * @returns The three groups, the total recorded, and whether anybody still needs looking at.
+ */
+export const accountFor = (settlements: readonly PaydaySettlement[]): PaydayAccount => {
+    const recorded = settlements.filter(settlement => settlement.outcome === 'recorded');
+    const refused = settlements.filter(settlement => settlement.outcome === 'refused');
+    const unrecorded = settlements.filter(settlement => settlement.outcome === 'unrecorded');
+
+    return {
+        recorded,
+        refused,
+        unrecorded,
+        recordedTotal: recorded.reduce((total, settlement) => total + settlement.amount, 0),
+        isEmpty: settlements.length === 0,
+        everythingWasRecorded: settlements.length > 0 && recorded.length === settlements.length,
+        needsAttention: refused.length > 0 || unrecorded.length > 0,
+    };
+};
+
+/**
+ * The members a retry may safely cover.
+ *
+ * ⚠ **Only the refused ones, and the exclusions are the entire value of this function.**
+ *
+ * - A `recorded` member is excluded because their `RewardSettled` exists. Sending it again appends a
+ *   second one and the app then believes a parent handed over twice what they did.
+ * - An `unrecorded` member is excluded because **nobody knows** whether theirs exists — see
+ *   {@link classifySettlement}. A one-tap retry over an unknown is a coin flip with somebody's pocket
+ *   money, so the screen names them and stops, and a person decides with the refreshed balance in
+ *   front of them.
+ * - A `refused` member is safe: Arc ran authorization and validation before the handler, so nothing
+ *   was appended and the same amount may be sent again.
+ *
+ * The other half of the guarantee is not here: the queue is re-read from the server after every batch,
+ * so a retry is planned against balances that already reflect whatever landed. Between the two, a
+ * retry cannot double-record. Neither is a substitute for the other, and `PayOut` carries no
+ * idempotency key, so removing either one reintroduces the double payment.
+ *
+ * @param settlements Every member attempted.
+ * @returns The ones that can be sent again unchanged.
+ */
+export const retryable = (settlements: readonly PaydaySettlement[]): PaydaySettlement[] =>
+    settlements.filter(settlement => settlement.outcome === 'refused');

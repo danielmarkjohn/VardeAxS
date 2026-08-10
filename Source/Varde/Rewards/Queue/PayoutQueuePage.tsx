@@ -8,64 +8,110 @@ import { commandProblemsOrFallback } from '../../commandProblems';
 import { PayOut } from '../PayOut/PayOut';
 import { Outstanding } from './Queue';
 import { PayoutQueueView } from './PayoutQueueView';
+import {
+    accountFor,
+    classifySettlement,
+    paydayPlan,
+    type PaydayLine,
+    type PaydaySettlement,
+} from './payoutQueueState';
 
 /**
- * The payout queue container.
+ * Payday — the container.
  *
- * `Outstanding` is a snapshot query rather than an observable one — the balance is derived from
- * standings at query time — so settling has to ask for it again. That refresh is what makes the
- * settled row leave the list, and it is deliberately the ONLY thing that removes a row: nothing is
- * hidden optimistically, because a row that vanishes and comes back is worse than one that took
- * half a second to go.
+ * `Outstanding` is a snapshot query rather than an observable one, so settling has to ask for it
+ * again. That refresh is what makes a settled row leave the list, and it is deliberately the ONLY
+ * thing that removes one: nothing is hidden optimistically, because a row that vanishes and comes
+ * back is worse than one that took half a second to go. It is also half of the guarantee that a
+ * retry cannot double-record — see `retryable` — because the amounts a second attempt would send are
+ * re-read from the server rather than left over from before.
  */
 export const PayoutQueuePage = () => {
     const [result, refresh] = Outstanding.use();
     const [payOut] = PayOut.use();
     const { locale } = useLocale();
 
+    const [amounts, setAmounts] = useState<Record<string, number>>({});
     const [settlingMemberId, setSettlingMemberId] = useState<string | undefined>(undefined);
-    const [problems, setProblems] = useState<Record<string, string[]>>({});
+    const [settlements, setSettlements] = useState<readonly PaydaySettlement[]>([]);
+    const [isSettling, setIsSettling] = useState(false);
+
+    const entries = result.data;
+    const plan = paydayPlan(entries, amounts);
 
     const settle = useCallback(
-        async (memberId: string, amount: number) => {
-            setSettlingMemberId(memberId);
-            setProblems(current => ({ ...current, [memberId]: [] }));
+        async (lines: readonly PaydayLine[]) => {
+            setIsSettling(true);
+            setSettlements([]);
 
-            payOut.memberId = Guid.parse(memberId);
-            payOut.amount = amount;
+            const attempted: PaydaySettlement[] = [];
 
-            const commandResult = await payOut.execute();
-            setSettlingMemberId(undefined);
+            // ⚠ STRICTLY SEQUENTIAL, AND `Promise.all` HERE WOULD BE A DEFECT, NOT A SPEEDUP.
+            //
+            // `PayOut.use()` hands back ONE memoized command instance for the life of the component,
+            // and `execute()` reads the properties off that instance when it builds the request body.
+            // Firing four of these concurrently means all four writes land on the same object before
+            // any of them serializes, so every request in the batch carries the LAST member's id and
+            // amount. Four children would become four settlements on one child. That is not an
+            // unlikely race — it is the deterministic outcome.
+            //
+            // Awaiting one at a time also gives the parent an order they can read the report against,
+            // and it is why `paydayPlan` is built in row order.
+            for (const line of lines) {
+                setSettlingMemberId(line.memberId);
 
-            if (commandResult.isSuccess) {
+                // Every property, every iteration, after a clear. The instance is shared across the
+                // whole loop, so anything left over from the previous member is a wrong payment
+                // rather than a compile error.
                 payOut.clear();
-                await refresh();
-                return;
+                payOut.memberId = Guid.parse(line.memberId);
+                payOut.amount = line.amount;
+
+                const commandResult = await payOut.execute();
+
+                attempted.push({
+                    ...line,
+                    outcome: classifySettlement(commandResult),
+                    // The server's own words, already localized. Never reworded or reclassified here.
+                    problems: commandResult.isSuccess
+                        ? []
+                        : commandProblemsOrFallback(
+                              commandResult.validationResults.map(validation => validation.message),
+                              commandResult.exceptionMessages,
+                              strings.parent.shared.failed
+                          ),
+                });
+
+                // Published per member rather than at the end, so the rows fill in as the batch walks
+                // down them and a parent watching knows how far it got if they close the tab.
+                setSettlements([...attempted]);
             }
 
-            // The server's messages, in the household's language, straight onto the field that
-            // caused them. `PayOutValidator` is the only thing that knows whether an amount is
-            // acceptable, and it says so in words a parent can act on.
-            setProblems(current => ({
-                ...current,
-                [memberId]: commandProblemsOrFallback(
-                    commandResult.validationResults.map(validation => validation.message),
-                    commandResult.exceptionMessages,
-                    strings.parent.shared.failed
-                ),
-            }));
+            setSettlingMemberId(undefined);
+            payOut.clear();
+            setIsSettling(false);
+
+            // Whatever landed is now reflected in the balances a retry would be planned against.
+            await refresh();
         },
         [payOut, refresh]
     );
 
     return (
         <PayoutQueueView
-            entries={result.data}
+            entries={entries}
             locale={locale}
             isLoading={result.isPerforming}
+            amounts={amounts}
+            plan={plan}
+            account={accountFor(settlements)}
+            settlements={settlements}
+            isSettling={isSettling}
             settlingMemberId={settlingMemberId}
-            problems={problems}
-            onSettle={(memberId, amount) => void settle(memberId, amount)}
+            onAmountChange={(memberId, amount) =>
+                setAmounts(current => ({ ...current, [memberId]: amount }))
+            }
+            onSettle={lines => void settle(lines)}
         />
     );
 };
