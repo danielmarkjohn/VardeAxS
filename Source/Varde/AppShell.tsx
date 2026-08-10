@@ -16,9 +16,13 @@ import {
 import { ChoresPage } from './Chores/Catalog/ChoresPage';
 import { HouseholdPage } from './Household/Members/HouseholdPage';
 import { useIdentity } from './Identity/IdentityContext';
+import { MealPlannerPage } from './Kitchen/Planner/MealPlannerPage';
+import { NotificationSettingsPage } from './Notifications/Preferences/NotificationSettingsPage';
+import { TaskBoardPage } from './Planning/Tasks/Board/TaskBoardPage';
 import { FamilyPage } from './Progression/Profile/FamilyPage';
 import { RewardsPage } from './Rewards/Catalog/RewardsPage';
 import { PayoutQueuePage } from './Rewards/Queue/PayoutQueuePage';
+import { RoutineCatalogPage } from './Routines/Catalog/RoutineCatalogPage';
 
 export * from './appShellState';
 
@@ -203,6 +207,42 @@ export const AppShell = () => {
                         </Screen>
                     }
                 />
+
+                {/* The four authoring screens. Their member-facing counterparts are not here —
+                    they mount on `HouseShell` at `/house/*`, which admits a child. See D13. */}
+                <Route
+                    path={parentPaths.tasks}
+                    element={
+                        <Screen member={member} requires='parent'>
+                            <TaskBoardPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={parentPaths.kitchen}
+                    element={
+                        <Screen member={member} requires='parent'>
+                            <MealPlannerPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={parentPaths.routineplans}
+                    element={
+                        <Screen member={member} requires='parent'>
+                            <RoutineCatalogPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={parentPaths.settings}
+                    element={
+                        <Screen member={member} requires='parent'>
+                            <NotificationSettingsPage />
+                        </Screen>
+                    }
+                />
+
                 <Route
                     path='*'
                     element={landing ? <Navigate to={landing} replace /> : <Refused reason='not-allowed' />}
