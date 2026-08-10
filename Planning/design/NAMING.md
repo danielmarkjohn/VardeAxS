@@ -1,6 +1,14 @@
 # Naming — replacing the "HomeApp" codename
 
-`HomeApp` is a placeholder. This document proposes a replacement, records the
+> **Status:** ✅ **Settled and executed.** The recommendation below was accepted as
+> [D9](../Decisions/DECIDED-D9-the-product-is-called-varde.md) on 2026-08-06 and the rename ran on
+> 2026-08-07, completing 2026-08-10 — see
+> [`../backlog/RENAME-TO-VARDE.md`](../backlog/RENAME-TO-VARDE.md). This document is kept for the
+> analysis and for the **rejected list**, which exists so nobody re-proposes a landmine. The
+> checklist at the end has been ticked off against the tree: one item was deliberately *not* done
+> and one is genuinely outstanding.
+
+`HomeApp` was a placeholder. This document proposes a replacement, records the
 collision checks behind each candidate, and keeps the rejected names *with their
 reasons*, so nobody re-proposes a landmine in six months.
 
@@ -46,7 +54,7 @@ model: a parent's stone and a seven-year-old's stone are the same size. It says
 **It shows the way.** A varde marks where you are on the route *and* where the
 next one is. That is the unlock ladder — you can see the locked chore three
 levels ahead, which is most of the motivation it provides
-(`Source/Home/Chores/Board/Board.cs`, `LockedTeasersShown`).
+(`Source/Varde/Chores/Board/Board.cs`, `LockedTeasersShown`).
 
 **It is a landmark, not software.** No `-ly`, no `-io`, no portmanteau, nothing
 that sounds like a Series-A deck.
@@ -236,19 +244,32 @@ client family (several repos). This is not a near-miss; it is the same shelf.
 
 ## Rename checklist (once chosen)
 
-Not done as part of this document — nothing in the codebase has been renamed.
+Written as a proposal, when nothing in the codebase had been renamed. **It has since been executed**
+— [`../backlog/RENAME-TO-VARDE.md`](../backlog/RENAME-TO-VARDE.md) is the record of the run, and
+[`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md)
+of the parts it missed the first time. Each item below names what it became, so the list reads as
+history rather than as work.
 
-- [ ] `HomeApp.slnx`, `.idea/.idea.HomeApp/`, `HomeApp.sln.DotSettings.user`
-- [ ] `Source/Home/Home.csproj` — `AssemblyName`, `RootNamespace`
-- [ ] `Home.*` namespaces across `Source/Home/**/*.cs` (and `GlobalUsings.cs`)
-- [ ] `Program.cs` — `ChronicleOptions.ProgramIdentifier`, `configureChronicleOptions.EventStore`,
-      and `SegmentsToSkipForRoute` (route generation drops the leading namespace segment)
-- [ ] `Home.csproj` `CratisProxiesSegmentsToSkip` — must stay in step with the above
-- [ ] `appsettings.json` — `Cratis:MongoDB:Database`
-- [ ] `Source/Home/package.json` `name`, root `package.json` `workspaces`
-- [ ] `public/manifest.webmanifest` — `name`, `short_name`, `description`
-- [ ] `Planning/design/UX.md` — ~12 occurrences of "HomeApp"
-- [ ] `Source/Home/DesignSystem/tokens.css` header, and the `home-*` / `--home-*` token prefix
-      (a large, mechanical, high-blast-radius rename — consider keeping `home-` as the CSS prefix
-      even after the product is renamed)
-- [ ] `README.draft.md` → `README.md`
+- [x] The solution and the JetBrains sidecars — now `Varde.slnx`
+- [x] The project file's `AssemblyName` and `RootNamespace` — now `Source/Varde/Varde.csproj`
+- [x] Every namespace across the source tree, and `GlobalUsings.cs` — now `Varde.*`
+- [x] `Program.cs` — `ChronicleOptions.ProgramIdentifier`, `configureChronicleOptions.EventStore`
+      and `SegmentsToSkipForRoute` (route generation drops the leading namespace segment).
+      `options.EventStore = "Varde"`
+- [x] The project's `CratisProxiesSegmentsToSkip` — must stay in step with the above
+- [x] `appsettings.json` — `Cratis:MongoDB:Database`
+- [x] The app's `package.json` `name`, and the root `package.json` `workspaces`
+- [x] `public/manifest.webmanifest` — `name`, `short_name`, `description`
+- [x] [`UX.md`](UX.md) — ~12 occurrences of the codename
+- [ ] ~~`DesignSystem/tokens.css`'s header, and the `home-*` / `--home-*` token prefix~~ —
+      **the header was renamed; the prefix deliberately was not, and that is now a decision rather
+      than a deferral.** 303 custom properties and every `text-home-*` utility keep it, exactly as
+      the original parenthetical proposed — *"a large, mechanical, high-blast-radius rename —
+      consider keeping `home-` as the CSS prefix even after the product is renamed."* Do not
+      revisit it as tidying
+- [ ] `README.draft.md` → `README.md` — **still outstanding, 2026-08-10.** The root `README.md` is
+      one line reading `# Varde`; the 999-line draft sits beside it
+
+**Not on the original list and deliberately not renamed:** the working directory, which is still
+`HomeApp`. `docker compose` derives its project name from it, so the containers are `homeapp-*` and
+`scripts/smoke.sh`'s `CHRONICLE` default is correct as written.

@@ -1,8 +1,10 @@
 # Calendar — design brief
 
-> **Status:** design contract — everything in §1–§4 is BUILT (`Source/Home/Calendar/`), except the
-> iCalendar feed endpoints, which are written but not mapped (§5.1); §5 is open and each item names
-> the decision that blocks it. 2026-08-06.
+> **Status:** design contract — everything in §1–§4 is BUILT (`Source/Varde/Calendar/`), except the
+> iCalendar feed endpoints, which are written but still not mapped (§5.1, re-checked 2026-08-10).
+> **The React surface §5.6 was written to say was missing is now built.** Written 2026-08-06; §5.5
+> and §5.6 and the `[Flags]` note in §1 re-measured against the tree on 2026-08-10 and rewritten.
+> The rest of §5 is still open, and each item names the decision that blocks it.
 
 Gamified chore boards burn out in two to twelve weeks. The reference research into this product
 category is consistent about it, and it is equally consistent about what families are still using
@@ -74,11 +76,17 @@ So the mask travels as `RepeatDays`, an `int` concept, and `RepeatDays.Mask` giv
 `Weekdays` view back at the point of use, where nothing serializes it. An implicit conversion from
 `Weekdays` keeps every call site reading naturally.
 
-**This affects `Chores` too, latently.** `ChoreDefined.Schedule` is a bare `Weekdays`, and it works
-today only because `SchoolDays`, `Weekend` and `EveryDay` happen to be declared members and cover
-almost every schedule a parent picks. A chore set to Monday-and-Wednesday would hit the same
-exception. Not fixed here — `Source/Home/Chores/` was outside this module's scope — but it is a real
-bug waiting for the first parent who ticks two boxes.
+**This affected `Chores` too, and `Chores` has since been fixed.** `ChoreDefined.Schedule` was a bare
+`Weekdays`, working only because `SchoolDays`, `Weekend` and `EveryDay` happen to be declared members
+— so a chore set to Monday-and-Wednesday hit the same exception. It was outside this module's scope
+and is recorded here because that is where the mechanism was first understood. It now carries
+`ChoreSchedule`, the same `int`-concept shape as `RepeatDays`, guarded by
+`Source/Varde/Chores/Catalog/for_ChoreDefinition/when_a_chore_is_defined/and_it_is_expected_on_mondays_and_wednesdays.cs`,
+which uses a combination with no declared name on purpose.
+
+⚠️ **`Kitchen` and `Routines` are still exposed.** `Kitchen.MainIngredient`, `Kitchen.Occasion` and
+`Chores.Weekdays`-on-`RoutineDefined` still travel as bare flags enums. Full record and the measured
+reproduction: [`../backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md`](../backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md).
 
 ### Dates and times
 
@@ -326,8 +334,9 @@ wrong date in front of a child.
 
 Each item names the decision that blocks it. None is a known defect; all are scope.
 
-**5.1 — The iCalendar feed endpoints are written but not mapped.**
-`Source/Home/Calendar/Ics/IcsEndpoints.cs` is complete — `MapCalendarFeedEndpoints()` with
+**5.1 — The iCalendar feed endpoints are written but not mapped.** *Still true on 2026-08-10:
+`Program.cs` maps `MapIdentityEndpoints()` and nothing else from this module.*
+`Source/Varde/Calendar/Ics/IcsEndpoints.cs` is complete — `MapCalendarFeedEndpoints()` with
 `/api/calendar/feed/household.ics` and `/api/calendar/feed/member/{memberId}.ics`, gated on a
 configured shared secret and answering 404 when none is set. Mapping it is **one line in
 `Program.cs`** — `app.MapCalendarFeedEndpoints();` beside `app.MapIdentityEndpoints();` — and
@@ -378,18 +387,38 @@ matches RFC 5545 exactly and costs an `ExcludedDates` collection. **Do not resol
 pre-generating occurrences**; that is the failure §4 exists to avoid.
 
 **5.5 — No reminders and no notifications.** An entry can be seen, never pushed.
-*Blocked on:* a delivery decision the app has not made anywhere — kiosk banner, phone push, both —
-plus a rate limit. It is also the one place this module could break the app's tone rule: a nudge that
-arrives uninvited is held to a much higher bar than one found on a screen you opened
-(`Planning/design/UX.md` §6.5). Note that the iCalendar feed gives the household reminders **for
-free** on any phone that subscribes, which is a good argument for doing nothing here.
+*No longer blocked — it is ruled out.* This item used to say the delivery question was one *"the app
+has not made anywhere"*. It has since been made:
+[D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) — *"Nothing in this application ever
+arrives uninvited. A notification is a fact waiting on a screen you chose to open."* So the entry
+below stands as a specification rather than a gap: a calendar reminder that pushes is a thing this
+app does not build. The tone argument this item already made is the same one D15 turned into a
+ruling — a nudge that arrives uninvited is held to a much higher bar than one found on a screen you
+opened ([`UX.md`](UX.md) §6.5). And the iCalendar feed gives the household reminders **for free** on
+any phone that subscribes, which remains the best argument for doing nothing here.
 
-**5.6 — No frontend.** No `.tsx` was written. Arc generated the command and query proxies beside each
-slice; the React surfaces do not exist.
-*Blocked on:* where the calendar and the agenda sit in the information architecture, and in
-particular whether the agenda *replaces* the separate day and week views on the tablet or sits beside
-them. That is a navigation decision (`Planning/design/UX.md` §screens), and it changes which of the
-four composed views are worth rendering at all.
+**5.6 — ✅ Closed. The frontend is built.** This item used to read *"No frontend. No `.tsx` was
+written … the React surfaces do not exist"*, and it was true when it was written. The correction is
+recorded rather than deleted, because the claim was cited elsewhere while it was stale.
+
+| Surface | Files | Route |
+|---|---|---|
+| The agenda | `Source/Varde/Calendar/Agenda/AgendaPage.tsx`, `AgendaView.tsx` | `/house/today` — the landing |
+| The week | `Source/Varde/Calendar/Week/CalendarWeekPage.tsx`, `CalendarWeekView.tsx` | `/house/calendar` |
+| One entry | `Source/Varde/Calendar/Events/Detail/EventDetailPage.tsx`, `EventDetailView.tsx` | `/house/calendar/:eventId` |
+| The next N days | `Source/Varde/Calendar/Upcoming/UpcomingPage.tsx`, `UpcomingPanel.tsx` | `/house/upcoming` |
+| Scheduling, rescheduling, cancelling | `Source/Varde/Calendar/Events/Schedule/ScheduleEventSheet.tsx` | a sheet, per D13 |
+
+Shared row rendering is `Source/Varde/Calendar/EventRow.tsx`; state modules are `calendarState.ts`,
+`calendarText.ts` and one per page. Strings: `Source/Varde/Locales/en/calendar.ts` and
+`Locales/no/calendar.ts`.
+
+The blocker it named was answered by
+[D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md), and answered *"beside"*
+rather than *"replaces"* — the agenda is the landing screen, and the week and upcoming views sit next
+to it as nav pills. **This module deliberately has no parent screen**: scheduling is open to Child,
+Parent and Administrator, so the controls live in a sheet on `/house/calendar` and the server refuses
+what it should.
 
 **5.7 — Nothing spans more than one day.** A `Trip` to the hytta from Friday to Sunday is entered as
 one all-day entry on the Friday, or as three.

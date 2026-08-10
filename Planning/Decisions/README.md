@@ -39,19 +39,19 @@ the answer is nothing is the cheapest quality mechanism available.
 
 | ID | Status | Decision | Enforced |
 |---|---|---|---|
-| D1 | DECIDED 2026-08-06 | Unlock ladder replaces diminishing returns | `Progression/for_UnlockLadder/` |
-| D2 | DECIDED 2026-08-06 | Plikt vs Oppdrag — only an Oppdrag carries money | `Chores/Define/when_defining_a_chore/` |
-| D3 | DECIDED 2026-08-06 | No punishments, scores, deductions or leaderboards | not verified — see the file |
-| D4 | DECIDED 2026-08-06 | Children sign in by avatar tap; parents use a PIN | `Identity/when_signing_in/` — implemented by D12 |
-| D5 | DECIDED 2026-08-06 | Localization required from day one (nb-NO + en) | `Resources/when_localizing_messages/` |
-| D6 | DECIDED 2026-08-06 | Always on the latest dependencies, Cratis first | `backlog/DEPENDENCY-UPGRADE.md` |
-| D7 | DECIDED 2026-08-06 | The whole household, not a kids' chore app | n/a — scope ruling |
-| D8 | DECIDED 2026-08-06 | The app never moves money | `Rewards/PayOut/` |
-| D9 | DECIDED 2026-08-06 | The product is called Varde | executed 2026-08-10, code and repository |
-| D10 | DECIDED 2026-08-06 | «Ikke i dag» is free, and records nothing countable | `Chores/Decline/` |
-| D11 | DECIDED 2026-08-06 | The streak defaults off; the game is opt-out per member | `Household/Members/Preferences/for_MemberPreferences/` |
-| D12 | DECIDED 2026-08-06 | A member may have no credential at all; PIN-less sign-in never counts | `Identity/when_signing_in/` |
-| D13 | DECIDED 2026-08-07 | Household-shared surfaces get a second shell at `/house/*` | `for_appShellState/` — one half only; see the file |
-| D14 | DECIDED 2026-08-07 | A savings-goal bar measures total ever earned and never goes backwards | not verified — see the file |
-| D15 | DECIDED 2026-08-07 | Notifications are pull only, and never push | not verified — see the file |
-| D16 | DECIDED 2026-08-10 | The first administrator is created from configuration at boot | not verified — see the file |
+| D1 | DECIDED 2026-08-06 | [Unlock ladder replaces diminishing returns](DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md) | `Progression/for_UnlockLadder/` |
+| D2 | DECIDED 2026-08-06 | [Plikt vs Oppdrag — only an Oppdrag carries money](DECIDED-D2-plikt-vs-oppdrag.md) | `Chores/Define/when_defining_a_chore/` |
+| D3 | DECIDED 2026-08-06 | [No punishments, scores, deductions or leaderboards](DECIDED-D3-no-punishments-scores-or-leaderboards.md) | not verified — see the file |
+| D4 | DECIDED 2026-08-06 | [Children sign in by avatar tap; parents use a PIN](DECIDED-D4-children-sign-in-by-avatar-tap.md) | `Identity/when_signing_in/` — implemented by D12 |
+| D5 | DECIDED 2026-08-06 | [Localization required from day one (nb-NO + en)](DECIDED-D5-localization-from-day-one.md) | `Resources/when_localizing_messages/` |
+| D6 | DECIDED 2026-08-06 | [Always on the latest dependencies, Cratis first](DECIDED-D6-always-on-the-latest-dependencies.md) | `backlog/DEPENDENCY-UPGRADE.md` |
+| D7 | DECIDED 2026-08-06 | [The whole household, not a kids' chore app](DECIDED-D7-the-whole-household-not-a-kids-chore-app.md) | n/a — scope ruling |
+| D8 | DECIDED 2026-08-06 | [The app never moves money](DECIDED-D8-the-app-never-moves-money.md) | `Rewards/PayOut/` |
+| D9 | DECIDED 2026-08-06 | [The product is called Varde](DECIDED-D9-the-product-is-called-varde.md) | executed 2026-08-10, code and repository |
+| D10 | DECIDED 2026-08-06 | [«Ikke i dag» is free, and records nothing countable](DECIDED-D10-a-decline-is-free.md) | `Chores/Decline/` |
+| D11 | DECIDED 2026-08-06 | [The streak defaults off; the game is opt-out per member](DECIDED-D11-the-streak-defaults-off.md) | `Household/Members/Preferences/for_MemberPreferences/` |
+| D12 | DECIDED 2026-08-06 | [A member may have no credential at all; PIN-less sign-in never counts](DECIDED-D12-a-member-may-have-no-credential-at-all.md) | `Identity/when_signing_in/` |
+| D13 | DECIDED 2026-08-07 | [Household-shared surfaces get a second shell at `/house/*`](DECIDED-D13-a-second-shell-for-the-shared-household.md) | `for_appShellState/` — one half only; see the file |
+| D14 | DECIDED 2026-08-07 | [A savings-goal bar measures total ever earned and never goes backwards](DECIDED-D14-a-savings-bar-measures-total-ever-earned.md) | not verified — see the file |
+| D15 | DECIDED 2026-08-07 | [Notifications are pull only, and never push](DECIDED-D15-notifications-are-pull-only.md) | not verified — see the file |
+| D16 | DECIDED 2026-08-10 | [The first administrator is created from configuration at boot](DECIDED-D16-the-first-administrator-comes-from-configuration.md) | not verified — see the file |

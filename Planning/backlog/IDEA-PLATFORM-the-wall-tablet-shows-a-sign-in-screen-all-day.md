@@ -1,7 +1,18 @@
 # The always-on kitchen display is a sign-in screen for twenty-three hours a day
 
-🟠 **The kiosk is built as a transactional device and used as an ambient one. Five modules that
-already have backends and no frontend are precisely the content it is missing.**
+🟠 **The kiosk is built as a transactional device and used as an ambient one. The content it is
+missing now has screens of its own — and not one of them is ambient.**
+
+> ⚠️ **Corrected 2026-08-10.** This record was filed on the premise that *"five modules that already
+> have backends and no frontend are precisely the content it is missing"*. That premise is no longer
+> true — Kitchen, Planning, Calendar, Routines and Notifications all have React surfaces now, behind
+> `/house/*` ([D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md)). The
+> original wording is kept below where it appears, marked, per rule 5 of
+> [`../README.md`](../README.md). **The correction cuts both ways:** it removes this record's
+> largest objection to itself (§"Building it before a browser has rendered anything"), and it
+> narrows the ask from *"build five module frontends and an ambient view"* to *"the content is
+> drawn; nothing draws it for a room nobody is standing in."* The blocker — whether ambient content
+> is a second anonymous query or a standing kiosk session — is untouched.
 
 ## What it is
 
@@ -56,9 +67,16 @@ being closed. That is a setup instruction and belongs written down beside the de
 
 ## What is actually missing, and it is already built
 
-Counting `.tsx` files by module: `Components` 29, `Rewards` 6, `Chores` 5, `Household` 4,
-`Progression` 3, `Identity` 1. **`Kitchen`, `Planning`, `Calendar`, `Routines` and `Notifications`
-have none at all** — backend only, as [`SESSION_HANDOVER.md`](../SESSION_HANDOVER.md) §6 records.
+> ⚠️ **This section's count is out of date and the correction changes what it argues.** As filed it
+> read: *"Counting `.tsx` files by module: `Components` 29, `Rewards` 6, `Chores` 5, `Household` 4,
+> `Progression` 3, `Identity` 1. **`Kitchen`, `Planning`, `Calendar`, `Routines` and
+> `Notifications` have none at all** — backend only."* Re-counted 2026-08-10, excluding
+> `.frontend/`: `Components` 37, `Kitchen` 13, `Calendar` 10, `Planning` 9, `Rewards` 6, `Chores` 5,
+> `Routines` 5, `Household` 4, `Notifications` 4, `Progression` 3, `Identity` 1, `DesignSystem` 1,
+> plus `AppShell.tsx` and `HouseShell.tsx` at the root — 100 in total. **Every module has a
+> surface.** What none of them is, is *ambient*: each is a page somebody signed in and navigated to,
+> and the tablet on the wall still shows the member picker until it is touched. That is the whole
+> remaining gap, and it is smaller and sharper than the one this record was filed against.
 
 Their queries exist, are specced, and are role-gated for all three roles:
 
@@ -151,8 +169,10 @@ add a catch-up list will be constant."* A permanent kitchen display listing what
 that pressure with a screen attached — a debt ledger on the wall, visible to a seven-year-old all
 evening.
 
-**Building it before a browser has rendered anything.** Five modules with no frontend is a large
-amount of new surface, and no screen in this application has ever been displayed
+**Building it before a browser has rendered anything.** ⚠️ *Half of this objection has expired —
+the "five modules with no frontend" it rested on is no longer true; see the correction above. What
+survives is the second half, and it survives intact.* No screen in this application has ever been
+displayed
 ([`NEVER-RUN-LIVE.md`](NEVER-RUN-LIVE.md),
 [`IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md`](IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md)).
 Building an ambient dashboard on top of an unverified rendering pipeline means debugging both at

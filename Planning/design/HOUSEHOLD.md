@@ -1,13 +1,14 @@
 # Household planning — design brief
 
-> **Status:** design contract — everything in §1–§4 is BUILT
-> (`Source/Home/Planning/`, 129 specs green); §5 is open and each item names the
-> decision that blocks it. 2026-08-06.
+> **Status:** design contract — everything in §1–§4 is BUILT (`Source/Varde/Planning/`, 129 specs
+> green), **and so is the React surface §5.1 was written to say was missing.** Written 2026-08-06;
+> §5.1, §5.2 and §5.7 re-measured against the tree on 2026-08-10 and rewritten. The rest of §5 is
+> still open, and each item names the decision that blocks it.
 
-HomeApp is currently a chore board for a seven-year-old. That is one household
+Varde began as a chore board for a seven-year-old. That is one household
 member. The app is for the whole household — **"for organizing, keeping systems
-for tasks and chores and planning and organizing"** — and the adults have so far
-had nothing in it that is theirs.
+for tasks and chores and planning and organizing"** — and for the first weeks the
+adults had nothing in it that was theirs.
 
 This is not a nice-to-have, it is the survival plan. The pattern in this category
 is consistent and unkind: **gamified chore apps burn out in 2–12 weeks.** The
@@ -237,8 +238,8 @@ household's list of lists is clutter on the one screen people open in a shop.
 ## 4. Why this module is not gamified
 
 No XP. No levels. No rewards. No unlock ladder. No streak. Nothing here touches
-`MemberStanding`, and no event in `Home.Planning` is read by any projection in
-`Home.Progression` or `Home.Rewards`. The separation is structural, not stylistic.
+`MemberStanding`, and no event in `Varde.Planning` is read by any projection in
+`Varde.Progression` or `Varde.Rewards`. The separation is structural, not stylistic.
 
 **The mechanism that works on a seven-year-old is actively wrong on an adult.**
 Points, levels and unlocks work by making an extrinsic reward salient. Applied to
@@ -288,25 +289,38 @@ Where the two worlds could have touched, they were kept apart on purpose:
 Each item names the decision that blocks it. None is a known defect; all are
 scope.
 
-**5.1 — No frontend.** No `.tsx` was written. Arc generated the command and query
-proxies beside each slice; the React surfaces do not exist.
-*Blocked on:* where the two surfaces sit in the information architecture — the
-brief says "first-class surface, not a sidebar", which is a navigation decision
-(`Planning/design/UX.md` §screens) that has to be made before components are
-worth building.
+**5.1 — ✅ Closed. The frontend is built.** This item used to read *"No frontend. No `.tsx` was
+written … the React surfaces do not exist"*, and it was true when it was written. It is not any
+more, and a backlog record has already argued from the stale version, so the correction is recorded
+rather than deleted.
 
-**5.2 — Validator messages are English literals, not `.resx`.**
-`Source/Home/Resources/` did not exist when this module was started and is on this
-task's do-not-touch list; it landed mid-flight while the i18n agent was still
-editing it. Every other module now resolves messages through
-`Resources/<Module>Messages.resx`, and this one does not.
-*Blocked on:* nothing technical — the csproj already globs
-`Resources/*Messages.resx`, so `PlanningMessages.resx` +
-`PlanningMessages.nb-NO.resx` generate their accessor with no build change.
-**Follow-up is mechanical:** create those two files, move the 24
-`.WithMessage` literals in `Source/Home/Planning/**/*.cs` across under a
-`Planning_*` key prefix. Left undone only to
-avoid writing into a directory another agent was actively rewriting.
+The blocker it named — where the two surfaces sit in the information architecture — was answered by
+[D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md): the shared surfaces got
+their own shell at `/house/*` rather than being folded behind `/parent/*`. What exists:
+
+| Surface | Files | Route |
+|---|---|---|
+| The list of lists | `Source/Varde/Planning/Lists/Detail/ListsPage.tsx`, `ListsView.tsx` | `/house/lists` |
+| One list | `Source/Varde/Planning/Lists/Detail/ListDetailPage.tsx`, `ListDetailView.tsx` | `/house/lists/:listId` |
+| Starting a list | `Source/Varde/Planning/Lists/Start/StartListSheet.tsx` | — |
+| The task board | `Source/Varde/Planning/Tasks/Board/TaskBoardPage.tsx`, `TaskBoardView.tsx` | `/parent/tasks` |
+| Adding, reassigning | `Source/Varde/Planning/Tasks/Add/AddTaskSheet.tsx`, `Tasks/Reassign/ReassignTaskSheet.tsx` | — |
+
+State modules are `Lists/Detail/listsState.ts`, `Tasks/Board/taskBoardState.ts` and
+`Tasks/Add/addTaskState.ts`, specified under `Tasks/Board/for_taskBoardState/`. Strings are in
+`Source/Varde/Locales/en/planning.ts` and `Locales/no/planning.ts`.
+
+⚠️ **The list surfaces are on `/house/*` and the task board is on `/parent/*`.** That split is
+[D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md)'s and not this document's
+— §2 opens lists to everyone deliberately, and the task board's *authoring* is what sits behind the
+parent gate.
+
+**5.2 — ✅ Closed. Messages come from `.resx`.** This item used to read *"Validator messages are
+English literals, not `.resx`"*, left undone to avoid writing into a directory another agent was
+rewriting. `Source/Varde/Resources/PlanningMessages.resx` and `PlanningMessages.nb-NO.resx` now
+exist, and every `.WithMessage` under `Source/Varde/Planning/` resolves through
+`PlanningMessages.*` — there are no string literals left. `Resources/for_messageParity/` is what
+keeps it that way, and its `<remarks>` cites this module by name as the reason it was written.
 
 **5.3 — No recurring tasks.** "Bestille dekkskift" happens twice a year;
 "betale barnehageregningen" every month. Today each is written down again by hand.
@@ -333,18 +347,30 @@ tangled one, and it should not be added speculatively.
 
 **5.6 — No notifications, no "due today" push.** The board tells the truth when
 somebody opens it, and not before.
-*Blocked on:* the household deciding it wants to be interrupted. This is a product
-decision with a real downside — an app that pings about the washing-up is an app
-that gets muted, and a muted app is a dead one. There is deliberately no
-half-measure in the model waiting to be switched on.
+*No longer blocked — it is ruled out.* This item used to be blocked on *"the household deciding it
+wants to be interrupted"*, and the household has since decided it does not:
+[D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md), *"nothing in this application ever
+arrives uninvited."* The downside this item already named — an app that pings about the washing-up
+is an app that gets muted, and a muted app is a dead one — is one of the arguments that ruling
+rests on. There is deliberately no half-measure in the model waiting to be switched on, and now
+there is a decision saying so.
+
+⚠️ A task assigned to a member is still not notification-worthy *here*, but for a separate and
+mechanical reason: `TaskAdded` lands on the **task's** stream rather than the owner's, so a reducer
+keyed on the event source cannot produce a per-member notice.
+[`NOTIFICATIONS.md`](NOTIFICATIONS.md) §6 owns that gap.
 
 **5.7 — Query-edge composition is specified only through its pure functions.**
 `DueDate.IsOverdueOn` has four specs covering both sides of the boundary and the
 undated case, but `TaskBoardEntry.ForMember`/`ForHousehold` themselves are
-unspecified, as `Chores/Board` and `Progression/Profile` also are.
-*Blocked on:* the codebase having no established way to fake `IReadModels` in a
-`Specification`. Adding one is worth doing for all four query surfaces at once,
-not for this module alone.
+unspecified, as `Progression/Profile` also is.
+*No longer blocked, and the blocker's own reason is gone.* This item used to say the codebase had no
+established way to fake `IReadModels` in a `Specification`, and that `Chores/Board` was unspecified
+for the same reason. Both have since been settled by
+`Source/Varde/Chores/Board/for_BoardEntry/`, which substitutes `IReadModels` outright and says why
+in `given/a_household_with_two_children.cs`: *"IReadModels is substituted rather than driven from
+events because ForMember calls GetInstances, which needs a Chronicle silo the in-process harness
+does not run."* Copying that shape is now the whole task for this module.
 
 **5.8 — `ListKind` is a closed set.** A household wanting "Apotek" gets `Other`.
 *Blocked on:* evidence that it matters. Free text was rejected on purpose — a

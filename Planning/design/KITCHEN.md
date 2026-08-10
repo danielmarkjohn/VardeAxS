@@ -1,7 +1,10 @@
 # Kitchen — design brief
 
-> **Status:** design contract — everything in §1–§5 is BUILT (`Source/Home/Kitchen/`);
-> §6 is open and each item names the decision that blocks it. 2026-08-06.
+> **Status:** design contract — everything in §1–§5 is BUILT (`Source/Varde/Kitchen/`), and so is the
+> React surface: `Calendar/MealWeekPage.tsx` at `/house/meals`, `Planner/MealPlannerPage.tsx` at
+> `/parent/kitchen`, and `Usually/UsuallyPage.tsx` at `/house/usually`, with the registration and
+> dish-picking sheets beside them. Written 2026-08-06; the tree re-measured and §6.6 rewritten
+> 2026-08-10. §6 is what is still open, and each item names the decision that blocks it.
 
 The household forgets what it makes. Not the weeknight staples — those it could not
 forget if it tried — but the sourdough schedule that worked, the smoothie the
@@ -160,7 +163,7 @@ letters long.** Compounds mean `torsk` must find `torskefilet`; the length floor
 
 ## 4. Balance rules
 
-`Source/Home/Kitchen/Balance.cs`. Pure, no dependencies, specified directly —
+`Source/Varde/Kitchen/Balance.cs`. Pure, no dependencies, specified directly —
 the same treatment as `Progression/Levelling.cs`.
 
 **Tone is a hard constraint, written into the doc comment so nobody escalates it
@@ -254,10 +257,14 @@ Each item names the decision that blocks it, not just the missing code.
 5. **A child recording what was made.** Blocked on: whether the kitchen registry is
    authored (parents) or observed (anyone). Commands are parents-only for now, which is
    the reversible choice.
-6. **Notifications.** The observations are computed on read. Pushing them — the
-   owner's "pop-ups" — needs a delivery decision (kiosk banner? phone push?) and a
-   rate limit, and a nudge that arrives uninvited is held to a much higher bar than one
-   found on a screen you opened.
+6. **Notifications — ruled out rather than blocked.** The observations are computed on read, and
+   they stay that way. This item used to say pushing them — the owner's "pop-ups" — needed a
+   delivery decision that had not been taken. It has been:
+   [D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) rules that *"nothing in this
+   application ever arrives uninvited"*, which is the same argument this item was already making.
+   The remaining question is narrower and is a real one — whether a balance observation ever appears
+   on the ambient kiosk board, which D15 does not address either way, and which
+   [`UX.md`](UX.md) §4.1 rule 3 would hold to the "never a warning tone" standard.
 7. **Seasonality beyond a fixed window.** `AtThisTimeOfYear` uses a ± day window around
    today's date across all years. It does not know that Easter moves. Blocked on:
    whether to take a dependency on a liturgical-calendar computation for one query.

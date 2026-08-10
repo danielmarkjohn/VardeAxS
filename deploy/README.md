@@ -736,16 +736,19 @@ an empty store and every screen comes back empty. Nothing had ever run, so there
 orphan. **That window is now shut**: after the first real deploy neither name can move again without
 a dump-and-reload.
 
-### The one name that still has to move, and it is not in this repository
+### The image name, which used to be a trap and no longer is
 
-The image line below is `ghcr.io/woksin/varde`, but `publish.yml` derives what it actually pushes
-from `$GITHUB_REPOSITORY`, lowercased — and the GitHub repository is **still `woksin/HomeApp`**, so
-today it would push `ghcr.io/woksin/homeapp` and the pull here would 404.
+The image line below is `ghcr.io/woksin/varde`, and `publish.yml` derives what it actually pushes
+from `$GITHUB_REPOSITORY`, lowercased.
 
-**Rename the GitHub repository to `woksin/Varde` before the first publish.** That single act aligns
-the two; nothing in the workflow needs editing. GitHub redirects the old remote URL, so local
-checkouts keep working. Until it happens, the mismatch is the first thing to suspect if `deploy.sh`
-fails on the pull.
+✅ **The GitHub repository was renamed to `woksin/Varde` on 2026-08-10**, so the two agree and nothing
+in the workflow needed editing. GitHub redirects the old remote URL, so existing checkouts keep
+working.
+
+⚠️ This section used to say the rename was still owed and to suspect the mismatch first if
+`deploy.sh` failed on the pull. **That advice is now wrong** and would send you chasing a problem
+that no longer exists — which is why the paragraph is corrected rather than deleted. If a pull does
+404, check that the version tag exists and that the GHCR package is public.
 
 ### Deliberately not renamed
 

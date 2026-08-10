@@ -1,12 +1,23 @@
-# HomeApp — UX design
+# Varde — UX design
 
 The chore board for one household, on a home server, on the LAN.
 
 This document is the design brief the frontend implements. It covers the daily
 loop for each person who uses the app, the screens, the always-on kiosk, the
 accessibility floor, and the celebration language. The visual tokens it refers to
-live in `Source/Home/DesignSystem/tokens.css`; the components live in
-`Source/Home/Components/`.
+live in `Source/Varde/DesignSystem/tokens.css`; the components live in
+`Source/Varde/Components/`.
+
+> **Scope, and what this document is not.** It covers the **chore-and-reward half** — the child's
+> board, the parent's queue and the administrator's setup. The household surfaces — calendar,
+> agenda, meals, lists, routines, inbox — are a second shell at `/house/*`, ruled by
+> [D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md) and specified in the
+> module briefs beside this one. §3's inventory is this half's inventory, not the app's.
+>
+> ⚠️ **The `home-` prefix on every token and utility class below is current, not stale.** The
+> product was renamed to Varde ([D9](../Decisions/DECIDED-D9-the-product-is-called-varde.md)) and
+> `--home-*` / `text-home-*` / `.home-focus-ring` were deliberately left alone — 303 custom
+> properties and every component in the barrel. Do not "finish" that rename.
 
 ---
 
@@ -113,7 +124,7 @@ setup    desktop
            reason they stopped appearing.
 ```
 
-This is the only surface in HomeApp that is allowed to look like admin software.
+This is the only surface in Varde that is allowed to look like admin software.
 
 ---
 
@@ -332,7 +343,7 @@ and it is the one place in the app where numbers are allowed to be big.
 └──────────────────────────────────────────────────────┘
 ```
 
-- **"12 kr waiting"**, never "12 kr balance". HomeApp does not pretend money has
+- **"12 kr waiting"**, never "12 kr balance". Varde does not pretend money has
   moved. A reward is earned in the app and *handed over* by a parent, and the
   dashed-outline `CoinAmount` tone is the visual difference between "you have
   this" and "you are owed this".
@@ -602,7 +613,7 @@ uppercase field labels on parent surfaces, which a child never reads.
 
 | Token | Size | Used for |
 |---|---|---|
-| `tap` | **44 px** | WCAG 2.2 AA floor. Adult chrome, admin tables. Nothing in HomeApp is smaller. |
+| `tap` | **44 px** | WCAG 2.2 AA floor. Adult chrome, admin tables. Nothing in Varde is smaller. |
 | `tap-child` | **64 px** | A seven-year-old's index fingertip plus aiming error. Every control on a child surface. |
 | `tap-kiosk` | **88 px** | Arm's length, standing, possibly with wet hands. Keypad keys, kiosk buttons. |
 
@@ -780,7 +791,7 @@ behind the new interaction.
 ### Where things live
 
 ```
-Source/Home/
+Source/Varde/
   DesignSystem/
     tokens.css                 the whole visual language, light + dark
     homePtPreset.ts            PrimeReact unstyled pass-through preset
@@ -790,34 +801,42 @@ Source/Home/
   Components/
     index.ts                   the single barrel
     cn.ts, homeTwMergeTokens.ts, memberColors.ts, styles.ts
-    Avatar, AvatarPicker, Button, Card, ChoreCard, CoinAmount, Difficulty,
-    EmptyState, Field, Icon, LevelBadge, NumberInput, PageHeader, PageShell,
-    PinKeypad, Select, Sheet, StreakFlame, TextInput, Toolbar, WeekdayToggle,
-    XpBar
+    Avatar, AvatarPicker, Button, Card, Chip, ChoreCard, CoinAmount, Difficulty,
+    EmptyState, Field, Icon, LanguageToggle, LevelBadge, NumberInput, PageHeader,
+    PageShell, PinKeypad, PlainList, ProgressDots, Select, Sheet, StreakFlame,
+    TextArea, TextInput, TickRow, Toggle, Toolbar, WeekdayToggle, XpBar
     CommandForm/               asCommandFormField wrappers
+  AppShell.tsx  appShellState.ts       the parent shell, /parent/*
+  HouseShell.tsx  houseShellState.ts   the household shell, /house/* — D13
+  Locales/                     en/ and no/, one file per module
   .frontend/
     index.html                 ⚠ the inline @layer statement is load-bearing
     index.css, index.tsx, App.tsx, vite.config.ts, tsconfig.json
 ```
 
+The `home` in `homePtPreset.ts`, `HomeComponentsProvider.tsx` and `homeTwMergeTokens.ts` is the
+token prefix, not the old product name — see the note at the top of this file.
+
 Feature screens are **not** here. They live beside the backend slice they belong
 to — `Chores/Board/BoardPage.tsx`, `Household/Members/…` — and are written by the
-slice that owns them.
+slice that owns them. Every module now has one; the routing table for both shells is in
+`appShellState.ts` and `houseShellState.ts`, each with its own `for_*ShellState/` specs.
 
 ### The typeface
 
 **Lexend** (SIL OFL 1.1), self-hosted as a single variable woff2. Chosen because
 it is designed specifically to raise reading proficiency in developing readers:
-open apertures, unambiguous `l` / `I` / `1`, generous default tracking. HomeApp's
+open apertures, unambiguous `l` / `I` / `1`, generous default tracking. Varde's
 playfulness comes from colour, radius, scale and motion — spending a
 seven-year-old's reading speed on a decorative typeface would be the wrong trade.
 
-The binary is **not committed**. To add it:
+The binary is **still not committed** — checked 2026-08-10, `Source/Varde/.frontend/fonts/` does not
+exist, so the stack is running on `system-ui` today. To add it:
 
 1. Download the variable font from <https://github.com/googlefonts/lexend>
    (`fonts/variable/Lexend[wght].ttf`) or from Google Fonts.
 2. Convert to woff2 (`woff2_compress`, or `fonttools ttLib.woff2 compress`).
-3. Save it as `Source/Home/.frontend/fonts/Lexend-Variable.woff2`.
+3. Save it as `Source/Varde/.frontend/fonts/Lexend-Variable.woff2`.
 4. Copy the OFL licence alongside it as `fonts/LICENSE.txt`.
 
 Self-hosted rather than CDN-loaded so the app renders correctly with no internet

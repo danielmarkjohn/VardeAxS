@@ -243,9 +243,9 @@ D15 refuses.
   → [`backlog/IDEA-PEOPLE-the-ambient-board-publishes-each-persons-day.md`](backlog/IDEA-PEOPLE-the-ambient-board-publishes-each-persons-day.md)
 
 - 🟠 **The wall tablet is a sign-in screen for twenty-three hours a day** — `useIdleSignOut` returns
-  to the member picker before the ambient dim fires, and five modules with backends and no frontend
-  are exactly the missing content. Blocked on a ruling: is ambient content a second anonymous query
-  or a standing kiosk session?
+  to the member picker before the ambient dim fires, and every module's content is now drawn by a
+  screen somebody has to navigate to. Blocked on a ruling: is ambient content a second anonymous
+  query or a standing kiosk session?
   → [`backlog/IDEA-PLATFORM-the-wall-tablet-shows-a-sign-in-screen-all-day.md`](backlog/IDEA-PLATFORM-the-wall-tablet-shows-a-sign-in-screen-all-day.md)
 
 ## Chores, rewards and progression

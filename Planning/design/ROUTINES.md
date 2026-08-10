@@ -1,7 +1,9 @@
 # Routines — design brief
 
-> **Status:** design contract — everything in §1–§5 is BUILT (`Source/Home/Routines/`);
-> §6 is open and each item names the decision that blocks it. 2026-08-06.
+> **Status:** design contract — everything in §1–§5 is BUILT (`Source/Varde/Routines/`), **and so is
+> the React surface §6.1 was written to say was missing.** Written 2026-08-06; §6.1 and §6.2
+> re-measured against the tree on 2026-08-10 and rewritten. The rest of §6 is still open, and each
+> item names the decision that blocks it.
 
 A chore board answers *what is expected of you today*. It does not answer *what do I do
 now*, and for a seven-year-old that is the question that actually blocks the morning. She
@@ -287,14 +289,28 @@ and adds one of its own.
 
 Each item names the decision that blocks it, not just the missing code.
 
-1. **No frontend.** There is no `.tsx` and no `Locales/routines.ts` yet, so the module has no
-   surface a household can touch. Blocked on: nothing in the model — this is the next piece of
-   work, and §5 exists to make it a rendering job rather than a design one.
-2. **The *når* of a step is not suggested from the anchor or the previous step.** The model
-   supports it (both halves are addressable, precisely so an editor can offer this) but nothing
-   offers it. Blocked on: whether a suggestion is a backend default — which would put Norwegian
-   copy in C# and pre-empt the phrasing the child rehearsed — or a frontend affordance. Today's
-   answer is frontend.
+1. **✅ Closed. The frontend is built.** This item used to read *"No frontend. There is no `.tsx` and
+   no `Locales/routines.ts` yet, so the module has no surface a household can touch"*, and it was
+   true when it was written. The correction is recorded rather than deleted, because the claim was
+   cited elsewhere while it was stale.
+   - The child's surface: `Source/Varde/Routines/Today/RoutineTodayPage.tsx` and
+     `RoutineTodayView.tsx`, at `/house/routines`, with `Today/routineTodayState.ts` behind them.
+     §5 did its job — one step is what the page renders by default.
+   - The editing surface: `Source/Varde/Routines/Catalog/RoutineCatalogPage.tsx`,
+     `RoutineCatalogView.tsx` and `RoutineEditor.tsx`, at `/parent/routineplans`, with
+     `Catalog/routineCatalogState.ts` and the module-level `Routines/anchorState.ts`.
+   - Strings: `Source/Varde/Locales/en/routines.ts` and `Locales/no/routines.ts`.
+
+   Where the two surfaces sit is
+   [D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md)'s ruling, not this
+   document's: the routine a household follows is shared, the catalogue that authors it is parent
+   work.
+2. **✅ Closed. The *når* is suggested, in the frontend.** This item used to say the model supported
+   the suggestion and nothing offered it, and recorded the open question as *"whether a suggestion
+   is a backend default … or a frontend affordance. Today's answer is frontend."* That is the answer
+   that shipped: `RoutineEditor.tsx` calls `suggestedWhen(steps)` and offers the previous step's
+   *så* as a one-tap fill, editable before it is submitted. No Norwegian copy entered C#, and the
+   phrasing the child rehearsed is still the phrasing that is stored.
 3. **Rehearsal is never asked for again.** The flag is at-least-once and stays true forever.
    Blocked on: whether a plan that has changed substantially since it was rehearsed should
    quietly go back to unrehearsed. That would need a rule about what "substantially" means, and
@@ -309,9 +325,12 @@ Each item names the decision that blocks it, not just the missing code.
    without violating §5, because finishing is a positive fact rather than the absence of a
    negative one.
 6. **No notification, no reminder, no prompt at the anchor.** The app never tells a child it is
-   time. Blocked on: this is the module's sharpest edge — a push at 08:00 is a clock time
-   wearing a costume, and would undo §2. If anything ever fires, it has to be triggered by
-   something that actually happened, not by an hour.
+   time. This is the module's sharpest edge — a push at 08:00 is a clock time wearing a costume, and
+   would undo §2. **It is now settled rather than open:**
+   [D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) rules that nothing in this
+   application arrives uninvited, which forecloses the delivery half of the question outright. What
+   the sentence above still specifies is the shape anything on-screen would have to take: triggered
+   by something that actually happened, never by an hour.
 7. **`AddStepValidator.MaximumSteps` is 7 on judgement, not evidence.** It is the longest
    morning a household plausibly runs end to end. Blocked on: seeing whether real routines press
    against it. Raising it is safe; lowering it later is not.

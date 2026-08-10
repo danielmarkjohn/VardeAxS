@@ -1,8 +1,11 @@
 # Notifications — design brief
 
-> **Status:** design contract — §1–§4 are BUILT (`Source/Home/Notifications/`,
-> 98 specs green); §5 is the shape only, with nothing behind it; §6 lists what
-> this module deliberately does not close. 2026-08-06.
+> **Status:** design contract — §1–§4 are BUILT (`Source/Varde/Notifications/`,
+> 98 specs green); §5 records what was **refused** rather than deferred; §6 lists what this module
+> deliberately does not close. Written 2026-08-06; §5 replaced by
+> [D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) on 2026-08-07; **§6's first bullet
+> re-measured against the tree on 2026-08-10 and rewritten — the React surface it said did not exist
+> is built.**
 
 The owner's brief for the reward loop was one sentence: *"completing a task that
 hands out a reward rather gives the parents notifications about it and then a
@@ -318,7 +321,7 @@ has not moved since breakfast.
 
 The sentence itself is not in the read model. `Count`, `Kind` and `AboutName` are
 the facts; turning them into Norwegian — with the plural agreement that needs —
-belongs in `Source/Home/Locales/` with everything else the family reads.
+belongs in `Source/Varde/Locales/` with everything else the family reads.
 
 The digest is composed from **exactly what `MemberInbox` returns**, never from a
 second query of its own. Two screens disagreeing about what is waiting is how a
@@ -345,13 +348,22 @@ has been configured.
 
 ## 6. Open — what this does NOT close
 
-- **Nothing renders any of this.** There is no `.tsx` and no locale entry. The
-  read models, routes and generated proxies exist (`MemberInbox`,
-  `UnreadNotifications`, `NotificationDigest`, `MemberNotificationPreferences`,
-  `HouseholdQuietHours`); the inbox page, the nav badge and the settings screen
-  do not. The digest is the shape meant to be rendered — a UI that renders
-  `MemberInbox.Unread` row by row throws away the batching, which is the whole
-  anti-burnout mechanism.
+- **✅ Closed. The frontend is built, and it renders the digest.** This bullet used to read
+  *"Nothing renders any of this. There is no `.tsx` and no locale entry … the inbox page, the nav
+  badge and the settings screen do not [exist]"*. It was true when it was written, and it stopped
+  being true before it was corrected, so the claim is recorded rather than deleted.
+  `Source/Varde/Notifications/Inbox/InboxPage.tsx` and `InboxView.tsx` serve `/house/inbox`;
+  `Preferences/NotificationSettingsPage.tsx` and `NotificationSettingsView.tsx` serve
+  `/parent/settings`; state is `Inbox/inboxState.ts` and `Preferences/notificationSettingsState.ts`;
+  strings are in `Source/Varde/Locales/en/notifications.ts` and `Locales/no/notifications.ts`.
+  **The warning in the old bullet was heeded**: `InboxView` composes over `NotificationDigest`'s
+  groups, not over `MemberInbox.Unread` row by row, so the batching survives contact with the screen.
+- **The unread badge is on one surface only, and D15 asked for more.** `CountForMember` is read by
+  an `InboxBadge` inside `Source/Varde/HouseShell.tsx`, on the inbox nav pill.
+  [D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) makes reachability the obligation
+  that pull-only creates — *"the unread count has to appear on a surface a parent already opens,
+  rather than only on the inbox itself"* — and nothing on `/parent/*` or on the child's board reads
+  it today. Until it does, a notice waits for somebody who had a reason to go to `/house`.
 - **`Planning/`, `Kitchen/` and `Calendar/` are not folded in.** A task assigned
   to a member (`TaskAdded` carries an `Owner`) is genuinely notification-worthy,
   but those events land on the **task's** stream, not the owner's, so a reducer
