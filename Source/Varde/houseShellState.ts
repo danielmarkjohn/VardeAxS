@@ -69,9 +69,9 @@ export interface HouseNavItem {
     /**
      * Which label to draw.
      *
-     * A plain key rather than a path into `strings`, because the six labels come from five
-     * different locale modules — each pill is named by the module whose screen it opens, so
-     * `HouseShell` owns the mapping and this file stays free of the string tree.
+     * A plain key rather than a path into `strings`, because the labels come from five different
+     * locale modules — each pill is named by the module whose screen it opens, so `HouseShell` owns
+     * the mapping and this file stays free of the string tree.
      */
     readonly labelKey:
         | 'today'

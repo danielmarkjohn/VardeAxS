@@ -48,7 +48,7 @@ const navLinkClasses = (isActive: boolean): string =>
  * is active at the moment it is touched, so a module constant would freeze every label in whatever
  * language the bundle happened to boot in.
  *
- * The six labels come from five different locale modules, which is why `houseShellState` carries a
+ * The labels come from five different locale modules, which is why `houseShellState` carries a
  * bare `labelKey` instead of a path into `strings` — each pill is named by the module whose screen
  * it opens, and that module's agent owns the word.
  */
