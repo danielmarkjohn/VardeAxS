@@ -73,6 +73,35 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   bootstrap author's first instinct was to copy it.
   **Record → [`backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md`](backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md).**
 
+## Found while building, 2026-08-10 — measured, not read
+
+- 🟠 **A field left blank answers the household in English.** `"The value is required."` ships inside
+  `Cratis.Arc.Chronicle`, so it ignores `Accept-Language`, and `for_messageParity` cannot see it
+  because the repository does not author it. Arc rejects a missing concept **before** the validator
+  runs — proven by a mutation that left an unconditional dereference green — so the translated
+  Norwegian written for exactly these cases is unreachable. Also refutes the idea that a null-payload
+  spec protects the `RuleFor(command => command)` form: it does not.
+  **Record → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).**
+
+- 🟠 **A child cannot reach her own notification settings.** The screen is mounted parent-only while
+  `Set` is `[Roles(Child, Parent, Administrator)]` and a preference really does filter her inbox.
+  Needs a ruling: a `/house/*` mount, a member picker on the parent screen, or narrow the command.
+  Leaving the command open and the route closed is the one state that is definitely wrong.
+  **Record → [`backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md`](backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md).**
+
+- 🟡 **The second integrator pass** — the invoice for building five modules in parallel without a
+  single overlapping diff. Date helpers now duplicated four times, four missing design-system
+  primitives, icons that do not exist, two screens built and mounted nowhere, and one badge drawn in
+  the escalation token against NEURODIVERGENCE §4.7.
+  **Record → [`backlog/IDEA-HOME-the-second-integrator-pass.md`](backlog/IDEA-HOME-the-second-integrator-pass.md).**
+
+- 🟠 **`Kitchen/Usually/ForOccasion` loses its enum parameter in the generated proxy**, so the
+  module's headline feature — *"what we usually have at Christmas"*, which `KITCHEN.md` opens with —
+  cannot be called from the browser at all. `UsuallyPage` ships three of its four lists. A backend
+  generator defect, and worth more than any further frontend work in that module. Already recorded in
+  [`agent-reports/2026-08-10-frontend-preflight-recon.md`](agent-reports/2026-08-10-frontend-preflight-recon.md)
+  with both sides cited.
+
 ## Do now — blocked on nothing
 
 - 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —
