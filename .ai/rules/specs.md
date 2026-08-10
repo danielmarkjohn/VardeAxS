@@ -226,6 +226,11 @@ describe('when building the board and it holds due, done and locked chores', () 
   it structurally — do not construct one through the generated class.
 - `.frontend/vite.config.ts` collects them by pattern and excludes `**/given/**`; the root
   `tsconfig.json` excludes `**/for_*/**` from the app build, so a spec never ships.
+  ⚠️ **That exclusion keeps specs out of the bundle; it does not keep them out of the type check.**
+  `yarn compile` does check them — verified by mutation: a `const x: number = 'not a number'` planted
+  in a `for_*` spec makes it exit 1, and 0 again once reverted. An agent read the exclusion above and
+  concluded its specs were unchecked, which would have made every type in them worthless; they are
+  checked, and a type error in a spec is a red gate like any other.
 - `Locales/for_localeKeyParity/when_comparing_en_and_no_locales.ts` is the other worked example — a
   structural gate rather than a unit spec.
 
