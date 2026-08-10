@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 
 import type { Guid } from '@cratis/fundamentals';
-import { Button, EmptyState, Icon, LanguageToggle, PageShell, cn } from 'Components';
-import { useSurfaceMode, useTheme } from 'DesignSystem';
+import { DeviceSettingsButton, EmptyState, Icon, PageShell, cn } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { AgendaPage } from './Calendar/Agenda/AgendaPage';
@@ -13,6 +13,7 @@ import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
     houseNavItemsFor,
     housePaths,
+    houseShellVariantFor,
     landingHouseScreenFor,
     resolveHouseAccess,
     type HouseNavItem,
@@ -168,16 +169,15 @@ const Screen = ({
  * and a household learns one shape rather than two, but the register is the child surfaces'.
  */
 export const HouseShell = () => {
-    const { theme, toggleTheme } = useTheme();
     const { surface } = useSurfaceMode();
     const { status, member } = useIdentity();
     const access = resolveHouseAccess(member);
     const landing = landingHouseScreenFor(member);
     const navItems = houseNavItemsFor(member);
 
-    // Same reasoning as the parent shell: the kiosk variant does not scroll by design, and a week
-    // grid or a list of steps is longer than one screen.
-    const variant = surface === 'desktop' ? 'desktop' : 'phone';
+    // The wall tablet does NOT get the phone's column — see `houseShellVariantFor`, which is where
+    // that decision and the four months it was wrong are written down.
+    const variant = houseShellVariantFor(surface);
 
     // `/me` is still out. Saying "sign in first" here would flash a refusal at somebody who is
     // already signed in, every time the tablet wakes.
@@ -199,11 +199,16 @@ export const HouseShell = () => {
 
     return (
         <PageShell variant={variant} contentClassName='gap-5'>
-            <nav
-                aria-label={strings.app.house.nav.label}
-                className='flex flex-wrap items-center justify-between gap-3'
-            >
-                <div className='flex flex-wrap items-center gap-2'>
+            {/* The chrome is one band, not two. A theme button and a two-button language switch
+                used to sit in a row of their own ABOVE this one — three controls nobody touches
+                twice a year, in front of the thing the person came for, on the surface that is on
+                display in a kitchen all day. They are behind the gear now; the pills get the width
+                back, which is most of why the row wrapped. */}
+            <div className='flex items-center gap-3'>
+                <nav
+                    aria-label={strings.app.house.nav.label}
+                    className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
+                >
                     {navItems.map(item => (
                         <NavLink
                             key={item.path}
@@ -217,20 +222,10 @@ export const HouseShell = () => {
                             )}
                         </NavLink>
                     ))}
-                </div>
+                </nav>
 
-                <div className='flex flex-wrap items-center gap-2'>
-                    <Button
-                        variant='ghost'
-                        size='sm'
-                        iconLeft={theme === 'dark' ? 'sun' : 'moon'}
-                        onClick={toggleTheme}
-                    >
-                        {theme === 'dark' ? strings.app.theme.light : strings.app.theme.dark}
-                    </Button>
-                    <LanguageToggle hideLabel />
-                </div>
-            </nav>
+                <DeviceSettingsButton />
+            </div>
 
             <Routes>
                 <Route

@@ -1,0 +1,140 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ * The device's own settings — language, palette, size — and the one control that reaches them.
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * These three are not features. They are how a device is set up when it joins the household, and
+ * after that nobody touches them for months. They lived in a row of their own ABOVE the page title
+ * on every `/house/*` and `/parent/*` screen, which put a theme button and two language buttons in
+ * front of the thing the person actually came for, on the surface that is on display in a kitchen
+ * all day. One wordless affordance replaces the row.
+ *
+ * Chrome rather than feature UI, which is why it sits in the design system next to
+ * {@link LanguageToggle} rather than in a slice folder: it belongs to no module, both shells draw
+ * it, and the alternative is the same three controls written twice.
+ *
+ * ⚠ `MemberPicker` still carries its own inline copy of these three controls, and that is not
+ * duplication to tidy away blindly — the reasoning on its `DeviceSettings` is that a device is set
+ * up at the sign-in screen. What has changed is that a wall tablet signs in once a month, so the
+ * picker cannot be the *only* way in. Whoever next edits `Household/Members/Listing/MemberPicker.tsx`
+ * should render {@link DeviceSettingsPanel} there instead of its local copy.
+ */
+
+import { useState } from 'react';
+
+import { useSurfaceMode, useTheme, type SurfaceMode, type Theme } from 'DesignSystem';
+import strings from 'Strings';
+
+import { IconButton } from './Button';
+import { cn } from './cn';
+import { LanguageToggle } from './LanguageToggle';
+import { SegmentedControl, type SegmentedOption } from './SegmentedControl';
+import { Sheet } from './Sheet';
+
+/** Props for {@link DeviceSettingsPanel}. */
+export interface DeviceSettingsPanelProps {
+    className?: string;
+}
+
+/**
+ * Language, colours and size, in that order.
+ *
+ * **Language is first and must stay first.** It is the only one of the three a seven-year-old ever
+ * needs, and the situation she needs it in is that somebody left the app in English — so she cannot
+ * read her way down past two other settings to find it. The two buttons are endonyms (`Norsk`,
+ * `English`) in both trees for the same reason, and they are `child`-sized here rather than the
+ * 44 px chrome size they were in the old header row.
+ *
+ * The palette shows which one is *painted* rather than which one was *asked for*, because the stored
+ * preference starts as `'system'` and a segmented control with neither option lit is a control that
+ * looks broken on first run. Tapping pins the choice, which is what the old toggle did too.
+ *
+ * Size is here and was nowhere: it is a property of the device rather than of the person — a 10"
+ * wall tablet and a 10" tablet held in a lap report the same viewport and need very different type
+ * sizes, so no media query can tell them apart and the household has to say which this is
+ * (UX.md §4.3). Until now the only place to say it was the sign-in screen, which a wall tablet with
+ * a thirty-day cookie reaches roughly once a month.
+ */
+export const DeviceSettingsPanel = ({ className }: DeviceSettingsPanelProps) => {
+    const { theme, setPreference } = useTheme();
+    const { surface, setSurface } = useSurfaceMode();
+
+    const themeOptions: readonly SegmentedOption<Theme>[] = [
+        { value: 'light', label: strings.app.theme.light },
+        { value: 'dark', label: strings.app.theme.dark },
+    ];
+
+    const surfaceOptions: readonly SegmentedOption<SurfaceMode>[] = [
+        { value: 'phone', label: strings.app.surface.phone },
+        { value: 'kiosk', label: strings.app.surface.kiosk },
+        { value: 'desktop', label: strings.app.surface.desktop },
+    ];
+
+    return (
+        <div className={cn('flex flex-col gap-6', className)}>
+            <LanguageToggle size='child' />
+
+            <SegmentedControl
+                label={strings.app.settings.theme}
+                value={theme}
+                options={themeOptions}
+                onChange={setPreference}
+                size='child'
+            />
+
+            <SegmentedControl
+                label={strings.app.settings.surface}
+                value={surface}
+                options={surfaceOptions}
+                onChange={setSurface}
+                size='child'
+            />
+        </div>
+    );
+};
+
+/** Props for {@link DeviceSettingsButton}. */
+export interface DeviceSettingsButtonProps {
+    className?: string;
+}
+
+/**
+ * The one affordance the device settings sit behind.
+ *
+ * **Icon-only, and deliberately so.** Every other control on a child surface is icon-first with the
+ * word beside it (UX.md §5.3), and this is the single exception the rule has to make for itself: a
+ * word on this button is written in whichever language the app is currently showing, which is
+ * exactly the thing somebody opening it is trying to change. A gear carries no language. The word
+ * is still there for assistive technology, through `IconButton`'s mandatory `label`.
+ *
+ * `child`-sized rather than the 44 px the nav pills beside it use, because a seven-year-old reaching
+ * the language switch is the case this control exists for and `tap-child` is the size at which she
+ * hits reliably. It is the largest thing in the row on purpose.
+ */
+export const DeviceSettingsButton = ({ className }: DeviceSettingsButtonProps) => {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <IconButton
+                icon='settings'
+                label={strings.app.settings.open}
+                variant='secondary'
+                size='child'
+                pill
+                aria-haspopup='dialog'
+                onClick={() => setOpen(true)}
+                className={cn('shrink-0', className)}
+            />
+
+            <Sheet
+                open={open}
+                onClose={() => setOpen(false)}
+                title={strings.app.settings.title}
+                subtitle={strings.app.settings.subtitle}
+            >
+                <DeviceSettingsPanel />
+            </Sheet>
+        </>
+    );
+};

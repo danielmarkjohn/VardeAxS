@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 
-import { Button, EmptyState, Icon, LanguageToggle, PageShell, cn } from 'Components';
-import { useSurfaceMode, useTheme } from 'DesignSystem';
+import { DeviceSettingsButton, EmptyState, Icon, PageShell, cn } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import {
     landingScreenFor,
     navItemsFor,
     parentPaths,
+    parentShellVariantFor,
     resolveAccess,
     type ScreenRequirement,
     type ShellMember,
@@ -100,16 +101,16 @@ const Screen = ({
  * precisely so the child surfaces never have to.
  */
 export const AppShell = () => {
-    const { theme, toggleTheme } = useTheme();
     const { surface } = useSurfaceMode();
     const { status, member } = useIdentity();
     const access = resolveAccess(member);
     const landing = landingScreenFor(member);
     const navItems = navItemsFor(member);
 
-    // The kiosk variant does not scroll by design, which is the wrong shape for an admin table. A
-    // wall tablet opening a parent screen gets the phone layout rather than a clipped one.
-    const variant = surface === 'desktop' ? 'desktop' : 'phone';
+    // The kiosk variant does not scroll by design, which is the wrong shape for an admin table —
+    // but the phone's column is 760 px on a wall tablet, which is what clipped the tables. See
+    // `parentShellVariantFor`.
+    const variant = parentShellVariantFor(surface);
 
     // `/me` is still out. Saying "sign in first" here would flash a refusal at a parent who is
     // already signed in, every time the tablet wakes — the same flicker the identity context's
@@ -132,11 +133,15 @@ export const AppShell = () => {
 
     return (
         <PageShell variant={variant} contentClassName='gap-5'>
-            <nav
-                aria-label={strings.parent.nav.label}
-                className='flex flex-wrap items-center justify-between gap-3'
-            >
-                <div className='flex flex-wrap items-center gap-2'>
+            {/* Same band as the household shell, and the same reason. The two shells are separate
+                by decision D13, but a household learns one shape: nav on the left, the device's own
+                settings behind one gear on the right. Whatever else differs between them, the
+                chrome must not. */}
+            <div className='flex items-center gap-3'>
+                <nav
+                    aria-label={strings.parent.nav.label}
+                    className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
+                >
                     {navItems.map(item => (
                         <NavLink
                             key={item.path}
@@ -147,20 +152,10 @@ export const AppShell = () => {
                             <span>{strings.parent.nav[item.labelKey]}</span>
                         </NavLink>
                     ))}
-                </div>
+                </nav>
 
-                <div className='flex flex-wrap items-center gap-2'>
-                    <Button
-                        variant='ghost'
-                        size='sm'
-                        iconLeft={theme === 'dark' ? 'sun' : 'moon'}
-                        onClick={toggleTheme}
-                    >
-                        {theme === 'dark' ? strings.app.theme.light : strings.app.theme.dark}
-                    </Button>
-                    <LanguageToggle hideLabel />
-                </div>
-            </nav>
+                <DeviceSettingsButton />
+            </div>
 
             <Routes>
                 <Route

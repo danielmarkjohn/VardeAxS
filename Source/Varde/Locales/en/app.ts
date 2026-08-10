@@ -56,13 +56,47 @@ const app = {
         },
     },
 
+    /**
+     * The device's own settings, and the one control that reaches them.
+     *
+     * Language, colours and size are set once when a device joins the household and then left
+     * alone for months, so they sit behind a single affordance rather than in a row above the page
+     * title on every screen. What is inside is ordered by who needs it: language first, because it
+     * is the only one a seven-year-old ever reaches for and the situation she reaches for it in is
+     * that the app is showing her a language she cannot read.
+     */
+    settings: {
+        /**
+         * Accessible name of the control that opens them.
+         *
+         * The control itself is a wordless gear. This word exists for assistive technology only —
+         * putting it on the button would print it in whichever language the person opening it is
+         * trying to change.
+         */
+        open: 'Settings',
+        title: 'This device',
+        subtitle: 'Chosen once, and remembered on this device only.',
+        /** Heading over the light/dark choice. */
+        theme: 'Colours',
+        /** Heading over the phone/kiosk/desktop choice. */
+        surface: 'Size',
+    },
+
     theme: {
         light: 'Light',
         dark: 'Dark',
     },
+    /**
+     * The three surface modes, named by the device rather than by the mode.
+     *
+     * `desktop` was unreachable from anywhere in the app until the settings sheet: the sign-in
+     * screen's toggle only ever flipped between phone and kiosk, so the parent shell's desktop
+     * layout existed and nobody could ask for it.
+     */
     surface: {
         phone: 'Phone size',
         kiosk: 'Kiosk size',
+        desktop: 'Desktop size',
     },
     placeholder: {
         subtitle: 'The board is not wired up yet — the chore slices mount here.',
