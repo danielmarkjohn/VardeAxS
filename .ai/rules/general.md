@@ -135,6 +135,12 @@ to be or not. That is how nine backlog renames landed inside a `.gitignore` comm
 read `git diff --cached --name-only` first. When it happens anyway: the renames are not lost, so
 record the mis-attribution in the next commit message rather than rewriting the history.
 
+⚠️ **And `git commit -- <paths>` silently ignores paths that are not yet tracked.** It commits the
+working-tree state of *tracked* files only, so a commit adding new files lands without them, builds
+nowhere, and reports success. Adding three new components this way produced a commit containing only
+the edits to existing files. `git add` the new paths first, then commit them by path — and check the
+commit's own file list rather than the command's exit code.
+
 **`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.

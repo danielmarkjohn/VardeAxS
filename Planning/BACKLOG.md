@@ -33,6 +33,31 @@ and the open-chore double payment are both being worked now.
 Curation reduced the 50 to 49 distinct items — one duplicate pair, recorded under
 [*Superseded*](#superseded--kept-never-deleted-readme-rule-5).
 
+## Observed live — the only rows here that are not code reading
+
+Found 2026-08-10 on the first run that ever loaded a page in a browser, against a real Chronicle, a
+real MongoDB and a real Chrome. **These were seen, not inferred.** Full account of the run, including
+what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
+
+- 🔴 **Every observable query returns an empty set, so nobody can sign in.** The member picker renders
+  "Nobody lives here yet" with three members in the store, and it is the only anonymous surface —
+  the household cannot enter its own house. Both `AllMembers` and `AllChores` deliver `data: []`
+  while `smoke.sh` passes 12/12 and a signed-in board renders perfectly. ⚠️ Contradicts
+  [`.ai/rules/slice.md`](../.ai/rules/slice.md) invariant 11, which currently recommends the broken
+  shape. Root-cause investigation in flight.
+  **Record → [`backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`](backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md).**
+
+- 🟠 **There are no avatar images at all.** `/avatars/unicorn.svg` and friends 404; no `avatars/`
+  directory exists in `.frontend/public/` or `wwwroot/`, while the seed gives every member an avatar
+  name. [D4](Decisions/README.md) makes tapping an avatar how a child signs in, so D4's mechanism has
+  no artwork behind it. Blocked on nothing.
+
+- 🟡 **The webfont 404s** — `/assets/fonts/Lexend-Variable.woff2` is referenced and absent, so every
+  screen has always rendered in a fallback face. Nobody has yet seen the intended typography.
+
+- 🟡 **The greeting truncates on the wall tablet.** "Hi, Emily!" renders as "Hi, E…" at 1280×800 —
+  worst on the primary surface, not on a narrow phone.
+
 ## Do now — blocked on nothing
 
 - 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —

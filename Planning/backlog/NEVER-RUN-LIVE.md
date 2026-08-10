@@ -1,38 +1,67 @@
-# Nothing in this codebase has ever run
+# The first browser run happened, and here is what it found
 
-🔴 **Read this before trusting any claim about this project.**
+🟠 **Discharged in the main, and it produced exactly the class of defect it was written to find.**
 
-## What is actually true
+This record used to say that nothing in this codebase had ever run. That is no longer true, and the
+old text is corrected here rather than deleted, because the reasoning is what earns its place.
 
-Every verification to date is **gate-verified**: it compiles with zero warnings in Debug and Release,
-and the spec suite passes. That is a real signal and it is not nothing.
+## What has now actually run
 
-**It is not the same claim as "it works."** As of this record:
+On 2026-08-10, against a real Chronicle kernel, a real MongoDB and a real Chrome:
 
-- No stack has been booted. `docker compose up` has never been run here.
-- No command has been executed against a real Chronicle kernel — every spec runs against
-  `Cratis.Chronicle.Testing`'s in-memory harness, which substitutes the sink, storage, lifecycle,
-  observers, partitions, replay and the event context.
-- No browser has loaded a page. The frontend has been installed but never built or served.
-- No projection has been materialized into a real MongoDB.
-- No authentication cookie has ever been minted by a running server.
+- The stack boots and seeds — 3 members, 9 chores, 5 rewards, 42 completions.
+- **A browser loads the page and React mounts.** `#root` has children; the bundle executes without an
+  uncaught exception on any route tried.
+- **A signed-in child's board renders correctly and completely**: her seven chores with Norwegian
+  titles, "Done today" with the finished ones struck through, experience badges, `64 kr`, the level
+  ring, the progress bar, and the locked teasers reading *"Opens near the top — 3 levels to go"*.
+  The unlock ladder is visibly doing the thing [D1](../Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md)
+  says it should.
+- `scripts/smoke.sh` passes **12 of 12** against that stack.
+- The cookie pipeline mints a real session; sign-in works with a PIN.
 
-## Why this matters more here than usual
+Screenshots were captured at tablet (1280×800) and phone (390×844) widths. Headless Chrome driven
+over the DevTools protocol; no new dependency was added to the repository.
 
-The harness substitutes exactly the layer where this application's interesting behaviour lives. That
-is not hypothetical: **a defect was found this session that exists only in the harness** — a
-`[ChildrenFrom]` collection stays empty when the same event feeds a root-level `[AddFrom]`, which was
-traced to the test harness's key resolution and does not appear to affect the kernel. The inverse is
-just as possible, and would be worse: a harness-green projection that is broken live.
+## What it found
 
-A gate-green change that has never run live is a hypothesis with good evidence.
+1. 🔴 **Every observable query returns an empty set**, so the member picker shows "Nobody lives here
+   yet" and **nobody can sign in through the browser at all**. The rest of the app works; the front
+   door does not. Full record →
+   [`DEFECT-PLATFORM-observable-queries-return-nothing.md`](DEFECT-PLATFORM-observable-queries-return-nothing.md).
+2. 🟠 **There are no avatar images.** `/avatars/unicorn.svg`, `/avatars/fox.svg` — 404. There is no
+   `avatars/` directory in `.frontend/public/` or `wwwroot/` at all, and the seed gives every member
+   an avatar name. [D4](../Decisions/README.md) makes tapping an avatar the way a child signs in, so
+   the mechanism D4 rests on has no artwork behind it.
+3. 🟡 **The webfont 404s.** `/assets/fonts/Lexend-Variable.woff2` is referenced and absent, so every
+   screen renders in a fallback face. Cosmetic, and it means nobody has yet seen the intended
+   typography.
+4. 🟡 **The greeting truncates at tablet width.** "Hi, Emily!" renders as "Hi, E…" at 1280×800 —
+   the wall tablet, which is the primary surface. It is not a narrow-phone problem; it is worst on
+   the screen the app is designed around.
 
-**Done when:** the stack boots, a member is added, that member signs in through the real cookie
-pipeline, a chore is defined and completed, the board reflects it, and the payout queue shows the
-debt — all against a real Chronicle and a real MongoDB, observed in a browser.
+## Why this record existed, restated because it was right
 
-**Verify by:** `docker compose up -d`, `dotnet run --project Source/Varde/Varde.csproj`,
-`yarn dev` in `Source/Varde`, then walk that path by hand and record what actually happened.
+The spec harness substitutes exactly the layer where this application's interesting behaviour lives —
+the sink, storage, lifecycle, observers, partitions, replay and the event context. A gate that cannot
+reach the transport cannot vouch for the transport.
 
-**Size by:** no slices. This is verification, not construction — but expect it to *produce* slices,
-because first live runs always do.
+Finding 1 is the second defect to live precisely in that gap (see
+[`DUPLICATE-COMPLETION-LIVE.md`](DUPLICATE-COMPLETION-LIVE.md)), and it survived 1039 passing backend
+specs, 156 frontend specs, zero warnings in both configurations, and a 12-check live smoke script.
+**A gate-green change that has never been looked at is still a hypothesis with good evidence.**
+
+## What is still not verified
+
+- **No human has touched it.** Everything above is a headless browser and a screenshot. Nobody has
+  tapped a card on a real tablet, and the touch targets, scroll behaviour and rendering on the actual
+  kitchen device are unmeasured.
+- **`/house/*` has never rendered.** It landed after this run.
+- **No production-mode run.** All of the above is `ASPNETCORE_ENVIRONMENT=Development` with the seed.
+  The [D16](../Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md) bootstrap
+  path is gate-verified only.
+- Nothing was checked at a browser zoom level, in light mode, or with a screen reader.
+
+**Done when:** a person opens Varde on the kitchen tablet, taps their avatar, and completes a chore.
+
+**Verify by:** doing exactly that, and writing down what happened rather than what should have.
