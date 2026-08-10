@@ -209,6 +209,35 @@ export const ChoreCard = ({
                         <circle cx='12' cy='12' r='9' strokeOpacity='0.25' />
                         <path d='M12 3a9 9 0 0 1 9 9' />
                     </svg>
+                ) : celebrating && status === 'done' ? (
+                    /*
+                     * The tick draws itself, once, at the moment she taps — the first beat of the
+                     * completion sequence in UX.md §6.2. It has to be an inline path rather than
+                     * `Icon`, because the animation is a `stroke-dashoffset` sweep and there is
+                     * nothing to sweep without a `stroke-dasharray` on the path itself. 32 is a
+                     * comfortable over-estimate of this polyline's length: the dash only has to be
+                     * at least as long as the stroke for the sweep to start fully hidden.
+                     *
+                     * Only while `celebrating`. A card that is merely already done — reloaded, or
+                     * finished this morning — renders the static mark below, because re-drawing
+                     * every tick on every paint would celebrate the page load rather than the work.
+                     */
+                    <svg
+                        width={size.discIcon}
+                        height={size.discIcon}
+                        viewBox='0 0 24 24'
+                        fill='none'
+                        stroke='currentColor'
+                        strokeWidth='2.6'
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                    >
+                        <path
+                            d='M20 6 9 17l-5-5'
+                            strokeDasharray='32'
+                            className='animate-home-check'
+                        />
+                    </svg>
                 ) : (
                     <Icon name={visuals.icon} size={size.discIcon} strokeWidth={2.6} />
                 )}
