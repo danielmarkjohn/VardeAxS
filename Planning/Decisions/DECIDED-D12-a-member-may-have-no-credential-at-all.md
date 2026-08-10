@@ -1,10 +1,10 @@
 # D12 — A member may have no credential at all
 
 > **Status:** DECIDED 2026-08-06
-> **Owner:** Owner   ·   **Enforced by:** `Source/Home/Identity/when_signing_in/`,
-> `Source/Home/Household/Members/SetPin/when_setting_a_members_code/`,
-> `Source/Home/Household/Members/Add/when_adding_a_member/`,
-> `Source/Home/Household/Members/Listing/for_Member/when_deciding_what_leaves_the_server/`
+> **Owner:** Owner   ·   **Enforced by:** `Source/Varde/Identity/when_signing_in/`,
+> `Source/Varde/Household/Members/SetPin/when_setting_a_members_code/`,
+> `Source/Varde/Household/Members/Add/when_adding_a_member/`,
+> `Source/Varde/Household/Members/Listing/for_Member/when_deciding_what_leaves_the_server/`
 > **Raised by:** [`backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](../backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md)
 > — [D4](README.md) was recorded as settled and only ever landed on the frontend
 

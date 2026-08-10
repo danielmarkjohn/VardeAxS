@@ -51,3 +51,7 @@ the answer is nothing is the cheapest quality mechanism available.
 | D10 | DECIDED 2026-08-06 | «Ikke i dag» is free, and records nothing countable | `Chores/Decline/` |
 | D11 | DECIDED 2026-08-06 | The streak defaults off; the game is opt-out per member | `Household/Members/Preferences/for_MemberPreferences/` |
 | D12 | DECIDED 2026-08-06 | A member may have no credential at all; PIN-less sign-in never counts | `Identity/when_signing_in/` |
+| D13 | DECIDED 2026-08-07 | Household-shared surfaces get a second shell at `/house/*` | `for_appShellState/` — one half only; see the file |
+| D14 | DECIDED 2026-08-07 | A savings-goal bar measures total ever earned and never goes backwards | not verified — see the file |
+| D15 | DECIDED 2026-08-07 | Notifications are pull only, and never push | not verified — see the file |
+| D16 | DECIDED 2026-08-10 | The first administrator is created from configuration at boot | not verified — see the file |

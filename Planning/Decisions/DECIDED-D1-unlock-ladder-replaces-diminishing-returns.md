@@ -1,7 +1,7 @@
 # D1 — Unlock ladder replaces diminishing returns
 
 > **Status:** DECIDED 2026-08-06
-> **Owner:** Owner   ·   **Enforced by:** `Source/Home/Progression/for_UnlockLadder/`
+> **Owner:** Owner   ·   **Enforced by:** `Source/Varde/Progression/for_UnlockLadder/`
 > **Raised by:** the product research in `Planning/agent-reports/a9beb3ccd97fb6cdd.md`, against the
 > originally specified RPG decay model
 

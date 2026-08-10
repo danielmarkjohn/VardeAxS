@@ -1,7 +1,7 @@
 # D2 — Plikt vs Oppdrag: only an Oppdrag carries money
 
 > **Status:** DECIDED 2026-08-06
-> **Owner:** Owner   ·   **Enforced by:** `Source/Home/Chores/Define/when_defining_a_chore/`
+> **Owner:** Owner   ·   **Enforced by:** `Source/Varde/Chores/Define/when_defining_a_chore/`
 > (a Plikt carrying a reward is rejected) and `Progression/for_UnlockLadder/` (`RewardFor` returns
 > nothing for a Plikt at payment time)
 > **Raised by:** the product research in `Planning/agent-reports/a9beb3ccd97fb6cdd.md`

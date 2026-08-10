@@ -1,9 +1,9 @@
 # D10 — «Ikke i dag» is free, and records nothing that can be counted
 
 > **Status:** DECIDED 2026-08-06
-> **Owner:** Owner   ·   **Enforced by:** `Source/Home/Chores/Decline/when_declining_a_chore/`
+> **Owner:** Owner   ·   **Enforced by:** `Source/Varde/Chores/Decline/when_declining_a_chore/`
 > (`and_it_is_the_members_own_board` asserts a single event on the stream and nothing else) and
-> `Source/Home/Chores/Decline/for_MemberSetAside/`
+> `Source/Varde/Chores/Decline/for_MemberSetAside/`
 > **Raised by:** `Planning/design/NEURODIVERGENCE.md` §2.4 mechanism 4, §3.8, §5.3
 
 ## Decision needed
@@ -64,7 +64,7 @@ something a person does. An event name outlives every screen that reads it.
 not a removed decline.
 
 ## Scope
-`Source/Home/Chores/Decline/` — the `Decline` command, `ChoreSetAsideForToday`, and the
+`Source/Varde/Chores/Decline/` — the `Decline` command, `ChoreSetAsideForToday`, and the
 `MemberSetAside` read model. `Chores/Board/Board.cs` drops a set-aside chore from today's board
 unless it was completed anyway. `ChoresMessages.Decline_MustBeOwnBoard` is the slice's only
 validation message and must stay its only one: a decline that can be refused is not free.

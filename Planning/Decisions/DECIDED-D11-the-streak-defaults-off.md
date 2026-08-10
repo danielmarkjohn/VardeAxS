@@ -2,9 +2,9 @@
 
 > **Status:** DECIDED 2026-08-06
 > **Owner:** Owner   ·   **Enforced by:**
-> `Source/Home/Household/Members/Preferences/for_MemberPreferences/when_a_member_has_never_changed_anything/`
+> `Source/Varde/Household/Members/Preferences/for_MemberPreferences/when_a_member_has_never_changed_anything/`
 > (`and_they_are_a_child.should_not_have_taken_the_streak_on`) and
-> `Source/Home/Progression/for_UnlockLadder/when_levels_are_not_in_play/`
+> `Source/Varde/Progression/for_UnlockLadder/when_levels_are_not_in_play/`
 > **Raised by:** `Planning/design/NEURODIVERGENCE.md` §2.4 mechanism 5, §2.5, §3.12, §4.11
 
 ## Decision needed
@@ -82,7 +82,7 @@ streak and she should keep it, which is exactly what `ShowStreak` is for. **The 
 default, not about her.**
 
 ## Scope
-`Source/Home/Household/Members/Preferences/` — `MemberPreferences.Default` is the single place the
+`Source/Varde/Household/Members/Preferences/` — `MemberPreferences.Default` is the single place the
 defaults are stated, and its `<remarks>` carries this reasoning at the point somebody would be
 tempted to "tidy" `ShowStreak` to true.
 
