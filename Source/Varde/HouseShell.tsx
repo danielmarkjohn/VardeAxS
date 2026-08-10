@@ -1,0 +1,290 @@
+import type { ReactNode } from 'react';
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+
+import type { Guid } from '@cratis/fundamentals';
+import { Button, EmptyState, Icon, LanguageToggle, PageShell, cn } from 'Components';
+import { useSurfaceMode, useTheme } from 'DesignSystem';
+import strings, { format } from 'Strings';
+
+import { AgendaPage } from './Calendar/Agenda/AgendaPage';
+import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
+import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
+import {
+    houseNavItemsFor,
+    housePaths,
+    landingHouseScreenFor,
+    resolveHouseAccess,
+    type HouseNavItem,
+    type HouseScreenRequirement,
+} from './houseShellState';
+import { useIdentity } from './Identity/IdentityContext';
+import { MealWeekPage } from './Kitchen/Calendar/MealWeekPage';
+import { CountForMember } from './Notifications/Inbox/Inbox';
+import { InboxPage } from './Notifications/Inbox/InboxPage';
+import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
+import { ListsPage } from './Planning/Lists/Detail/ListsPage';
+import { RoutineTodayPage } from './Routines/Today/RoutineTodayPage';
+import type { ShellMember } from './appShellState';
+
+export * from './houseShellState';
+
+const navLinkClasses = (isActive: boolean): string =>
+    cn(
+        'relative inline-flex min-h-tap items-center gap-2 rounded-home-pill border-2 px-4',
+        'text-home-body-s font-semibold no-underline',
+        'transition-[background-color,border-color,color] duration-[var(--home-duration-fast)] ease-home-out',
+        'home-focus-ring',
+        isActive
+            ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
+            : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'
+    );
+
+/**
+ * What each pill is called.
+ *
+ * Read inside a render rather than at module scope: `strings` resolves against whichever language
+ * is active at the moment it is touched, so a module constant would freeze every label in whatever
+ * language the bundle happened to boot in.
+ *
+ * The six labels come from five different locale modules, which is why `houseShellState` carries a
+ * bare `labelKey` instead of a path into `strings` — each pill is named by the module whose screen
+ * it opens, and that module's agent owns the word.
+ */
+const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
+    switch (labelKey) {
+        case 'today':
+            return strings.calendar.nav.today;
+        case 'calendar':
+            return strings.calendar.nav.calendar;
+        case 'meals':
+            return strings.kitchen.nav.meals;
+        case 'lists':
+            return strings.planning.nav.lists;
+        case 'routines':
+            return strings.routines.nav.routines;
+        case 'inbox':
+            return strings.notifications.nav.inbox;
+    }
+};
+
+/**
+ * How many notices are waiting, drawn on the Inbox pill.
+ *
+ * It lives on the shell rather than inside `InboxPage`, for the obvious reason: a badge whose whole
+ * job is to make somebody open a screen cannot be rendered by that screen. `CountForMember` is a
+ * query of its own rather than a read of `MemberInbox.unreadCount`, so the badge costs a number and
+ * not a member's whole inbox on every navigation.
+ *
+ * Its own component so the query's hooks sit below every early return in {@link HouseShell} — the
+ * shell refuses and waits before it draws a pill row, and a hook called above those branches would
+ * change order between renders.
+ */
+const InboxBadge = ({ memberId }: { memberId: Guid }) => {
+    const [unread] = CountForMember.use({ memberId });
+    const count = unread.data?.count ?? 0;
+
+    if (count <= 0) return undefined;
+
+    return (
+        <span
+            aria-label={format(strings.app.house.nav.unread, { count })}
+            role='status'
+            className={cn(
+                'inline-flex min-w-6 items-center justify-center rounded-home-pill px-1.5',
+                'bg-home-overdue-fill text-home-caption font-bold text-home-text-inverse'
+            )}
+        >
+            {count}
+        </span>
+    );
+};
+
+/**
+ * The refusal surface.
+ *
+ * One message, not three. The parent shell distinguishes "sign in", "this is not yours" and "ask
+ * the administrator" because all three happen there; here the only thing that can go wrong is that
+ * nobody is signed in, because there is no household screen that is not hers.
+ */
+const Refused = () => {
+    const copy = strings.app.house.gate.signedOut;
+    return (
+        <EmptyState icon='lock' tone='locked' size='lg' title={copy.title} description={copy.description} />
+    );
+};
+
+/**
+ * One routed screen, with its access gate in front of it.
+ *
+ * The gate is a usability boundary, never a security one: every query behind these screens carries
+ * its own `Roles` on the server, so a forced URL yields an unauthorized result rather than somebody
+ * else's data.
+ */
+const Screen = ({
+    member,
+    requires,
+    children,
+}: {
+    member: ShellMember | null | undefined;
+    requires: HouseScreenRequirement;
+    children: ReactNode;
+}) => (resolveHouseAccess(member, requires) === 'allowed' ? <>{children}</> : <Refused />);
+
+/**
+ * The household shell: the family's shared week, and the routes that reach it.
+ *
+ * Mounted as a DESCENDANT route — `<Route path='/house/*' element={<HouseShell />} />` — so the
+ * paths declared here stay relative and neither half has to know the other's routing table. It must
+ * sit inside an `<IdentityProvider>`, for the same reason `AppShell` does.
+ *
+ * ⚠ A second shell beside `AppShell` is decision D13, and the duplication is the decision. Folding
+ * these nine routes into `/parent/*` would say that this week's dinners, the family calendar, the
+ * shopping list and the morning routine are administration performed by parents upon a household —
+ * and a route table is a statement about who the app belongs to, made to the person least able to
+ * argue with it. A ten-year-old writing down her own football training is the shared calendar
+ * working, and she cannot do that from a screen that refuses children by definition.
+ *
+ * The chrome is therefore NOT the parent chrome. Same pill geometry, because the density is right
+ * and a household learns one shape rather than two, but the register is the child surfaces'.
+ */
+export const HouseShell = () => {
+    const { theme, toggleTheme } = useTheme();
+    const { surface } = useSurfaceMode();
+    const { status, member } = useIdentity();
+    const access = resolveHouseAccess(member);
+    const landing = landingHouseScreenFor(member);
+    const navItems = houseNavItemsFor(member);
+
+    // Same reasoning as the parent shell: the kiosk variant does not scroll by design, and a week
+    // grid or a list of steps is longer than one screen.
+    const variant = surface === 'desktop' ? 'desktop' : 'phone';
+
+    // `/me` is still out. Saying "sign in first" here would flash a refusal at somebody who is
+    // already signed in, every time the tablet wakes.
+    if (status === 'checking') {
+        return (
+            <PageShell variant={variant}>
+                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            </PageShell>
+        );
+    }
+
+    if (access !== 'allowed') {
+        return (
+            <PageShell variant={variant}>
+                <Refused />
+            </PageShell>
+        );
+    }
+
+    return (
+        <PageShell variant={variant} contentClassName='gap-5'>
+            <nav
+                aria-label={strings.app.house.nav.label}
+                className='flex flex-wrap items-center justify-between gap-3'
+            >
+                <div className='flex flex-wrap items-center gap-2'>
+                    {navItems.map(item => (
+                        <NavLink
+                            key={item.path}
+                            to={item.path}
+                            className={({ isActive }) => navLinkClasses(isActive)}
+                        >
+                            <Icon name={item.icon} size={20} />
+                            <span>{labelFor(item.labelKey)}</span>
+                            {item.path === housePaths.inbox && member && (
+                                <InboxBadge memberId={member.memberId} />
+                            )}
+                        </NavLink>
+                    ))}
+                </div>
+
+                <div className='flex flex-wrap items-center gap-2'>
+                    <Button
+                        variant='ghost'
+                        size='sm'
+                        iconLeft={theme === 'dark' ? 'sun' : 'moon'}
+                        onClick={toggleTheme}
+                    >
+                        {theme === 'dark' ? strings.app.theme.light : strings.app.theme.dark}
+                    </Button>
+                    <LanguageToggle hideLabel />
+                </div>
+            </nav>
+
+            <Routes>
+                <Route
+                    index
+                    element={landing ? <Navigate to={landing} replace /> : <Refused />}
+                />
+                <Route
+                    path={housePaths.today}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <AgendaPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.calendar}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <CalendarWeekPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={`${housePaths.calendar}/:eventId`}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <EventDetailPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.meals}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <MealWeekPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.lists}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <ListsPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={`${housePaths.lists}/:listId`}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <ListDetailPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.routines}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <RoutineTodayPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.inbox}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <InboxPage />
+                        </Screen>
+                    }
+                />
+
+                {/* A stale bookmark or a hand-typed path. Nobody in this house meets a 404. */}
+                <Route path='*' element={landing ? <Navigate to={landing} replace /> : <Refused />} />
+            </Routes>
+        </PageShell>
+    );
+};

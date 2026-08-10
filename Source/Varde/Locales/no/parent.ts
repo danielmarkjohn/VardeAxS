@@ -14,6 +14,17 @@ const parent = {
         rewards: 'Belønninger',
         household: 'Husstand',
         family: 'Familien',
+
+        /*
+         * De fire skriveflatene, tegnet etter de fem over. Se den engelske kommentaren for hvorfor
+         * hver av dem har en motpart under `/house/*`, og hvorfor kalenderen med vilje mangler her.
+         *
+         * ⚠ `tasks` heter «Gjøremål» og ikke «Oppgaver»: det ordet er allerede `chores` rett over.
+         */
+        tasks: 'Gjøremål',
+        kitchen: 'Middagsplan',
+        routineplans: 'Rutineplaner',
+        settings: 'Varsler',
     },
 
     gate: {

@@ -20,6 +20,20 @@ const parent = {
         rewards: 'Rewards',
         household: 'Household',
         family: 'Family',
+
+        /*
+         * The four authoring screens, drawn after the five above.
+         *
+         * Each one has a member-facing counterpart under `/house/*`, and the pair is deliberately
+         * split: `tasks` hands work out while `/house/lists` is kept together, `kitchen` plans the
+         * week while `/house/meals` answers what is for dinner, `routineplans` writes the steps
+         * while `/house/routines` walks them. Calendar has no entry here on purpose — scheduling is
+         * open to everybody, so it lives only on `/house/calendar`. See decision D13.
+         */
+        tasks: 'Tasks',
+        kitchen: 'Meal plan',
+        routineplans: 'Routine plans',
+        settings: 'Notifications',
     },
 
     gate: {

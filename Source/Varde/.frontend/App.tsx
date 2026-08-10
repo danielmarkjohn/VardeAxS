@@ -6,6 +6,7 @@ import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
 
 import { AppShell } from '../AppShell';
 import { BoardPage } from '../Chores/Board/BoardPage';
+import { HouseShell } from '../HouseShell';
 import { MemberPicker } from '../Household/Members/Listing/MemberPicker';
 import { IdentityProvider, useIdentity, useIdleSignOut } from '../Identity/IdentityContext';
 import { ProfilePage } from '../Progression/Profile/ProfilePage';
@@ -59,6 +60,13 @@ const Shell = () => {
                             every query and command behind it carries its own `Roles` on the
                             server. */}
                         <Route path='/parent/*' element={<AppShell />} />
+
+                        {/* The household's shared week — calendar, meals, lists, routines, inbox.
+                            A second shell rather than four more segments of `/parent/*`, because
+                            that door is the chore-and-reward economy in an adult register and
+                            everything behind this one belongs to the whole family, seven-year-old
+                            included. See decision D13; the duplication is the decision. */}
+                        <Route path='/house/*' element={<HouseShell />} />
 
                         {/* A stale bookmark or a hand-typed path. A child must never meet a 404, so
                             everything unrecognised lands on her own board. */}

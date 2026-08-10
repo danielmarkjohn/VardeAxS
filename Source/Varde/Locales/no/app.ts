@@ -10,6 +10,28 @@ const app = {
         progress: 'Framgangen min',
         rewards: 'Premier',
     },
+    /**
+     * Rammeverket rundt husskjermene på `/house/*` — se avgjørelse D13. Egen gruppe, ikke en ny
+     * lesning av `parent`: se den engelske kommentaren.
+     *
+     * Selve pilenavnene ligger ikke her — de hører til modulen hver av dem åpner, altså
+     * `calendar.nav`, `kitchen.nav`, `planning.nav`, `routines.nav` og `notifications.nav`.
+     */
+    house: {
+        nav: {
+            label: 'Hele huset',
+            unread: '{count} venter',
+        },
+
+        gate: {
+            /** Den eneste avvisningen denne flaten har: her er alle skjermene hennes. */
+            signedOut: {
+                title: 'Logg inn først',
+                description: 'Trykk på bildet ditt for å se hva som skjer i huset.',
+            },
+        },
+    },
+
     theme: {
         light: 'Lys',
         dark: 'Mørk',

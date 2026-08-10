@@ -13,13 +13,28 @@ export interface ShellMember {
     readonly role: MemberRole;
 }
 
-/** The parent screens, as route segments under the shell's base path. */
+/**
+ * The parent screens, as route segments under the shell's base path.
+ *
+ * The last four are authoring counterparts to screens in the household shell: `tasks` hands work
+ * out while `/house/lists` is kept together, `kitchen` plans the week while `/house/meals` answers
+ * what is for dinner, `routineplans` writes the steps while `/house/routines` walks them, and
+ * `settings` decides what gets sent while `/house/inbox` is where it arrives.
+ *
+ * Calendar has no entry here on purpose. Scheduling is open to `Child`, `Parent` and
+ * `Administrator`, so its controls live in a sheet on `/house/calendar` and the server refuses what
+ * it should — see decision D13.
+ */
 export const parentPaths = {
     payouts: 'payouts',
     chores: 'chores',
     rewards: 'rewards',
     household: 'household',
     family: 'family',
+    tasks: 'tasks',
+    kitchen: 'kitchen',
+    routineplans: 'routineplans',
+    settings: 'settings',
 } as const;
 
 /** One of the parent screens. */
@@ -37,9 +52,26 @@ export interface ParentNavItem {
     /** The route segment, relative to the shell's base path. */
     readonly path: ParentScreen;
     /** Path into `strings.parent.nav` for the label. */
-    readonly labelKey: 'payouts' | 'chores' | 'rewards' | 'household' | 'family';
+    readonly labelKey:
+        | 'payouts'
+        | 'chores'
+        | 'rewards'
+        | 'household'
+        | 'family'
+        | 'tasks'
+        | 'kitchen'
+        | 'routineplans'
+        | 'settings';
     /** The `Icon` name drawn beside the label. */
-    readonly icon: 'hand-coins' | 'list' | 'trophy' | 'users' | 'house';
+    readonly icon:
+        | 'hand-coins'
+        | 'list'
+        | 'trophy'
+        | 'users'
+        | 'house'
+        | 'utensils'
+        | 'repeat'
+        | 'settings';
     /** What the screen requires. */
     readonly requires: ScreenRequirement;
 }
@@ -50,6 +82,10 @@ export interface ParentNavItem {
  * Pay out is first and stays first. It is the only screen with a deadline attached — the whole
  * reward loop hinges on a parent actually settling, and a queue nobody is shown is a promise that
  * quietly breaks. Everything after it is setup a household touches a few times a year.
+ *
+ * The four authoring screens come last, after the chore-and-reward economy they are not part of.
+ * All four are `'parent'` rather than `'administrator'`: planning a week of dinners is not the same
+ * kind of act as deciding who lives here.
  */
 export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.payouts, labelKey: 'payouts', icon: 'hand-coins', requires: 'parent' },
@@ -57,6 +93,10 @@ export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.rewards, labelKey: 'rewards', icon: 'trophy', requires: 'parent' },
     { path: parentPaths.family, labelKey: 'family', icon: 'house', requires: 'parent' },
     { path: parentPaths.household, labelKey: 'household', icon: 'users', requires: 'administrator' },
+    { path: parentPaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'parent' },
+    { path: parentPaths.kitchen, labelKey: 'kitchen', icon: 'utensils', requires: 'parent' },
+    { path: parentPaths.routineplans, labelKey: 'routineplans', icon: 'repeat', requires: 'parent' },
+    { path: parentPaths.settings, labelKey: 'settings', icon: 'settings', requires: 'parent' },
 ] as const;
 
 /**
@@ -96,6 +136,15 @@ export type ShellAccess =
  * This is a usability gate, not a security boundary. Every query and command behind these screens
  * carries its own `Roles` on the server — see `PayoutQueueEntry.Outstanding`, `Define`, `Add` — so a
  * member who forces the URL gets an empty, unauthorized result rather than someone else's data.
+ *
+ * ⚠ **`resolveHouseAccess` in `houseShellState.ts` is not a copy of this waiting to be merged.**
+ * Decision D13 forbids the merge by name, and it will look like an obvious tidy-up to anyone who
+ * meets the two functions without that file in front of them. This one means exactly one thing —
+ * *may this person into the parent surfaces* — and the screens behind it are the payout queue and
+ * household setup. Teaching it a requirement that lets an ordinary member through would make the
+ * default answer of a refusing function permissive for one of its callers, in front of the only
+ * screens in this app that move money; and it would put the file every parallel frontend change
+ * has to edit back in the middle of all of them. Widen nothing here for the sake of `/house/*`.
  *
  * @param member The signed-in member, or nothing when signed out.
  * @param requires What the screen asks for. Defaults to `'parent'`.

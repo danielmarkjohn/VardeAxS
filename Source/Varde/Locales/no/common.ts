@@ -49,6 +49,43 @@ const common = {
             weekend: 'Helg',
         },
     },
+
+    /**
+     * De to dagsnavnene kalenderen, agendaen og rutinene trenger — se den engelske kommentaren.
+     * «I går» finnes med vilje ikke: ingenting i appen ser tilbake på en dag som er over.
+     */
+    today: 'I dag',
+    tomorrow: 'I morgen',
+
+    /** Det en oppføring uten klokkeslett kalles. */
+    allDay: 'Hele dagen',
+
+    /**
+     * Månedene, slått opp på navn. Store forbokstaver som i `weekdays` over.
+     *
+     * ⚠ Navngitte nøkler og ikke en liste — se den engelske kommentaren: `strings` er en Proxy, og
+     * en liste kommer fram til den som leser den uten `length` og uten `map`.
+     */
+    months: {
+        january: 'Januar',
+        february: 'Februar',
+        march: 'Mars',
+        april: 'April',
+        may: 'Mai',
+        june: 'Juni',
+        july: 'Juli',
+        august: 'August',
+        september: 'September',
+        october: 'Oktober',
+        november: 'November',
+        december: 'Desember',
+    },
+
+    /** En hel time, slik den står nedover kanten av et dags- eller ukerutenett. `{hour}` er padda. */
+    hourLabel: '{hour}:00',
+
+    /** Et klokkeslett. Begge delene er padda på forhånd. Skilletegnet er språkets, ikke kallerens. */
+    timeLabel: '{hour}:{minute}',
 } as const;
 
 export default common;
