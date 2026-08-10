@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, Field, Select, Sheet } from 'Components';
 import strings, { format } from 'Strings';
 
-import { formatDay, formatWeekday, type DateParts } from './kitchenDates';
+import { formatDayAndMonth, formatWeekday, type DateParts } from './kitchenDates';
 
 import type { Locale } from 'Strings';
 
@@ -123,7 +123,7 @@ export const PlannedEntrySheet = ({
                             value={chosenDay ?? undefined}
                             options={movableTo.map(day => ({
                                 value: day.key,
-                                label: `${formatWeekday(day.date, locale)} ${formatDay(day.date, locale)}`,
+                                label: `${formatWeekday(day.date, locale)} ${formatDayAndMonth(day.date, locale)}`,
                             }))}
                             onChange={value => setChosenDay(value)}
                             size='lg'

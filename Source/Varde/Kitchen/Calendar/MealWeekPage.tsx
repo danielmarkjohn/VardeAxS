@@ -10,7 +10,7 @@ import { commandProblemsOrFallback } from '../../commandProblems';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { Clear } from '../Clear/Clear';
 import { DishPickerSheet } from '../DishPickerSheet';
-import { formatDay, formatWeekday, toDateOnly, toDateParts, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, toDateOnly, toDateParts, type DateParts } from '../kitchenDates';
 import { Make } from '../Make/Make';
 import { Move } from '../Move/Move';
 import { Plan } from '../Plan/Plan';
@@ -215,7 +215,7 @@ export const MealWeekPage = () => {
     );
 
     const dayLabel = (day: MealDay): string =>
-        `${formatWeekday(day.date, locale)} ${formatDay(day.date, locale)}`;
+        `${formatWeekday(day.date, locale)} ${formatDayAndMonth(day.date, locale)}`;
 
     return (
         <>

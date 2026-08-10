@@ -2,7 +2,7 @@ import { Button, Card, EmptyState, PageHeader, cn, pressable } from 'Components'
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
-import { formatDay, formatWeekday, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, type DateParts } from '../kitchenDates';
 import type { PlannerDay, PlannerEntry, RegistryRow } from './mealPlannerState';
 
 import type { Locale } from 'Strings';
@@ -57,7 +57,7 @@ const PlannerColumn = ({
                 {formatWeekday(day.date, locale)}
             </h3>
             <span className='text-home-caption text-home-text-tertiary'>
-                {formatDay(day.date, locale)}
+                {formatDayAndMonth(day.date, locale)}
             </span>
         </div>
 
@@ -158,7 +158,7 @@ export const MealPlannerView = ({
                     </h2>
                     <div className='flex flex-wrap items-center gap-2'>
                         <span className='text-home-body-s text-home-text-secondary'>
-                            {formatDay(monday, locale)}
+                            {formatDayAndMonth(monday, locale)}
                         </span>
                         <Button
                             variant='secondary'

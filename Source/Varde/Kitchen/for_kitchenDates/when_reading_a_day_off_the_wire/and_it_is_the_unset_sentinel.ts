@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDay, toDateParts } from '../../kitchenDates';
+import { formatDayAndMonth, toDateParts } from '../../kitchenDates';
 
 /*
  * The backend never sends `null`. An unset `DateOnly` is C# `DateOnly.MinValue` — year 1 — and
@@ -21,7 +21,7 @@ describe('when reading a day off the wire and it is the unset sentinel', () => {
     });
 
     it('should print nothing at all rather than a date', () => {
-        expect(formatDay({ year: 1, month: 1, day: 1 }, 'no')).toBe('');
+        expect(formatDayAndMonth({ year: 1, month: 1, day: 1 }, 'no')).toBe('');
     });
 
     it('should read a real day, whichever form it arrives in', () => {

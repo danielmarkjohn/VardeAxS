@@ -4,7 +4,7 @@ import { Button, Card, Chip, EmptyState, PageHeader, cardSurface, cn, pressable 
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
-import { formatDay, formatWeekday, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, type DateParts } from '../kitchenDates';
 import type { BalanceStrip, MealDay, MealEntry, ObservationLine } from './mealWeekState';
 import { affordancesFor } from './mealWeekState';
 
@@ -134,7 +134,7 @@ const DayColumn = ({
                     {formatWeekday(day.date, locale)}
                 </h3>
                 <span className='text-home-caption text-home-text-tertiary'>
-                    {formatDay(day.date, locale)}
+                    {formatDayAndMonth(day.date, locale)}
                 </span>
             </div>
 
@@ -242,7 +242,7 @@ export const MealWeekView = ({
 
     const range =
         from && to
-            ? format(week.range, { from: formatDay(from, locale), to: formatDay(to, locale) })
+            ? format(week.range, { from: formatDayAndMonth(from, locale), to: formatDayAndMonth(to, locale) })
             : undefined;
 
     return (
