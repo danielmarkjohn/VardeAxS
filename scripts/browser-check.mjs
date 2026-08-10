@@ -123,6 +123,18 @@ await send('Log.enable');
 await send('Network.enable');
 await send('Page.enable');
 
+// `useTheme` reads both of these from localStorage at module load, before React's first paint, so
+// they have to be in place before the document runs rather than set afterwards — flipping the
+// attribute post-load would photograph a palette the app never actually booted into.
+if (process.env.THEME || process.env.SURFACE) {
+    const seed = [
+        process.env.THEME ? `localStorage.setItem('home-theme', '${process.env.THEME}');` : '',
+        process.env.SURFACE ? `localStorage.setItem('home-surface', '${process.env.SURFACE}');` : '',
+    ].join('');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: seed });
+    console.log(`theme=${process.env.THEME ?? 'default'} surface=${process.env.SURFACE ?? 'default'}`);
+}
+
 // The member picker is the only anonymous surface. Everything past it needs the session cookie the
 // app mints at sign-in, so pass one in to see the screens a signed-in household actually gets.
 if (process.env.COOKIE) {
