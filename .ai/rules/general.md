@@ -132,13 +132,18 @@ unset. Correct it by removing the outer copy from the item list through
 `CustomAfterMicrosoftCSharpTargets`; never by editing either `.globalconfig`. Raising `global_level`
 in the worktree's own copy also works — it wins the tie instead of cancelling it.
 
-⚠️ **Neither obvious way of checking the correction works.** `dotnet msbuild -getItem:EditorConfigFiles`
-still lists both files, because the removal runs at `CoreCompile` and `-getItem` is evaluation-only —
-it can detect the *problem*, never confirm the *fix*. And the tempting probe, an unused private field
-expecting **IDE0051**, is a false negative here: `.editorconfig:228` sets `IDE0051` to `none`.
-**Probe with something `.globalconfig` itself raises to warning** — an unused private field also
-yields `CS0649`, `RCS1169`, `SA1201` and `IDE0044`, and `SA1201` is one of the rules `.globalconfig`
-promotes, so seeing it proves the severity configuration is in force rather than cancelled.
+⚠️ **`dotnet msbuild -getItem:EditorConfigFiles` cannot confirm the correction.** It still lists both
+files, because the removal runs at `CoreCompile` and `-getItem` is evaluation-only. It detects the
+*problem*; only a mutation confirms the *fix*.
+
+**Probe by planting `static readonly int _probe = 1;` in any type and rebuilding.** Measured here,
+that yields `CS0414`, `IDE0051`, `RCS1187` and `SA1202` together — several of them analyzer rules
+`.globalconfig` raises, so seeing them proves the severity configuration is in force rather than
+cancelled. Remove the field by hand afterwards.
+⚠️ Do not reason about which rule *should* fire from reading the config: `.editorconfig:228` sets
+`IDE0051` to `none` and it fires anyway, because `.globalconfig` outranks it. An agent read that line,
+concluded the probe was a false negative, and reported it as fact; the mutation says otherwise. This
+is the rule about settling enforcement by mutation applying to itself.
 
 ⚠️ **When correcting it, drop the outer config by `%(FullPath)` and nothing else.** Matching on
 `%(Identity)`, or filtering to "configs under my worktree", also drops the SDK's *generated* MSBuild

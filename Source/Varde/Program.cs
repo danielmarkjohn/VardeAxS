@@ -139,6 +139,13 @@ var app = builder.Build();
 // endpoint, reaches for a message. See Resources/HomeRequestLocalization.cs.
 app.UseRequestLocalization(HomeRequestLocalization.Create());
 
+// Resolve the clock now rather than on the first query. It is a singleton whose constructor is the
+// only place a misconfigured Household:TimeZone is detected, and it fails soft to UTC on purpose —
+// so if it is built lazily the complaint arrives whenever somebody first opens a board, long after
+// the operator stopped reading the log. Booting it here puts the error on screen during the deploy,
+// which is the moment the runbook tells them to look.
+_ = app.Services.GetRequiredService<IHouseholdClock>();
+
 // The built frontend is served BEFORE routing, and that ordering is load-bearing rather than
 // stylistic. Outside Development the fallback authorization policy demands an authenticated user of
 // any endpoint that did not opt out — and of any request that matched no endpoint at all. With these

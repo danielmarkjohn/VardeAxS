@@ -21,19 +21,24 @@ public interface IHouseholdClock
 /// </summary>
 /// <param name="configuration">Supplies the configured time zone.</param>
 /// <param name="timeProvider">Supplies the current instant.</param>
-public class HouseholdClock(IConfiguration configuration, TimeProvider timeProvider) : IHouseholdClock
+/// <param name="logger">Records a time zone the host could not resolve.</param>
+public partial class HouseholdClock(
+    IConfiguration configuration,
+    TimeProvider timeProvider,
+    ILogger<HouseholdClock> logger) : IHouseholdClock
 {
     /// <summary>The time zone used when none is configured.</summary>
     public const string DefaultTimeZone = "Europe/Oslo";
 
     readonly TimeZoneInfo _timeZone = ResolveTimeZone(
-        configuration["Household:TimeZone"] ?? DefaultTimeZone);
+        configuration["Household:TimeZone"] ?? DefaultTimeZone,
+        logger);
 
     /// <inheritdoc/>
     public DateOnly Today() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), _timeZone).DateTime);
 
-    static TimeZoneInfo ResolveTimeZone(string id)
+    static TimeZoneInfo ResolveTimeZone(string id, ILogger<HouseholdClock> logger)
     {
         try
         {
@@ -42,8 +47,21 @@ public class HouseholdClock(IConfiguration configuration, TimeProvider timeProvi
         catch (TimeZoneNotFoundException)
         {
             // A misconfigured zone must not take the household offline; the board being an hour
-            // off is recoverable, a boot loop on the home server is not.
+            // off is recoverable, a boot loop on the home server is not. The fail-soft is policy
+            // and stays — but it used to be *silent*, and the symptom is not "an hour off": in
+            // summer, Today() returns YESTERDAY for the last two hours of every evening, so a child
+            // brushing her teeth at 22:30 is told the chore is already done and her streak counts
+            // from a day she is not standing in. Nothing errors and nobody debugs it. Hence Error.
+            CouldNotResolveTheHouseholdTimeZone(logger, id);
             return TimeZoneInfo.Utc;
         }
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "The household time zone '{TimeZone}' is not one this host knows, so dates fall " +
+                  "back to UTC. The board will roll over at the wrong moment - for the last hours " +
+                  "of an evening it will show yesterday. Check Household__TimeZone against " +
+                  "'ls /usr/share/zoneinfo', and that the image carries tzdata at all.")]
+    static partial void CouldNotResolveTheHouseholdTimeZone(ILogger logger, string timeZone);
 }
