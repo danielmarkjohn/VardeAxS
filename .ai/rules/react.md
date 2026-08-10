@@ -136,3 +136,21 @@ The primary user is seven, on a wall tablet, standing up. These are functional r
 | Deciding grouping, ordering or "what a card is" inside a component | it becomes untestable without a DOM; that logic belongs in the state module |
 | A feature component under `Components/` | `Components/` is the design system; feature UI belongs in its slice folder |
 | Writing `<Slice>.tsx` before `dotnet build -c Release` | the proxy it imports does not exist yet |
+| A relative `to=` or `<Navigate to=>` inside a shell's `<Routes>` | it resolves against **the current location**, not the shell's mount path — see below |
+| Two components calling `SomeQuery.use()` on one page | one of them silently gets the default value — see below |
+
+⚠️ **A relative route target inside a descendant `<Routes>` resolves against the current location.**
+`to='routines'` on a pill standing at `/house/today` renders `href="/house/today/routines"`, which no
+route matches, so it falls through to the catch-all — whose `<Navigate>` is relative for the same
+reason and appends another segment each pass. One tap walked the URL into hundreds of segments and
+landed on a page with navigation and nothing under it. **Both shells had it.** The fix is an absolute
+helper per shell — `parentPathTo`, `housePathTo` — and they are deliberately *not* shared, because
+[D13](../../Planning/Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md) keeps the
+two shells independent. Nothing in the suite can see this: the paths are right, the routes are right,
+every spec passes, and the defect lives entirely in what the router resolves at runtime.
+
+⚠️ **Two consumers of one generated query class on the same page leave one holding the default.**
+`CountForMember.use()` in the shell's badge *and* in a row of the parent home: the badge silently
+vanished from the DOM while the row showed 28. Which one loses is not yours to choose, and the
+variant where the *row* loses is the same bug with the information missing instead of the indicator.
+**Call the query once, high enough to cover every consumer, and pass the value down.**
