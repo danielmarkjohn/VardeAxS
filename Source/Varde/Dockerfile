@@ -27,6 +27,24 @@ WORKDIR /app
 # be the only container that publishes anything to the host.
 EXPOSE 8080
 
+# curl exists in this image for exactly one reason: the `home` healthcheck in
+# deploy/docker-compose.yml. The aspnet:10.0-noble base ships neither curl nor wget, and a container
+# with no HTTP client cannot ask its own /health/ready anything — which is why that healthcheck sat
+# commented out while `restart: unless-stopped` guarded only against a process that exits, and not
+# against the failure this deployment actually produces: a container that is Up and serving nothing.
+#
+# ABOVE THE COPY ON PURPOSE. This layer depends on nothing that changes between versions, so it is
+# built once and then read from cache for every later publish. Below the COPY it would be rebuilt on
+# every single version — including the arm64 leg, which runs under QEMU emulation, where an apt-get
+# is not the few seconds it is here.
+#
+# --no-install-recommends and the apt list cleanup in the same RUN keep this to the library curl
+# actually needs. Splitting them across two RUN lines would leave the 40 MB package index in the
+# layer below, where a later delete cannot reclaim it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY Source/Varde/out ./
 
 # Second lock on the same door as the `appsettings.Development.json` line in /.dockerignore.

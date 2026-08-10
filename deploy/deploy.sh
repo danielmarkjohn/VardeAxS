@@ -41,12 +41,43 @@ mkdir -p backups
 
 echo "currently deployed: $(grep '^VARDE_VERSION=' .env 2>/dev/null || echo 'VARDE_VERSION=<none>')"
 
+# How old is the newest backup that actually succeeded?
+#
+# This is here because the nightly `backup` service reports success and failure to a container log
+# nobody reads, so a dump that has been failing since a Mongo version bump three weeks ago looks
+# exactly like one that ran last night. That silence is the only way this deployment loses data it
+# cannot get back, and a deploy is the one moment somebody is already watching the terminal.
+#
+# The marker holds a UTC timestamp rather than relying on mtime, so a `cp -p`, an rsync or a restic
+# restore of the backups directory cannot make a stale marker look fresh.
+if [ -f backups/LAST-OK ]; then
+    last_ok="$(cat backups/LAST-OK)"
+    # BSD and GNU date disagree about parsing, and this runs on the host rather than on the laptop,
+    # so the age is computed from the file instead of from the string. The string is what is shown.
+    age_seconds=$(( $(date -u +%s) - $(stat -c %Y backups/LAST-OK 2>/dev/null || stat -f %m backups/LAST-OK) ))
+    age_hours=$(( age_seconds / 3600 ))
+    if [ "$age_hours" -gt 48 ]; then
+        echo "WARNING: the last successful backup was ${age_hours}h ago (${last_ok})."
+        echo "  The nightly dump runs every 24h, so this one has been failing. Look before deploying:"
+        echo "      docker compose logs --tail=50 backup"
+    else
+        echo "last successful backup: ${last_ok} (${age_hours}h ago)"
+    fi
+else
+    echo "WARNING: backups/LAST-OK does not exist - no backup has EVER succeeded on this host."
+    echo "  Expected on the very first deploy. On any later one, read: docker compose logs backup"
+fi
+
 # Pre-deploy snapshot, so "roll back to the previous tag" is genuinely safe even when the version
 # being replaced migrated something. Written to a .part file first and only renamed on success —
 # a truncated archive that looks like a good one is worse than no archive. Non-fatal: the very first
 # deploy has no mongo running yet, and that must not block it.
+#
+# --oplog for the same reason the nightly dump uses it: mongodump reads collections one after
+# another from a live server, and the app is still serving while this runs. Restore it with
+# `mongorestore --oplogReplay`, or the captured oplog is carried and never applied.
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
-if docker compose exec -T mongo mongodump --archive --gzip --quiet > "backups/pre-deploy-${ts}.archive.gz.part" 2>/dev/null; then
+if docker compose exec -T mongo mongodump --oplog --archive --gzip --quiet > "backups/pre-deploy-${ts}.archive.gz.part" 2>/dev/null; then
     mv "backups/pre-deploy-${ts}.archive.gz.part" "backups/pre-deploy-${ts}.archive.gz"
     echo "pre-deploy snapshot: backups/pre-deploy-${ts}.archive.gz"
 else
