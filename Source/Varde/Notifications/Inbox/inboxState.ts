@@ -1,6 +1,9 @@
-import type { Locale } from 'Strings';
+import { toDateParts, type DateOnlyLike } from 'Locales/dates';
 
 import { NotificationKind } from '../NotificationKind';
+
+export type { DateOnlyLike, DateParts } from 'Locales/dates';
+export { formatDay, intlLocale, toDateParts } from 'Locales/dates';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -31,16 +34,6 @@ import { NotificationKind } from '../NotificationKind';
  * the digest hands over is waiting, and the only decision on this side is which notices a member is
  * putting behind them when they clear a group.
  */
-
-/** A calendar day, as `DateOnly` from `@cratis/fundamentals` exposes one. */
-export interface DateParts {
-    readonly year: number;
-    readonly month: number;
-    readonly day: number;
-}
-
-/** Anything that might arrive in a `DateOnly`-typed field. */
-export type DateOnlyLike = DateParts | string | undefined;
 
 /** One notice, as this screen reads it. */
 export interface InboxLineLike {
@@ -216,46 +209,6 @@ export const lineTitle = (line: InboxLineLike): string | undefined => {
     return title ? title : undefined;
 };
 
-/** The date the backend uses for "nothing here", which must never be printed as a real day. */
-const minimumYear = 2;
-
-const isDateParts = (value: unknown): value is DateParts =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as DateParts).year === 'number' &&
-    typeof (value as DateParts).month === 'number' &&
-    typeof (value as DateParts).day === 'number';
-
-/**
- * Normalizes whatever landed in a `DateOnly` field into plain parts.
- *
- * The same shape as `Rewards/Queue/payoutQueueState`'s helper of this name, and deliberately a copy
- * rather than an import: a slice reaching into another slice's state module for a date helper is a
- * dependency between two features that have nothing to do with each other. It wants to be a shared
- * `Locales` helper, which is not this module's to add.
- *
- * @param value The field value.
- * @returns The day, or `undefined` when there is no real day in there.
- */
-export const toDateParts = (value: DateOnlyLike): DateParts | undefined => {
-    if (isDateParts(value)) {
-        return value.year < minimumYear ? undefined : value;
-    }
-
-    if (typeof value === 'string') {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-        if (!match) return undefined;
-        const parts = {
-            year: Number(match[1]),
-            month: Number(match[2]),
-            day: Number(match[3]),
-        };
-        return parts.year < minimumYear ? undefined : parts;
-    }
-
-    return undefined;
-};
-
 /**
  * A day reduced to something two groups can be compared on.
  * @param value The field value.
@@ -268,28 +221,3 @@ export const dayKey = (value: DateOnlyLike): string => {
     return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 };
 
-/** The BCP-47 tag `Intl` should format dates under, for one of the app's two languages. */
-export const intlLocale = (locale: Locale): string => (locale === 'no' ? 'nb-NO' : 'en-GB');
-
-/**
- * A day, written the way somebody scanning a list reads one: weekday and date, no year.
- *
- * The year is dropped because everything in an inbox is recent by construction — a notice from a
- * previous year means it has been sitting unread for months, which a date format cannot fix — and
- * because the weekday is what a person actually recognises.
- *
- * @param value The day to write.
- * @param locale The language being rendered.
- * @returns The formatted day, or an empty string when there is no day.
- */
-export const formatDay = (value: DateOnlyLike, locale: Locale): string => {
-    const parts = toDateParts(value);
-    if (!parts) return '';
-
-    const date = new Date(parts.year, parts.month - 1, parts.day);
-    return new Intl.DateTimeFormat(intlLocale(locale), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-    }).format(date);
-};

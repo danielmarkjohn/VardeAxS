@@ -1,10 +1,18 @@
-import type { ReactNode } from 'react';
-
-import { Button, Card, Chip, EmptyState, PageHeader, cardSurface, cn, pressable } from 'Components';
+import {
+    Button,
+    Card,
+    cardSurface,
+    Chip,
+    cn,
+    EmptyState,
+    PageHeader,
+    PlainList,
+    pressable,
+} from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
-import { formatDay, formatWeekday, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, type DateParts } from '../kitchenDates';
 import type { BalanceStrip, MealDay, MealEntry, ObservationLine } from './mealWeekState';
 import { affordancesFor } from './mealWeekState';
 
@@ -48,8 +56,6 @@ export interface MealWeekViewProps {
     onWriteUpOn: (day: MealDay) => void;
     /** A command that came back refused, in the server's words. */
     error?: string;
-    /** What goes under the strip — the memory lists, which share this screen rather than a route. */
-    footer?: ReactNode;
 }
 
 const observationText = (line: ObservationLine): string => {
@@ -134,7 +140,7 @@ const DayColumn = ({
                     {formatWeekday(day.date, locale)}
                 </h3>
                 <span className='text-home-caption text-home-text-tertiary'>
-                    {formatDay(day.date, locale)}
+                    {formatDayAndMonth(day.date, locale)}
                 </span>
             </div>
 
@@ -155,7 +161,7 @@ const DayColumn = ({
                 {day.planned.length === 0 ? (
                     <p className='text-home-body-s text-home-text-tertiary'>{week.nothingPlanned}</p>
                 ) : (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {day.planned.map(entry => (
                             <EntryRow
                                 key={entry.key}
@@ -167,7 +173,7 @@ const DayColumn = ({
                                 }
                             />
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 
@@ -178,11 +184,11 @@ const DayColumn = ({
                 {day.made.length === 0 ? (
                     <p className='text-home-body-s text-home-text-tertiary'>{week.nothingMade}</p>
                 ) : (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {day.made.map(entry => (
                             <EntryRow key={entry.key} entry={entry} />
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 
@@ -235,14 +241,13 @@ export const MealWeekView = ({
     onPlanOn,
     onWriteUpOn,
     error,
-    footer,
 }: MealWeekViewProps) => {
     const week = strings.kitchen.week;
     const balance = strings.kitchen.balance;
 
     const range =
         from && to
-            ? format(week.range, { from: formatDay(from, locale), to: formatDay(to, locale) })
+            ? format(week.range, { from: formatDayAndMonth(from, locale), to: formatDayAndMonth(to, locale) })
             : undefined;
 
     return (
@@ -324,17 +329,16 @@ export const MealWeekView = ({
                 )}
 
                 {strip.state === 'noticed' && (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {strip.lines.map(line => (
                             <li key={line.key} className='text-home-body text-home-text-secondary'>
                                 {observationText(line)}
                             </li>
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 
-            {footer}
         </div>
     );
 };

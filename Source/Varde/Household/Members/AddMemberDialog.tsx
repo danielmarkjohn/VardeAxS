@@ -46,7 +46,7 @@ export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
             command={Add}
             visible
             title={f.title}
-            okLabel={strings.parent.shared.save}
+            okLabel={strings.common.save}
             cancelLabel={strings.parent.shared.cancel}
             initialValues={{ role: MemberRole.child }}
             onSuccess={() => closeDialog(DialogResult.Ok)}

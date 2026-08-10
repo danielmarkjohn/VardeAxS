@@ -4,14 +4,15 @@ import {
     Avatar,
     Button,
     Card,
+    cn,
     CoinAmount,
     EmptyState,
-    Icon,
-    PageHeader,
-    Toolbar,
-    cn,
     errorText,
     helperText,
+    Icon,
+    PageHeader,
+    PlainList,
+    Toolbar,
 } from 'Components';
 import strings, { format, type Locale } from 'Strings';
 
@@ -167,7 +168,7 @@ const DigestCard = ({
                     {expanded && (
                         <div className='rounded-home-lg bg-home-subtle px-4 py-3'>
                             <p className='sr-only'>{copy.linesHeading}</p>
-                            <ul className='m-0 flex list-none flex-col gap-2 p-0'>
+                            <PlainList className='flex flex-col gap-2'>
                                 {lines.map(line => (
                                     <li
                                         key={line.id}
@@ -191,7 +192,7 @@ const DigestCard = ({
                                         </span>
                                     </li>
                                 ))}
-                            </ul>
+                            </PlainList>
                         </div>
                     )}
                 </div>

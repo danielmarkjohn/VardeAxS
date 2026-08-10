@@ -23,25 +23,20 @@
  *
  * The date and time readers are deliberately tolerant of a raw `'YYYY-MM-DD'` / `'HH:mm:ss'` string
  * as well as a deserialized `DateOnly` / `TimeOnly`, and they resolve the backend's unset sentinels
- * to `undefined` rather than to a real value. That shape is lifted from
- * `Rewards/Queue/payoutQueueState.ts` — copied rather than imported, because a calendar screen must
- * not break when somebody reshapes the payout queue.
+ * to `undefined` rather than to a real value. The DATE half of that is now `Locales/dates.ts`,
+ * shared with the four other modules that had each copied it, and re-exported below so every
+ * Calendar screen still reads a day through its own module. The TIME half stays here, because
+ * `toTimeParts` deliberately does NOT treat midnight as unset and no other module wants that.
  */
+
+import { toDateParts, type DateOnlyLike, type DateParts } from 'Locales/dates';
 
 import type { IconName } from 'Components';
 
-/** A calendar day, as `DateOnly` from `@cratis/fundamentals` exposes one. */
-export interface DateParts {
-    /** The year. */
-    readonly year: number;
-    /** The month, 1-based, as `DateOnly` numbers it. */
-    readonly month: number;
-    /** The day of the month. */
-    readonly day: number;
-}
+import { guidKey, isUnsetGuid, type GuidLike } from '../guids';
 
-/** Anything that might arrive in a `DateOnly`-typed field. */
-export type DateOnlyLike = DateParts | string | undefined;
+export type { DateOnlyLike, DateParts } from 'Locales/dates';
+export { toDateParts } from 'Locales/dates';
 
 /** A wall-clock time, as `TimeOnly` from `@cratis/fundamentals` exposes one. */
 export interface TimeParts {
@@ -54,16 +49,8 @@ export interface TimeParts {
 /** Anything that might arrive in a `TimeOnly`-typed field. */
 export type TimeOnlyLike = TimeParts | string | undefined;
 
-/** Anything that might arrive in a `Guid`-typed field. */
-export type GuidLike = { toString(): string } | string | undefined;
-
-/**
- * The year the backend's "nothing here" date falls in, which must never be printed as a real day.
- *
- * `DateOnly.MinValue` is year 1. Two rather than one so a value that arrived a shade mangled still
- * fails the test rather than rendering as an appointment in antiquity.
- */
-const minimumYear = 2;
+export type { GuidLike } from '../guids';
+export { guidKey, isUnsetGuid } from '../guids';
 
 /**
  * The year at which a date stops meaning a date and starts meaning "no end".
@@ -74,51 +61,12 @@ const minimumYear = 2;
  */
 const foreverYear = 9999;
 
-/** The unset `Guid`, in the only form that survives a round trip through JSON. */
-const emptyGuid = '00000000-0000-0000-0000-000000000000';
-
-const isDateParts = (value: unknown): value is DateParts =>
-    typeof value === 'object' &&
-    value !== undefined &&
-    value !== null &&
-    typeof (value as DateParts).year === 'number' &&
-    typeof (value as DateParts).month === 'number' &&
-    typeof (value as DateParts).day === 'number';
-
 const isTimeParts = (value: unknown): value is TimeParts =>
     typeof value === 'object' &&
     value !== undefined &&
     value !== null &&
     typeof (value as TimeParts).hour === 'number' &&
     typeof (value as TimeParts).minute === 'number';
-
-/**
- * Normalizes whatever landed in a `DateOnly` field into plain parts.
- *
- * The one thing this must never do is throw on a screen a child opens. An unreadable date costs a
- * heading its words; an exception costs the whole agenda.
- *
- * @param value The field value.
- * @returns The day, or `undefined` when there is no real day in there.
- */
-export const toDateParts = (value: DateOnlyLike): DateParts | undefined => {
-    if (isDateParts(value)) {
-        return value.year < minimumYear ? undefined : value;
-    }
-
-    if (typeof value === 'string') {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-        if (!match) return undefined;
-        const parts = {
-            year: Number(match[1]),
-            month: Number(match[2]),
-            day: Number(match[3]),
-        };
-        return parts.year < minimumYear ? undefined : parts;
-    }
-
-    return undefined;
-};
 
 /**
  * Normalizes whatever landed in a `TimeOnly` field into an hour and a minute.
@@ -158,31 +106,15 @@ export const isForever = (value: DateOnlyLike): boolean => {
     return !parts || parts.year >= foreverYear;
 };
 
-/**
- * A `Guid` as the string every lookup and React key is keyed on.
+/*
+ * `guidKey` and `isUnsetGuid` are `guids.ts` and are re-exported at the top of this file, so every
+ * Calendar screen still reads an id through its own module.
  *
- * Lower-cased so two spellings of one id cannot become two entries. Never compare two ids with
- * `===` on the values themselves — a deserialized `Guid` is an object, and two objects for the same
- * id are different objects.
- *
- * @param value The id.
- * @returns The id as a comparable string, or an empty string when there was nothing there.
+ * ⚠ What the unset sentinel MEANS here is Calendar's alone, and it is not what it means on a chore.
+ * An entry nobody owns is not an absence but a statement — it belongs to the household — and
+ * `CALENDAR.md` is explicit that rendering it as ownerless quietly demotes it. See {@link ownerFor},
+ * which is where that reading lives.
  */
-export const guidKey = (value: GuidLike): string => (value ?? '').toString().toLowerCase();
-
-/**
- * Whether an id field is the backend's "nobody" sentinel.
- *
- * The backend never sends `null`; an unset `Guid` is `Guid.empty`. On a calendar that is not an
- * absence but a statement — an entry nobody owns belongs to the household.
- *
- * @param value The id.
- * @returns True when the id is unset.
- */
-export const isUnsetGuid = (value: GuidLike): boolean => {
-    const key = guidKey(value);
-    return key.length === 0 || key === emptyGuid;
-};
 
 /**
  * The months, in the order they are numbered, as keys into `strings.common.months`.

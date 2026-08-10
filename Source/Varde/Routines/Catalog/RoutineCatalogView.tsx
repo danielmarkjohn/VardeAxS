@@ -8,6 +8,7 @@ import {
     errorText,
     helperText,
     PageHeader,
+    PlainList,
     Toggle,
 } from 'Components';
 import strings, { format } from 'Strings';
@@ -91,13 +92,13 @@ export const RoutineCatalogView = ({
             />
 
             {problems.length > 0 && (
-                <ul className='flex list-none flex-col gap-1'>
+                <PlainList className='flex flex-col gap-1'>
                     {problems.map(problem => (
                         <li key={problem} className={errorText}>
                             {problem}
                         </li>
                     ))}
-                </ul>
+                </PlainList>
             )}
 
             {isCatalogBare(groups) ? (
@@ -186,7 +187,11 @@ const RoutinePlanCard = ({
                 <h3 className='text-home-body-l font-bold text-home-text-primary'>
                     {routine.title}
                 </h3>
-                {key && <Chip tone='neutral'>{strings.routines.anchor[key].name}</Chip>}
+                {key && (
+                    <Chip tone='neutral' icon='anchor'>
+                        {strings.routines.anchor[key].name}
+                    </Chip>
+                )}
                 <Chip tone='neutral' icon='calendar'>
                     {describeSchedule(routine.days)}
                 </Chip>

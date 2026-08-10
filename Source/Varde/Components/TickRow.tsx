@@ -35,6 +35,18 @@ export interface TickRowProps {
     ariaLabel?: string;
     /** Target size. Defaults to `'md'`. */
     size?: TickRowSize;
+    /**
+     * Let the label run onto more lines instead of being cut off. Defaults to `false`.
+     *
+     * One line is right for a shopping list, where the rows are nouns and the truncation is what
+     * keeps fifty of them scannable. It is wrong for a routine step, which is a *når/så* sentence —
+     * "når jeg har pusset tennene, så legger jeg tannbørsten tilbake" — and half a sentence is not a
+     * shorter instruction, it is a different one.
+     *
+     * Opt-in rather than the default, because turning it on everywhere would let one long item on a
+     * list of forty reflow the whole column.
+     */
+    wrap?: boolean;
     className?: string;
 }
 
@@ -69,6 +81,7 @@ export const TickRow = ({
     disabled = false,
     ariaLabel,
     size = 'md',
+    wrap = false,
     className,
 }: TickRowProps) => (
     <div
@@ -103,7 +116,12 @@ export const TickRow = ({
             <span className='flex min-w-0 flex-col'>
                 <span
                     className={cn(
-                        'truncate font-semibold',
+                        'font-semibold',
+                        // `truncate` is three utilities in one, and `overflow-hidden` is the member
+                        // of that trio that still clips after `whitespace-normal` has undone the
+                        // `nowrap`. Both have to come off together, which is why a caller cannot fix
+                        // this from the outside by passing a class down.
+                        wrap ? 'break-words whitespace-normal' : 'truncate',
                         ticked
                             ? 'text-home-text-tertiary line-through'
                             : 'text-home-text-primary'
@@ -112,7 +130,12 @@ export const TickRow = ({
                     {label}
                 </span>
                 {detail && (
-                    <span className='truncate text-home-body-s text-home-text-tertiary'>
+                    <span
+                        className={cn(
+                            'text-home-body-s text-home-text-tertiary',
+                            wrap ? 'break-words whitespace-normal' : 'truncate'
+                        )}
+                    >
                         {detail}
                     </span>
                 )}

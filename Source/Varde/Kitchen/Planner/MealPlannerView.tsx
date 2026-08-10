@@ -1,8 +1,16 @@
-import { Button, Card, EmptyState, PageHeader, cn, pressable } from 'Components';
+import {
+    Button,
+    Card,
+    cn,
+    EmptyState,
+    PageHeader,
+    PlainList,
+    pressable,
+} from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
-import { formatDay, formatWeekday, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, type DateParts } from '../kitchenDates';
 import type { PlannerDay, PlannerEntry, RegistryRow } from './mealPlannerState';
 
 import type { Locale } from 'Strings';
@@ -57,7 +65,7 @@ const PlannerColumn = ({
                 {formatWeekday(day.date, locale)}
             </h3>
             <span className='text-home-caption text-home-text-tertiary'>
-                {formatDay(day.date, locale)}
+                {formatDayAndMonth(day.date, locale)}
             </span>
         </div>
 
@@ -66,7 +74,7 @@ const PlannerColumn = ({
                 {strings.kitchen.week.nothingPlanned}
             </p>
         ) : (
-            <ul className='flex list-none flex-col gap-1.5 p-0'>
+            <PlainList className='flex flex-col gap-1.5'>
                 {day.planned.map(entry => (
                     <li key={entry.key}>
                         <button
@@ -86,7 +94,7 @@ const PlannerColumn = ({
                         </button>
                     </li>
                 ))}
-            </ul>
+            </PlainList>
         )}
 
         {!day.isPast && (
@@ -158,7 +166,7 @@ export const MealPlannerView = ({
                     </h2>
                     <div className='flex flex-wrap items-center gap-2'>
                         <span className='text-home-body-s text-home-text-secondary'>
-                            {formatDay(monday, locale)}
+                            {formatDayAndMonth(monday, locale)}
                         </span>
                         <Button
                             variant='secondary'
@@ -208,7 +216,7 @@ export const MealPlannerView = ({
                         title={loadingRegistry ? planner.loading : planner.registryEmpty}
                     />
                 ) : (
-                    <ul className='grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2 xl:grid-cols-3'>
+                    <PlainList className='grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3'>
                         {registry.map(dish => (
                             <li key={dish.id}>
                                 <button
@@ -233,7 +241,7 @@ export const MealPlannerView = ({
                                 </button>
                             </li>
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
         </div>

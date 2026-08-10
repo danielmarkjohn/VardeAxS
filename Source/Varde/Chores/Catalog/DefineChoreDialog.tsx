@@ -101,7 +101,7 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
             command={Define}
             visible
             title={f.title}
-            okLabel={strings.parent.shared.save}
+            okLabel={strings.common.save}
             cancelLabel={strings.parent.shared.cancel}
             initialValues={{
                 kind: ChoreKind.oppdrag,

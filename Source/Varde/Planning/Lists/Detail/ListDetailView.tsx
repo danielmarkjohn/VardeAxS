@@ -3,14 +3,15 @@ import { type FormEvent } from 'react';
 import {
     Button,
     Chip,
+    cn,
     EmptyState,
     Field,
     IconButton,
     PageHeader,
     PageShell,
+    PlainList,
     TextInput,
     TickRow,
-    cn,
 } from 'Components';
 import type { PageShellVariant } from 'Components';
 import strings, { format } from 'Strings';
@@ -220,7 +221,7 @@ export const ListDetailView = ({
                     <h2 className='text-home-title-s font-bold text-home-text-primary'>
                         {strings.planning.list.outstandingHeading}
                     </h2>
-                    <ul className='flex list-none flex-col gap-2 p-0'>
+                    <PlainList className='flex flex-col gap-2'>
                         {lines.outstanding.map(item => (
                             <Line
                                 key={itemIdOf(item)}
@@ -230,7 +231,7 @@ export const ListDetailView = ({
                                 onRemove={onRemove}
                             />
                         ))}
-                    </ul>
+                    </PlainList>
                 </section>
             )}
 
@@ -244,7 +245,7 @@ export const ListDetailView = ({
                     >
                         {strings.planning.list.ticked}
                     </h2>
-                    <ul className='flex list-none flex-col gap-2 p-0'>
+                    <PlainList className='flex flex-col gap-2'>
                         {lines.ticked.map(item => (
                             <Line
                                 key={itemIdOf(item)}
@@ -254,7 +255,7 @@ export const ListDetailView = ({
                                 onRemove={onRemove}
                             />
                         ))}
-                    </ul>
+                    </PlainList>
                 </section>
             )}
 

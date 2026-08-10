@@ -1,4 +1,4 @@
-import type { Locale } from 'Strings';
+import type { DateOnlyLike } from 'Locales/dates';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,17 +16,15 @@ import type { Locale } from 'Strings';
  * would produce two sources of truth for the same rule and an English message beside a Norwegian
  * one. The clamp below is an input affordance — what the stepper buttons may reach — not a
  * verdict on what was typed.
+ *
+ * The day helpers below started here and are now `Locales/dates.ts`, shared with the four other
+ * modules that had each copied them. They are re-exported rather than moved out of sight, so
+ * `PayoutQueueView` and this slice's specs keep reading the queue's own module for everything the
+ * queue draws — the same shape `choresPageState` uses to re-export `unsetMemberId`.
  */
 
-/** A calendar day, as `DateOnly` from `@cratis/fundamentals` exposes one. */
-export interface DateParts {
-    readonly year: number;
-    readonly month: number;
-    readonly day: number;
-}
-
-/** Anything that might arrive in a `DateOnly`-typed field. */
-export type DateOnlyLike = DateParts | string | null | undefined;
+export type { DateOnlyLike, DateParts } from 'Locales/dates';
+export { formatDay, intlLocale, toDateParts } from 'Locales/dates';
 
 /** One chore credited but not yet paid for, as this screen reads it. */
 export interface UnsettledLike {
@@ -70,75 +68,6 @@ export interface QueueEntryLike {
  */
 export const outstandingFor = (entry: QueueEntryLike): number =>
     Number.isFinite(entry.owed) ? Math.max(0, entry.owed) : 0;
-
-/** The date the backend uses for "nothing here", which must never be printed as a real day. */
-const minimumYear = 2;
-
-const isDateParts = (value: unknown): value is DateParts =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as DateParts).year === 'number' &&
-    typeof (value as DateParts).month === 'number' &&
-    typeof (value as DateParts).day === 'number';
-
-/**
- * Normalizes whatever landed in a `DateOnly` field into plain parts.
- *
- * Tolerant of a raw `'YYYY-MM-DD'` string as well as a deserialized `DateOnly`, because the one
- * thing this must never do is throw on the screen a parent opens with a wallet in their hand. An
- * unreadable date costs the itemisation a line; an exception costs the whole queue.
- *
- * `DateOnly.MinValue` — what the server sends when a member's completion log has not caught up with
- * their balance — resolves to `undefined` rather than to the year 1, so it prints as nothing at all
- * instead of as a chore done two thousand years ago.
- *
- * @param value The field value.
- * @returns The day, or `undefined` when there is no real day in there.
- */
-export const toDateParts = (value: DateOnlyLike): DateParts | undefined => {
-    if (isDateParts(value)) {
-        return value.year < minimumYear ? undefined : value;
-    }
-
-    if (typeof value === 'string') {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-        if (!match) return undefined;
-        const parts = {
-            year: Number(match[1]),
-            month: Number(match[2]),
-            day: Number(match[3]),
-        };
-        return parts.year < minimumYear ? undefined : parts;
-    }
-
-    return undefined;
-};
-
-/** The BCP-47 tag `Intl` should format dates under, for one of the app's two languages. */
-export const intlLocale = (locale: Locale): string => (locale === 'no' ? 'nb-NO' : 'en-GB');
-
-/**
- * A day, written the way a parent scanning a list reads one: weekday and date, no year.
- *
- * The year is dropped because everything in this queue is recent by construction — an unpaid chore
- * from a previous year means something has gone wrong that a date format cannot fix — and because
- * the weekday is what a parent actually recognises ("that was the day she did the dishwasher").
- *
- * @param value The day to write.
- * @param locale The language being rendered.
- * @returns The formatted day, or an empty string when there is no day.
- */
-export const formatDay = (value: DateOnlyLike, locale: Locale): string => {
-    const parts = toDateParts(value);
-    if (!parts) return '';
-
-    const date = new Date(parts.year, parts.month - 1, parts.day);
-    return new Intl.DateTimeFormat(intlLocale(locale), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-    }).format(date);
-};
 
 /**
  * Everything the household owes, across every member.

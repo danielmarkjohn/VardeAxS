@@ -10,13 +10,12 @@ import { commandProblemsOrFallback } from '../../commandProblems';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { Clear } from '../Clear/Clear';
 import { DishPickerSheet } from '../DishPickerSheet';
-import { formatDay, formatWeekday, toDateOnly, toDateParts, type DateParts } from '../kitchenDates';
+import { formatDayAndMonth, formatWeekday, toDateOnly, toDateParts, type DateParts } from '../kitchenDates';
 import { Make } from '../Make/Make';
 import { Move } from '../Move/Move';
 import { Plan } from '../Plan/Plan';
 import { PlannedEntrySheet } from '../PlannedEntrySheet';
 import { AllDishes } from '../Registry/Registry';
-import { UsuallyPage } from '../Usually/UsuallyPage';
 import { Today as BalanceToday } from '../Balancing/Balancing';
 import { ForWeekOf, ThisWeek } from './Calendar';
 import { MealWeekView } from './MealWeekView';
@@ -215,7 +214,7 @@ export const MealWeekPage = () => {
     );
 
     const dayLabel = (day: MealDay): string =>
-        `${formatWeekday(day.date, locale)} ${formatDay(day.date, locale)}`;
+        `${formatWeekday(day.date, locale)} ${formatDayAndMonth(day.date, locale)}`;
 
     return (
         <>
@@ -235,7 +234,6 @@ export const MealWeekPage = () => {
                 onPlanOn={day => openSheet({ kind: 'plan', day })}
                 onWriteUpOn={day => openSheet({ kind: 'make', day })}
                 error={sheet ? undefined : error}
-                footer={<UsuallyPage />}
             />
 
             <DishPickerSheet

@@ -10,6 +10,7 @@ import {
     Field,
     helperText,
     IconButton,
+    PlainList,
     Select,
     Sheet,
     TextInput,
@@ -19,6 +20,7 @@ import {
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { unsetGuid } from '../../guids';
 import { AddStep } from '../AddStep/AddStep';
 import { anchorKey, anchorsInDayOrder } from '../anchorState';
 import { Define } from '../Define/Define';
@@ -31,10 +33,12 @@ import { buildPlan, canAddStep, orderedSteps, reordered, suggestedWhen } from '.
 /**
  * The sentinel a `Guid`-typed property carries when nothing was chosen.
  *
- * The same string the backend's `ChoreId.NotSet` serializes to. Written out rather than derived
- * because a `Select` binds to a string and the empty option has to have a value that is not empty.
+ * What the backend's `ChoreId.NotSet` serializes to, taken from `guids.ts` rather than written out
+ * again — this used to be a local copy of the literal under a fifth name for the same value. It
+ * needs a name at all because a `Select` binds to a string and the "no chore" option has to carry a
+ * value that is not the empty string.
  */
-const unsetChoreId = '00000000-0000-0000-0000-000000000000';
+const unsetChoreId = unsetGuid;
 
 /** The longest a *når* or a *så* may be, mirroring `AddStepValidator`'s `maxLength`. */
 const halfSentenceLimit = 80;
@@ -290,13 +294,13 @@ export const RoutineEditor = ({
         >
             <div className='flex flex-col gap-6'>
                 {problems.length > 0 && (
-                    <ul className='flex list-none flex-col gap-1'>
+                    <PlainList className='flex flex-col gap-1'>
                         {problems.map(problem => (
                             <li key={problem} className={errorText}>
                                 {problem}
                             </li>
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
 
                 {!routineId ? (
@@ -356,7 +360,7 @@ export const RoutineEditor = ({
                             disabled={!mayDefine}
                             onClick={() => void onDefine()}
                         >
-                            {strings.parent.shared.save}
+                            {strings.common.save}
                         </Button>
                     </div>
                 ) : (
@@ -464,8 +468,7 @@ const StepList = ({ steps, chores, busy, onRemove, onMove }: StepListProps) => {
     }
 
     return (
-        // `role='list'` beside `list-none`: WebKit drops list semantics with the marker.
-        <ul role='list' className='flex list-none flex-col gap-2'>
+        <PlainList className='flex flex-col gap-2'>
             {steps.map((step, index) => {
                 const chore = chores.find(candidate => candidate.id === step.completesChore);
                 return (
@@ -516,6 +519,6 @@ const StepList = ({ steps, chores, busy, onRemove, onMove }: StepListProps) => {
                     </li>
                 );
             })}
-        </ul>
+        </PlainList>
     );
 };

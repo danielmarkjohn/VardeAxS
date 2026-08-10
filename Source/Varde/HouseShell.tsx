@@ -8,6 +8,7 @@ import strings, { format } from 'Strings';
 
 import { AgendaPage } from './Calendar/Agenda/AgendaPage';
 import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
+import { UpcomingPage } from './Calendar/Upcoming/UpcomingPage';
 import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
     houseNavItemsFor,
@@ -19,6 +20,7 @@ import {
 } from './houseShellState';
 import { useIdentity } from './Identity/IdentityContext';
 import { MealWeekPage } from './Kitchen/Calendar/MealWeekPage';
+import { UsuallyPage } from './Kitchen/Usually/UsuallyPage';
 import { CountForMember } from './Notifications/Inbox/Inbox';
 import { InboxPage } from './Notifications/Inbox/InboxPage';
 import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
@@ -46,7 +48,7 @@ const navLinkClasses = (isActive: boolean): string =>
  * is active at the moment it is touched, so a module constant would freeze every label in whatever
  * language the bundle happened to boot in.
  *
- * The six labels come from five different locale modules, which is why `houseShellState` carries a
+ * The labels come from five different locale modules, which is why `houseShellState` carries a
  * bare `labelKey` instead of a path into `strings` — each pill is named by the module whose screen
  * it opens, and that module's agent owns the word.
  */
@@ -56,8 +58,12 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
             return strings.calendar.nav.today;
         case 'calendar':
             return strings.calendar.nav.calendar;
+        case 'upcoming':
+            return strings.calendar.nav.upcoming;
         case 'meals':
             return strings.kitchen.nav.meals;
+        case 'usually':
+            return strings.kitchen.nav.usually;
         case 'lists':
             return strings.planning.nav.lists;
         case 'routines':
@@ -78,6 +84,20 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
  * Its own component so the query's hooks sit below every early return in {@link HouseShell} — the
  * shell refuses and waits before it draws a pill row, and a hook called above those branches would
  * change order between renders.
+ *
+ * ⚠ **Drawn in the primary accent, and never in a status tone.** It shipped in
+ * `home-overdue-fill`, the orange `Icon.tsx` documents as escalation, and
+ * `NEURODIVERGENCE.md` §4.7 rules that out by name: *"never a badge that escalates, never red,
+ * never a count of days"*. The reasoning there is about the payout queue and it generalises to
+ * every count this app puts in front of a person — a number that has been sitting there for three
+ * weeks is an open loop, and colouring it as a failure makes the reader the mechanism that applies
+ * pressure to somebody else.
+ *
+ * `home-primary-500` is the correct channel for a reason `tokens.css` states itself: the accent is
+ * *"interactive chrome"*, chosen to sit far from every member hue and from all four status tones,
+ * so *"the app is talking" never reads as "this is Emma's"*. A count of waiting notices is the app
+ * talking. It is emphatically not `done`, `due`, `overdue` or `locked`, and picking any of those
+ * four would be claiming a verdict the number does not carry.
  */
 const InboxBadge = ({ memberId }: { memberId: Guid }) => {
     const [unread] = CountForMember.use({ memberId });
@@ -91,7 +111,7 @@ const InboxBadge = ({ memberId }: { memberId: Guid }) => {
             role='status'
             className={cn(
                 'inline-flex min-w-6 items-center justify-center rounded-home-pill px-1.5',
-                'bg-home-overdue-fill text-home-caption font-bold text-home-text-inverse'
+                'bg-home-primary-500 text-home-caption font-bold text-home-primary-on'
             )}
         >
             {count}
@@ -242,10 +262,26 @@ export const HouseShell = () => {
                     }
                 />
                 <Route
+                    path={housePaths.upcoming}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <UpcomingPage />
+                        </Screen>
+                    }
+                />
+                <Route
                     path={housePaths.meals}
                     element={
                         <Screen member={member} requires='member'>
                             <MealWeekPage />
+                        </Screen>
+                    }
+                />
+                <Route
+                    path={housePaths.usually}
+                    element={
+                        <Screen member={member} requires='member'>
+                            <UsuallyPage />
                         </Screen>
                     }
                 />

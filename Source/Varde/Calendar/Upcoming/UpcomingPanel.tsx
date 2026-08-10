@@ -25,6 +25,15 @@ export interface UpcomingPanelProps {
     readonly members: readonly MemberLike[];
     /** Which surface is being drawn. */
     readonly surface: SurfaceMode;
+    /**
+     * Draw the panel's own heading. Defaults to `true`.
+     *
+     * `UpcomingPage` turns it off, because on its own route the screen already opens with the `h1`
+     * that `PageHeader` draws, and a second heading saying the same thing one line below it is an
+     * outline with a duplicate in it. Every other caller — the phone layout `CALENDAR.md` §3
+     * anticipates, where this sits inside a screen that is about something else — wants it on.
+     */
+    readonly showTitle?: boolean;
     /** Opens one entry. */
     readonly onOpenEvent: (eventId: string) => void;
 }
@@ -48,15 +57,16 @@ const nearnessText = (nearness: Nearness): string => {
  * phone home screen wants"*. It is deliberately **not** bucketed by day — that is the agenda, one
  * pill away, and two screens doing the same thing differently is worse than one doing it well.
  *
- * A panel rather than a route, so it can sit inside another screen. Nothing mounts it today; it is
- * built and specified so the surface exists when the phone layout wants it, and so the choice of
- * flat-over-bucketed is recorded somewhere other than a design document.
+ * A panel rather than a page, so it can sit inside another screen as well as on its own. It is
+ * mounted at `/house/upcoming` through {@link UpcomingPage}, which supplies the member list and the
+ * navigation; keeping the panel free of both is what leaves it usable inside the phone layout later.
  */
 export const UpcomingPanel = ({
     days,
     memberId,
     members,
     surface,
+    showTitle = true,
     onOpenEvent,
 }: UpcomingPanelProps) => {
     const kiosk = surface === 'kiosk';
@@ -72,14 +82,16 @@ export const UpcomingPanel = ({
     return (
         <Card padding={kiosk ? 'lg' : 'md'}>
             <div className='flex flex-col gap-3'>
-                <h2
-                    className={cn(
-                        'font-bold text-home-text-primary',
-                        kiosk ? 'text-home-title-m' : 'text-home-title-s'
-                    )}
-                >
-                    {strings.calendar.upcoming.title}
-                </h2>
+                {showTitle && (
+                    <h2
+                        className={cn(
+                            'font-bold text-home-text-primary',
+                            kiosk ? 'text-home-title-m' : 'text-home-title-s'
+                        )}
+                    >
+                        {strings.calendar.upcoming.title}
+                    </h2>
+                )}
 
                 {rows.length === 0 ? (
                     <EmptyState icon='calendar' size='sm' title={strings.calendar.upcoming.empty} />

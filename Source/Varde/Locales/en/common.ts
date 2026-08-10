@@ -5,6 +5,16 @@ const common = {
     tryAgain: 'Try again',
 
     /**
+     * The confirm word on a form that writes something down.
+     *
+     * Here rather than under `parent.shared`, where it started. The routine editor is a Routines
+     * screen and was reaching into the parent tree for it, which is how a word ends up being
+     * retranslated in the module that needed it second. Nothing about "Save" belongs to the parent
+     * surfaces; `cancel` and `close` are already common for the same reason.
+     */
+    save: 'Save',
+
+    /**
      * The currency suffix on every amount of pocket money.
      *
      * Identical in both languages, and here anyway: the alternative is a literal `kr` inlined in a

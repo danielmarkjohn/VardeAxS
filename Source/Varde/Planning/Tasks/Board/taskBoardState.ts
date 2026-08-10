@@ -23,17 +23,10 @@
  * who is already aware of the number has stopped being a board and started being a report card.
  */
 
-import type { Locale } from 'Strings';
+import { toDateParts, type DateOnlyLike } from 'Locales/dates';
 
-/** A calendar day, as `DateOnly` from `@cratis/fundamentals` exposes one. */
-export interface DateParts {
-    readonly year: number;
-    readonly month: number;
-    readonly day: number;
-}
-
-/** Anything that might arrive in a `DateOnly`-typed field. */
-export type DateOnlyLike = DateParts | string | undefined;
+export type { DateOnlyLike, DateParts } from 'Locales/dates';
+export { formatDay, intlLocale, toDateParts } from 'Locales/dates';
 
 /** One task on the board, as this screen reads it. */
 export interface TaskEntryLike {
@@ -188,50 +181,10 @@ export const bandsWithTasks = (groups: TaskBoardGroups): readonly TaskBand[] =>
 /*
  * ── Dates ────────────────────────────────────────────────────────────────────────────────────────
  *
- * The same tolerant shape as `Rewards/Queue/payoutQueueState.ts`, and copied rather than imported:
- * a Planning screen reaching into a Rewards slice for a date helper is a dependency neither module
- * wants. The three of them want lifting into a shared module, which is a change to a file this
- * slice does not own.
+ * `toDateParts`, `intlLocale` and `formatDay` are `Locales/dates.ts` and are re-exported at the top
+ * of this file, so `TaskBoardView` and this slice's specs still read them here. What stays is the
+ * one date question that is Planning's own.
  */
-
-/** The date the backend uses for "nothing here", which must never be printed as a real day. */
-const minimumYear = 2;
-
-const isDateParts = (value: unknown): value is DateParts =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as DateParts).year === 'number' &&
-    typeof (value as DateParts).month === 'number' &&
-    typeof (value as DateParts).day === 'number';
-
-/**
- * Normalizes whatever landed in a `DateOnly` field into plain parts.
- *
- * Tolerant of a raw `'YYYY-MM-DD'` string as well as a deserialized `DateOnly`. `DateOnly.MinValue`
- * — what the server sends for a task nobody put a date on — resolves to `undefined` rather than to
- * the year 1, so an undated task prints as "no date" instead of as wanted two thousand years ago.
- *
- * @param value The field value.
- * @returns The day, or `undefined` when there is no real day in there.
- */
-export const toDateParts = (value: DateOnlyLike): DateParts | undefined => {
-    if (isDateParts(value)) {
-        return value.year < minimumYear ? undefined : value;
-    }
-
-    if (typeof value === 'string') {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-        if (!match) return undefined;
-        const parts = {
-            year: Number(match[1]),
-            month: Number(match[2]),
-            day: Number(match[3]),
-        };
-        return parts.year < minimumYear ? undefined : parts;
-    }
-
-    return undefined;
-};
 
 /**
  * Whether a task has a day on it at all.
@@ -244,28 +197,3 @@ export const toDateParts = (value: DateOnlyLike): DateParts | undefined => {
  * @returns True when somebody put a date on it.
  */
 export const hasDueDate = (entry: TaskEntryLike): boolean => toDateParts(entry.due) !== undefined;
-
-/** The BCP-47 tag `Intl` should format dates under, for one of the app's two languages. */
-export const intlLocale = (locale: Locale): string => (locale === 'no' ? 'nb-NO' : 'en-GB');
-
-/**
- * A day, written the way somebody scanning a board reads one: weekday and date, no year.
- *
- * The weekday is what a person actually recognises, and the year is dropped because everything on
- * an open board is near by construction.
- *
- * @param value The day to write.
- * @param locale The language being rendered.
- * @returns The formatted day, or an empty string when there is no day.
- */
-export const formatDay = (value: DateOnlyLike, locale: Locale): string => {
-    const parts = toDateParts(value);
-    if (!parts) return '';
-
-    const date = new Date(parts.year, parts.month - 1, parts.day);
-    return new Intl.DateTimeFormat(intlLocale(locale), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-    }).format(date);
-};

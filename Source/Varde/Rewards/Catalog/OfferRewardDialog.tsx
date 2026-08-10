@@ -68,7 +68,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
             command={Offer}
             visible
             title={f.title}
-            okLabel={strings.parent.shared.save}
+            okLabel={strings.common.save}
             cancelLabel={strings.parent.shared.cancel}
             initialValues={{
                 kind: RewardKind.experience,

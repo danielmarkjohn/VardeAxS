@@ -12,6 +12,7 @@
 const kitchen = {
     nav: {
         meals: 'Måltider',
+        usually: 'Vi pleier',
         planner: 'Middagsplan',
     },
 

@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 
-import { Button, Card, EmptyState, Icon, PageHeader, PageShell, cn } from 'Components';
+import {
+    Button,
+    Card,
+    cn,
+    EmptyState,
+    Icon,
+    PageHeader,
+    PageShell,
+    PlainList,
+} from 'Components';
 import type { PageShellVariant } from 'Components';
 import strings, { format } from 'Strings';
 
@@ -86,7 +95,7 @@ export const ListsView = ({
         )}
 
         {summaries.length > 0 && (
-            <ul className='flex list-none flex-col gap-3 p-0'>
+            <PlainList className='flex flex-col gap-3'>
                 {summaries.map(summary => (
                     <li key={summary.id}>
                         <Card padding='none' interactive>
@@ -131,7 +140,7 @@ export const ListsView = ({
                         </Card>
                     </li>
                 ))}
-            </ul>
+            </PlainList>
         )}
 
         {sheet}

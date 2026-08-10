@@ -4,6 +4,8 @@ const common = {
     checking: 'Sjekker …',
     tryAgain: 'Prøv igjen',
 
+    save: 'Lagre',
+
     /** Valutasuffikset på alle beløp. Likt på begge språk. */
     kroner: 'kr',
 

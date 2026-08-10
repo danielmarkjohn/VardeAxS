@@ -57,7 +57,6 @@ const parent = {
         failed: 'That did not load',
         retry: 'Try again',
         cancel: 'Cancel',
-        save: 'Save',
         anyone: 'Anyone',
         /** A level, shown in a table cell. `progression.level` is the spoken form. */
         levelShort: 'L{level}',
