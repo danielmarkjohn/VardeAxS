@@ -24,6 +24,7 @@ import {
     lineTitle,
     linesInGroup,
     showsTotal,
+    totalChangedHands,
     waitingCount,
     type DigestGroupLike,
     type DigestLike,
@@ -132,7 +133,11 @@ const DigestCard = ({
                 </div>
 
                 {showsTotal(group) && (
-                    <CoinAmount amount={group.total ?? 0} tone='coin' size='lg' />
+                    <CoinAmount
+                        amount={group.total ?? 0}
+                        tone={totalChangedHands(group) ? 'coin' : 'pending'}
+                        size='lg'
+                    />
                 )}
             </div>
 

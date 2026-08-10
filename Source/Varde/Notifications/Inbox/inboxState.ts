@@ -188,6 +188,20 @@ export const showsTotal = (group: DigestGroupLike): boolean =>
     typeof group.total === 'number' && Number.isFinite(group.total) && group.total > 0;
 
 /**
+ * Whether the money a group shows has actually changed hands.
+ *
+ * Only a settlement. A completion is a debt the household has taken on and a claim is earnings being
+ * spent on something a parent still has to make happen — in both cases the coins are still in the
+ * kitchen drawer. Varde never pretends money has moved, so the two are drawn as an amount that is
+ * outstanding rather than as an amount somebody is holding, exactly as the payout queue does.
+ *
+ * @param group The group.
+ * @returns True when the amount beside the group is money that arrived.
+ */
+export const totalChangedHands = (group: DigestGroupLike): boolean =>
+    group.kind === NotificationKind.rewardSettled;
+
+/**
  * What one line inside a group is called.
  *
  * `NoticeTitle.NotSet` reaches the browser as an empty string or as nothing at all — a settlement
