@@ -1,6 +1,7 @@
 import { useDialog } from '@cratis/arc.react/dialogs';
 import { useCallback, useMemo, useState } from 'react';
 
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
@@ -18,6 +19,7 @@ import { Withdraw } from './Withdraw/Withdraw';
  * back, and a catalogue that flickers is one nobody trusts.
  */
 export const RewardsPage = () => {
+    const { surface } = useSurfaceMode();
     const [rewardsResult] = AllRewards.use();
     const [membersResult] = AllMembers.use();
     const [withdraw] = Withdraw.use();
@@ -81,6 +83,7 @@ export const RewardsPage = () => {
             <RewardsView
                 rewards={rewardsResult.data}
                 membersById={membersById}
+                surface={surface}
                 isLoading={rewardsResult.isPerforming}
                 showWithdrawn={showWithdrawn}
                 onToggleWithdrawn={() => setShowWithdrawn(current => !current)}
