@@ -29,6 +29,11 @@ const kitchen = {
         nothingMade: 'Ingenting skrevet opp',
         loading: 'Henter uka',
         noWeekYet: 'Ingen uke å vise ennå',
+        strip: {
+            label: 'De sju dagene',
+            day: '{weekday} — noe på',
+            dayFree: '{weekday} — ingenting på',
+        },
     },
 
     balance: {

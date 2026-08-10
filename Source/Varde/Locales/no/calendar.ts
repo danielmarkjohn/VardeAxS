@@ -41,6 +41,11 @@ const calendar = {
         nothingOn: 'Ingenting',
         add: 'Sett opp noe',
         addOn: 'Sett opp noe — {weekday}',
+        strip: {
+            label: 'De sju dagene',
+            day: '{weekday} — noe på',
+            dayFree: '{weekday} — ingenting på',
+        },
     },
 
     event: {

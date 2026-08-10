@@ -2,10 +2,15 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
+import { useSurfaceMode } from 'DesignSystem';
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { isParent } from '../../appShellState';
+// The one day a wall tablet opens on is the same decision the family calendar makes, so it is the
+// same function — see the note in `weekFocusState` about why a second copy is how the two weeks
+// quietly stop agreeing.
+import { focusedDayOf } from '../../Calendar/Week/weekFocusState';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { Clear } from '../Clear/Clear';
@@ -82,11 +87,20 @@ const refusalOf = (result: CommandResult<unknown>, fallback: string): string =>
  */
 export const MealWeekPage = () => {
     const { locale } = useLocale();
+    const { surface } = useSurfaceMode();
     const { member } = useIdentity();
     const canAuthor = isParent(member?.role);
 
     /** The week being looked at, or `undefined` for the one the household is actually in. */
     const [anchor, setAnchor] = useState<DateParts | undefined>(undefined);
+
+    /**
+     * The day the household last tapped in the kiosk strip, or nothing if they have not.
+     *
+     * Deliberately *not* cleared when the arrows page: `focusedDayOf` drops a key the new week does
+     * not hold, so paging falls back to today or to the Monday on its own.
+     */
+    const [chosenDay, setChosenDay] = useState<string | undefined>(undefined);
     const [sheet, setSheet] = useState<OpenSheet | undefined>(undefined);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
@@ -224,6 +238,9 @@ export const MealWeekPage = () => {
                 from={toDateParts(week?.from)}
                 to={toDateParts(week?.to)}
                 locale={locale}
+                surface={surface}
+                focusedDay={focusedDayOf(days, chosenDay)}
+                onFocusDay={key => setChosenDay(key)}
                 loading={loading}
                 canAuthor={canAuthor}
                 onPreviousWeek={() => step(-1)}

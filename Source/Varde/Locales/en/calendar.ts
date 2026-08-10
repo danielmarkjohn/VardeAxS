@@ -72,6 +72,23 @@ const calendar = {
         add: 'Put something on',
         /** The same button's accessible name, which names the day the visible label leaves out. */
         addOn: 'Put something on — {weekday}',
+
+        /**
+         * The row of seven day tiles the wall tablet shows instead of seven columns.
+         *
+         * ⚠ The two day lines are presence, never a count. English has no way to write "{count} on"
+         * that survives `1`, and neither tree may carry a phrase that reads wrong one day in seven.
+         * The number is on the tile for anyone who can see it; the sentence only has to say whether
+         * the day is free, which is the thing the strip exists to make visible.
+         */
+        strip: {
+            /** Accessible name for the row itself. */
+            label: 'The seven days',
+            /** One tile, when something is on that day. */
+            day: '{weekday} — something on',
+            /** One tile, when the day is free. The free Thursday is the point of drawing all seven. */
+            dayFree: '{weekday} — nothing on',
+        },
     },
 
     event: {
