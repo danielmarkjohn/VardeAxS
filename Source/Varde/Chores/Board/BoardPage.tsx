@@ -11,6 +11,7 @@ import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
 import { hasLoaded } from '../../Progression/Profile/profileState';
 import { Complete, type ChoreCompleted } from '../Complete/Complete';
+import { Decline, type ChoreSetAsideForToday } from '../Decline/Decline';
 import { ForMember as BoardForMember } from './Board';
 import { buildBoard, type BoardCard, type BoardSignals } from './boardState';
 import { BoardView } from './BoardView';
@@ -59,11 +60,14 @@ const levelUpLingerMs = 1400;
  * into one four-word sentence she can act on. The message is still never translated or reclassified
  * — it is simply not shown to the person who cannot use it.
  */
-const failureMessage = (result: CommandResult<ChoreCompleted>): string =>
+const failureMessage = (
+    result: CommandResult<ChoreCompleted> | CommandResult<ChoreSetAsideForToday>,
+    fallback: string
+): string =>
     commandProblemsOrFallback(
         result.validationResults.map(rejection => rejection.message),
         [],
-        strings.chores.board.completionFailed
+        fallback
     )[0];
 
 /** Adds an id to one of the signal lists without duplicating it. */
@@ -97,6 +101,16 @@ export const BoardPage = () => {
     const [board, refreshBoard] = BoardForMember.use({ memberId });
     const [profile, refreshProfile] = ProfileForMember.use({ memberId });
     const [complete] = Complete.use();
+
+    /*
+     * ⚠ The third element is `clear`, and it is not optional here. `useCommand` memoizes ONE
+     * instance for the life of the screen, and `buildPayload` sends every declared property
+     * whatever its dirty state — so a handler that skipped an assignment would quietly set aside
+     * whichever chore was declined last, on a command the server cannot refuse. Clearing after
+     * every round trip turns that silent wrong-chore append into a loud client-side
+     * "choreId is required", because the generated descriptors mark both properties non-optional.
+     */
+    const [decline, , clearDecline] = Decline.use();
 
     const [signals, setSignals] = useState<BoardSignals>({});
     const [levellingUp, setLevellingUp] = useState(false);
@@ -198,7 +212,7 @@ export const BoardPage = () => {
                     celebrating: excluding(current.celebrating, card.id),
                     failed: including(current.failed, card.id),
                 }));
-                setError(failureMessage(result));
+                setError(failureMessage(result, strings.chores.board.completionFailed));
                 return;
             }
 
@@ -210,6 +224,57 @@ export const BoardPage = () => {
             ]);
         },
         [complete, memberId, schedule]
+    );
+
+    /*
+     * ── «Ikke i dag» ─────────────────────────────────────────────────────────────────────────────
+     *
+     * The deliberate opposite of `onComplete` in every beat. No celebration, no timers, no staging,
+     * no sound: the card is simply not there any more. An animation would make an event of it, and
+     * the entire value of a decline is that it is unremarkable — a card that says «gjort» and
+     * «ikke i dag» is a card offering two ordinary answers, and only one of them is a moment.
+     *
+     * Nothing is counted, nothing is announced, and the parent's surfaces are untouched. The one
+     * thing the screen says afterwards is what the empty board already said: nothing is on the
+     * board today, and it fills up again tomorrow.
+     *
+     * ⚠ There is no undo, and that is a decision rather than an omission — see
+     * `Planning/Decisions/DECIDED-D10-a-decline-is-free.md`. Undoing would need a second event
+     * ("brought back today") and a projection that reads it, which is a slice, not a button. Until
+     * that exists a mis-tap costs the chore for the rest of the day: it leaves the board, and the
+     * experience and kroner it would have paid today go with it. Tomorrow it is back, unchanged.
+     * The weighting in `BoardView` is what stands in for the undo.
+     */
+    const onDecline = useCallback(
+        async (card: BoardCard) => {
+            setError(undefined);
+
+            // The chore leaves the board on the tap, before the command is sent. See the
+            // `setAside` signal for why waiting for the projection is the wrong trade here.
+            setSignals(current => ({ ...current, setAside: including(current.setAside, card.id) }));
+
+            decline.choreId = card.entry.choreId;
+            decline.memberId = memberId;
+            const result = await decline.execute();
+            clearDecline();
+
+            if (!result.isSuccess) {
+                // The one place the card comes back. It is honest — the server never heard the
+                // refusal, so pretending otherwise would leave her looking at a chore tomorrow
+                // that she believes she already dealt with.
+                setSignals(current => ({
+                    ...current,
+                    setAside: excluding(current.setAside, card.id),
+                }));
+                setError(failureMessage(result, strings.chores.board.declineFailed));
+                return;
+            }
+
+            // Only the board. A decline moves no experience, no money and no total, so there is
+            // nothing on the profile that could have changed and nothing to refresh.
+            await refresh.current.board({ memberId });
+        },
+        [clearDecline, decline, memberId]
     );
 
     const groups = useMemo(() => buildBoard(board.data, signals), [board.data, signals]);
@@ -230,6 +295,7 @@ export const BoardPage = () => {
             levellingUp={levellingUp}
             error={error}
             onComplete={card => void onComplete(card)}
+            onDecline={card => void onDecline(card)}
             onOpenProfile={() => navigate('/progress')}
             onOpenRewards={() => navigate('/rewards')}
             onOpenParentScreens={() => navigate('/parent')}

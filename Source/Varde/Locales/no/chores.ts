@@ -72,6 +72,32 @@ const chores = {
         /** Merkelapp på penger en voksen fortsatt skylder. Aldri «saldo» — de har ikke flyttet seg. */
         waiting: 'Venter',
         openProfile: 'Åpne framgangen min',
+
+        /* ── «Ikke i dag» ─────────────────────────────────────────────────────────────────────
+         *
+         * Begrunnelsen for alle tre står i `en/chores.ts`. Kort: et kort som bare sier «gjort»
+         * er et krav; et kort som sier «gjort» og «ikke i dag» er et tilbud.
+         */
+
+        /**
+         * Knappen ved siden av hver oppgave som fortsatt står igjen.
+         *
+         * ⚠ Ikke «Hopp over», ikke «Utsett», ikke «Får det ikke til», og aldri et kryss. Alle de
+         * navnene beskriver et hull der noe skulle ha vært, og peker på hvem som lot det stå.
+         * «Ikke i dag» nevner en dag og ikke noe mer. Ingen verb, altså ingen bydeform og ingen
+         * andreperson — se § 3.1.
+         */
+        notToday: 'Ikke i dag',
+        /** Det skjermleseren sier. Må ha med oppgaven, ellers høres alle kortene like ut. */
+        notTodayAction: '{title}. Ikke i dag.',
+        /**
+         * Når serveren ikke svarte. Ingen regel kan avvise et «ikke i dag», så dette er nettet.
+         *
+         * ⚠ Sier hvor verden endte, og ber ikke om noe. Med vilje ikke «Prøv en gang til» som
+         * `completionFailed`: å mase på et barn om å prøve igjen for å slippe unna en oppgave
+         * gjør selve utveien til enda en oppgave.
+         */
+        declineFailed: 'Det gikk ikke. Kortet står der fortsatt.',
     },
 } as const;
 

@@ -101,6 +101,45 @@ const chores = {
         /** Label on the money a parent still owes. Never "balance" — it has not moved yet. */
         waiting: 'Waiting',
         openProfile: 'Open my progress',
+
+        /* ── «Ikke i dag» — the decline ───────────────────────────────────────────────────────
+         *
+         * Three strings, and the wording of all three is the feature. A card that says only
+         * "done" is a demand; a card that says "done" and "not today" is an offer, and under a
+         * demand-avoidant profile the existence of a refusal that costs nothing is frequently
+         * what makes acting possible at all. See `Planning/design/NEURODIVERGENCE.md` §3.8 and
+         * `Planning/Decisions/DECIDED-D10-a-decline-is-free.md`.
+         */
+
+        /**
+         * The control beside every chore still to do.
+         *
+         * ⚠ Not "Skip", not "Postpone", not "Can't", not "Maybe later", and never a ✗. Every one
+         * of those names a shortfall — a gap where something should have been — and names the
+         * person who left it. "Not today" names a day and nothing else. It is also the phrasing
+         * §3.1 settles on, and the event behind it is `ChoreSetAsideForToday` for the same reason.
+         *
+         * Two words, no verb, so there is no imperative and no second person: it is a fact about
+         * today offered back to the reader, not an instruction and not a confession.
+         */
+        notToday: 'Not today',
+        /**
+         * The spoken name of that control, which has to carry the chore with it.
+         *
+         * A screen reader moving down the board would otherwise announce "not today" four times
+         * with nothing to tell them apart. Same shape as `card.completeAction`, and it contains
+         * the visible label verbatim so voice control can still reach it by name.
+         */
+        notTodayAction: '{title}. Not today.',
+        /**
+         * A decline the server refused — a flat network, in practice, since no rule can refuse it.
+         *
+         * ⚠ It states where the world ended up and asks for nothing. Deliberately NOT
+         * `completionFailed`'s "Try again": pressing a child to retry her way out of a
+         * chore turns the exit into one more task, which is the whole thing this is here to
+         * remove. If it did not work, the card is still there, and that is all there is to say.
+         */
+        declineFailed: 'That did not work. The card is still there.',
     },
 } as const;
 

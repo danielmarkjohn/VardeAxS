@@ -17,6 +17,20 @@
  *
  * Re-ordering on tap would move a tap target out from under a finger that is already travelling to
  * the next card, which is the one animation the design brief forbids outright.
+ *
+ * The second subtlety is «Ikke i dag», and it runs the other way:
+ *
+ *   • A card that is still to do offers TWO answers — the card itself is «done», and a small
+ *     control beside it is «not today». A card offering only one answer is a demand; a card
+ *     offering two is an offer, and that difference is the whole feature.
+ *   • On tap, the chore leaves the board at once and does not come back today. It does not grey,
+ *     it does not move under the done divider, and there is no "set aside" band — a visible pile
+ *     of refusals is a scoreboard for refusals, which is the thing this must not become.
+ *
+ * Nothing here counts declines, and nothing may be added that could. `BoardGroups` has exactly
+ * three bands on purpose; a fourth one holding what was set aside is one `.length` away from
+ * "3 set aside today", which is a compliance metric with a friendly name. See
+ * `Planning/Decisions/DECIDED-D10-a-decline-is-free.md`.
  */
 
 import type { ChoreStatus } from 'Components';
@@ -48,6 +62,14 @@ export interface BoardCard {
     busy: boolean;
     /** The completion came back rejected. The card shakes and stays exactly where it was. */
     failed: boolean;
+    /**
+     * Whether this card offers «Ikke i dag» beside its «done».
+     *
+     * Decided here rather than in the markup because it is the rule that keeps the affordance
+     * honest: a control offering to set aside work that is already finished would let a child
+     * "decline" something she has done, and nobody would notice. See {@link offersDecline}.
+     */
+    canDecline: boolean;
 }
 
 /** The board, in the three bands it is drawn in, top to bottom. */
@@ -70,6 +92,17 @@ export interface BoardSignals {
     failed?: readonly string[];
     /** The chore whose `Complete` command is in flight. */
     busy?: string;
+    /**
+     * Set aside on this screen, and gone from today's board from the moment of the tap.
+     *
+     * Optimistic on purpose, and for a different reason than the completion signals are. The server
+     * decides this too — `Chores/Board/Board.cs` reads `MemberSetAside` and drops the chore — but a
+     * projection is eventually consistent, so the refresh that follows the command frequently still
+     * carries the card. Waiting for the server would leave a chore sitting there after a child had
+     * already said no to it, which is exactly the standing accusation the decline exists to remove.
+     * A refusal that arrives late is a refusal that was not believed.
+     */
+    setAside?: readonly string[];
 }
 
 /** What today has produced so far. */
@@ -105,6 +138,29 @@ export const rewardOf = (entry: BoardEntry): number | undefined =>
     entry.kind === ChoreKind.oppdrag ? entry.reward : undefined;
 
 /**
+ * Whether a card offers «Ikke i dag» beside its «done».
+ *
+ * Work still to do, and nothing else. The two exclusions are not symmetric and both matter:
+ *
+ *   • **Finished work.** Offering to set aside a chore that is already ticked would let a child
+ *     "decline" something she has done and been paid for. It reads harmlessly on screen, the
+ *     server would accept it — `DeclineValidator` deliberately refuses nothing — and
+ *     `Board.SetAsideToday` would then keep showing the card anyway because completing wins. The
+ *     result is a control that appears to do nothing, on the one card where the child has already
+ *     succeeded. That is the failure nobody would report.
+ *   • **Locked work.** A teaser is a preview of what levelling up makes possible, not a claim
+ *     about today. There is nothing there to refuse, so offering a refusal would invent a demand
+ *     in order to let her decline it.
+ *
+ * A celebrating card is excluded by the same test, because it reads as `'done'` for the 480 ms
+ * before it settles — which is right: the answer has already been given.
+ *
+ * @param status What the card is doing right now.
+ * @returns True when the card should draw the decline beside its completion.
+ */
+export const offersDecline = (status: ChoreStatus): boolean => status === 'due';
+
+/**
  * Sorts a board query result into the three bands, applying whatever the screen knows locally.
  *
  * @param entries Today's board, straight off `BoardEntry.ForMember`.
@@ -115,6 +171,7 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
     const settled = signals.settled ?? [];
     const celebrating = signals.celebrating ?? [];
     const failed = signals.failed ?? [];
+    const setAside = signals.setAside ?? [];
 
     const due: BoardCard[] = [];
     const done: BoardCard[] = [];
@@ -129,15 +186,24 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
         const looksDone = entry.isDone || settled.includes(id) || isCelebrating;
         const sitsInDone = entry.isDone || settled.includes(id);
 
+        // A chore set aside today leaves the board outright — no band, no grey card, no divider it
+        // sinks under. Completing it wins, exactly as `Board.SetAsideToday` decides it server-side:
+        // a chore set aside here and then ticked on another device comes back with `isDone` and is
+        // shown, because "I changed my mind" must not be the one action the board refuses to draw.
+        if (setAside.includes(id) && !looksDone) continue;
+
+        const status: ChoreStatus = isOutOfReach ? 'locked' : looksDone ? 'done' : 'due';
+
         const card: BoardCard = {
             id,
             entry,
-            status: isOutOfReach ? 'locked' : looksDone ? 'done' : 'due',
+            status,
             reward: rewardOf(entry),
             levelsUntilUnlocked: entry.levelsUntilUnlocked,
             celebrating: isCelebrating,
             busy: signals.busy === id,
             failed: failed.includes(id),
+            canDecline: offersDecline(status),
         };
 
         if (isOutOfReach) {
@@ -177,6 +243,13 @@ export const totalsFor = (cards: readonly BoardCard[]): DayTotals =>
 export const isDayComplete = (groups: BoardGroups): boolean =>
     groups.due.length === 0 && groups.done.length > 0;
 
-/** Whether there is no work on the board at all today — nothing due, and nothing done either. */
+/**
+ * Whether there is no work on the board at all today — nothing due, and nothing done either.
+ *
+ * A day whose every card was set aside lands here, and it is deliberately indistinguishable from a
+ * day the schedule left empty. Both are true statements: nothing is on the board. Telling them
+ * apart would need a second empty state phrased about what the member declined, and that sentence
+ * is a count of refusals with the number spelled out in words.
+ */
 export const isBoardBare = (groups: BoardGroups): boolean =>
     groups.due.length === 0 && groups.done.length === 0;
