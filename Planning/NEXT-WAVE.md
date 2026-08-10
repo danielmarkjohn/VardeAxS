@@ -53,24 +53,22 @@ cannot be recovered, and the app's whole proposition is that the record accumula
 
 ## 2. Defects a person can reach today
 
-- **The task sheet never clears its command**, so an undated task silently inherits the previous
-  task's due date, and an empty date box shows the English `"due is required"`. One line fixes the
-  wording; clearing after a successful save is the other half.
-- **A parent cannot add a PIN-less member**, though [D12](Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md)
-  says they may and the server is ready for it. Declaring `Add.Pin` nullable is the clean fix — ⚠️ no
-  Varde command has a nullable property today, so do it deliberately, with specs.
-- **The chore dialog greys out Save with no explanation**, and its comment describes a mechanism that
-  does not exist.
+**None outstanding.** The three that were here — the task sheet inheriting the previous task's due
+date, a parent unable to add a PIN-less member against D12, and the chore dialog greying out Save
+with no explanation — all shipped on 2026-08-10. `Add.Pin` is now the codebase's **first nullable
+command property**, so "every command property is required" is no longer a safe assumption.
+Record → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).
 
-All three → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).
+⚠️ Newly found and **not** fixed: `Progression/Profile/Profile.ts` publishes two query routes with an
+empty roles array, generated from `MemberProfile`'s private `Compose`/`ComposeWithDefaults`. The same
+pattern was removed from `Rewards/Queue` today, and the fix is not the obvious one — a static local
+function lowers straight back to a private static. It needs a sweep across every `[ReadModel]` that
+has private statics.
 
 ---
 
 ## 3. Finish what is now unblocked
 
-- **The fourth `Usually` list.** `ForOccasion` was uncallable from a browser and now is not; the
-  Kitchen module's headline feature — *"what we usually have at Christmas"* — is a rendering job plus
-  a way to choose the occasion.
 - **The Cratis upgrade.** Everything else is on latest. Chronicle 16.20 fails 420 specs against Arc
   21.0 and 34 against Arc 21.2, in the money slices, while both builds stay green and zero-warning.
   **It needs a live stack to settle whether that is the harness or the behaviour** →
