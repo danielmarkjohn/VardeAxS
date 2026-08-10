@@ -201,3 +201,126 @@ is signed in.
 **Not verified:** `/house/*` has never been rendered — no browser, no layout check, no dark-mode
 check. `InboxBadge` has never executed; `CountForMember.use` is exercised by no spec, so the hide
 rule and the `role='status'` announcement are type-checked only.
+
+---
+
+# Second batch — the build agents
+
+## The shared-chore double payment
+
+**Reproduced, and worse than the record said.** Against unfixed code a second member completing a
+chore a sibling had already done that day was **accepted and credited 15 kr**, with the harness
+reporting `Actual errors:` — empty. Nothing refused it at all. The record had described it as "paid
+twice"; it was not even refused.
+
+**The prescribed implementation did not survive contact, and the reason is the most valuable thing in
+this report.** The brief said to use `MustAsync` reading every `MemberCompletionLog` through
+`IReadModels`. That was built first and **cannot be specified**:
+
+```
+Cratis.Chronicle.Testing.GrainNotAvailableInTestScenario: Grain 'IReadModel' with the string key
+'Varde.Progression.Standing.MemberCompletionLog#testing' is not available in test scenarios
+```
+
+**And Arc catches a throwing validator and refuses the command with a generic message.** So
+`ShouldNotBeSuccessful()` *and* `ShouldHaveValidationErrors()` were both green against a rule that
+never ran. `ShouldHaveValidationErrorFor` is the only reason it was caught. **No validator anywhere
+in the tree uses `GetInstances` — only query methods do.**
+
+On the constraint question the record left open: composite keys **are** expressible —
+`IUniqueConstraintBuilder.On<T>(params Expression<Func<T,object>>[])`. The blocker is the *condition*:
+`IConstraintBuilder` has no predicate and `ChoreCompleted` carries no notion of shared work, so an
+unconditional `(ChoreId, CompletedOn)` constraint would also refuse two children making their own
+beds. The validator read therefore stands, **with a real and unmeasured race window**, written into
+the code rather than glossed.
+
+Detail the record got wrong: **six** seed chores are unassigned, not five. Five are marked shared;
+**`Sortere sokker` stays unshared on purpose** — open to anyone, but everybody has their own socks.
+That contrast is the case proving the flag cannot be inferred, and it is what `smoke.sh`'s control
+section uses.
+
+## Specifying Rewards
+
+**A finding since settled by the browser.** `MemberPreferences.ForMember` never reaches its
+`?? Default(...)` fallback in the harness: `GetInstanceById<MemberPreferences>` returns a **non-null,
+all-zero** instance for a member whose stream carries events the model does not subscribe to, so
+`ShowLevels` arrives `false` and `UnlockLadder.IsUnlocked` returns true unconditionally. The agent
+could not tell whether it reached production and said so. **It does not** — the live board renders
+*"Vaske bilen · Opens near the top · 3 levels to go"*, so the ladder gates correctly against a real
+Mongo. It is a spec-harness artefact, and it still makes any command spec relying on `ForMember`'s
+defaults prove nothing.
+
+Other measurements worth keeping:
+
+- **`RewardsMessages.Claim_RewardMustExist` is unreachable.** Validation rejects before `Provide`
+  runs, so its branch and both translations can never be shown. Dead text in two resx files.
+- **A `ReadModelScenario<T>` blends events across event sources.** Seeding two members through one
+  scenario put one child's 10 kr on top of the other's 90. One scenario per member.
+- **`CommandScenario.Given…Events(…)` seeds read models without advancing the sequence tail.** After
+  a command appending one event the tail is `0` however many events were seeded — worth knowing
+  before someone "fixes" a tail assertion.
+- **v21's `ShouldHaveValidationErrors()` now throws** when the rejection was caused only by
+  `DependencyUnavailable`, so half the ARC0013 trap is closed at package level. The half that
+  remains — passing when a *different* rule fires — is the half the precise form fixes.
+
+## Converting the sixty blanket assertions
+
+**None of the sixty failed when made precise.** Every one was already green for the reason it
+claimed, and every one already set a caller role. The suite was in better shape than the audit
+implied; that is recorded as plainly as a defect would have been.
+
+The yield came from the **nine new null-payload specs**, where eight of nine authored-message
+assertions failed on first run — see
+[`../backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](../backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).
+
+Deliberately **not** extended to the remaining eight slices carrying `RuleFor(command => command)`,
+because the mutation showed such specs do not protect the form. `Calendar/Schedule` was skipped for a
+different reason: its `EndsAt` is genuinely optional, so omitting it is valid input.
+
+## The five module surfaces
+
+**Calendar** found the trap that matters most: **a *value* import from the `Components` barrel breaks
+any specced state module** — `primereact/dropdown` resolves as a directory import Node rejects under
+Vitest, so the spec files fail to *load*. Independently reproduced afterwards: it took the suite from
+370 tests in 52 files to **350 in 48**, and the twenty lost specs appear nowhere as failures. Now in
+[`../../.ai/rules/react.md`](../../.ai/rules/react.md).
+
+**Routines** found that **both shells already render a `PageShell`**, so copying `BoardPage`'s shape
+verbatim nests two — `BoardPage` owns one only because it is mounted directly in `App.tsx`. Four
+pages had done it. Fixed. It shows only in the loading branch, and no gate catches it either way.
+Routines also declined to build «Ikke i dag» per-step decline, because `NEURODIVERGENCE.md` §3.8
+wants one and `ROUTINES.md` has none — a product decision rather than an omission to make silently.
+And it flags that **`no/chores.ts` glosses *plikt* as «skal gjøre»**, which §4.8 calls the highest
+value-per-character edit in that document.
+
+**Kitchen** corrected the workaround this session had been handing out: **`dotnet msbuild
+-getItem:EditorConfigFiles` cannot confirm the `.globalconfig` fix**, because the removal runs
+`BeforeTargets="CoreCompile"` and `-getItem` is evaluation-only — it still lists both files. It can
+detect the problem; only a mutation can confirm the fix. Kitchen proved its own gate by planting an
+unused private field and watching **IDE0051** appear. Its honest judgement on `UsuallyPage`:
+*shippable, but it ships without the reason the module exists*, since `ForOccasion` is the query
+`KITCHEN.md` opens with.
+
+**Planning** found that **`Reopen` cannot be a board affordance** — both board queries filter to
+`IsOpen()`, so a closed task vanishes — and built an undo strip instead. A fifth band, `elsewhere`,
+turned out unavoidable under `ForHousehold`. And the brief's warning that Planning answers a
+Norwegian household in English is **stale**: `PlanningMessages.resx` has landed.
+
+**Notifications** kept the defaults table server-side deliberately, because `ForMember` already
+resolves every kind through `WantsToHearAbout` and copying `NOTIFICATIONS.md`'s table into a state
+module would freeze a server-side default change out of the settings screen. It also corrected the
+briefed hint text, which claimed a disabled kind "stays in the inbox" — `Inbox.cs:115` filters on the
+preference, so it does not.
+
+⚠️ **One claim from that agent was wrong and is corrected here:** it reported that frontend spec files
+are not type-checked by any gate. They are. A planted `const x: number = 'not a number'` in a `for_*`
+spec makes `yarn compile` exit 1, and 0 again once reverted. The tsconfig exclusion keeps specs out
+of the bundle, not out of the check — now stated in
+[`../../.ai/rules/specs.md`](../../.ai/rules/specs.md).
+
+## What none of them did
+
+**No module agent saw its own work in a browser.** Every layout, tap target, dark-mode contrast and
+Norwegian sentence in the five new surfaces is compile-, lint- and spec-verified and **visually
+unverified** — except the four `/house/*` screens the orchestrator loaded afterwards. None of the
+Norwegian written today has had a native speaker read it.
