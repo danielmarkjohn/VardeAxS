@@ -1,15 +1,25 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
-import { AtThisTimeOfYear, MostOften, NotForALongTime } from './Usually';
-import { UsuallyView, type MemoryList } from './UsuallyView';
-import { rememberedCards } from './usuallyState';
+import { Today as BalanceToday } from '../Balancing/Balancing';
+import { toDateParts, type DateParts } from '../kitchenDates';
+import { occasionsIn } from '../kitchenTags';
+import type { Occasion } from '../Occasion';
+import { OccasionPickerSheet } from './OccasionPickerSheet';
+import { AtThisTimeOfYear, ForOccasion, MostOften, NotForALongTime } from './Usually';
+import { UsuallyView, type MemoryList, type OccasionMemory } from './UsuallyView';
+import { occasionInFocus, rememberedCards } from './usuallyState';
+
+/** Today, as the browser sees it. Only ever the fallback — see the note in {@link UsuallyPage}. */
+const browserToday = (): DateParts => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+};
 
 /**
  * What the household usually has — the institutional-memory payoff.
  *
- * Three snapshot queries, none of which takes a parameter, and all of which are open to everybody in
- * the house. They are read-only and nothing on this panel writes anything, so there is no refresh to
- * arrange: the panel is re-read whenever the screen it sits on is mounted.
+ * Four snapshot queries, all of them open to everybody in the house. Nothing on this screen writes
+ * anything, so there is no refresh to arrange: it is re-read whenever it is mounted.
  *
  * Mounted at `/house/usually`. It began as a footer panel under `/house/meals`, because `HouseShell`
  * was not this module's file to edit at the time — the design brief named both arrangements ("as a
@@ -17,16 +27,42 @@ import { rememberedCards } from './usuallyState';
  * its own path now, which is the shape the brief preferred: the week and the household's history
  * with a dish are two questions, and the second one was arriving unasked underneath the first.
  *
- * ⚠ **`ForOccasion` is available but not yet drawn here** — the query that answers "what do we
- * usually have at Christmas". It was unreachable when this screen was built, because the proxy
- * generator dropped its enum parameter; that is fixed, and it now takes a `DishOccasions` mask, so
- * `ForOccasion.use({ occasion: Occasion.christmas })` works. The fourth list is owed work rather
- * than a blocked one. See {@link UsuallyView}.
+ * ── The occasion list, and where its occasion comes from ─────────────────────────────────────────
+ *
+ * `ForOccasion` is the query the whole module is arranged around, and the only one here that takes
+ * an argument. Its argument is a **mask**, so an occasion is not a selection out of seven but a set
+ * of them — {@link OccasionPickerSheet} is where the household changes it, and where the reasoning
+ * for that shape rather than a dropdown is written down. Until they do, {@link occasionInFocus}
+ * answers: the season if there is one, and Christmas otherwise.
+ *
+ * ── Where "today" comes from ─────────────────────────────────────────────────────────────────────
+ *
+ * `MealBalance.on` — the server's own answer, resolved through `IHouseholdClock` in the household's
+ * time zone — with the browser's date as the fallback and nothing more. That is a whole-diary read
+ * to learn a date, which is worth stating plainly: the reason it is worth it is that the occasion
+ * this screen opens on has to agree with the season `AtThisTimeOfYear` used, and that one is
+ * computed on the server. A tablet whose clock had drifted over the turn of December would put
+ * "around now, other years" and "what we usually have at Christmas" on either side of the same
+ * screen disagreeing about whether jul had started.
  */
 export const UsuallyPage = () => {
     const [seasonal] = AtThisTimeOfYear.use();
     const [forgotten] = NotForALongTime.use();
     const [staples] = MostOften.use();
+    const [balance] = BalanceToday.use();
+
+    /** The occasion the household asked for, or `undefined` while the default still stands. */
+    const [asked, setAsked] = useState<Occasion | undefined>(undefined);
+    const [picking, setPicking] = useState(false);
+
+    const today = toDateParts(balance.data?.on) ?? browserToday();
+
+    // Keyed on the day rather than on the object: `toDateParts` and `browserToday` each build a
+    // fresh one every render, so the identity changes on every pass while the date it names does not.
+    const dayKey = `${today.year}-${today.month}-${today.day}`;
+    const occasion = useMemo(() => asked ?? occasionInFocus(today), [asked, dayKey]);
+
+    const [remembered] = ForOccasion.use({ occasion });
 
     const lists = useMemo<readonly MemoryList[]>(
         () => [
@@ -52,5 +88,30 @@ export const UsuallyPage = () => {
         ]
     );
 
-    return <UsuallyView lists={lists} />;
+    const forOccasion = useMemo<OccasionMemory>(
+        () => ({
+            occasions: occasionsIn(occasion),
+            dishes: rememberedCards(remembered.data),
+            loading: remembered.isPerforming,
+            onChoose: () => setPicking(true),
+        }),
+        [occasion, remembered.data, remembered.isPerforming]
+    );
+
+    return (
+        <>
+            <UsuallyView occasion={forOccasion} lists={lists} />
+
+            {picking && (
+                <OccasionPickerSheet
+                    chosen={forOccasion.occasions}
+                    onClose={() => setPicking(false)}
+                    onConfirm={mask => {
+                        setAsked(mask);
+                        setPicking(false);
+                    }}
+                />
+            )}
+        </>
+    );
 };
