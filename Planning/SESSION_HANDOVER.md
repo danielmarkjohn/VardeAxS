@@ -131,7 +131,7 @@ which D12 had permitted on the server and the form had refused.
 
 ## 6. What needs you
 
-Five items, none an agent's call — all listed with their reasoning in
+Six items, none an agent's call — all listed with their reasoning in
 [`NEXT-WAVE.md`](NEXT-WAVE.md) §4. The two that matter most:
 
 1. **`UX.md` §4.1 contradicts D3** — per-member XP bars on the shared kitchen kiosk ranks household
