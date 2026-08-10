@@ -17,6 +17,7 @@ import {
 import strings, { format } from 'Strings';
 
 import { ChoreKind } from '../ChoreKind';
+import { Weekdays } from '../Weekdays';
 import { Define } from '../Define/Define';
 import { canPay, unsetMemberId } from './choresPageState';
 
@@ -108,9 +109,22 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
                 unlocksAt: 1,
                 reward: 0,
                 experience: 10,
-                // Left at Weekdays.none deliberately — `DefineValidator` rejects it, so a parent has
-                // to make an explicit choice rather than silently defining a chore nobody is ever
-                // expected to do.
+                /*
+                 * `Weekdays.none`, written onto the command rather than left to the field.
+                 *
+                 * `DefineValidator` rejects it and says `Define_ScheduleMustHaveADay` in the
+                 * household's language, so a parent has to make an explicit choice rather than
+                 * silently defining a chore nobody is ever expected to do — and now hears why.
+                 *
+                 * ⚠ Omitting it here does NOT leave the property at `Weekdays.none`; it leaves it
+                 * `undefined`. `HomeWeekdaysField`'s `defaultValue` is what the toggle DISPLAYS and
+                 * is never written back to the command, and the `required` prop only draws the
+                 * asterisk. An unset property fails the client's own required-property check, which
+                 * `CommandForm` derives `isValid` from — so Save greyed out with nothing beside it,
+                 * and the localized refusal could only ever fire on the tap-a-day-then-untap-it
+                 * path. The sentinel is what puts the explanation back in front of the parent.
+                 */
+                schedule: Weekdays.none,
                 assignedTo: Guid.parse(unsetMemberId),
                 isSharedWork: false,
             }}

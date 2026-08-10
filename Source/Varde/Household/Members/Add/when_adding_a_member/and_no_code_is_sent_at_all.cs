@@ -4,16 +4,24 @@ using AddMember = Varde.Household.Members.Add.Add;
 namespace Varde.Household.Members.Add.when_adding_a_member;
 
 /// <summary>
-/// An omitted code comes back as a rejection rather than as an exception.
+/// A parent whose form never sent a code field at all is still refused, in the household's language.
 /// </summary>
 /// <remarks>
 /// The sibling spec sends <see cref="Varde.Identity.Pin.NotSet"/> — a parent who was offered a code
 /// and given none. This one sends no field at all, which leaves the concept <see langword="null"/>.
+/// The two arrive by different routes and must reach the same answer, because a browser that omits
+/// the key and a browser that sends an empty string are the same household making the same mistake.
 /// <para>
-/// ⚠️ Arc answers a missing concept before the validator is reached, so
-/// <c>Add_ParentMustHaveAPin</c> never fires on this path and is deliberately not asserted; the
-/// caller gets Arc's hardcoded English <c>"The value is required."</c> instead. See the fuller note
-/// on <c>SetPin</c>'s twin of this spec, including the mutation that established it.
+/// ⚠️ <b>This spec is the reason <c>Add.Pin</c> is declared <c>Pin?</c>.</b> While it was
+/// non-nullable, Arc's <c>RequiredConceptFilter</c> answered this path before the validator ran, so
+/// the assertion below could only say "rejected on a rule" — the caller actually received Arc's
+/// hardcoded English <c>"The value is required."</c>, and <c>Add_ParentMustHaveAPin</c> never fired.
+/// Making the property nullable moves the answer to <see cref="AddValidator"/>, which is the only
+/// one of the two that can speak Norwegian. Undo the <c>?</c> and this file is what goes red.
+/// </para>
+/// <para>
+/// <c>SetPin</c> still carries a non-nullable PIN and therefore still has the old behaviour; its
+/// twin of this spec records that, and the form that drives it always sends the field.
 /// </para>
 /// </remarks>
 public class and_no_code_is_sent_at_all : given.an_administrator_adding_a_member
@@ -21,9 +29,12 @@ public class and_no_code_is_sent_at_all : given.an_administrator_adding_a_member
     readonly DisplayName _name = $"Mamma {Guid.NewGuid():N}";
 
     async Task Because() => Result = await Scenario.Validate(
-        new AddMember(_name, "owl", MemberRole.Parent, null!));
+        new AddMember(_name, "owl", MemberRole.Parent, null));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
+
+    [Fact] void should_say_a_parent_must_have_a_code_rather_than_answering_in_english() =>
+        Result.ShouldHaveValidationErrorFor(HouseholdMessages.Add_ParentMustHaveAPin);
 
     [Fact] void should_turn_it_down_on_a_rule_rather_than_on_the_validator_falling_over() =>
         Result.ShouldHaveValidationErrorBecauseOf(ValidationResultReason.Rule);

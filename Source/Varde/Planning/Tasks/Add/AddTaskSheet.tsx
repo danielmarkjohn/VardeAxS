@@ -60,13 +60,18 @@ export const AddTaskSheet = ({ open, members, onClose, onAdded }: AddTaskSheetPr
         setProblems([]);
         setBusy(true);
 
-        const due = dueToSend(draft);
-        const note = noteToSend(draft);
-
+        /*
+         * Every property, every time — none of these is conditional, and that is load-bearing twice
+         * over. The command instance is built once by `useCommand` and the board keeps this sheet
+         * mounted forever, so a property left unassigned still holds what the previous save put
+         * there; and the client refuses to send a command whose property is unset at all, answering
+         * `'due is required'` in hardcoded English before it makes the request. `dueToSend` resolves
+         * an empty date box to the backend's own unset sentinel for both reasons.
+         */
         add.title = titleToSend(draft);
-        add.note = note ?? '';
+        add.note = noteToSend(draft) ?? '';
         add.owner = Guid.parse(draft.owner || emptyOwner);
-        if (due) add.due = DateOnly.parse(due);
+        add.due = DateOnly.parse(dueToSend(draft));
 
         const result = await add.execute();
         setBusy(false);
@@ -80,6 +85,12 @@ export const AddTaskSheet = ({ open, members, onClose, onAdded }: AddTaskSheetPr
             );
             return;
         }
+
+        // Belt as well as braces. The assignments above already leave nothing stale, but the next
+        // property somebody adds to `Add` will be written here conditionally — that is how the
+        // sticky due date happened — and a cleared instance turns that mistake into a refusal the
+        // server can explain rather than a wrong value nobody sees.
+        add.clear();
 
         setDraft(emptyTaskDraft);
         onAdded();

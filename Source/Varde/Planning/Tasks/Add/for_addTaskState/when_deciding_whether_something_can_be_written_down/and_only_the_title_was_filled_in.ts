@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    dueToSend,
-    emptyTaskDraft,
-    isReadyToSave,
-    noteToSend,
-    titleToSend,
-} from '../../addTaskState';
+import { emptyTaskDraft, isReadyToSave, noteToSend, titleToSend } from '../../addTaskState';
 
 describe('when deciding whether something can be written down and only the title was filled in', () => {
     const justATitle = { ...emptyTaskDraft, title: 'Ring rørleggeren' };
@@ -41,11 +35,5 @@ describe('when deciding whether something can be written down and only the title
         expect(noteToSend({ ...justATitle, note: ' Bestill dekkskift ' })).toBe(
             'Bestill dekkskift'
         );
-    });
-
-    it('should send a day only once a whole one has been typed', () => {
-        expect(dueToSend(justATitle)).toBeUndefined();
-        expect(dueToSend({ ...justATitle, due: '2026-08' })).toBeUndefined();
-        expect(dueToSend({ ...justATitle, due: '2026-08-12' })).toBe('2026-08-12');
     });
 });

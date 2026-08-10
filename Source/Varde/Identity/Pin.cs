@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Varde.Identity;
 
 /// <summary>
@@ -49,8 +51,17 @@ public record Pin(string Value) : ConceptAs<string>(Value)
     /// unset, and every caller here is either a validator — where dereferencing an absent concept
     /// throws <i>out of</i> the validator instead of producing a validation error (analyzer
     /// ARC0013) — or a <c>Provide</c> that runs before anything has proved the field arrived.
+    /// <para>
+    /// <c>NotNullWhen</c> is what lets a caller write
+    /// <c>WasGiven(Pin) ? hasher.Hash(Pin) : PinHash.NotSet</c> without a null-forgiving <c>!</c>.
+    /// Without it, a command declaring its PIN as <c>Pin?</c> — which
+    /// <c>Household/Members/Add</c> does, and must — cannot pass the value on to
+    /// <see cref="IPinHasher.Hash"/> inside the true branch, and the obvious way out is a <c>!</c>
+    /// that suppresses the one check standing between an absent code and a
+    /// <see cref="NullReferenceException"/>.
+    /// </para>
     /// </remarks>
-    public static bool WasGiven(Pin? pin) => !string.IsNullOrEmpty(pin?.Value);
+    public static bool WasGiven([NotNullWhen(true)] Pin? pin) => !string.IsNullOrEmpty(pin?.Value);
 }
 
 /// <summary>
