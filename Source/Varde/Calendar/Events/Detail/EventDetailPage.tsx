@@ -1,13 +1,115 @@
-import { EmptyState } from 'Components';
+import { useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+
+import { Guid } from '@cratis/fundamentals';
+import { EmptyState, PageShell } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { commandProblemsOrFallback } from '../../../commandProblems';
+import { Everyone } from '../../../Progression/Profile/Profile';
+import { Cancel } from '../Cancel/Cancel';
+import { ChangesTo } from './ChangeLog';
+import { EventById } from './Detail';
+import { EventDetailScreen } from './EventDetailView';
+import { buildEventDetail, buildMoves } from './eventDetailState';
+
 /**
- * One event, opened from the week.
+ * One entry, at `/house/calendar/:eventId`.
  *
- * Placeholder, replaced by the Calendar module's frontend. Mounted from `HouseShell` at
- * `/house/calendar/:eventId`, so the event id arrives through `useParams` rather than through a
- * prop — the row that opened it and the browser's back button then behave the same way.
+ * The id arrives through `useParams` rather than as a prop, so the row that opened the entry and
+ * the browser's back button behave the same way and a link into it can be shared inside the house.
+ *
+ * Two queries, because there are two read models on this one stream and there have to be:
+ * `CalendarEventDetail` maps `EventRescheduled` onto root-level properties with `SetFrom`, and a
+ * children collection alongside those mappings is the combination that comes back silently empty.
+ * `ChangesTo` is the second model, and it is what makes the old day showable at all.
+ *
+ * ⚠ `AllEvents` in the same proxy is an observable query and is deliberately not used: every
+ * observable query in this application currently resolves to an empty set, a live platform defect
+ * tracked separately. `EventById` is the snapshot form and answers the same question for one entry.
+ *
+ * The cancel command is offered to everybody and refused by the server where it should be — a child
+ * may call off her own entries and not her sister's, and that rule reads `IMemberSession` on the
+ * server rather than being guessed at here. Whatever it says comes back already localized and is
+ * rendered untouched.
  */
-export const EventDetailPage = () => (
-    <EmptyState icon='calendar' title={strings.calendar.nav.event} />
-);
+export const EventDetailPage = () => {
+    const { eventId } = useParams();
+    const { surface } = useSurfaceMode();
+    const navigate = useNavigate();
+
+    const isReadable = !!eventId && Guid.isGuid(eventId);
+    const calendarEvent = isReadable ? Guid.parse(eventId) : Guid.empty;
+
+    const [detail, refreshDetail] = EventById.when(isReadable).use({ calendarEvent });
+    const [log] = ChangesTo.when(isReadable).use({ calendarEvent });
+    const [profiles] = Everyone.use();
+    const [cancel] = Cancel.use();
+
+    const [confirmingCancel, setConfirmingCancel] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [problems, setProblems] = useState<readonly string[]>([]);
+
+    const refresh = useRef(refreshDetail);
+    refresh.current = refreshDetail;
+
+    const view = useMemo(() => buildEventDetail(detail.data), [detail.data]);
+    const moves = useMemo(() => buildMoves(log.data), [log.data]);
+
+    const members = useMemo(
+        () =>
+            (profiles.data ?? []).map(profile => ({
+                memberId: profile.memberId,
+                name: profile.name,
+                avatar: profile.avatar,
+            })),
+        [profiles.data]
+    );
+
+    const callOff = async () => {
+        setBusy(true);
+        setProblems([]);
+
+        cancel.calendarEvent = calendarEvent;
+        const result = await cancel.execute();
+        setBusy(false);
+
+        if (!result.isSuccess) {
+            setProblems(
+                commandProblemsOrFallback(
+                    result.validationResults.map(rejection => rejection.message),
+                    result.exceptionMessages,
+                    strings.calendar.cancel.refused
+                )
+            );
+            return;
+        }
+
+        setConfirmingCancel(false);
+        await refresh.current({ calendarEvent });
+    };
+
+    if (isReadable && !view.exists && detail.isPerforming) {
+        return (
+            <PageShell variant={surface}>
+                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            </PageShell>
+        );
+    }
+
+    return (
+        <EventDetailScreen
+            detail={view}
+            moves={moves}
+            members={members}
+            surface={surface}
+            confirmingCancel={confirmingCancel}
+            busy={busy}
+            problems={problems}
+            onBack={() => navigate('/house/calendar')}
+            onConfirmCancel={setConfirmingCancel}
+            onCancel={() => void callOff()}
+        />
+    );
+};
