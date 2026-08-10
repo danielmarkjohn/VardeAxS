@@ -29,6 +29,85 @@ const household = {
     },
 
     /**
+     * The parent home — the screen a parent lands on, listing what is waiting for them.
+     *
+     * ⚠ **Every string here names a thing the reader has not done. None of them says anything about
+     * another person.** "Not handed over" is a debt of mine; "Emily" appears only as who it is owed
+     * to. There is no sentence in this block about how anybody is doing, and adding one turns the
+     * screen into the private performance record `NEURODIVERGENCE.md` §6.13 refuses by name.
+     *
+     * The register is the parent surfaces' — denser than a child's board, and declarative rather than
+     * imperative throughout (§3.1): the home states what is open, and never tells anyone to go and do
+     * it. "Not handed over", not "Pay Emily now".
+     *
+     * Words naming Planning's own objects — the day a task is wanted by, an unowned task — are read
+     * from `planning.tasks` rather than copied here, the same way the household shell's pills take
+     * their labels from the module whose screen they open.
+     */
+    home: {
+        /** The `/parent/home` pill. */
+        nav: 'Home',
+        /**
+         * Accessible name for the unread count drawn on the Home pill.
+         *
+         * A number in a circle says nothing out loud. Deliberately the same sentence as the household
+         * shell's badge, because it is the same fact reaching the same person on a second surface —
+         * see decision D15.
+         */
+        unreadBadge: '{count} waiting',
+
+        title: 'What needs me',
+        /** One line naming the three things, so the screen explains itself on first open. */
+        subtitle: 'Money, notices and tasks that are still open.',
+
+        /**
+         * ⚠ Celebrate-tone, not a grey "no items". Nothing owed, nothing unread and nothing come due
+         * is the single best state this screen can be in, and rendering it as an absence throws that
+         * away. Stated as a fact rather than as praise — the app records, and the warmth comes from
+         * the room.
+         */
+        clear: {
+            title: 'Nothing is waiting',
+            description: 'No money to hand over, no notices, nothing dated today or earlier.',
+        },
+
+        money: {
+            /** The corpus's own wording for this state — `NEURODIVERGENCE.md` §3.1. */
+            title: 'Not handed over',
+            /**
+             * The day of the oldest unpaid chore, beside the amount.
+             *
+             * ⚠ A date, never an age. §4.7 asks for exactly this line — "«Emily · 18 kr · eldste fra
+             * 12. juli». Never a badge that escalates, never red, never a count of days" — because a
+             * date is a fact about a chore that was done, while "waiting 23 days" is a score against
+             * the person reading it.
+             */
+            oldest: 'oldest from {day}',
+            action: 'Open the payout queue',
+        },
+
+        unread: {
+            title: 'Waiting in the inbox',
+            /** Singular, so the commonest case does not read like a machine. */
+            one: 'One notice is waiting.',
+            many: '{count} notices are waiting.',
+            /** The inbox lives on the household shell — `/house/inbox`, decision D13. */
+            action: 'Open the inbox',
+        },
+
+        tasks: {
+            /**
+             * Flat and factual. Not "overdue", not a count, and not in red — §3.11.9 rules out saying
+             * "3 overdue" at a person who is already aware, and the heading has nowhere to put one.
+             */
+            title: 'Dated today or earlier',
+            /** Said when the board holds more than the home draws. */
+            more: '{count} more on the board',
+            action: 'Open the task board',
+        },
+    },
+
+    /**
      * The member's own switches for the levelling game, on their own progress screen.
      *
      * ⚠ Every label names **what the setting does**, never who is assumed to need it. There is no

@@ -19,6 +19,10 @@ export interface ShellMember {
 /**
  * The parent screens, as route segments under the shell's base path.
  *
+ * `home` is first and is the landing. It is the only screen here that does no work of its own: it
+ * composes three queries that already exist and hands the parent back to the screen that owns each
+ * one. Everything after it is a place work actually happens.
+ *
  * The last four are authoring counterparts to screens in the household shell: `tasks` hands work
  * out while `/house/lists` is kept together, `kitchen` plans the week while `/house/meals` answers
  * what is for dinner, `routineplans` writes the steps while `/house/routines` walks them, and
@@ -29,6 +33,7 @@ export interface ShellMember {
  * it should — see decision D13.
  */
 export const parentPaths = {
+    home: 'home',
     payouts: 'payouts',
     chores: 'chores',
     rewards: 'rewards',
@@ -43,6 +48,38 @@ export const parentPaths = {
 /** One of the parent screens. */
 export type ParentScreen = (typeof parentPaths)[keyof typeof parentPaths];
 
+/**
+ * Where the parent shell is mounted, as `App.tsx` mounts it.
+ *
+ * Must match `<Route path='/parent/*' element={<AppShell />} />` and there is no way to derive it
+ * from here — a descendant `<Routes>` is deliberately ignorant of the path it hangs off.
+ */
+export const parentRoot = '/parent';
+
+/**
+ * The absolute path of a parent screen.
+ *
+ * ⚠ **Absolute, and that is the whole point of this function.** A bare `to='payouts'` on a `NavLink`
+ * rendered inside a descendant `<Routes>` does not resolve against the shell's mount path — it
+ * resolves against **the current location**. Measured in a browser: standing on `/parent/home`, the
+ * nine pills rendered `href="/parent/home/payouts"`, `href="/parent/home/chores"` and so on, none of
+ * which any route matches. They fell through to the shell's catch-all, whose `<Navigate>` was
+ * relative for the same reason, so each redirect appended another segment: one tap produced a URL
+ * with two hundred `/home` segments in it and a page with navigation and no screen under it.
+ *
+ * Nothing in the suite can see this. The paths are right, the routes are right, every spec here
+ * passes, and the bug lives entirely in what the router resolves a relative string against at
+ * runtime — which is why it survived until somebody pointed a browser at the shell.
+ *
+ * ⚠ `houseShellState` has the identical defect and this is not the place to fix it; decision D13
+ * keeps the two shells independent, and a shared helper is exactly the merge it forbids. The house
+ * shell needs its own copy of this reasoning and its own `houseRoot`.
+ *
+ * @param screen The screen to link to.
+ * @returns The path from the root of the application.
+ */
+export const parentPathTo = (screen: ParentScreen): string => `${parentRoot}/${screen}`;
+
 /** What a screen requires of the member trying to open it. */
 export type ScreenRequirement =
     /** Any parent or administrator. */
@@ -54,8 +91,14 @@ export type ScreenRequirement =
 export interface ParentNavItem {
     /** The route segment, relative to the shell's base path. */
     readonly path: ParentScreen;
-    /** Path into `strings.parent.nav` for the label. */
+    /**
+     * Which label the pill carries.
+     *
+     * Not a path into `strings.parent.nav` any more: `home` is named by the module that owns its
+     * words, the same way every pill in the household shell is. `AppShell.labelFor` resolves it.
+     */
     readonly labelKey:
+        | 'home'
         | 'payouts'
         | 'chores'
         | 'rewards'
@@ -67,6 +110,7 @@ export interface ParentNavItem {
         | 'settings';
     /** The `Icon` name drawn beside the label. */
     readonly icon:
+        | 'map-pin'
         | 'hand-coins'
         | 'list'
         | 'trophy'
@@ -82,15 +126,30 @@ export interface ParentNavItem {
 /**
  * The parent navigation, in the order it is drawn.
  *
- * Pay out is first and stays first. It is the only screen with a deadline attached — the whole
- * reward loop hinges on a parent actually settling, and a queue nobody is shown is a promise that
- * quietly breaks. Everything after it is setup a household touches a few times a year.
+ * **Home is first and is therefore the landing.** Pay out held that place, on the reasoning that it
+ * is the only screen with a deadline attached and that a queue nobody is shown is a promise that
+ * quietly breaks. That reasoning was right and is now better served one level up: the home leads with
+ * what is owed, so a parent still opens the app onto the money, and now also sees the two other open
+ * loops — the unread notices decision D15 promised would appear on a surface a parent already opens,
+ * and the household tasks whose day has come — instead of only the one screen that happened to be
+ * first in a list.
  *
- * The four authoring screens come last, after the chore-and-reward economy they are not part of.
- * All four are `'parent'` rather than `'administrator'`: planning a week of dinners is not the same
- * kind of act as deciding who lives here.
+ * ⚠ Home earns that place by composing three queries and doing nothing else. It must never become a
+ * dashboard: the second tile is where a chart gets proposed, and a chart about a person is the
+ * compliance surface `NEURODIVERGENCE.md` §6.13 refuses. The rule is written into
+ * `parentHomeState.ts`.
+ *
+ * The `map-pin` glyph is the one mark in the set that is not already spoken for, and it happens to
+ * be the right one: a *varde* is a waymarker, and this is the point the parent surfaces are read
+ * from. `house` belongs to the family screen and `inbox` to the household shell's own pill.
+ *
+ * Pay out stays second, ahead of everything else. The four authoring screens come last, after the
+ * chore-and-reward economy they are not part of. All four are `'parent'` rather than
+ * `'administrator'`: planning a week of dinners is not the same kind of act as deciding who lives
+ * here.
  */
 export const parentNavItems: readonly ParentNavItem[] = [
+    { path: parentPaths.home, labelKey: 'home', icon: 'map-pin', requires: 'parent' },
     { path: parentPaths.payouts, labelKey: 'payouts', icon: 'hand-coins', requires: 'parent' },
     { path: parentPaths.chores, labelKey: 'chores', icon: 'list', requires: 'parent' },
     { path: parentPaths.rewards, labelKey: 'rewards', icon: 'trophy', requires: 'parent' },
@@ -203,8 +262,10 @@ export const navItemsFor = (member: ShellMember | null | undefined): readonly Pa
 /**
  * The screen a member should land on when they open the shell with no screen named.
  *
- * Always the payout queue for anyone who can see it, because it is the only parent screen with
- * anything time-sensitive on it.
+ * The home, for anyone who can see it — the one screen that answers "what needs me" without the
+ * parent having to guess which of nine pills holds it. It is first in {@link parentNavItems} and
+ * this reads the first entry rather than naming a screen, so the landing and the leftmost pill can
+ * never disagree.
  *
  * @param member The signed-in member, or nothing when signed out.
  * @returns The landing screen, or `undefined` when there is nothing this member may open.

@@ -1,24 +1,36 @@
 import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 
-import { DeviceSettingsButton, EmptyState, Icon, PageShell, cn } from 'Components';
+import {
+    DeviceSettingsButton,
+    EmptyState,
+    Icon,
+    PageShell,
+    cn,
+    type PageShellVariant,
+} from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
-import strings from 'Strings';
+import strings, { format } from 'Strings';
 
 import {
     landingScreenFor,
     navItemsFor,
+    parentPathTo,
     parentPaths,
     parentShellVariantFor,
     resolveAccess,
+    type ParentNavItem,
     type ScreenRequirement,
     type ShellMember,
 } from './appShellState';
 import { ChoresPage } from './Chores/Catalog/ChoresPage';
 import { HouseholdPage } from './Household/Members/HouseholdPage';
+import type { CurrentMember } from './Identity/identityApi';
 import { useIdentity } from './Identity/IdentityContext';
 import { MealPlannerPage } from './Kitchen/Planner/MealPlannerPage';
+import { CountForMember } from './Notifications/Inbox/Inbox';
 import { NotificationSettingsPage } from './Notifications/Preferences/NotificationSettingsPage';
+import { ParentHomePage } from './ParentHomePage';
 import { TaskBoardPage } from './Planning/Tasks/Board/TaskBoardPage';
 import { FamilyPage } from './Progression/Profile/FamilyPage';
 import { RewardsPage } from './Rewards/Catalog/RewardsPage';
@@ -37,6 +49,71 @@ const navLinkClasses = (isActive: boolean): string =>
             ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
             : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'
     );
+
+/**
+ * What each pill is called.
+ *
+ * Read inside a render rather than at module scope: `strings` resolves against whichever language is
+ * active at the moment it is touched, so a module constant would freeze every label in whatever
+ * language the bundle happened to boot in.
+ *
+ * Eight of the nine labels are the parent module's own words. `home` is not, because the home is not
+ * part of the chore-and-reward economy those strings were written for — it is named by the module
+ * whose screen it opens, which is the same rule `HouseShell.labelFor` follows for all eight of its
+ * pills.
+ */
+const labelFor = (labelKey: ParentNavItem['labelKey']): string =>
+    labelKey === 'home' ? strings.household.home.nav : strings.parent.nav[labelKey];
+
+/**
+ * How many notices are waiting, drawn on the Home pill.
+ *
+ * ⚠ **This is the frontend obligation decision D15 created, and until now it was met in one shell
+ * only.** D15 traded push notifications away — nothing in this application ever arrives uninvited —
+ * on the explicit promise that *"the unread count has to appear on a surface a parent already
+ * opens, rather than only on the inbox itself"*. `HouseShell` has carried that badge on its Inbox
+ * pill since D13; a parent who opened `/parent/payouts` to settle money could not tell that anything
+ * was waiting at all. The badge belongs on this shell as well, and the home is the pill that carries
+ * it because the home is where the count is explained.
+ *
+ * A second, near-identical badge rather than one shared component, deliberately: D13 keeps the two
+ * shells independent so parallel work on either does not collide in the other, and the duplication is
+ * the decision rather than an oversight. `CountForMember` is a query of its own rather than a read of
+ * `MemberInbox.unreadCount`, so the badge costs a number and not a whole inbox on every navigation.
+ *
+ * ⚠ **It takes the count as a prop and must not query for it.** `HouseShell`'s badge runs the query
+ * itself, and copying that here was wrong for a reason only a browser could show: the parent home
+ * renders the same count as a row, so `/parent/home` had **two** `CountForMember` consumers mounted
+ * at once — and Arc gives the data to one of them. Measured: the row said "28 notices are waiting"
+ * while the badge silently vanished from the DOM. Which consumer wins is not something this code
+ * gets to choose, so the version where the *row* loses is the same bug with the information missing
+ * instead of duplicated. {@link SignedInShell} runs the query once and hands the number to both,
+ * which also settles it the way `NOTIFICATIONS.md` asks: one number, so the badge and the sentence
+ * beside it can never disagree.
+ *
+ * ⚠ **Drawn in the primary accent, and never in a status tone.** `NEURODIVERGENCE.md` §4.7 rules out
+ * escalation by name — *"never a badge that escalates, never red, never a count of days"* — and
+ * `tokens.css` states why the accent is the right channel: it is *"interactive chrome"*, chosen to sit
+ * far from every member hue and all four status tones, so *"the app is talking" never reads as "this
+ * is Emma's"*. A count of waiting notices is the app talking, and it is emphatically not `done`,
+ * `due`, `overdue` or `locked`.
+ */
+const InboxBadge = ({ count }: { count: number }) => {
+    if (count <= 0) return undefined;
+
+    return (
+        <span
+            aria-label={format(strings.household.home.unreadBadge, { count })}
+            role='status'
+            className={cn(
+                'inline-flex min-w-6 items-center justify-center rounded-home-pill px-1.5',
+                'bg-home-primary-500 text-home-caption font-bold text-home-primary-on'
+            )}
+        >
+            {count}
+        </span>
+    );
+};
 
 /**
  * The refusal surface.
@@ -104,8 +181,6 @@ export const AppShell = () => {
     const { surface } = useSurfaceMode();
     const { status, member } = useIdentity();
     const access = resolveAccess(member);
-    const landing = landingScreenFor(member);
-    const navItems = navItemsFor(member);
 
     // The kiosk variant does not scroll by design, which is the wrong shape for an admin table —
     // but the phone's column is 760 px on a wall tablet, which is what clipped the tables. See
@@ -123,13 +198,34 @@ export const AppShell = () => {
         );
     }
 
-    if (access !== 'allowed') {
+    if (access !== 'allowed' || !member) {
         return (
             <PageShell variant={variant}>
-                <Refused reason={access} />
+                <Refused reason={access === 'allowed' ? 'signed-out' : access} />
             </PageShell>
         );
     }
+
+    return <SignedInShell member={member} variant={variant} />;
+};
+
+/**
+ * The shell as a signed-in parent sees it: the pill row, the badge, and the routes.
+ *
+ * Split out of {@link AppShell} so that the one query this chrome runs sits **below** the shell's
+ * two early returns. `CountForMember` is keyed on the member, and a hook above a branch that can
+ * return without reaching it changes hook order between renders.
+ *
+ * ⚠ The count is read **once, here**, and handed to both the badge and the home. Two components
+ * calling `CountForMember.use` on one page leaves one of them with the default value — see
+ * {@link InboxBadge}.
+ */
+const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: PageShellVariant }) => {
+    const [unread] = CountForMember.use({ memberId: member.memberId });
+    const unreadCount = unread.data?.count ?? 0;
+
+    const landing = landingScreenFor(member);
+    const navItems = navItemsFor(member);
 
     return (
         <PageShell variant={variant} contentClassName='gap-5'>
@@ -143,13 +239,18 @@ export const AppShell = () => {
                     className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
                 >
                     {navItems.map(item => (
+                        // ⚠ `parentPathTo`, never a bare segment. A relative `to` here resolves
+                        // against the current location rather than the shell's mount path, which
+                        // sent every pill to `/parent/<wherever-you-are>/<screen>`. The reasoning,
+                        // and what it looked like in a browser, is on `parentPathTo`.
                         <NavLink
                             key={item.path}
-                            to={item.path}
+                            to={parentPathTo(item.path)}
                             className={({ isActive }) => navLinkClasses(isActive)}
                         >
                             <Icon name={item.icon} size={20} />
-                            <span>{strings.parent.nav[item.labelKey]}</span>
+                            <span>{labelFor(item.labelKey)}</span>
+                            {item.path === parentPaths.home && <InboxBadge count={unreadCount} />}
                         </NavLink>
                     ))}
                 </nav>
@@ -160,7 +261,27 @@ export const AppShell = () => {
             <Routes>
                 <Route
                     index
-                    element={landing ? <Navigate to={landing} replace /> : <Refused reason='not-allowed' />}
+                    element={
+                        landing ? (
+                            <Navigate to={parentPathTo(landing)} replace />
+                        ) : (
+                            <Refused reason='not-allowed' />
+                        )
+                    }
+                />
+                {/* The landing. It composes three queries that belong to three other slices and
+                    owns none of them — see `parentHomeState.ts` for the one rule that governs what
+                    may appear on it. */}
+                <Route
+                    path={parentPaths.home}
+                    element={
+                        <Screen member={member} requires='parent'>
+                            <ParentHomePage
+                                memberId={member.memberId}
+                                unreadCount={unreadCount}
+                            />
+                        </Screen>
+                    }
                 />
                 <Route
                     path={parentPaths.payouts}
@@ -238,9 +359,19 @@ export const AppShell = () => {
                     }
                 />
 
+                {/* A stale bookmark or a hand-typed path. ⚠ The redirect is absolute for the same
+                    reason the pills are: a relative one resolves against the location that did not
+                    match, so every pass through here appended another segment and the catch-all
+                    redirected to itself until the router gave up. */}
                 <Route
                     path='*'
-                    element={landing ? <Navigate to={landing} replace /> : <Refused reason='not-allowed' />}
+                    element={
+                        landing ? (
+                            <Navigate to={parentPathTo(landing)} replace />
+                        ) : (
+                            <Refused reason='not-allowed' />
+                        )
+                    }
                 />
             </Routes>
         </PageShell>
