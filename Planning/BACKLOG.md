@@ -26,9 +26,11 @@ those mutations has been run. Curating them into the sections below **did not pr
 
 This project has been burned three times by a confident unverified claim, most recently a defect
 written up as unlimited production payouts that turned out to be the spec harness. **Plant the
-defect and watch the gate go red before you believe any row here.** Two items are exceptions and say
-so: the first-boot ruling ([D16](Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md))
-and the open-chore double payment are both being worked now.
+defect and watch the gate go red before you believe any row here.** Several have since been settled by
+measurement rather than reading — the first-boot ruling
+([D16](Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md)), the open-chore
+double payment, the flags enums and the generator defect all shipped on 2026-08-10, and each says so
+in its own row.
 
 Curation reduced the 50 to 49 distinct items — one duplicate pair, recorded under
 [*Superseded*](#superseded--kept-never-deleted-readme-rule-5).
@@ -49,13 +51,11 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   halves and is corrected.
   **Record → [`backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`](backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md).**
 
-- 🟠 **The avatar artwork has never been drawn**, so the picker says *"Tap your own face"* and draws
-  the letters E, P and M. ⚠️ Filed first as a defect; it is not one. `AvatarPicker.tsx:13-15` states
-  that the key list may grow ahead of the artwork and that `Avatar` falls back to a letter on the
-  member's identity colour — the fallback is working as designed. But
-  [D4](Decisions/README.md) makes tapping a *face* how a child signs in, and the catalogue lists
-  twelve animals, so shipping on initials undercuts the mechanism the decision rests on. An unfinished
-  asset task, blocked on nothing.
+- ✅ **The avatar artwork is drawn** — twelve faces, and the picker showing Emily's unicorn, Pappa's
+  bear and Mamma's fox was verified in a browser, so [D4](Decisions/README.md)'s *"Tap your own face"*
+  is now literally true. Each SVG carries its own backdrop, so it is identical in both themes and a
+  child learns one image. ⚠️ One follow-up from the live render: the unicorn reads slightly stern at
+  picker size, and it is the avatar most likely to be chosen by the child this is for.
 
 - 🟢 **The webfont is an unfinished setup step, not a fault.** `/assets/fonts/Lexend-Variable.woff2`
   404s, and `.frontend/index.css:39-45` carries the three-step instruction for fetching and placing
@@ -99,18 +99,21 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   Leaving the command open and the route closed is the one state that is definitely wrong.
   **Record → [`backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md`](backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md).**
 
-- 🟡 **The second integrator pass** — the invoice for building five modules in parallel without a
-  single overlapping diff. Date helpers now duplicated four times, four missing design-system
-  primitives, icons that do not exist, two screens built and mounted nowhere, and one badge drawn in
-  the escalation token against NEURODIVERGENCE §4.7.
+- ✅ **The second integrator pass is done.** The date logic turned out to be in five modules, not
+  four, and `formatDay` meant two different things — lifting them under one name would have silently
+  changed Kitchen's grid. Now `Locales/dates.ts`, chosen because it carries zero runtime imports and
+  so can be re-exported by a pure state module. The Inbox badge moved off the escalation token, and
+  `role='list'` became `PlainList`. ⚠️ Still owed: `Sheet`/`CommandDialog` do not compose, so the two
+  new date fields are unused.
   **Record → [`backlog/IDEA-HOME-the-second-integrator-pass.md`](backlog/IDEA-HOME-the-second-integrator-pass.md).**
 
-- 🟠 **`Kitchen/Usually/ForOccasion` loses its enum parameter in the generated proxy**, so the
-  module's headline feature — *"what we usually have at Christmas"*, which `KITCHEN.md` opens with —
-  cannot be called from the browser at all. `UsuallyPage` ships three of its four lists. A backend
-  generator defect, and worth more than any further frontend work in that module. Already recorded in
-  [`agent-reports/2026-08-10-frontend-preflight-recon.md`](agent-reports/2026-08-10-frontend-preflight-recon.md)
-  with both sides cited.
+- ✅ **`ForOccasion` is callable again.** The proxy generator drops enum query parameters —
+  `IsQueryParameter` admits primitives, concepts and enumerables of those, and an enum matches none,
+  so a caller's argument was reclassified as an injected dependency. The tell that it is a bug: a
+  *nullable* enum is carried, because the nullable clause admits it by accident. Fixed by taking the
+  `DishOccasions` mask the read model already holds. The upstream bug report is written up in
+  [`agent-reports/2026-08-10-session-reports.md`](agent-reports/2026-08-10-session-reports.md), along
+  with the measured table of which parameter types survive generation.
 
 ## Do now — blocked on nothing
 
