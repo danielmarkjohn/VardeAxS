@@ -1,7 +1,9 @@
 using Varde.Chores;
+using Varde.Household.Periods.Register;
 using Varde.Identity;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
+using Periods = Varde.Household.Periods.Periods;
 
 namespace Varde.Routines.Today;
 
@@ -101,6 +103,13 @@ public record RoutineToday(
     /// A member whose routine record has not caught up gets a day where nothing is ticked yet, which
     /// is the right answer for a projection that is behind and not worth a crash over.
     /// </para>
+    /// <para>
+    /// The household's period register is read here and handed to <see cref="StepRevelation"/> rather
+    /// than consulted inside it, so the composition stays a pure function of its inputs. Which day is
+    /// covered by which period is decided once, by <c>Periods.InForceOn</c>, and the chore board asks
+    /// the same function — two surfaces resolving an overlap independently is how they come to
+    /// disagree about what day it is in front of a child who can see both.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<RoutineToday>> ForMember(
@@ -110,7 +119,15 @@ public record RoutineToday(
     {
         var routines = await readModels.GetInstances<Routine>();
         var routineLog = await readModels.GetInstanceById<MemberRoutineLog>(memberId.Value.ToString());
+        var register = await readModels.GetInstanceById<HouseholdPeriods>(HouseholdPeriods.Stream.Value);
 
-        return StepRevelation.ForDay(routines, routineLog, memberId, clock.Today());
+        var today = clock.Today();
+
+        return StepRevelation.ForDay(
+            routines,
+            routineLog,
+            memberId,
+            today,
+            Periods.InForceOn(register, today));
     }
 }

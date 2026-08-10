@@ -1,6 +1,8 @@
+using Varde.Household.Periods.Register;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
 using Varde.Routines.Today;
+using Periods = Varde.Household.Periods.Periods;
 
 namespace Varde.Routines;
 
@@ -37,6 +39,8 @@ public static class StepRevelation
     /// <param name="routineLog">The member's routine record, or null when it has not caught up.</param>
     /// <param name="memberId">The member whose day to build.</param>
     /// <param name="today">The date to build the day for.</param>
+    /// <param name="period">The period the household is living in that day, or nothing on an
+    /// ordinary day.</param>
     /// <returns>The routines that run that day, each with its steps and its current step.</returns>
     /// <remarks>
     /// Anchor order is the enum's own order — see <see cref="Anchor"/>, where the numbering is the
@@ -47,19 +51,47 @@ public static class StepRevelation
     /// greyed out. Nothing is owed on a Saturday by a plan written for school days, and showing it
     /// dimmed would say otherwise.
     /// </para>
+    /// <para>
+    /// <b>A declared period is the third reason a routine is absent, and the only one that depends on
+    /// what kind it is.</b> A <see cref="PeriodKind.Ferie"/> takes out the routines anchored
+    /// <see cref="Anchor.EtterSkolen"/> and nothing else: there is no after-school on a day with no
+    /// school in it, while the other six cues happen exactly as they always did — a holiday morning
+    /// still has a <i>når jeg våkner</i>. A <see cref="PeriodKind.Borte"/> takes out the whole day,
+    /// because a plan for a hallway nobody is standing in is a demand rather than a plan.
+    /// </para>
+    /// <para>
+    /// ⚠️ Nothing is recorded about a suppressed routine, here or anywhere. Ticks are the only fact
+    /// <see cref="MemberRoutineLog"/> holds, and a period leaves no second place for a missed step to
+    /// be counted in later.
+    /// </para>
     /// </remarks>
     public static IEnumerable<RoutineToday> ForDay(
         IEnumerable<Routine> routines,
         MemberRoutineLog? routineLog,
         MemberId memberId,
-        DateOnly today) =>
+        DateOnly today,
+        DeclaredPeriod? period) =>
         [
             .. routines
-                .Where(routine => routine.BelongsTo == memberId && routine.RunsOn(today))
+                .Where(routine =>
+                    routine.BelongsTo == memberId &&
+                    routine.RunsOn(today) &&
+                    Happens(routine.Anchor, period))
                 .OrderBy(routine => routine.Anchor)
                 .ThenBy(routine => routine.Title.Value, StringComparer.OrdinalIgnoreCase)
                 .Select(routine => Compose(routine, routineLog, today))
         ];
+
+    /// <summary>
+    /// Whether an anchor is a thing that happens on a day the household has declared something about.
+    /// </summary>
+    /// <param name="anchor">The cue the routine hangs off.</param>
+    /// <param name="period">The period in force, or nothing.</param>
+    /// <returns>True when the routine still belongs on the day.</returns>
+    static bool Happens(Anchor anchor, DeclaredPeriod? period) =>
+        period is null ||
+        (!Periods.EmptiesTheDay(period.Kind) &&
+         !(Periods.SuppressesAfterSchool(period.Kind) && anchor == Anchor.EtterSkolen));
 
     /// <summary>
     /// The if-then sentence for a step, as one string.

@@ -55,7 +55,8 @@ public class and_the_household_has_written_several_routines : given.a_members_da
                 ],
                 TheLogWith(),
                 Emily,
-                Wednesday)
+                Wednesday,
+                period: null)
         ];
 
     [Fact] void should_show_only_the_routines_that_run_today() => Assert.Equal(2, _day.Count);

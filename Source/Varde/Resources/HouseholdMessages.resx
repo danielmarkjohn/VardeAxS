@@ -106,4 +106,24 @@
     <value>A board holds nought cards or more</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Zero means no cap was stated; it is not a board with no cards on it.</comment>
   </data>
+  <data name="PeriodName_MustBeSet" xml:space="preserve">
+    <value>A period needs the word the household uses for it</value>
+    <comment>PeriodNameValidator — Household/Periods/PeriodId.cs. The banner says the household's own word, so there has to be one.</comment>
+  </data>
+  <data name="PeriodName_TooLong" xml:space="preserve">
+    <value>The name of a period must be 40 characters or fewer</value>
+    <comment>PeriodNameValidator — Household/Periods/PeriodId.cs.</comment>
+  </data>
+  <data name="Declare_KindMustBeChosen" xml:space="preserve">
+    <value>A period is either a holiday at home or the household being away</value>
+    <comment>DeclareValidator — Household/Periods/Declare/Declare.cs. Names the two as facts about the household, not as an instruction to pick one.</comment>
+  </data>
+  <data name="Declare_UntilMustNotBeBeforeFrom" xml:space="preserve">
+    <value>A period ends on its first day or later</value>
+    <comment>DeclareValidator — Household/Periods/Declare/Declare.cs. Both dates are inclusive, so a single day is an ordinary period.</comment>
+  </data>
+  <data name="Withdraw_PeriodMustBeDeclared" xml:space="preserve">
+    <value>That period is not on the household's calendar</value>
+    <comment>WithdrawValidator — Household/Periods/Withdraw/Withdraw.cs.</comment>
+  </data>
 </root>
