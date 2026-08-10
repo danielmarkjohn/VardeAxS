@@ -23,6 +23,7 @@ import strings from 'Strings';
 // "Done today" rather than "Lately" — it promises exactly what it can deliver.
 import { ForMember as BoardForMember } from '../../Chores/Board/Board';
 import { buildBoard, totalsFor, type BoardCard } from '../../Chores/Board/boardState';
+import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from './Profile';
 import { hasLoaded, levelProgressOf } from './profileState';
@@ -68,6 +69,15 @@ export const ProfilePage = () => {
                 onBack={() => navigate('/')}
             />
 
+            {/*
+             * ⚠ `showsLevels` and `showsStreak` are honoured here, not just on the server. The
+             * server already zeroes the numbers a member switched off — but a zeroed level still
+             * draws as "Level 1" with an empty bar under it, and a member who has just turned the
+             * game off would read that as the switch having done nothing. `MemberProfile` carries
+             * the two flags for exactly this: they are what tells a reader the zero is a silence
+             * rather than a score. Drawing the badge from the number alone is the bug the flags
+             * exist to prevent.
+             */}
             <div className='flex flex-col items-center gap-4'>
                 <Avatar
                     name={standing.name}
@@ -76,21 +86,27 @@ export const ProfilePage = () => {
                     size='xl'
                 />
                 <p className='text-home-title-m font-bold text-home-text-primary'>{standing.name}</p>
-                <LevelBadge level={progress.level} size={kiosk ? 'kiosk' : 'lg'} />
+                {standing.showsLevels && (
+                    <LevelBadge level={progress.level} size={kiosk ? 'kiosk' : 'lg'} />
+                )}
             </div>
 
-            <XpBar
-                progress={progress.progress}
-                level={progress.level}
-                xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
-                atMaxLevel={progress.atMaxLevel}
-                size={kiosk ? 'kiosk' : 'lg'}
-            />
+            {standing.showsLevels && (
+                <XpBar
+                    progress={progress.progress}
+                    level={progress.level}
+                    xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                    atMaxLevel={progress.atMaxLevel}
+                    size={kiosk ? 'kiosk' : 'lg'}
+                />
+            )}
 
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                <StatTile label={strings.progression.profile.streak}>
-                    <StreakFlame days={standing.streak} size={kiosk ? 'kiosk' : 'lg'} />
-                </StatTile>
+                {standing.showsStreak && (
+                    <StatTile label={strings.progression.profile.streak}>
+                        <StreakFlame days={standing.streak} size={kiosk ? 'kiosk' : 'lg'} />
+                    </StatTile>
+                )}
 
                 <StatTile label={strings.progression.profile.waiting}>
                     {/* Dashed outline, always. The money has not moved and the screen must not
@@ -125,6 +141,14 @@ export const ProfilePage = () => {
                     </>
                 )}
             </section>
+
+            {/*
+             * Decision D11's way in, and it is on this screen for a reason — see the remarks on
+             * `MemberPreferencesCard`. Last, and always in the same place: a member looking for her
+             * own progress finds it first, and the switches for the game are underneath it rather
+             * than in front of it.
+             */}
+            <MemberPreferencesCard memberId={memberId} />
         </PageShell>
     );
 };

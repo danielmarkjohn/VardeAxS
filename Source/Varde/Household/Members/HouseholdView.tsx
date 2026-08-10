@@ -24,6 +24,8 @@ export interface HouseholdViewProps {
     isLoading: boolean;
     /** Opens the add-member form. */
     onAddMember: () => void;
+    /** Opens the sign-in code sheet for one member. */
+    onChangeCode: (member: Member) => void;
 }
 
 const headerCell = 'px-4 py-3 text-left text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary whitespace-nowrap';
@@ -35,12 +37,23 @@ const bodyCell = 'px-4 py-3 align-middle text-home-body-s text-home-text-primary
  * The only surface in Varde allowed to be a table, and the only one an administrator opens on a
  * desktop — this is the setup loop that runs perhaps four times a year (UX.md §2.3).
  *
- * Note what is NOT here: no PIN column and no "change PIN" action. `MemberCredential` deliberately
- * has no query method, which is the entire mechanism keeping the PIN verifier off the wire, and
- * there is no command to reset one yet. A row of dots with a button that does nothing would be
- * worse than a column that is honestly absent.
+ * ⚠ **The sign-in code column shows `RequiresPin` and nothing else.** `MemberCredential` deliberately
+ * has no query method — that absence is the entire mechanism keeping the PIN verifier off the wire —
+ * so there is nothing here derived from the hash: not its length, not a masked form of it, not
+ * whether it was set recently. `Member.RequiresPin` is a bare boolean projected from `MemberPinSet`
+ * and `MemberPinCleared`, and the only question it answers is "will this member be asked for a code".
+ *
+ * The action beside it is `Household/Members/SetPin`, which is administrator-only on the server and
+ * on this screen. It had no caller at all until now: a code could be chosen when a member was created
+ * and never changed or removed afterwards, so a child who outgrew tapping her picture and a parent
+ * who wanted theirs changed both had nowhere to go.
  */
-export const HouseholdView = ({ members, isLoading, onAddMember }: HouseholdViewProps) => {
+export const HouseholdView = ({
+    members,
+    isLoading,
+    onAddMember,
+    onChangeCode,
+}: HouseholdViewProps) => {
     const h = strings.parent.household;
     const rows = orderedMembers(members);
 
@@ -91,6 +104,9 @@ export const HouseholdView = ({ members, isLoading, onAddMember }: HouseholdView
                                     <th scope='col' className={headerCell}>{h.columns.member}</th>
                                     <th scope='col' className={headerCell}>{h.columns.role}</th>
                                     <th scope='col' className={headerCell}>{h.columns.colour}</th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.signInCode}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className='divide-y divide-home-border-subtle'>
@@ -131,6 +147,26 @@ export const HouseholdView = ({ members, isLoading, onAddMember }: HouseholdView
                                                         )}
                                                     />
                                                     {memberColorLabels[colour]}
+                                                </span>
+                                            </td>
+                                            <td className={bodyCell}>
+                                                <span className='flex flex-wrap items-center gap-3'>
+                                                    <span className='text-home-text-secondary'>
+                                                        {member.requiresPin
+                                                            ? h.code.has
+                                                            : h.code.none}
+                                                    </span>
+                                                    <Button
+                                                        variant='ghost'
+                                                        size='sm'
+                                                        iconLeft='lock'
+                                                        aria-label={format(h.code.changeFor, {
+                                                            name: member.name,
+                                                        })}
+                                                        onClick={() => onChangeCode(member)}
+                                                    >
+                                                        {h.code.change}
+                                                    </Button>
                                                 </span>
                                             </td>
                                         </tr>

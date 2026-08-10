@@ -100,7 +100,7 @@ public record MemberProfile(
             .. (await readModels.GetInstances<Member>())
                 .OrderBy(member => member.Role)
                 .ThenBy(member => member.Name.Value, StringComparer.OrdinalIgnoreCase)
-                .Select(member => ComposeWithDefaults(
+                .Select(member => Tally.WithDefaults(
                     member,
                     standings.GetValueOrDefault(member.Id),
                     completionLogs.GetValueOrDefault(member.Id),
@@ -131,11 +131,35 @@ public record MemberProfile(
         var standing = await readModels.GetInstanceById<MemberStanding>(memberId.Value.ToString());
         var completionLog = await readModels.GetInstanceById<MemberCompletionLog>(memberId.Value.ToString());
         var preferences = await MemberPreferences.ForMember(memberId, readModels);
-        return Compose(member, standing, completionLog, preferences, clock.Today());
+        return Tally.For(member, standing, completionLog, preferences, clock.Today());
     }
+}
 
+/// <summary>
+/// Puts one member's profile together out of their totals, their history and their own settings.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than two private statics on <see cref="MemberProfile"/>, and the
+/// reason is authorization rather than taste.</b> Arc publishes a static method on a read model as an
+/// HTTP query, keyed off its return shape, and <see langword="private"/> does not opt out — it only
+/// hides the method from C# callers. While these two sat on the read model the Release build emitted
+/// <c>/api/progression/profile/compose</c> and <c>/api/progression/profile/compose-with-defaults</c>
+/// into the generated proxy, each with an <b>empty roles array</b>, beside a <c>ForMember</c> and an
+/// <c>Everyone</c> that both name all three roles explicitly. Two unrestricted doors stood next to
+/// every member's level, experience, earnings and outstanding balance.
+/// <para>
+/// Making them local functions inside the queries does <b>not</b> fix it and looks like it does: the
+/// compiler lowers a static local function to a private static method on the same type, so the
+/// generator still finds them and emits classes named <c>&lt;Outstanding&gt;g__Compose|27_0</c> —
+/// which is not even valid TypeScript, so that attempt at least fails loudly. Only moving them off
+/// the read-model type removes them from the wire. <b>Do not fold them back in.</b>
+/// <c>Rewards/Queue</c>'s <c>Arrears</c> is the same move for the same reason.
+/// </para>
+/// </remarks>
+public static class Tally
+{
     /// <summary>
-    /// Composes a profile, falling back to a member's role-appropriate defaults when they have never
+    /// One member's profile, falling back to their role-appropriate defaults when they have never
     /// chosen settings of their own.
     /// </summary>
     /// <param name="member">The member.</param>
@@ -149,13 +173,13 @@ public record MemberProfile(
     /// latter would silently opt every member out of the levelling game the day the read model was
     /// introduced, which is the opposite of what any of them asked for.
     /// </remarks>
-    static MemberProfile ComposeWithDefaults(
+    public static MemberProfile WithDefaults(
         Member member,
         MemberStanding? standing,
         MemberCompletionLog? completionLog,
         MemberPreferences? preferences,
         DateOnly today) =>
-        Compose(
+        For(
             member,
             standing,
             completionLog,
@@ -163,7 +187,7 @@ public record MemberProfile(
             today);
 
     /// <summary>
-    /// Puts one member's profile together, with their own settings applied.
+    /// One member's profile, with their own settings applied.
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="standing">Their totals, or null when the projection has not caught up.</param>
@@ -184,7 +208,7 @@ public record MemberProfile(
     /// two available.
     /// </para>
     /// </remarks>
-    static MemberProfile Compose(
+    public static MemberProfile For(
         Member member,
         MemberStanding? standing,
         MemberCompletionLog? completionLog,

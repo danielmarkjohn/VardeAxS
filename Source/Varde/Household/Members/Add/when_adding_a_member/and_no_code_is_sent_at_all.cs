@@ -20,8 +20,9 @@ namespace Varde.Household.Members.Add.when_adding_a_member;
 /// one of the two that can speak Norwegian. Undo the <c>?</c> and this file is what goes red.
 /// </para>
 /// <para>
-/// <c>SetPin</c> still carries a non-nullable PIN and therefore still has the old behaviour; its
-/// twin of this spec records that, and the form that drives it always sends the field.
+/// <c>SetPin</c> carries the same <c>Pin?</c> for the same two reasons, and its twin of this spec
+/// asserts the same localized refusal. It had to: a command that cannot be sent without a code is a
+/// command that cannot take one away, which is half of what <c>D12</c> rules must be possible.
 /// </para>
 /// </remarks>
 public class and_no_code_is_sent_at_all : given.an_administrator_adding_a_member
