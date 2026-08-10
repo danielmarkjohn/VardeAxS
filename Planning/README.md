@@ -28,7 +28,7 @@ will not fit on a line is the signal to give the item a file, never to grow the 
 | A design contract for a module | `design/<MODULE>.md` |
 | Research worth keeping | `agent-reports/` (see its README) |
 | Where a session stopped | `SESSION_HANDOVER.md` |
-| Work scoped but not started | `WAVE-2-BRIEFS.md` — the brief outlives the agent that was going to do it |
+| Work scoped but not started | `NEXT-WAVE.md` — the brief outlives the agent that was going to do it. Rewritten each time a wave lands, so the name never needs a number in it |
 | A durable rule about *how to work* | `.ai/rules/` — **not here** |
 
 ⚠️ A rule recorded only in a planning doc drifts and is lost. Durable conventions belong in `.ai/`,
