@@ -190,8 +190,6 @@ public static class Unattended
     /// </remarks>
     public const int HowManyToOffer = 5;
 
-    static readonly int _probe = 1;
-
     /// <summary>
     /// What the household could have tonight without standing over it.
     /// </summary>
