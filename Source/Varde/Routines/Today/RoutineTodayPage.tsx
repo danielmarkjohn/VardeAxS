@@ -1,14 +1,190 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import type { CommandResult } from '@cratis/arc/commands';
+import { Guid } from '@cratis/fundamentals';
 import { EmptyState } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { commandProblemsOrFallback } from '../../commandProblems';
+import { useSignedInMember } from '../../Identity/IdentityContext';
+import { CompleteStep } from '../CompleteStep/CompleteStep';
+import { UndoStep } from '../UndoStep/UndoStep';
+import { ForMember } from './Today';
+import type { RoutineCard, RoutineSignals, RoutineStepCard } from './routineTodayState';
+import { buildDay, excluding, including } from './routineTodayState';
+import { RoutineTodayView } from './RoutineTodayView';
+
 /**
- * The routine somebody is walking through right now.
+ * What a refused tick says.
  *
- * Placeholder, replaced by the Routines module's frontend. Mounted from `HouseShell` at
- * `/house/routines`. `StepRevelation` beside this module decides which step is showing; the screen
- * renders that decision rather than making its own, because how much of a routine is visible at
- * once is exactly the sort of rule that becomes untestable inside a component.
+ * `commandProblemsOrFallback` with the exception list deliberately EMPTY, exactly as the chore board
+ * does it, and for the same reason. A validator message is authored copy and arrives already
+ * localized — "that one is already ticked today" — so it is shown verbatim and never rewritten. An
+ * exception message is not copy: it is `Error during server call: TypeError: Failed to fetch`, and a
+ * seven-year-old reading a stack trace is worse off than one reading nothing. Everything that is not
+ * an authored rule collapses into one short sentence. The message is never translated or
+ * reclassified; it is simply not shown to the person who cannot use it.
  */
-export const RoutineTodayPage = () => (
-    <EmptyState icon='clock' title={strings.routines.nav.today} />
-);
+const failureMessage = (result: CommandResult<unknown>): string =>
+    commandProblemsOrFallback(
+        result.validationResults.map(rejection => rejection.message),
+        [],
+        strings.routines.today.failed
+    )[0];
+
+/**
+ * The routine runner — the screen a child meets while standing in a hallway.
+ *
+ * This container owns exactly three things: the `ForMember` query, the two commands, and which
+ * routines currently have their whole plan open. Everything it knows about *which step is next* comes
+ * from `routineTodayState`; everything it knows about how to draw one comes from `RoutineTodayView`.
+ *
+ * ── Why the ticks are optimistic ─────────────────────────────────────────────────────────────────
+ *
+ * `ForMember` is a snapshot query, so the server's answer is stale from the moment a step is ticked
+ * until the refetch lands. The tick is therefore applied to a local signal set first and the query
+ * re-performed afterwards. A step that stays sitting in front of her after she has tapped it invites
+ * a second tap on something already done, and `CompleteStep` refusing it as "already done today" is
+ * a refusal for a mistake the screen caused.
+ *
+ * A refusal rolls the signal back rather than leaving it, so the screen never keeps showing a tick
+ * the server did not accept — and it always says something, because a control that stops responding
+ * and explains nothing is the worst of the available outcomes.
+ *
+ * The commands want a `Guid` and the cards carry the id as a string, so the id is parsed back here
+ * rather than smuggled through `routineTodayState` — the whole value of that module is that it can
+ * be specified with plain object literals and no Arc runtime in the test process, and putting a
+ * `Guid` in its types would end that. The string is `Guid.toString()`'s own canonical form, which is
+ * exactly what `Guid.parse` reads.
+ *
+ * ── No timers ────────────────────────────────────────────────────────────────────────────────────
+ *
+ * Unlike the chore board, there is no celebration clock here and there must not be one. Nothing
+ * cheers an individual tap, nothing counts down, and nothing on this screen starts by itself: a
+ * routine hangs off an event in the day, and a prompt at a clock time is exactly what the anchors
+ * exist to avoid.
+ */
+export const RoutineTodayPage = () => {
+    const member = useSignedInMember();
+    const { surface } = useSurfaceMode();
+
+    const memberId = member.memberId;
+    const [today, refreshToday] = ForMember.use({ memberId });
+    const [completeStep] = CompleteStep.use();
+    const [undoStep] = UndoStep.use();
+
+    const [signals, setSignals] = useState<RoutineSignals>({});
+    const [openPlans, setOpenPlans] = useState<readonly string[]>([]);
+    const [error, setError] = useState<string | undefined>(undefined);
+
+    /*
+     * `useQuery` hands back a fresh `perform` closure on every render, so it is held in a ref rather
+     * than in a dependency array — otherwise the tick handler would be rebuilt on every render of
+     * the loop it is supposed to be independent of.
+     */
+    const refresh = useRef(refreshToday);
+    refresh.current = refreshToday;
+
+    const memberKey = memberId.toString();
+    useEffect(() => {
+        // A different member on the same tablet starts from nothing: her day carries none of the
+        // previous member's optimistic ticks, and none of her plans are open.
+        setSignals({});
+        setOpenPlans([]);
+        setError(undefined);
+    }, [memberKey]);
+
+    const onComplete = useCallback(
+        async (routine: RoutineCard, step: RoutineStepCard) => {
+            setError(undefined);
+            setSignals(current => ({
+                ticked: including(current.ticked, step.id),
+                unticked: excluding(current.unticked, step.id),
+                busy: step.id,
+            }));
+
+            completeStep.memberId = memberId;
+            completeStep.routineId = Guid.parse(routine.id);
+            completeStep.stepId = Guid.parse(step.id);
+            const result = await completeStep.execute();
+
+            if (!result.isSuccess) {
+                setSignals(current => ({
+                    ticked: excluding(current.ticked, step.id),
+                    unticked: excluding(current.unticked, step.id),
+                    busy: undefined,
+                }));
+                setError(failureMessage(result));
+                return;
+            }
+
+            await refresh.current({ memberId });
+            // Cleared only once the refetch has landed, so the step never flickers back to
+            // not-done in the gap between the command answering and the new snapshot arriving.
+            setSignals({});
+        },
+        [completeStep, memberId]
+    );
+
+    const onUndo = useCallback(
+        async (routine: RoutineCard, step: RoutineStepCard) => {
+            setError(undefined);
+            setSignals(current => ({
+                ticked: excluding(current.ticked, step.id),
+                unticked: including(current.unticked, step.id),
+                busy: step.id,
+            }));
+
+            undoStep.memberId = memberId;
+            undoStep.routineId = Guid.parse(routine.id);
+            undoStep.stepId = Guid.parse(step.id);
+            const result = await undoStep.execute();
+
+            if (!result.isSuccess) {
+                setSignals(current => ({
+                    ticked: excluding(current.ticked, step.id),
+                    unticked: excluding(current.unticked, step.id),
+                    busy: undefined,
+                }));
+                setError(failureMessage(result));
+                return;
+            }
+
+            await refresh.current({ memberId });
+            setSignals({});
+        },
+        [undoStep, memberId]
+    );
+
+    const onTogglePlan = useCallback((routineId: string) => {
+        setOpenPlans(current =>
+            current.includes(routineId)
+                ? current.filter(candidate => candidate !== routineId)
+                : [...current, routineId]
+        );
+    }, []);
+
+    const day = useMemo(() => buildDay(today.data, signals), [today.data, signals]);
+
+    // Only the very first fetch draws a waiting state. A refetch after a tick keeps the day on
+    // screen, because blanking the plan she is standing in front of is worse than a stale tick.
+    if (today.isPerforming && today.data.length === 0) {
+        // `HouseShell` supplies the page shell; this is only what goes inside it.
+        return <EmptyState icon='clock' title={strings.app.loading} size='lg' />;
+    }
+
+    return (
+        <RoutineTodayView
+            routines={day.routines}
+            isDayBare={day.isDayBare}
+            isDayFinished={day.isDayFinished}
+            surface={surface}
+            openPlans={openPlans}
+            error={error}
+            onComplete={(routine, step) => void onComplete(routine, step)}
+            onUndo={(routine, step) => void onUndo(routine, step)}
+            onTogglePlan={onTogglePlan}
+        />
+    );
+};
