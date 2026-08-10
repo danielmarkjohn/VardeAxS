@@ -127,7 +127,10 @@ public record RememberedDish(
     /// <summary>
     /// What the household usually has for a particular occasion.
     /// </summary>
-    /// <param name="occasion">The occasion to remember, Christmas being the one this exists for.</param>
+    /// <param name="occasion">
+    /// The occasions to remember, as a bit mask — Christmas being the one this exists for. A mask
+    /// rather than one value, so "jul <i>eller</i> bursdag" is one call.
+    /// </param>
     /// <param name="readModels">Reads the registry and the diary.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <returns>The dishes that occasion has a history of, most-made first.</returns>
@@ -140,10 +143,28 @@ public record RememberedDish(
     /// Occasions that are a situation rather than a time of year — guests, birthdays — have no
     /// season, so for those this answers from the tags alone, which is the whole truth available.
     /// </para>
+    /// <para>
+    /// ⚠️ <b>The argument is a <c>DishOccasions</c> mask and not the <c>Occasion</c> enum, and that
+    /// is what makes this query reachable at all.</b> Arc's proxy generator only carries a query
+    /// argument across to TypeScript when its type is a primitive, a concept, or an enumerable of
+    /// either; an enum matches none of those and is silently reclassified as an injected dependency.
+    /// Written with the enum, this generated a <c>ForOccasion</c> proxy with an empty
+    /// <c>parameterDescriptors</c> and a <c>use(sorting?)</c> that had nowhere to put an occasion, so
+    /// the frontend could not ask the question at all — while the server, which decides the same
+    /// thing by "is it a registered service", still required the argument and rejected every call
+    /// with <c>MissingArgumentForQuery</c>. Nothing failed to compile and no spec went red; the
+    /// module simply shipped without the list it exists for.
+    /// </para>
+    /// <para>
+    /// So do not "simplify" this back to <c>Occasion</c>. The enum is still the right type in memory
+    /// and on a <c>[Command]</c>; <c>DishOccasions.Mask</c> hands it back one line down, where
+    /// nothing serializes it and nothing generates from it. This is the same boundary
+    /// <c>DishOccasions</c> was minted for, met on the query edge rather than in the event store.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<RememberedDish>> ForOccasion(
-        Occasion occasion,
+        DishOccasions occasion,
         IReadModels readModels,
         IHouseholdClock clock)
     {
@@ -159,7 +180,7 @@ public record RememberedDish(
                     InSeason = makings.TryGetValue(dish.Id, out var days)
                         ? days.Count(day => occasion.IsInSeason(day))
                         : 0,
-                    Tagged = occasion != Occasion.None && dish.Occasions.Includes(occasion),
+                    Tagged = occasion.IsSet && dish.Occasions.Includes(occasion.Mask),
                 })
                 .Where(candidate => candidate.InSeason > 0 || candidate.Tagged)
                 .OrderByDescending(candidate => candidate.Tagged)
