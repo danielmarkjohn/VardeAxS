@@ -26,8 +26,15 @@
              MA0036: fires on the Program class the compiler synthesizes for top-level statements,
              which we do not declare and therefore cannot make static.
              SA1204: source-generated [LoggerMessage] partials are static by requirement and read
-             better beside the code that logs them than hoisted above it. -->
-        <NoWarn>$(NoWarn);ARC0006;MA0036;SA1204</NoWarn>
+             better beside the code that logs them than hoisted above it.
+             IDE0032: fires on MemberStanding's four explicit backing fields and its advice is wrong
+             here — taking it reintroduces a crash the type exists to prevent. A projection sink
+             writes only the properties an event touched, so a member who has joined and completed
+             nothing has no totals in their document and an absent property materializes as null.
+             The get/init pair normalises that to None on the way out; an auto property cannot, and
+             a [ReadModel] parameter may not carry a default. The remarks on MemberStanding carry
+             the full reasoning. -->
+        <NoWarn>$(NoWarn);ARC0006;MA0036;SA1204;IDE0032</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
