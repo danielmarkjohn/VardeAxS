@@ -190,7 +190,13 @@ const RewardRow = ({
 );
 
 /**
- * How far the saving has come.
+ * How far the work has carried her towards the price.
+ *
+ * The number behind it is everything she has ever earned measured against the price, **not** what
+ * is left in her wallet — so it only ever grows, and a parent settling up never makes it shrink.
+ * The `{amount} kr to go` line beneath answers the wallet question instead, and the two are
+ * allowed to disagree: a full bar above "40 kr to go" means she did the work and then took the
+ * money home. See the remarks on `ShowcaseEntry` for the ruling.
  *
  * Deliberately NOT the gold gradient: that belongs to the XP bar and nothing else, which is what
  * makes experience findable at a glance on a busy screen. This is a flat coin-coloured fill.
@@ -204,7 +210,7 @@ const SavingBar = ({ progress }: { progress: number }) => {
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={format(strings.rewards.showcase.savedSoFar, { percent })}
+            aria-label={format(strings.rewards.showcase.earnedSoFar, { percent })}
             className='h-5 w-full overflow-hidden rounded-home-pill bg-home-muted shadow-home-inset'
         >
             <div

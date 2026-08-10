@@ -35,7 +35,14 @@ const rewards = {
         savingUpFor: 'You are saving for',
         locked: 'Coming soon',
         stillNeeded: '{amount} kr to go',
-        savedSoFar: '{percent}% saved',
+        /**
+         * The bar's accessible name. It says "of the way there" rather than "saved" because the
+         * bar measures everything the member has ever earned towards the price, not what is left
+         * in her wallet — see the remarks on `ShowcaseEntry`. A member who earned the whole price
+         * and was then handed the coins reads a full bar above "40 kr to go", and calling that
+         * "100% saved" would be the one wording that makes the pair a contradiction.
+         */
+        earnedSoFar: '{percent}% of the way there',
         /** Singular spelled out, so it never reads "1 levels to go". */
         oneLevelToGo: 'One level to go',
         levelsToGo: '{levels} levels to go',

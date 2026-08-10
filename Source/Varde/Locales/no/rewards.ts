@@ -30,7 +30,12 @@ const rewards = {
         savingUpFor: 'Du sparer til',
         locked: 'Kommer snart',
         stillNeeded: '{amount} kr igjen',
-        savedSoFar: '{percent} % spart',
+        /**
+         * Navnet skjermleseren leser opp for stolpen. «På vei» og ikke «spart», fordi stolpen
+         * måler alt medlemmet noen gang har tjent opp mot prisen, ikke det som ligger igjen i
+         * lomma — se merknadene på `ShowcaseEntry`.
+         */
+        earnedSoFar: '{percent} % på vei',
         /** Entall skrevet ut for hånd, så det aldri står «1 nivåer igjen». */
         oneLevelToGo: 'Ett nivå igjen',
         levelsToGo: '{levels} nivåer igjen',
