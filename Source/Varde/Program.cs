@@ -139,12 +139,24 @@ var app = builder.Build();
 // endpoint, reaches for a message. See Resources/HomeRequestLocalization.cs.
 app.UseRequestLocalization(HomeRequestLocalization.Create());
 
+// The built frontend is served BEFORE routing, and that ordering is load-bearing rather than
+// stylistic. Outside Development the fallback authorization policy demands an authenticated user of
+// any endpoint that did not opt out — and of any request that matched no endpoint at all. With these
+// two below UseRouting, a signed-out browser asking for `/`, `/favicon.png` or the JavaScript bundle
+// was answered `401` with an empty body, so a production Varde served a blank page and there was no
+// way to sign in. Health said 204 and the containers said Up throughout.
+//
+// It survived every gate because the fallback policy is installed only outside Development, and
+// every live run this project had ever done was Development. Serving static files above the
+// authorization middleware costs nothing: index.html is a shell carrying no household data, and
+// every command and query behind it keeps its own [Roles].
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
 app.UseWebSockets();
 
 // Before UseCratis, so the probes are plain routes that never touch the command or query pipeline —
@@ -155,6 +167,11 @@ app.MapHealthEndpoints();
 app.MapIdentityEndpoints();
 app.UseCratis();
 
-app.MapFallbackToFile("/index.html");
+// Anonymous for the same reason the static files above are: this returns the SPA shell, and a
+// household that cannot load the shell cannot reach the member picker, which is the only way anyone
+// signs in. UseDefaultFiles rewrites `/` but not a deep route, so `/house/today` typed into a
+// browser or restored from a tab arrives here and would otherwise meet the fallback policy.
+// Authorization for everything the shell then asks for is enforced per command and per query.
+app.MapFallbackToFile("/index.html").AllowAnonymous();
 
 await app.RunAsync();
