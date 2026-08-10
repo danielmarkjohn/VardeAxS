@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useSurfaceMode } from 'DesignSystem';
 
 import { StartListSheet } from '../Start/StartListSheet';
 import { ActiveLists } from './Detail';
@@ -20,13 +19,8 @@ import { summarizeAll, type ListSummary } from './listsState';
  */
 export const ListsPage = () => {
     const navigate = useNavigate();
-    const { surface } = useSurfaceMode();
     const [lists, refresh] = ActiveLists.use();
     const [starting, setStarting] = useState(false);
-
-    // Same reasoning as the shell: the kiosk variant does not scroll by design, and a household
-    // that keeps six lists is already taller than a wall tablet.
-    const variant = surface === 'desktop' ? 'desktop' : 'phone';
 
     const summaries = useMemo(() => summarizeAll(lists.data), [lists.data]);
 
@@ -35,7 +29,6 @@ export const ListsPage = () => {
     return (
         <ListsView
             summaries={summaries}
-            variant={variant}
             loading={lists.isPerforming && summaries.length === 0}
             problems={lists.exceptionMessages}
             onOpen={openList}

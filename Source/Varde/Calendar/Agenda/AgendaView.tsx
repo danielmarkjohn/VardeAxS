@@ -1,4 +1,4 @@
-import { Button, Card, Chip, EmptyState, Icon, PageHeader, PageShell, cn } from 'Components';
+import { Button, Card, Chip, EmptyState, Icon, PageHeader, cn } from 'Components';
 import type { SurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
@@ -139,7 +139,7 @@ export const AgendaView = ({
     };
 
     return (
-        <PageShell variant={surface} contentClassName='gap-6'>
+        <>
             <PageHeader
                 title={strings.calendar.nav.today}
                 size={kiosk ? 'kiosk' : 'md'}
@@ -254,6 +254,6 @@ export const AgendaView = ({
                     ))}
                 </div>
             )}
-        </PageShell>
+        </>
     );
 };

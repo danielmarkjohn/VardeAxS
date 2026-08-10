@@ -3,7 +3,6 @@ import {
     Card,
     IconButton,
     PageHeader,
-    PageShell,
     Toolbar,
     cn,
     pressable,
@@ -263,7 +262,7 @@ export const CalendarWeekView = ({
     const copy = strings.calendar.week;
 
     return (
-        <PageShell variant={surface} contentClassName='gap-5'>
+        <>
             <PageHeader title={copy.title} size={kiosk ? 'kiosk' : 'md'} />
 
             <Toolbar
@@ -326,6 +325,6 @@ export const CalendarWeekView = ({
                     ))}
                 </div>
             )}
-        </PageShell>
+        </>
     );
 };

@@ -2,7 +2,6 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
-import { useSurfaceMode } from 'DesignSystem';
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
@@ -67,7 +66,6 @@ const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonl
  */
 export const TaskBoardPage = () => {
     const member = useSignedInMember();
-    const { surface } = useSurfaceMode();
     const { locale } = useLocale();
 
     const memberId = member.memberId;
@@ -184,7 +182,6 @@ export const TaskBoardPage = () => {
         <TaskBoardView
             groups={groups}
             scope={scope}
-            variant={surface === 'desktop' ? 'desktop' : 'phone'}
             locale={locale}
             loading={board.isPerforming && (entries?.length ?? 0) === 0}
             canManage={isParent(member.role)}

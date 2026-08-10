@@ -8,12 +8,10 @@ import {
     Field,
     IconButton,
     PageHeader,
-    PageShell,
     PlainList,
     TextInput,
     TickRow,
 } from 'Components';
-import type { PageShellVariant } from 'Components';
 import strings, { format } from 'Strings';
 
 import { itemIdOf, type ListItemLike, type ListLines } from './listsState';
@@ -34,8 +32,6 @@ export interface ListDetailViewProps {
     readonly title: string;
     /** The lines, already split into outstanding and ticked. */
     readonly lines: ListLines;
-    /** Which surface the page is on. */
-    readonly variant: PageShellVariant;
     /** Whether the person looking may sweep and archive. */
     readonly canManage: boolean;
     /** Whether there is anything for the sweep to take off. */
@@ -143,7 +139,6 @@ const Line = ({
 export const ListDetailView = ({
     title,
     lines,
-    variant,
     canManage,
     canSweep,
     isArchived,
@@ -167,7 +162,7 @@ export const ListDetailView = ({
     const isEmpty = lines.outstanding.length === 0 && lines.ticked.length === 0;
 
     return (
-        <PageShell variant={variant}>
+        <>
             <PageHeader
                 title={title}
                 onBack={onBack}
@@ -329,6 +324,6 @@ export const ListDetailView = ({
                     </Button>
                 </form>
             )}
-        </PageShell>
+        </>
     );
 };

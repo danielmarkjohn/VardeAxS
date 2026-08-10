@@ -1,4 +1,4 @@
-import { Button, Card, Chip, EmptyState, Icon, PageHeader, PageShell, cn, errorText } from 'Components';
+import { Button, Card, Chip, EmptyState, Icon, PageHeader, cn, errorText } from 'Components';
 import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
@@ -76,15 +76,15 @@ export const EventDetailScreen = ({
 
     if (!detail.exists) {
         return (
-            <PageShell variant={surface}>
+            <>
                 <PageHeader title={strings.calendar.nav.event} onBack={onBack} />
                 <EmptyState icon='calendar' size='lg' title={copy.missing} />
-            </PageShell>
+            </>
         );
     }
 
     return (
-        <PageShell variant={surface} contentClassName='gap-5'>
+        <>
             <PageHeader
                 title={detail.title}
                 subtitle={dayHeadingText(detail.date)}
@@ -223,6 +223,6 @@ export const EventDetailScreen = ({
                     ))}
                 </div>
             )}
-        </PageShell>
+        </>
     );
 };

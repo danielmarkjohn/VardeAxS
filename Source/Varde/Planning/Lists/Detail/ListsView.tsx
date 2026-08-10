@@ -7,10 +7,8 @@ import {
     EmptyState,
     Icon,
     PageHeader,
-    PageShell,
     PlainList,
 } from 'Components';
-import type { PageShellVariant } from 'Components';
 import strings, { format } from 'Strings';
 
 import type { ListSummary } from './listsState';
@@ -19,8 +17,6 @@ import type { ListSummary } from './listsState';
 export interface ListsViewProps {
     /** Every active list, already resolved into rows. */
     readonly summaries: readonly ListSummary[];
-    /** Which surface the page is on. */
-    readonly variant: PageShellVariant;
     /** The first query has not answered yet. */
     readonly loading: boolean;
     /** What went wrong, already localized by the server. */
@@ -51,14 +47,13 @@ const countFor = (summary: ListSummary): string => {
  */
 export const ListsView = ({
     summaries,
-    variant,
     loading,
     problems,
     onOpen,
     onStartList,
     sheet,
 }: ListsViewProps) => (
-    <PageShell variant={variant}>
+    <>
         <PageHeader
             title={strings.planning.lists.title}
             actions={
@@ -144,5 +139,5 @@ export const ListsView = ({
         )}
 
         {sheet}
-    </PageShell>
+    </>
 );

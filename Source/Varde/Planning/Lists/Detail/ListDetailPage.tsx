@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
 import { EmptyState } from 'Components';
-import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { isParent } from '../../../appShellState';
@@ -63,10 +62,8 @@ const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonl
 export const ListDetailPage = () => {
     const navigate = useNavigate();
     const { listId } = useParams();
-    const { surface } = useSurfaceMode();
     const { member } = useIdentity();
 
-    const variant = surface === 'desktop' ? 'desktop' : 'phone';
     const isRealId = Boolean(listId) && Guid.isGuid(listId!);
 
     const [list, refresh] = ListById.when(isRealId).use(
@@ -219,7 +216,6 @@ export const ListDetailPage = () => {
         <ListDetailView
             title={list.data.title}
             lines={lines}
-            variant={variant}
             canManage={isParent(member?.role)}
             canSweep={canSweepTicked(items)}
             isArchived={Boolean(list.data.isArchived)}

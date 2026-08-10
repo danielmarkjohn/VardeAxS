@@ -8,11 +8,10 @@ import {
     EmptyState,
     Icon,
     PageHeader,
-    PageShell,
     PlainList,
     Toolbar,
 } from 'Components';
-import type { ChipTone, IconName, PageShellVariant } from 'Components';
+import type { ChipTone, IconName } from 'Components';
 import type { Locale } from 'Strings';
 import strings, { format } from 'Strings';
 
@@ -35,8 +34,6 @@ export interface TaskBoardViewProps {
     readonly groups: TaskBoardGroups;
     /** Which board is being shown. */
     readonly scope: TaskScope;
-    /** Which surface the page is on. */
-    readonly variant: PageShellVariant;
     /** The language being rendered, for the date format. */
     readonly locale: Locale;
     /** The first query has not answered yet. */
@@ -219,7 +216,6 @@ const TaskCardView = ({
 export const TaskBoardView = ({
     groups,
     scope,
-    variant,
     locale,
     loading,
     canManage,
@@ -235,7 +231,7 @@ export const TaskBoardView = ({
     onDismissUndo,
     sheets,
 }: TaskBoardViewProps) => (
-    <PageShell variant={variant}>
+    <>
         <PageHeader
             title={strings.planning.tasks.title}
             subtitle={strings.planning.tasks.subtitle}
@@ -336,5 +332,5 @@ export const TaskBoardView = ({
         ))}
 
         {sheets}
-    </PageShell>
+    </>
 );
