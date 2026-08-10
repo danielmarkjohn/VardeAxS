@@ -46,18 +46,41 @@ public record PayoutQueueEntry(
     IEnumerable<UnsettledCompletion> Unsettled)
 {
     /// <summary>
-    /// Everyone a parent currently owes money.
+    /// Everyone a parent currently owes money, in role and then name order.
     /// </summary>
     /// <param name="readModels">Reads members and their standings.</param>
-    /// <returns>One entry per member with an outstanding balance, longest-waiting first.</returns>
+    /// <returns>One entry per member with an outstanding balance.</returns>
     /// <remarks>
     /// Parents only. A child seeing the household's whole payout ledger turns the reward loop into a
     /// comparison between siblings, which is the failure mode this design is most exposed to.
+    /// <para>
+    /// <b>The order is role, then name — the same rule <c>MemberProfile.Everyone</c> uses, and for the
+    /// same reason.</b> This list used to come back longest-waiting first, which was defensible while
+    /// a parent settled one member at a time: the queue was a worklist and the oldest broken promise
+    /// belonged at the top. It stopped being defensible once the whole household is on screen at once
+    /// under a single confirm. A vertical order over four children, derived from something the app
+    /// measured about each of them, is a ranking whatever the sort key is called — and "who has been
+    /// made to wait longest" is a particularly unkind one, because the person it ranks worst is the
+    /// child who has been let down most.
+    /// </para>
+    /// <para>
+    /// Role and name rank nobody: the order says nothing about anyone's standing and does not change
+    /// from one week to the next, which is also the only order a parent can navigate from memory. The
+    /// wait itself is not lost — <see cref="OldestUnsettledOn"/> still travels on every entry, and the
+    /// screen prints it per member. Stating a fact about one person's own queue is not the same act as
+    /// arranging four people by it. <b>Never sort this by amount owed</b>; that is the leaderboard the
+    /// product decision on comparisons exists to forbid.
+    /// </para>
+    /// <para>
+    /// ⚠️ <b>The arithmetic lives on <c>Arrears</c> rather than on this type, and that is
+    /// load-bearing rather than tidiness</b> — see the remarks there before moving it back.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<PayoutQueueEntry>> Outstanding(IReadModels readModels)
     {
-        var members = (await readModels.GetInstances<Member>()).ToDictionary(member => member.Id);
+        var standings = (await readModels.GetInstances<MemberStanding>())
+            .ToDictionary(standing => standing.Id);
 
         // The balance and the completions it is made of are two read models — see
         // MemberCompletionLog for why they cannot be one. The balance decides who appears in the
@@ -66,21 +89,61 @@ public record PayoutQueueEntry(
         var completionLogs = (await readModels.GetInstances<MemberCompletionLog>())
             .ToDictionary(completionLog => completionLog.Id);
 
+        // Driven from the members rather than from the standings, so the ordering is the household's
+        // own — the same expression MemberProfile.Everyone sorts by — rather than a property of the
+        // debts. A standing with no member behind it, and a member the projection has not given a
+        // standing yet, are both simply absent, exactly as they were before.
         return
         [
-            .. (await readModels.GetInstances<MemberStanding>())
-                .Where(standing => standing.Owed().Value > 0 && members.ContainsKey(standing.Id))
-                .Select(standing => Compose(
-                    members[standing.Id],
-                    standing,
-                    completionLogs.GetValueOrDefault(standing.Id)))
-                .OrderBy(entry => entry.OldestUnsettledOn)
+            .. (await readModels.GetInstances<Member>())
+                .OrderBy(member => member.Role)
+                .ThenBy(member => member.Name.Value, StringComparer.OrdinalIgnoreCase)
+                .Select(member => (Member: member, Standing: standings.GetValueOrDefault(member.Id)))
+                .Where(pair => pair.Standing?.Owed().Value > 0)
+                .Select(pair => Arrears.For(
+                    pair.Member,
+                    pair.Standing!,
+                    completionLogs.GetValueOrDefault(pair.Member.Id)))
         ];
     }
+}
 
-    static PayoutQueueEntry Compose(Member member, MemberStanding standing, MemberCompletionLog? completionLog)
+/// <summary>
+/// Works out what one member is still owed, and which chores that money is for.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than two private statics on <see cref="PayoutQueueEntry"/>, and the
+/// reason is authorization rather than taste.</b> Arc publishes a static method on a read model as an
+/// HTTP query, keyed off its return shape, and <see langword="private"/> does not opt out — it only
+/// hides the method from C# callers. While these two sat on the read model the Release build emitted
+/// <c>/api/rewards/queue/compose</c> and <c>/api/rewards/queue/unsettled-from</c> into the generated
+/// proxy, each with an <b>empty roles array</b>, beside an <c>Outstanding</c> restricted to parents
+/// precisely so that a child cannot read the household's whole ledger. The restriction on the one
+/// method everybody looks at was standing next to two unrestricted doors into the same data.
+/// <para>
+/// Making them local functions inside <c>Outstanding</c> does <b>not</b> fix it and looks like it
+/// does: the compiler lowers a static local function to a private static method on the same type, so
+/// the generator still finds them and emits classes named <c>&lt;Outstanding&gt;g__Compose|27_0</c> —
+/// which is not even valid TypeScript, so that attempt at least fails loudly. Only moving them off the
+/// read-model type removes them from the wire. <b>Do not fold them back in.</b>
+/// </para>
+/// </remarks>
+public static class Arrears
+{
+    /// <summary>
+    /// One member's line in the payout queue.
+    /// </summary>
+    /// <param name="member">Who is owed.</param>
+    /// <param name="standing">Their totals.</param>
+    /// <param name="completionLog">Their completion history, or null when the projection has not
+    /// caught up.</param>
+    /// <returns>What they are owed and what it is made of.</returns>
+    public static PayoutQueueEntry For(
+        Member member,
+        MemberStanding standing,
+        MemberCompletionLog? completionLog)
     {
-        var unsettled = UnsettledFrom(standing, completionLog);
+        var unsettled = Unsettled(standing, completionLog);
 
         return new PayoutQueueEntry(
             member.Id,
@@ -91,7 +154,16 @@ public record PayoutQueueEntry(
             unsettled);
     }
 
-    static List<UnsettledCompletion> UnsettledFrom(MemberStanding standing, MemberCompletionLog? completionLog)
+    /// <summary>
+    /// The chores a member has been credited for and not yet paid for, oldest first.
+    /// </summary>
+    /// <param name="standing">Their totals.</param>
+    /// <param name="completionLog">Their completion history, or null when the projection has not
+    /// caught up.</param>
+    /// <returns>The completions still owed for, each for whatever part of it is still owed.</returns>
+    public static IReadOnlyList<UnsettledCompletion> Unsettled(
+        MemberStanding standing,
+        MemberCompletionLog? completionLog)
     {
         // Settled money covers the oldest completions first, so the remainder is the tail of the
         // history. A partial settlement can land mid-completion; that completion stays in the queue

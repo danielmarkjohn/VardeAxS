@@ -49,6 +49,69 @@ const rewards = {
         empty: 'No prizes yet',
         emptyHint: 'A grown-up adds them.',
     },
+
+    /**
+     * Payday — settling the whole household in one act.
+     *
+     * ⚠ **Not one word here may suggest the app moved anything.** Varde records what a parent says
+     * they handed over in the kitchen; no money crosses the wire and none ever will. So: "recorded",
+     * never "paid"; "handed over", never "sent" or "transferred". The button is not "Pay everyone" —
+     * it does not pay anybody, it writes down that somebody already did. The event behind it is
+     * `RewardSettled` and not `RewardPaid` for the same reason.
+     *
+     * ⚠ These strings live here rather than beside the rest of the payout queue in `parent.payouts`.
+     * They belong with the Rewards module the slice is in; the split is a wart, and a later pass
+     * should move `parent.payouts` here rather than move these back.
+     */
+    payday: {
+        /** Replaces the queue's old subtitle, which promised an order the list no longer uses. */
+        subtitle: 'Everyone the household owes, in the same order every week.',
+        /**
+         * Load-bearing, the same way `parent.family.notARanking` is. This is the only screen showing
+         * every child's balance at once, so it is the closest the app comes to a leaderboard, and the
+         * order of the rows is what stops it being one. See the product decision on comparisons.
+         */
+        notARanking: 'Not a scoreboard. The order is role and then name, and never how much is owed.',
+
+        amountHelp:
+            'Starts at the whole balance. Hand over less and the rest stays in the queue. Clear it to nothing to leave somebody out today.',
+
+        /** Singular spelled out, so it never reads "1 people". */
+        confirmOne: 'Record what was handed over to 1 person',
+        confirmMany: 'Record what was handed over to {count} people',
+        /** The confirm is absent rather than a no-op that reports a payday happened. */
+        confirmNone: 'Nothing to record',
+        recording: 'Recording…',
+        /** Mid-flight, so a parent can see how far through the list the screen is. */
+        progress: 'Recording {done} of {total}…',
+
+        /** Per-row states, from the moment the confirm is tapped. */
+        row: {
+            waiting: 'Waiting its turn',
+            recording: 'Recording…',
+            recorded: 'Recorded',
+            refused: 'Not recorded',
+            unrecorded: 'No answer',
+        },
+
+        outcome: {
+            heading: 'What was written down',
+            /** Never "payday complete" — the app did not complete anything, a parent did. */
+            allRecorded: 'All {count} handovers are written down. {total} kr in total.',
+            someRecorded: '{count} of {total} handovers are written down. {amount} kr in total.',
+            noneRecorded: 'Nothing was written down.',
+            refusedHeading: 'These were turned down, so nothing was written down for them',
+            /** Safe to send again: the server declined before it wrote anything. */
+            retry: 'Try these again',
+            unrecordedHeading: 'These got no answer',
+            /**
+             * The honest sentence. The app cannot tell whether the settlement landed, and saying so
+             * plainly is better than a retry button that might hand over the same coins twice.
+             */
+            unrecordedNote:
+                'The app does not know whether these were written down. The balances above have been read again — check one before recording it a second time.',
+        },
+    },
 } as const;
 
 export default rewards;
