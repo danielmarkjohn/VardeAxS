@@ -22,6 +22,7 @@ import { Plan } from '../Plan/Plan';
 import { PlannedEntrySheet } from '../PlannedEntrySheet';
 import { AllDishes } from '../Registry/Registry';
 import { Today as BalanceToday } from '../Balancing/Balancing';
+import { TonightPanel } from '../Tonight/TonightPanel';
 import { ForWeekOf, ThisWeek } from './Calendar';
 import { MealWeekView } from './MealWeekView';
 import {
@@ -235,6 +236,7 @@ export const MealWeekPage = () => {
             <MealWeekView
                 days={days}
                 strip={strip}
+                tonight={<TonightPanel onPlanned={reread} />}
                 from={toDateParts(week?.from)}
                 to={toDateParts(week?.to)}
                 locale={locale}
