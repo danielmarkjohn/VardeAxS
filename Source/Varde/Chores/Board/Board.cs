@@ -3,9 +3,11 @@ using Varde.Chores.Complete;
 using Varde.Chores.Decline;
 using Varde.Household.Members.Listing;
 using Varde.Household.Members.Preferences;
+using Varde.Household.Periods.Register;
 using Varde.Identity;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Periods = Varde.Household.Periods.Periods;
 
 namespace Varde.Chores.Board;
 
@@ -85,6 +87,27 @@ public record BoardEntry(
         IReadModels readModels,
         IHouseholdClock clock)
     {
+        var today = clock.Today();
+
+        // ⚠️ The household may have declared that it is not here — see Periods. Consulted at the
+        // query edge rather than projected into anything, because a period is a fact about *days*
+        // rather than about chores or members, so no read model has to change and nothing is stored
+        // that could later be enumerated. A Ferie leaves this board completely alone: the house is
+        // still here and so is the washing-up.
+        //
+        // ⚠️ Nothing is recorded about what an away day held. The board is computed fresh from a
+        // weekday mask every morning and a period is one more input to that computation; when it
+        // passes there is nowhere for a catch-up list to have accumulated, which is the single thing
+        // this feature had to get right.
+        var away = Periods.InForceOn(
+            await readModels.GetInstanceById<HouseholdPeriods>(HouseholdPeriods.Stream.Value),
+            today);
+
+        if (away is not null && Periods.EmptiesTheDay(away.Kind))
+        {
+            return [];
+        }
+
         var standing = await readModels.GetInstanceById<MemberStanding>(memberId.Value.ToString());
         if (standing is null)
         {
@@ -106,7 +129,6 @@ public record BoardEntry(
             ?? Presentation.Default(memberId, member?.Role ?? MemberRole.None);
         var setAside = await readModels.GetInstanceById<MemberSetAside>(memberId.Value.ToString());
 
-        var today = clock.Today();
         var level = standing.CurrentLevel();
         var levelsInPlay = preferences.ShowLevels;
 
