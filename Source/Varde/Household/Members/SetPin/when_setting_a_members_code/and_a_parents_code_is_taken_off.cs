@@ -24,6 +24,7 @@ public class and_a_parents_code_is_taken_off : given.an_administrator_changing_a
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_parent_must_have_a_code() =>
+        Result.ShouldHaveValidationErrorFor(HouseholdMessages.SetPin_ParentMustHaveAPin);
 }
 #endif

@@ -29,6 +29,7 @@ public class and_the_list_has_been_archived : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_an_archived_list_takes_nothing_more() =>
+        _result.ShouldHaveValidationErrorFor(PlanningMessages.List_MustNotBeArchived);
 }
 #endif

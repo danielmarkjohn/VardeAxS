@@ -19,6 +19,7 @@ public class and_nobody_has_given_it_a_name : given.a_parent_registering_a_dish
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_a_name() =>
+        Result.ShouldHaveValidationErrorFor(KitchenMessages.DishName_MustBeSet);
 }
 #endif

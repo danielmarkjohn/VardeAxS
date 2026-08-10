@@ -20,6 +20,7 @@ public class and_it_is_worth_no_experience : given.a_parent_defining_a_chore
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_experience_to_be_earned() =>
+        Result.ShouldHaveValidationErrorFor(ChoresMessages.Define_ExperienceMustBeEarned);
 }
 #endif

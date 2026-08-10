@@ -20,6 +20,7 @@ public class and_the_ingredient_note_has_turned_into_a_method : given.a_parent_r
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_note_has_outgrown_the_field() =>
+        Result.ShouldHaveValidationErrorFor(KitchenMessages.Ingredients_TooLong);
 }
 #endif

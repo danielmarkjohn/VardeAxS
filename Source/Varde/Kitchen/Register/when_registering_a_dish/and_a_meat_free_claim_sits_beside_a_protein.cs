@@ -20,6 +20,7 @@ public class and_a_meat_free_claim_sits_beside_a_protein : given.a_parent_regist
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_diet_contradicts_what_it_is_built_on() =>
+        Result.ShouldHaveValidationErrorFor(KitchenMessages.Register_DietMustNotContradictIngredients);
 }
 #endif

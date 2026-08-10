@@ -32,6 +32,7 @@ public class and_a_sibling_tries_to_set_someone_elses : Specification
 
     // How a member's own board is presented is theirs. A sibling switching somebody else's streak on
     // would be handing them an obligation they never took on.
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_they_may_only_set_their_own() =>
+        _result.ShouldHaveValidationErrorFor(HouseholdMessages.Preferences_MustBeOwnPreferences);
 }
 #endif

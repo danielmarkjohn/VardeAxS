@@ -32,6 +32,7 @@ public class and_the_amount_is_more_than_is_owed : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_more_than_is_owed() =>
+        _result.ShouldHaveValidationErrorFor(RewardsMessages.PayOut_AmountIsMoreThanOwed);
 }
 #endif

@@ -46,6 +46,7 @@ public class and_another_child_taps_it_for_her : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_not_his_routine_to_tick() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.Routine_MustBeOwnRoutine);
 }
 #endif

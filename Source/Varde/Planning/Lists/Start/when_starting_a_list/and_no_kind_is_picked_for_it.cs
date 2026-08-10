@@ -9,6 +9,7 @@ public class and_no_kind_is_picked_for_it : given.somebody_starting_a_list
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_a_kind() =>
+        Result.ShouldHaveValidationErrorFor(PlanningMessages.Start_KindMustBeChosen);
 }
 #endif

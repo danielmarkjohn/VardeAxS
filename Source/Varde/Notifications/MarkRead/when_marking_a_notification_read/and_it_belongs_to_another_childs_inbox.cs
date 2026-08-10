@@ -20,6 +20,7 @@ public class and_it_belongs_to_another_childs_inbox : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_not_his_inbox() =>
+        _result.ShouldHaveValidationErrorFor(NotificationsMessages.MarkRead_MustBeOwnInbox);
 }
 #endif

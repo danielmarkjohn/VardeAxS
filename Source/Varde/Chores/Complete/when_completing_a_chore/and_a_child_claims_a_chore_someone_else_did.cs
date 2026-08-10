@@ -50,6 +50,7 @@ public class and_a_child_claims_a_chore_someone_else_did : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_not_his_chore_to_claim() =>
+        _result.ShouldHaveValidationErrorFor(ChoresMessages.Complete_MustBeOwnChore);
 }
 #endif

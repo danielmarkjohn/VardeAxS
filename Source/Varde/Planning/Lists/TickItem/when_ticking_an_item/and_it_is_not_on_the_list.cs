@@ -30,6 +30,7 @@ public class and_it_is_not_on_the_list : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_item_is_not_on_the_list() =>
+        _result.ShouldHaveValidationErrorFor(PlanningMessages.Item_MustBeOnList);
 }
 #endif

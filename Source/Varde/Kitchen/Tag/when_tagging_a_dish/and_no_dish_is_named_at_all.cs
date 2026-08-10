@@ -23,6 +23,14 @@ public class and_no_dish_is_named_at_all : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_dish_is_not_in_the_book() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Tag_DishMustExist);
+
+    // The point of the awkward RuleFor(command => command) form in TagValidator: an omitted concept
+    // has to come back as a rule's answer, not as the validator falling over.
+    [Fact] void should_turn_it_down_on_a_rule_rather_than_on_the_validator_falling_over() =>
+        _result.ShouldHaveValidationErrorBecauseOf(ValidationResultReason.Rule);
+
+    [Fact] void should_not_throw_out_of_the_validator() => _result.ShouldNotHaveExceptions();
 }
 #endif

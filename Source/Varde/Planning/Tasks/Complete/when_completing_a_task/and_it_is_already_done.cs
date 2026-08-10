@@ -29,6 +29,7 @@ public class and_it_is_already_done : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_already_done() =>
+        _result.ShouldHaveValidationErrorFor(PlanningMessages.Complete_AlreadyDone);
 }
 #endif

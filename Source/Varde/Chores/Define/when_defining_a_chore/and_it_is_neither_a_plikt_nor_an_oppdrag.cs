@@ -20,6 +20,7 @@ public class and_it_is_neither_a_plikt_nor_an_oppdrag : given.a_parent_defining_
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_which_of_the_two_it_is() =>
+        Result.ShouldHaveValidationErrorFor(ChoresMessages.Define_KindMustBeChosen);
 }
 #endif

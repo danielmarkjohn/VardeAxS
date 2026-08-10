@@ -12,6 +12,7 @@ public class and_no_role_is_given_for_them : given.an_administrator_adding_a_mem
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_which_role_they_hold() =>
+        Result.ShouldHaveValidationErrorFor(HouseholdMessages.Add_RoleMustBeChosen);
 }
 #endif

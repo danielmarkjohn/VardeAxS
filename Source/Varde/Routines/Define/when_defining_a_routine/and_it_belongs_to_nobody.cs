@@ -14,6 +14,7 @@ public class and_it_belongs_to_nobody : given.a_parent_defining_a_routine
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_ask_whose_routine_it_is() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_whose_routine_it_is() =>
+        Result.ShouldHaveValidationErrorFor(RoutinesMessages.Define_MustBelongToSomeone);
 }
 #endif

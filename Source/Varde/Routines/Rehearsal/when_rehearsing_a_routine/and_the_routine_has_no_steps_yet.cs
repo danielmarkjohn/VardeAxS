@@ -26,6 +26,7 @@ public class and_the_routine_has_no_steps_yet : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_ask_for_a_step_or_two_first() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_a_step_or_two_first() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.Rehearse_RoutineMustHaveSteps);
 }
 #endif

@@ -32,6 +32,7 @@ public class and_no_amount_is_entered : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_an_amount() =>
+        _result.ShouldHaveValidationErrorFor(RewardsMessages.PayOut_AmountMustBeEntered);
 }
 #endif

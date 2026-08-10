@@ -20,6 +20,10 @@ public class and_the_reward_is_beyond_what_a_chore_may_be_worth : given.a_parent
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    // Formatted the same way the validator formats it, so the assertion follows a translation rather
+    // than pinning one: the raw template still carries its {0} and would never match the filled message.
+    [Fact] void should_name_the_most_a_chore_may_be_worth() =>
+        Result.ShouldHaveValidationErrorFor(
+            LocalizedMessage.With(ChoresMessages.Define_RewardTooHigh, DefineValidator.MaximumReward));
 }
 #endif

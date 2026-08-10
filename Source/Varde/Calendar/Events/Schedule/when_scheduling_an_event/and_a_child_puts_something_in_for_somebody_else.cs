@@ -32,6 +32,7 @@ public class and_a_child_puts_something_in_for_somebody_else : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_he_may_only_put_in_his_own() =>
+        _result.ShouldHaveValidationErrorFor(CalendarMessages.Schedule_MustBeOwnEvent);
 }
 #endif

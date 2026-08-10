@@ -41,6 +41,10 @@ public class and_the_routine_is_already_as_long_as_it_may_be : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_point_the_parent_at_a_second_routine_instead() => _result.ShouldHaveValidationErrors();
+    // Formatted the same way the validator formats it, so the assertion follows a translation rather
+    // than pinning one: the raw template still carries its {0} and would never match the filled message.
+    [Fact] void should_point_the_parent_at_a_second_routine_instead() =>
+        _result.ShouldHaveValidationErrorFor(
+            LocalizedMessage.With(RoutinesMessages.AddStep_TooManySteps, AddStepValidator.MaximumSteps));
 }
 #endif

@@ -27,6 +27,7 @@ public class and_only_the_then_half_was_written : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_ask_for_the_situation_that_fires_the_step() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_the_situation_that_fires_the_step() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.WhenClause_MustBeSet);
 }
 #endif

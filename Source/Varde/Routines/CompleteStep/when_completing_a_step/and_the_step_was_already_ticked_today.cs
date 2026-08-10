@@ -56,6 +56,7 @@ public class and_the_step_was_already_ticked_today : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_say_the_step_is_already_done_today() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_step_is_already_done_today() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.CompleteStep_AlreadyDoneToday);
 }
 #endif

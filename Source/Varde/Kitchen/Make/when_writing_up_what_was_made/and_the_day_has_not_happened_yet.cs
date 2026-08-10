@@ -35,6 +35,7 @@ public class and_the_day_has_not_happened_yet : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_day_is_still_ahead() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Make_DayMustNotBeFuture);
 }
 #endif
