@@ -48,6 +48,32 @@ still gets paid for their own socks" is not.
 letters E, P and M, because `/avatars/*.svg` 404. [D4](../Decisions/README.md) makes tapping a face
 how a child signs in; right now she taps an initial.
 
+## The third run — the new shell, rendered
+
+After the Calendar, Planning and Notifications surfaces merged, all four `/house/*` screens were
+loaded signed-in as the child. **All four mount, none renders an error, and all four carry real
+data.**
+
+- **`/house/today`** — the agenda groups by day with the household's own words: *"What we are
+  eating"* (Taco), *"Where we have to be"* (Fotballtrening 17:00–18:00 at Grusbanen ved skolen, with
+  the owner's avatar), *"What we said we would do"* (Ring rørleggeren — *"Spør etter Kjell, ikke
+  sentralbordet"*). Five days deep.
+- **`/house/inbox`** — *"What happened"*, under *"Nothing here arrives on its own. It waits until you
+  come and look."* That sentence only exists because of [D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md).
+  The digest groups correctly (*"Emily was paid 2 times · 26 kr"*, with *"Show each one"*), and the
+  actions read *"Put this behind me"* and *"Put all of it behind me"* rather than "dismiss" or
+  "clear".
+- **`/house/calendar`** and **`/house/lists`** both render.
+
+⚠️ **The one visual finding, confirmed by eye:** the Inbox nav pill's unread count is drawn in the
+**orange escalation token** (`bg-home-overdue-fill`). `NEURODIVERGENCE.md` §4.7 says never a badge
+that escalates and never red, and `Icon.tsx` records `overdue` as exactly that channel. Everything
+else on both screens is neutral in tone; this one element is not. The agent that found it did not own
+the file and flagged it rather than reaching in.
+
+Also visible: the nav pills wrap to two rows at 1280×800, and the theme and language controls sit
+above the page title rather than below the content.
+
 ## What the first run found
 
 1. 🔴 **Every observable query returns an empty set**, so the member picker shows "Nobody lives here
