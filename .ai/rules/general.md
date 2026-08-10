@@ -187,6 +187,34 @@ nowhere, and reports success. Adding three new components this way produced a co
 the edits to existing files. `git add` the new paths first, then commit them by path — and check the
 commit's own file list rather than the command's exit code.
 
+⚠️ **Never start the app without pinning where it connects — on this machine the defaults reach
+another project's event store.** `dotnet run --project Source/Varde` binds `:5000` and dials
+Chronicle on `:35000` and Mongo on `:27017`. All four of those belong to a **different repository's**
+compose project here, which is why this repo's stack is deliberately port-shifted. The app connects
+to the neighbour perfectly happily: `/health/ready` answers **204**, React mounts, and the only
+symptom is a household that reads *"Nobody lives here yet."* That looks exactly like a seeding bug
+and is not one. It is one `docker compose up` away from writing this project's seed data into
+somebody else's database.
+
+Always launch with all four pinned:
+
+```bash
+ASPNETCORE_URLS=http://localhost:5050 \
+Cratis__MongoDB__Server=mongodb://localhost:27117 \
+Cratis__MongoDB__Database=Varde \
+Cratis__Chronicle__ConnectionString='chronicle://localhost:35100/?skipTlsValidation=true' \
+dotnet run --project Source/Varde -c Debug --no-launch-profile
+```
+
+⚠️ And **do not stop the containers holding the default ports** to free them — one of them is a
+separate project's live database. Shift this project's ports, never theirs.
+
+⚠️ **`curl` cannot read an observable query, and the status code says so.** A query returning
+`ISubject` answers **202** with an empty envelope and delivers its rows over a websocket, so
+`curl .../all-members` shows zero members on a fully populated household. Reading that as "the
+database is empty" sent this session chasing a seeder that was working. Use
+`scripts/browser-check.mjs` — a real browser is the only client that can see an observable query.
+
 **`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.
