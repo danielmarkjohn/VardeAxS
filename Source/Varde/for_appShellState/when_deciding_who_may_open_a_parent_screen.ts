@@ -4,6 +4,7 @@ import { MemberRole } from '../Household/MemberId';
 import {
     landingScreenFor,
     navItemsFor,
+    parentPathTo,
     parentPaths,
     parentShellVariantFor,
     resolveAccess,
@@ -71,10 +72,35 @@ describe('when building the parent navigation', () => {
         expect(navItemsFor(administrator).map(item => item.path)).toContain(parentPaths.household);
     });
 
-    it('should put the payout queue first for everyone who can see it', () => {
-        // It is the only parent screen with a deadline attached — see UX.md §3.6.
-        expect(navItemsFor(parent)[0].path).toEqual(parentPaths.payouts);
-        expect(navItemsFor(administrator)[0].path).toEqual(parentPaths.payouts);
+    it('should put the home first for everyone who can see it', () => {
+        // The one screen that answers "what needs me" without the parent choosing a pill first.
+        expect(navItemsFor(parent)[0].path).toEqual(parentPaths.home);
+        expect(navItemsFor(administrator)[0].path).toEqual(parentPaths.home);
+    });
+
+    it('should keep the payout queue ahead of everything except the home', () => {
+        // It is the only screen with a deadline attached — UX.md §3.6 — and the home leads with what
+        // is owed precisely so this order still holds one level up.
+        expect(navItemsFor(parent)[1].path).toEqual(parentPaths.payouts);
+        expect(navItemsFor(administrator)[1].path).toEqual(parentPaths.payouts);
+    });
+});
+
+describe('when pointing a pill at a parent screen', () => {
+    it('should give a path from the root of the application', () => {
+        // ⚠ Absolute, always. A relative `to` inside the shell's descendant routes resolves against
+        // the CURRENT LOCATION, so standing on the home every pill pointed at
+        // `/parent/home/<screen>`, nothing matched, and the catch-all redirected to itself until the
+        // router gave up — navigation and a blank page under it. No spec could see it; a browser
+        // could. This is the guard that stops it coming back.
+        expect(parentPathTo(parentPaths.payouts)).toEqual('/parent/payouts');
+    });
+
+    it('should point every screen somewhere absolute', () => {
+        const everyScreen = Object.values(parentPaths).map(parentPathTo);
+
+        expect(everyScreen.every(path => path.startsWith('/parent/'))).toBe(true);
+        expect(new Set(everyScreen).size).toEqual(everyScreen.length);
     });
 });
 
@@ -108,8 +134,16 @@ describe('when choosing how wide to draw a parent screen', () => {
 });
 
 describe('when choosing where the shell lands with no screen named', () => {
-    it('should land on the payout queue for a parent', () => {
-        expect(landingScreenFor(parent)).toEqual(parentPaths.payouts);
+    it('should land on the home for a parent', () => {
+        // ⚠ This is the whole reachability guarantee for the parent home. Nothing else in the app
+        // asserts that a parent opening `/parent` arrives anywhere in particular, and a screen a
+        // person cannot reach is documentation — see the note on decisions that never landed in
+        // `general.md`.
+        expect(landingScreenFor(parent)).toEqual(parentPaths.home);
+    });
+
+    it('should land on the home for the administrator too', () => {
+        expect(landingScreenFor(administrator)).toEqual(parentPaths.home);
     });
 
     it('should land nowhere for a child', () => {
