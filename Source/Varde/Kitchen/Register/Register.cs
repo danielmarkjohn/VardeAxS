@@ -35,6 +35,13 @@ public record Register(
     /// Opens the dish's own stream.
     /// </summary>
     /// <returns>The new dish id and the registration event.</returns>
+    /// <remarks>
+    /// <see cref="MainIngredients"/> and <see cref="Occasions"/> are flags enums on the way in and
+    /// <see cref="DishProteins"/> and <see cref="DishOccasions"/> on the event, converted by those
+    /// concepts' implicit operators right here. The conversion belongs at this boundary and nowhere
+    /// else: a parent ticking tag boxes should never have to know that a flags enum cannot survive
+    /// the event log, and every rule downstream keeps reasoning in the enums.
+    /// </remarks>
     public (DishId, DishRegistered) Handle() =>
         (DishId.New(),
          new DishRegistered(
@@ -112,18 +119,24 @@ public class UniqueDishNameConstraint : IConstraint
 /// <param name="Name">What the household calls it.</param>
 /// <param name="Kind">Whether it is a dinner, baking, a drink or a procedure.</param>
 /// <param name="Ingredients">What goes in it, as the household wrote it down.</param>
-/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="MainIngredients">
+/// The animal proteins it is built on, as a bit mask. Carried as a <c>DishProteins</c> rather than
+/// the <c>MainIngredient</c> enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 /// <param name="Diet">Whether it is confirmed meat-free. Always unstated when it has a protein.</param>
 /// <param name="Effort">How much work it is.</param>
 /// <param name="Attention">Whether it needs tending while it cooks.</param>
-/// <param name="Occasions">When it suits.</param>
+/// <param name="Occasions">
+/// When it suits, as a bit mask. Carried as a <c>DishOccasions</c> rather than the <c>Occasion</c>
+/// enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 [EventType]
 public record DishRegistered(
     DishName Name,
     DishKind Kind,
     Ingredients Ingredients,
-    MainIngredient MainIngredients,
+    DishProteins MainIngredients,
     DietStyle Diet,
     Effort Effort,
     Attention Attention,
-    Occasion Occasions);
+    DishOccasions Occasions);

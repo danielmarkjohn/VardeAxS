@@ -37,6 +37,12 @@ public record Tag(
     /// Records the tags on the dish's stream.
     /// </summary>
     /// <returns>The tagging event.</returns>
+    /// <remarks>
+    /// <see cref="MainIngredients"/> and <see cref="Occasions"/> are flags enums on the way in and
+    /// <see cref="DishProteins"/> and <see cref="DishOccasions"/> on the event, converted by those
+    /// concepts' implicit operators right here — the same boundary <c>Register</c> converts at, and
+    /// for the same reason.
+    /// </remarks>
     public DishTagged Handle() => new(MainIngredients, Diet, Effort, Attention, Occasions);
 }
 
@@ -80,15 +86,21 @@ public class TagValidator : CommandValidator<Tag>
 /// is the opposite of how a chore completion works, and the difference is that a chore's terms were
 /// a promise to a child while a dish's tags are only ever a description.
 /// </remarks>
-/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="MainIngredients">
+/// The animal proteins it is built on, as a bit mask. Carried as a <c>DishProteins</c> rather than
+/// the <c>MainIngredient</c> enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 /// <param name="Diet">Whether it is confirmed meat-free. Always unstated when it has a protein.</param>
 /// <param name="Effort">How much work it is.</param>
 /// <param name="Attention">Whether it needs tending while it cooks.</param>
-/// <param name="Occasions">When it suits.</param>
+/// <param name="Occasions">
+/// When it suits, as a bit mask. Carried as a <c>DishOccasions</c> rather than the <c>Occasion</c>
+/// enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 [EventType]
 public record DishTagged(
-    MainIngredient MainIngredients,
+    DishProteins MainIngredients,
     DietStyle Diet,
     Effort Effort,
     Attention Attention,
-    Occasion Occasions);
+    DishOccasions Occasions);

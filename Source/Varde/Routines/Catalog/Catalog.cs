@@ -57,7 +57,10 @@ public record RoutineStep(
 /// <param name="Title">What the routine is called.</param>
 /// <param name="Anchor">The event in the day that starts it.</param>
 /// <param name="BelongsTo">The member whose routine it is.</param>
-/// <param name="Days">The days it runs on.</param>
+/// <param name="Days">
+/// The days it runs on, as a weekday bit mask. Carried as a <c>RoutineDays</c> rather than the
+/// <c>Weekdays</c> enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
 /// <param name="Steps">The steps it holds, in no guaranteed order — see <see cref="OrderedSteps"/>.</param>
 /// <param name="HasBeenRehearsed">Whether the plan has ever been walked through out loud.</param>
 /// <param name="IsRetired">Whether the routine has been taken out of the day.</param>
@@ -68,7 +71,7 @@ public record Routine(
     RoutineTitle Title,
     Anchor Anchor,
     MemberId BelongsTo,
-    Weekdays Days,
+    RoutineDays Days,
     [property: ChildrenFrom<StepAddedToRoutine>(
         key: nameof(StepAddedToRoutine.StepId),
         identifiedBy: nameof(RoutineStep.StepId))]

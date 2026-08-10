@@ -19,18 +19,26 @@ namespace Varde.Kitchen.Suggestions;
 /// keyword table.
 /// </para>
 /// </remarks>
-/// <param name="MainIngredients">The animal proteins the words point at.</param>
+/// <param name="MainIngredients">
+/// The animal proteins the words point at, as a bit mask. Carried as a <c>DishProteins</c> rather
+/// than the <c>MainIngredient</c> enum — see that type for why a flags enum cannot reach a read
+/// model. A proposal is the case that makes it worst: a keyword table routinely proposes two
+/// proteins at once, and almost none of those pairs is a declared member.
+/// </param>
 /// <param name="Diet">Whether the words suggest a confirmed meat-free dish.</param>
 /// <param name="Effort">How much work the words suggest, where they suggest anything.</param>
 /// <param name="Attention">Whether the words suggest something that makes itself.</param>
-/// <param name="Occasions">The occasions the words point at.</param>
+/// <param name="Occasions">
+/// The occasions the words point at, as a bit mask. Carried as a <c>DishOccasions</c> rather than
+/// the <c>Occasion</c> enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
 [ReadModel]
 public record TagProposal(
-    MainIngredient MainIngredients,
+    DishProteins MainIngredients,
     DietStyle Diet,
     Effort Effort,
     Attention Attention,
-    Occasion Occasions)
+    DishOccasions Occasions)
 {
     /// <summary>
     /// What the words in a dish's name and ingredient note suggest about it.

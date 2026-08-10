@@ -22,11 +22,17 @@ namespace Varde.Kitchen.Registry;
 /// <param name="Name">What the household calls it.</param>
 /// <param name="Kind">Whether it is a dinner, baking, a drink or a procedure.</param>
 /// <param name="Ingredients">What goes in it, as the household wrote it down.</param>
-/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="MainIngredients">
+/// The animal proteins it is built on, as a bit mask. Carried as a <c>DishProteins</c> rather than
+/// the <c>MainIngredient</c> enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
 /// <param name="Diet">Whether it is confirmed meat-free.</param>
 /// <param name="Effort">How much work it is.</param>
 /// <param name="Attention">Whether it needs tending while it cooks.</param>
-/// <param name="Occasions">When it suits.</param>
+/// <param name="Occasions">
+/// When it suits, as a bit mask. Carried as a <c>DishOccasions</c> rather than the <c>Occasion</c>
+/// enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
 [ReadModel]
 [FromEvent<DishRegistered>]
 public record Dish(
@@ -35,7 +41,7 @@ public record Dish(
     DishKind Kind,
     Ingredients Ingredients,
     [property: SetFrom<DishTagged>]
-    MainIngredient MainIngredients,
+    DishProteins MainIngredients,
     [property: SetFrom<DishTagged>]
     DietStyle Diet,
     [property: SetFrom<DishTagged>]
@@ -43,7 +49,7 @@ public record Dish(
     [property: SetFrom<DishTagged>]
     Attention Attention,
     [property: SetFrom<DishTagged>]
-    Occasion Occasions)
+    DishOccasions Occasions)
 {
     /// <summary>
     /// Everything in the kitchen book, live.
