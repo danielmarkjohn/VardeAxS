@@ -1,12 +1,241 @@
-import { EmptyState } from 'Components';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+
+import type { CommandResult } from '@cratis/arc/commands';
+import { Guid } from '@cratis/fundamentals';
+import { EmptyState, PageShell } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { isParent } from '../../../appShellState';
+import { commandProblemsOrFallback } from '../../../commandProblems';
+import { useIdentity } from '../../../Identity/IdentityContext';
+import { AddItem } from '../AddItem/AddItem';
+import { Archive } from '../Archive/Archive';
+import { Clear } from '../Clear/Clear';
+import { RemoveItem } from '../RemoveItem/RemoveItem';
+import { TickItem } from '../TickItem/TickItem';
+import { UntickItem } from '../UntickItem/UntickItem';
+import { ListById } from './Detail';
+import { ListDetailView, type ItemDraft } from './ListDetailView';
+import {
+    applyTicks,
+    canSweepTicked,
+    hasLoaded,
+    itemIdOf,
+    itemsOf,
+    splitItems,
+    type ListItemLike,
+    type TickOverrides,
+} from './listsState';
+
+/** A composer with nothing in it. */
+const emptyDraft: ItemDraft = { title: '', quantity: '', note: '' };
+
 /**
- * One list, with its items.
+ * What a refused command says.
  *
- * Placeholder, replaced by the Planning module's frontend. Mounted from `HouseShell` at
- * `/house/lists/:listId`, so the list id arrives through `useParams`. `TickRow` in the design
- * system is the row this screen is built from, including the part where a ticked item stays on the
- * list struck through rather than vanishing.
+ * The server's own words, unrewritten — `PlanningMessages` answers in the household's language, so
+ * a rule about an archived list or an empty sweep arrives ready to read. The fallback exists for the
+ * refusal that arrives with nothing on it at all: a control that stops spinning and says nothing is
+ * the worst of the three outcomes.
  */
-export const ListDetailPage = () => <EmptyState icon='basket' title={strings.planning.nav.list} />;
+const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonly string[] =>
+    commandProblemsOrFallback(
+        result.validationResults.map(rejection => rejection.message),
+        result.exceptionMessages,
+        fallback
+    );
+
+/**
+ * One list, with everything on it.
+ *
+ * Mounted from `HouseShell` at `/house/lists/:listId`. Everything that writes is a separate slice —
+ * `AddItem`, `TickItem`, `UntickItem`, `RemoveItem`, `Clear`, `Archive` — and every one of them is
+ * followed by a re-perform of `ListById`, which is a snapshot query and does not push.
+ *
+ * A tick is optimistic in appearance and honest in fact. `overrides` moves the tick under the finger
+ * immediately; the entry itself is never mutated, and a refusal removes the override so the line
+ * goes back to exactly what the server last said rather than to a guess. Reversibility is the
+ * feature here: a fat finger on a phone in a shop is the most common thing that happens to a
+ * shopping list, and the same target unticks.
+ */
+export const ListDetailPage = () => {
+    const navigate = useNavigate();
+    const { listId } = useParams();
+    const { surface } = useSurfaceMode();
+    const { member } = useIdentity();
+
+    const variant = surface === 'desktop' ? 'desktop' : 'phone';
+    const isRealId = Boolean(listId) && Guid.isGuid(listId!);
+
+    const [list, refresh] = ListById.when(isRealId).use(
+        isRealId ? { listId: Guid.parse(listId!) } : undefined
+    );
+
+    const [addItem] = AddItem.use();
+    const [tickItem] = TickItem.use();
+    const [untickItem] = UntickItem.use();
+    const [removeItem] = RemoveItem.use();
+    const [clear] = Clear.use();
+    const [archive] = Archive.use();
+
+    const [draft, setDraft] = useState<ItemDraft>(emptyDraft);
+    const [overrides, setOverrides] = useState<TickOverrides>({});
+    const [busy, setBusy] = useState(false);
+    const [problems, setProblems] = useState<readonly string[]>([]);
+
+    // `useQuery` hands back a fresh `perform` closure on every render, so it is held in a ref rather
+    // than in a dependency array — otherwise every callback below would be rebuilt on every render.
+    const performRefresh = useRef(refresh);
+    performRefresh.current = refresh;
+
+    const reload = useCallback(async () => {
+        if (!isRealId) return;
+        setOverrides({});
+        await performRefresh.current({ listId: Guid.parse(listId!) });
+    }, [isRealId, listId]);
+
+    const items = useMemo(() => applyTicks(itemsOf(list.data), overrides), [list.data, overrides]);
+    const lines = useMemo(() => splitItems(items), [items]);
+
+    const onToggle = useCallback(
+        async (item: ListItemLike, ticked: boolean) => {
+            const id = itemIdOf(item);
+            setProblems([]);
+            setOverrides(current => ({ ...current, [id]: ticked }));
+
+            const command = ticked ? tickItem : untickItem;
+            command.listId = Guid.parse(listId!);
+            command.itemId = Guid.parse(id);
+            const result = await command.execute();
+
+            if (!result.isSuccess) {
+                // Back to whatever the server last said, rather than to the opposite of the tap.
+                setOverrides(current => {
+                    const rest = { ...current };
+                    delete rest[id];
+                    return rest;
+                });
+                setProblems(problemsFrom(result, strings.planning.list.tickFailed));
+                return;
+            }
+
+            await reload();
+        },
+        [listId, reload, tickItem, untickItem]
+    );
+
+    const onRemove = useCallback(
+        async (item: ListItemLike) => {
+            setProblems([]);
+            setBusy(true);
+
+            removeItem.listId = Guid.parse(listId!);
+            removeItem.itemId = Guid.parse(itemIdOf(item));
+            const result = await removeItem.execute();
+
+            setBusy(false);
+            if (!result.isSuccess) {
+                setProblems(problemsFrom(result, strings.planning.list.removeFailed));
+                return;
+            }
+
+            await reload();
+        },
+        [listId, reload, removeItem]
+    );
+
+    const onAdd = useCallback(async () => {
+        setProblems([]);
+        setBusy(true);
+
+        addItem.listId = Guid.parse(listId!);
+        addItem.title = draft.title.trim();
+        addItem.quantity = draft.quantity.trim();
+        addItem.note = draft.note.trim();
+        const result = await addItem.execute();
+
+        setBusy(false);
+        if (!result.isSuccess) {
+            setProblems(problemsFrom(result, strings.planning.list.addFailed));
+            return;
+        }
+
+        setDraft(emptyDraft);
+        await reload();
+    }, [addItem, draft, listId, reload]);
+
+    const onClear = useCallback(async () => {
+        setProblems([]);
+        setBusy(true);
+
+        clear.listId = Guid.parse(listId!);
+        const result = await clear.execute();
+
+        setBusy(false);
+        if (!result.isSuccess) {
+            setProblems(problemsFrom(result, strings.planning.list.clearFailed));
+            return;
+        }
+
+        await reload();
+    }, [clear, listId, reload]);
+
+    const onArchive = useCallback(async () => {
+        setProblems([]);
+        setBusy(true);
+
+        archive.listId = Guid.parse(listId!);
+        const result = await archive.execute();
+
+        setBusy(false);
+        if (!result.isSuccess) {
+            setProblems(problemsFrom(result, strings.planning.list.archiveFailed));
+            return;
+        }
+
+        navigate('..');
+    }, [archive, listId, navigate]);
+
+    if (!hasLoaded(list.data)) {
+        return (
+            <PageShell variant={variant}>
+                <EmptyState
+                    icon={list.isPerforming ? 'clock' : 'basket'}
+                    size='lg'
+                    title={
+                        list.isPerforming
+                            ? strings.planning.list.loading
+                            : strings.planning.list.notFound
+                    }
+                    description={
+                        list.isPerforming ? undefined : strings.planning.list.notFoundHelp
+                    }
+                />
+            </PageShell>
+        );
+    }
+
+    return (
+        <ListDetailView
+            title={list.data.title}
+            lines={lines}
+            variant={variant}
+            canManage={isParent(member?.role)}
+            canSweep={canSweepTicked(items)}
+            isArchived={Boolean(list.data.isArchived)}
+            draft={draft}
+            canAdd={draft.title.trim().length > 0}
+            busy={busy}
+            problems={problems}
+            onToggle={(item, ticked) => void onToggle(item, ticked)}
+            onRemove={item => void onRemove(item)}
+            onDraftChange={setDraft}
+            onAdd={() => void onAdd()}
+            onClear={() => void onClear()}
+            onArchive={() => void onArchive()}
+            onBack={() => navigate('..')}
+        />
+    );
+};
