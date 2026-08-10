@@ -81,17 +81,38 @@ export const noteToSend = (draft: TaskDraft): string | undefined => {
 };
 
 /**
- * The day as it should reach the command, or nothing at all.
+ * The day a task nobody dated carries on the wire.
  *
- * Only a complete `YYYY-MM-DD` is passed on. A native date input reports a half-typed date as an
+ * `DueDate.NotSet` is `DateOnly.MinValue`, which is year 1, and `Add.cs` names it as the intended
+ * value for a task with no date rather than as a degenerate one. `Locales/dates.ts` reads the same
+ * value back and refuses to render it, so the round trip is closed at both ends.
+ */
+export const noDueDate = '0001-01-01';
+
+/**
+ * The day as it should reach the command — the one that was typed, or {@link noDueDate}.
+ *
+ * Only a complete `YYYY-MM-DD` counts as typed. A native date input reports a half-typed date as an
  * empty string on most browsers and as a partial one on some, and a partial date parsed leniently
- * becomes a real deadline nobody chose.
+ * becomes a real deadline nobody chose. Everything else resolves to the sentinel.
+ *
+ * ⚠ **It always returns a day, and leaving the property off the payload is not an option.** Every
+ * property on a generated command proxy is declared `isOptional: false`, and `Command.execute()`
+ * runs its required-property check *before* it fetches — so an unset `due` is refused by the browser
+ * with `'due is required'`, a hardcoded English sentence from `@cratis/arc` naming the camelCase
+ * property, in a sheet whose reader is seven and reads Norwegian. The request is never made, so no
+ * amount of backend localization can reach it.
+ *
+ * The sentinel is also what keeps a *previous* task's date off this one. `AddTaskSheet` is mounted
+ * permanently by the board and `useCommand` builds its instance once, so a property left unassigned
+ * still holds whatever the last save put there — and a conditional assignment is exactly how a task
+ * quietly acquires a deadline nobody typed.
  *
  * @param draft The draft.
- * @returns The date as written, or `undefined` when there is no usable day in there.
+ * @returns The date as written, or the unset sentinel when there is no usable day in there.
  */
-export const dueToSend = (draft: TaskDraft): string | undefined =>
-    /^\d{4}-\d{2}-\d{2}$/.test(draft.due) ? draft.due : undefined;
+export const dueToSend = (draft: TaskDraft): string =>
+    /^\d{4}-\d{2}-\d{2}$/.test(draft.due) ? draft.due : noDueDate;
 
 /**
  * The id an unowned task carries.

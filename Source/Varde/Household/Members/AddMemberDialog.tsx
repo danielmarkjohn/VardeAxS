@@ -89,11 +89,20 @@ export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
                      * `AddValidator`'s, and it answers localized.
                      *
                      * Deliberately NOT `required`. A child is meant to be addable with no code at
-                     * all — that is D12, and it is the whole point of the change that made this
-                     * field optional. Marking it required here would put the old rule back in the
-                     * one place the server can no longer contradict it. Who may go without is a
-                     * rule about roles, and the server owns it: leave a parent's blank and it comes
-                     * back refused, already in the household's language.
+                     * all — that is D12. Who may go without is a rule about roles, and the server
+                     * owns it: leave a parent's blank and it comes back refused, already in the
+                     * household's language.
+                     *
+                     * ⚠ **Omitting `required` is not what makes the field optional, and on its own
+                     * it did nothing.** `asCommandFormField` reads the prop only to draw the
+                     * asterisk and set `aria-required`; the gate on Save is the generated proxy's
+                     * `PropertyDescriptor(…, isOptional)`, which the proxy generator emits straight
+                     * off the C# nullability. While `Add.Pin` was a non-nullable `Pin`, the
+                     * descriptor said `false`, `CommandForm` derived `isValid` from the same
+                     * required-property check the client runs before fetching, and Save stayed dead
+                     * until a parent typed a digit into a box D12 says they never need to touch.
+                     * The fix is `Pin?` in `Add.cs` — read the remarks there before changing
+                     * either end.
                      */}
                     <HomeTextField<Add>
                         value={command => command.pin}

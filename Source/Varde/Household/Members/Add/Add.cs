@@ -10,8 +10,8 @@ namespace Varde.Household.Members.Add;
 /// <param name="Avatar">The picture the member signs in by.</param>
 /// <param name="Role">What the member is allowed to do.</param>
 /// <param name="Pin">
-/// The four-digit code the member signs in with, or <see cref="Pin.NotSet"/> for a member who signs
-/// in by tapping their own picture.
+/// The four-digit code the member signs in with, <see cref="Pin.NotSet"/> for a member who signs in
+/// by tapping their own picture, or absent entirely for a form that never offered the box.
 /// </param>
 /// <remarks>
 /// The PIN is optional, and the command says so explicitly rather than the validator inferring it
@@ -20,10 +20,47 @@ namespace Varde.Household.Members.Add;
 /// for children would put that decision somewhere nobody reads. What the validator <i>does</i>
 /// enforce is the floor — a parent or administrator may not be credential-less, because those roles
 /// can define chores, settle money and change other members' PINs.
+/// <para>
+/// <b>The PIN is the one nullable property on any command in this application, and the nullability
+/// is the whole mechanism rather than a style choice.</b> Three separate things read it, and all
+/// three have to agree that an absent code is a real state:
+/// </para>
+/// <list type="bullet">
+/// <item><description>
+/// Arc's <c>RequiredConceptFilter</c> rejects a null concept <i>before</i> any validator runs, and
+/// it decides what is required by asking <c>NullabilityInfoContext</c> for the property's read
+/// state. A non-nullable <c>Pin</c> is therefore answered <c>"The value is required."</c> — Arc's
+/// own hardcoded English, from inside the package, which no resource file here can translate — and
+/// <see cref="AddValidator"/>'s localized <c>Add_ParentMustHaveAPin</c> is never reached.
+/// </description></item>
+/// <item><description>
+/// The TypeScript proxy generator emits <c>isOptional</c> from the same nullability, and
+/// <c>Command.execute()</c> refuses to send a command whose non-optional property is unset. So a
+/// non-nullable PIN makes the browser answer <c>"pin is required"</c> — in English, naming the
+/// camelCase property — without making a request at all, and <c>CommandForm</c> derives its
+/// <c>isValid</c> from the same check, which greys out Save with no message beside it.
+/// </description></item>
+/// <item><description>
+/// <c>AddMemberDialog</c> deliberately leaves the PIN box unmarked, because <c>D12</c> says a member
+/// may have no credential at all. That is only truthful if a form the parent never touched can
+/// actually be saved.
+/// </description></item>
+/// </list>
+/// <para>
+/// <b>What breaks if someone drops the <c>?</c>.</b> Everything still compiles, and the household
+/// loses the ability to add a PIN-less member through the only screen that adds members — silently,
+/// because the failure is a disabled button rather than an error. Measured by planting exactly that
+/// mutation: five specs go red across <c>and_no_code_is_sent_at_all</c> and
+/// <c>and_the_form_never_offered_a_code_box</c>, and the first of them reports
+/// <c>Actual errors: The value is required.</c> — Arc's English in place of the household's
+/// Norwegian, which is the defect in one line. Nothing downstream needs the non-null guarantee:
+/// <see cref="Provide"/> asks <see cref="Identity.Pin.WasGiven(Pin?)"/>, which is null-tolerant by
+/// design, and <see cref="Handle"/> never sees the raw value at all.
+/// </para>
 /// </remarks>
 [Command]
 [Roles(nameof(MemberRole.Administrator))]
-public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin Pin)
+public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin? Pin)
 {
     /// <summary>
     /// Hashes the PIN before it reaches the event stream. A PIN is a credential, so the raw value
@@ -36,6 +73,12 @@ public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin Pin)
     /// perfectly valid verifier that an empty submitted PIN then matches, which is a credential that
     /// looks like one and protects nothing. The unset verifier is the honest record of "there is
     /// nothing here to check".
+    /// <para>
+    /// Two absences reach here and both land on the same answer: the sentinel a form sends when the
+    /// box was offered and left empty, and <see langword="null"/> when the key never arrived at all.
+    /// <see cref="Identity.Pin.WasGiven(Pin?)"/> collapses them, which is why this runs unchanged
+    /// now that the property is nullable.
+    /// </para>
     /// </remarks>
     public PinHash Provide(IPinHasher hasher) =>
         Identity.Pin.WasGiven(Pin) ? hasher.Hash(Pin) : PinHash.NotSet;
