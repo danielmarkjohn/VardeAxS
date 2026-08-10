@@ -78,6 +78,20 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
  * Its own component so the query's hooks sit below every early return in {@link HouseShell} — the
  * shell refuses and waits before it draws a pill row, and a hook called above those branches would
  * change order between renders.
+ *
+ * ⚠ **Drawn in the primary accent, and never in a status tone.** It shipped in
+ * `home-overdue-fill`, the orange `Icon.tsx` documents as escalation, and
+ * `NEURODIVERGENCE.md` §4.7 rules that out by name: *"never a badge that escalates, never red,
+ * never a count of days"*. The reasoning there is about the payout queue and it generalises to
+ * every count this app puts in front of a person — a number that has been sitting there for three
+ * weeks is an open loop, and colouring it as a failure makes the reader the mechanism that applies
+ * pressure to somebody else.
+ *
+ * `home-primary-500` is the correct channel for a reason `tokens.css` states itself: the accent is
+ * *"interactive chrome"*, chosen to sit far from every member hue and from all four status tones,
+ * so *"the app is talking" never reads as "this is Emma's"*. A count of waiting notices is the app
+ * talking. It is emphatically not `done`, `due`, `overdue` or `locked`, and picking any of those
+ * four would be claiming a verdict the number does not carry.
  */
 const InboxBadge = ({ memberId }: { memberId: Guid }) => {
     const [unread] = CountForMember.use({ memberId });
@@ -91,7 +105,7 @@ const InboxBadge = ({ memberId }: { memberId: Guid }) => {
             role='status'
             className={cn(
                 'inline-flex min-w-6 items-center justify-center rounded-home-pill px-1.5',
-                'bg-home-overdue-fill text-home-caption font-bold text-home-text-inverse'
+                'bg-home-primary-500 text-home-caption font-bold text-home-primary-on'
             )}
         >
             {count}

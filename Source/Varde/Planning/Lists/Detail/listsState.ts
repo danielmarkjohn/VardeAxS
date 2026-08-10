@@ -193,8 +193,16 @@ export const canSweepTicked = (items: readonly ListItemLike[]): boolean => count
  * will. It exists so "Rema" and "Byggern" do not read as the same errand at arm's length in a car
  * park, which is a job a picture does and a word does not.
  *
- * `hardware` and `toFix` are drawn with the marks the design system happens to have; a wrench and a
- * box would be better and are not in `IconName` today.
+ * Every kind now has the mark it should have. `hardware` was `house`, `toFix` was `settings` and
+ * `packing` was `inbox` — three marks borrowed from the set that existed, all distinguishable from
+ * each other and none of them right. `house` said "the building" where the list means "the errand
+ * to the builders' merchant", `settings` said "configuration", and `inbox` is the notification
+ * pill's own glyph on the very same nav row.
+ *
+ * `hardware` and `toFix` take two different tools on purpose. They are the two kinds most likely to
+ * be confused — both are about mending something — and one shared glyph would put the shopping trip
+ * and the jobs waiting at home under the same picture. The hammer is the errand out; the spanner is
+ * the work at home.
  *
  * @param kind The list's kind.
  * @returns The icon to draw.
@@ -206,11 +214,11 @@ export const listKindIcon = (kind: ListKind): IconName => {
         case ListKind.shopping:
             return 'wallet';
         case ListKind.hardware:
-            return 'house';
+            return 'hammer';
         case ListKind.packing:
-            return 'inbox';
+            return 'box';
         case ListKind.toFix:
-            return 'settings';
+            return 'wrench';
         case ListKind.other:
         case ListKind.none:
         default:

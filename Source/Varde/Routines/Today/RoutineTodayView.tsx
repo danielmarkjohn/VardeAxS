@@ -5,8 +5,8 @@ import {
     cn,
     EmptyState,
     errorText,
-    Icon,
     PageHeader,
+    ProgressDots,
     TickRow,
 } from 'Components';
 import type { SurfaceMode } from 'DesignSystem';
@@ -175,7 +175,11 @@ const RoutineCardView = ({
                 >
                     {routine.title}
                 </h2>
-                {key && <Chip tone='neutral'>{strings.routines.anchor[key].name}</Chip>}
+                {key && (
+                    <Chip tone='neutral' icon='anchor'>
+                        {strings.routines.anchor[key].name}
+                    </Chip>
+                )}
             </div>
 
             {routine.isEmpty ? (
@@ -271,22 +275,21 @@ const RoutineCardView = ({
                         >
                             {routine.steps.map(step => (
                                 <li key={step.id}>
+                                    {/*
+                                     * `wrap`, because a step is a når/så sentence and half of one
+                                     * is a different instruction rather than a shorter one. It is
+                                     * the primitive's own prop now; this used to be a
+                                     * `whitespace-normal` span wrapped around the label, which
+                                     * could not reach the `overflow-hidden` that `truncate` also
+                                     * sets.
+                                     */}
                                     <TickRow
                                         size='child'
+                                        wrap
                                         ticked={step.isDone}
                                         disabled={anyStepBusy}
                                         ariaLabel={`${step.plan} ${stepStateOf(step)}`}
-                                        label={
-                                            /*
-                                             * `TickRow` truncates its label to one line, which
-                                             * would cut a når/så sentence in half. Wrapping is
-                                             * restored here rather than in the primitive, which is
-                                             * shared with the shopping list.
-                                             */
-                                            <span className='block whitespace-normal'>
-                                                {step.plan}
-                                            </span>
-                                        }
+                                        label={step.plan}
                                         onToggle={ticked =>
                                             ticked ? onComplete(routine, step) : onUndo(routine, step)
                                         }
@@ -331,23 +334,13 @@ const PlanProgress = ({ routine }: PlanProgressProps) => {
 
     return (
         <div className='flex flex-wrap items-center gap-3'>
-            <div className='flex items-center gap-1.5' aria-hidden='true'>
-                {routine.steps.map(step => (
-                    <Icon
-                        key={step.id}
-                        name={step.isDone ? 'check-circle' : 'circle'}
-                        size={20}
-                        strokeWidth={step.isNext ? 2.6 : 2}
-                        className={
-                            step.isDone
-                                ? 'text-home-done-fill'
-                                : step.isNext
-                                  ? 'text-home-primary-600'
-                                  : 'text-home-border-strong'
-                        }
-                    />
-                ))}
-            </div>
+            <ProgressDots
+                dots={routine.steps.map(step => ({
+                    key: step.id,
+                    done: step.isDone,
+                    next: step.isNext,
+                }))}
+            />
 
             {!routine.isFinished && (
                 <span className='home-tnum text-home-body-s text-home-text-secondary'>

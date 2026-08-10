@@ -53,7 +53,11 @@ export type IconName =
     | 'undo'
     | 'inbox'
     | 'bell-off'
-    | 'grip';
+    | 'grip'
+    | 'wrench'
+    | 'hammer'
+    | 'box'
+    | 'anchor';
 
 /**
  * Path geometry per icon, drawn on a 24×24 grid with a 2 px stroke so it stays
@@ -237,6 +241,37 @@ const paths: Record<IconName, ReactNode> = {
             <circle cx='15' cy='12' r='1.1' />
             <circle cx='9' cy='18' r='1.1' />
             <circle cx='15' cy='18' r='1.1' />
+        </>
+    ),
+    // An open-jawed spanner on the diagonal. Two tool marks rather than one, because Planning's
+    // list kinds need `hardware` and `toFix` to be told apart at arm's length in a car park — one
+    // glyph shared between them is the failure `listKindIcon` exists to prevent.
+    'wrench': (
+        <path d='M15.6 3.4a5 5 0 0 0-6 6.4l-6.2 6.2a2.2 2.2 0 0 0 3.1 3.1l6.2-6.2a5 5 0 0 0 6.4-6l-3 3-3.5-3.5Z' />
+    ),
+    // A claw hammer, head up. The silhouette of the head is what carries it at 20 px; the handle
+    // is drawn as one stroke because a tapered handle turns to mush at that size.
+    'hammer': (
+        <>
+            <path d='M6.5 8.2 9.9 4.8l2.1 2.1 2.6-1.2 4.6 4.6-2.6 1.3-2.1-2.1-3.4 3.4Z' />
+            <path d='m10.6 12.4-6 6a2 2 0 0 0 2.8 2.8l6-6' />
+        </>
+    ),
+    // A closed carton seen from the front, with the tape line down it. The tape is what tells it
+    // apart from a plain square at a glance, which is the whole job on a list of list kinds.
+    'box': (
+        <>
+            <path d='M3.5 7.6 12 3.5l8.5 4.1v8.8L12 20.5l-8.5-4.1Z' />
+            <path d='M3.5 7.6 12 11.7l8.5-4.1M12 11.7v8.8' />
+        </>
+    ),
+    // A ship's anchor: ring, shank, stock and flukes. The glyph for a routine's anchor — the fixed
+    // event a plan hangs off — because a routine is moored to breakfast, not scheduled at 07:20.
+    'anchor': (
+        <>
+            <circle cx='12' cy='5' r='2.2' />
+            <path d='M12 7.2V21M8 10.5h8' />
+            <path d='M3.8 14.5a8.2 8.2 0 0 0 16.4 0' />
         </>
     ),
 };

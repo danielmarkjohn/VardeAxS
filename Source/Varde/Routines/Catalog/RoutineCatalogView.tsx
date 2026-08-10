@@ -186,7 +186,11 @@ const RoutinePlanCard = ({
                 <h3 className='text-home-body-l font-bold text-home-text-primary'>
                     {routine.title}
                 </h3>
-                {key && <Chip tone='neutral'>{strings.routines.anchor[key].name}</Chip>}
+                {key && (
+                    <Chip tone='neutral' icon='anchor'>
+                        {strings.routines.anchor[key].name}
+                    </Chip>
+                )}
                 <Chip tone='neutral' icon='calendar'>
                     {describeSchedule(routine.days)}
                 </Chip>

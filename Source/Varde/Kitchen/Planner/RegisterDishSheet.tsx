@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { Button, Field, Select, Sheet, TextInput, cn, helperText } from 'Components';
+import { Button, Field, Select, Sheet, TextArea, TextInput, helperText } from 'Components';
 import strings from 'Strings';
 
 import type { DishKindName } from '../kitchenTags';
@@ -217,17 +217,12 @@ export const RegisterDishSheet = ({
 
                 <Field label={dish.ingredients}>
                     {({ id }) => (
-                        <textarea
+                        <TextArea
                             id={id}
                             value={ingredients}
                             rows={4}
                             maxLength={maximumIngredientsLength}
                             onChange={event => setIngredients(event.target.value)}
-                            className={cn(
-                                'w-full rounded-home-md border-2 border-home-border-default bg-home-surface',
-                                'px-4 py-3 text-home-body text-home-text-primary outline-none',
-                                'focus:border-home-border-focus focus:shadow-[var(--home-ring-focus)]'
-                            )}
                         />
                     )}
                 </Field>
