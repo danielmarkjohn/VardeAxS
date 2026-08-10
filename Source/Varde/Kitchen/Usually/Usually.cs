@@ -80,8 +80,6 @@ public record RememberedDish(
     /// </remarks>
     public const int WeeksBeforeCountingAsForgotten = 8;
 
-    const int DaysInYear = 365;
-
     /// <summary>
     /// What the household tends to make around now.
     /// </summary>
@@ -103,7 +101,7 @@ public record RememberedDish(
     {
         var today = clock.Today();
         var season = OccasionExtensions.SeasonOn(today);
-        var (dishes, makings) = await Everything(readModels);
+        var (dishes, makings) = await Remembering.Everything(readModels);
 
         return
         [
@@ -112,7 +110,7 @@ public record RememberedDish(
                 {
                     Dish = dish,
                     InWindow = makings.TryGetValue(dish.Id, out var days)
-                        ? days.Count(day => IsAroundTheSameTimeOfYear(day, today))
+                        ? days.Count(day => Remembering.IsAroundTheSameTimeOfYear(day, today))
                         : 0,
                     InSeason = season != Occasion.None && dish.Occasions.Includes(season),
                 })
@@ -120,7 +118,7 @@ public record RememberedDish(
                 .OrderByDescending(candidate => candidate.InWindow)
                 .ThenBy(candidate => candidate.Dish.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .Take(HowManyToRemember)
-                .Select(candidate => Remember(candidate.Dish, makings, today))
+                .Select(candidate => Remembering.Remember(candidate.Dish, makings, today))
         ];
     }
 
@@ -169,7 +167,7 @@ public record RememberedDish(
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        var (dishes, makings) = await Everything(readModels);
+        var (dishes, makings) = await Remembering.Everything(readModels);
 
         return
         [
@@ -187,7 +185,7 @@ public record RememberedDish(
                 .ThenByDescending(candidate => candidate.InSeason)
                 .ThenBy(candidate => candidate.Dish.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .Take(HowManyToRemember)
-                .Select(candidate => Remember(candidate.Dish, makings, today))
+                .Select(candidate => Remembering.Remember(candidate.Dish, makings, today))
         ];
     }
 
@@ -208,13 +206,13 @@ public record RememberedDish(
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        var (dishes, makings) = await Everything(readModels);
+        var (dishes, makings) = await Remembering.Everything(readModels);
 
         return
         [
             .. dishes.Values
                 .Where(dish => makings.ContainsKey(dish.Id))
-                .Select(dish => Remember(dish, makings, today))
+                .Select(dish => Remembering.Remember(dish, makings, today))
                 .Where(remembered => remembered.WeeksSinceLastMade >= WeeksBeforeCountingAsForgotten)
                 .OrderBy(remembered => remembered.LastMadeOn)
                 .ThenBy(remembered => remembered.Name.Value, StringComparer.OrdinalIgnoreCase)
@@ -238,21 +236,56 @@ public record RememberedDish(
         IHouseholdClock clock)
     {
         var today = clock.Today();
-        var (dishes, makings) = await Everything(readModels);
+        var (dishes, makings) = await Remembering.Everything(readModels);
 
         return
         [
             .. dishes.Values
                 .Where(dish => makings.ContainsKey(dish.Id))
-                .Select(dish => Remember(dish, makings, today))
+                .Select(dish => Remembering.Remember(dish, makings, today))
                 .OrderByDescending(remembered => remembered.TimesMade)
                 .ThenByDescending(remembered => remembered.LastMadeOn)
                 .ThenBy(remembered => remembered.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .Take(HowManyToRemember)
         ];
     }
+}
 
-    static async Task<(Dictionary<DishId, Dish> Dishes, Dictionary<DishId, List<DateOnly>> Makings)> Everything(
+/// <summary>
+/// Reads the registry and the diary together, and works out what the household's history says about
+/// a dish.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than private statics on <see cref="RememberedDish"/>, and the
+/// reason is authorization rather than taste.</b> Arc discovers a static method on a read model by its
+/// return shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/>
+/// does not opt out of that half — it only hides the method from C# callers. While these sat on the
+/// read model the Release build emitted <c>/api/kitchen/usually/remember</c> into the proxy with an
+/// <b>empty roles array</b>, beside four queries that each name all three roles explicitly.
+/// <para>
+/// <c>Chores/Board</c>'s <c>Sifting</c> carries the measurement of what <see langword="private"/> does
+/// and does not buy, and <c>Calendar/Agenda</c>'s <c>Folding</c> records what does <i>not</i> work: a
+/// local function is lowered to a private static on the same type, so the generator still finds it.
+/// Only moving the method off the read-model type takes it off the wire. <b>Do not fold these back
+/// in.</b>
+/// </para>
+/// <para>
+/// <c>DaysInYear</c> came across with the methods rather than staying behind on the read model, where
+/// nothing would have referenced it. A constant orphaned by a move of this shape compiles, warns and
+/// then gets deleted by whoever is clearing warnings, which is how the wrap-around in
+/// <see cref="IsAroundTheSameTimeOfYear"/> would quietly lose its year.
+/// </para>
+/// </remarks>
+public static class Remembering
+{
+    const int DaysInYear = 365;
+
+    /// <summary>
+    /// The whole registry and the whole diary, keyed for the four memory queries.
+    /// </summary>
+    /// <param name="readModels">Reads the registry and the diary.</param>
+    /// <returns>Every dish by id, and the days each has been made on.</returns>
+    public static async Task<(Dictionary<DishId, Dish> Dishes, Dictionary<DishId, List<DateOnly>> Makings)> Everything(
         IReadModels readModels)
     {
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
@@ -269,7 +302,22 @@ public record RememberedDish(
         return (dishes, makings);
     }
 
-    static RememberedDish Remember(Dish dish, Dictionary<DishId, List<DateOnly>> makings, DateOnly today)
+    /// <summary>
+    /// A dish, with what the diary says about it as of today.
+    /// </summary>
+    /// <param name="dish">The dish.</param>
+    /// <param name="makings">The days every dish has been made on.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>The dish, remembered.</returns>
+    /// <remarks>
+    /// A dish that has never been made carries sentinels rather than facts —
+    /// <see cref="RememberedDish.TimesMade"/> is what tells the two apart, which is why its own
+    /// documentation says to read it first.
+    /// </remarks>
+    public static RememberedDish Remember(
+        Dish dish,
+        IReadOnlyDictionary<DishId, List<DateOnly>> makings,
+        DateOnly today)
     {
         var days = makings.GetValueOrDefault(dish.Id) ?? [];
         var last = days.Count == 0 ? DateOnly.MinValue : days.Max();
@@ -287,13 +335,19 @@ public record RememberedDish(
             days.Count == 0 ? 0 : Math.Max(0, (today.DayNumber - last.DayNumber) / 7));
     }
 
-    static bool IsAroundTheSameTimeOfYear(DateOnly day, DateOnly today)
+    /// <summary>
+    /// Whether a day sits in the same stretch of the year as today, in any year.
+    /// </summary>
+    /// <param name="day">The day something was made on.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>True when it is within the season window either side of today.</returns>
+    public static bool IsAroundTheSameTimeOfYear(DateOnly day, DateOnly today)
     {
         // Compared as positions in the year rather than as dates, so a lapskaus made three Novembers
         // ago counts today. The distance wraps, because a dish made on 28 December is four days from
         // New Year's Day and not three hundred and sixty-one.
         var difference = Math.Abs(PositionInYear(day) - PositionInYear(today));
-        return Math.Min(difference, DaysInYear - difference) <= SeasonWindowDays;
+        return Math.Min(difference, DaysInYear - difference) <= RememberedDish.SeasonWindowDays;
     }
 
     static int PositionInYear(DateOnly date)

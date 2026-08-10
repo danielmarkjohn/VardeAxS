@@ -191,8 +191,8 @@ public record BoardCap(int Value) : ConceptAs<int>(Value)
 /// feel they are borrowing something.
 /// <para>
 /// <b>A member who has never changed anything has no document at all</b>, and the defaults in
-/// <see cref="Default"/> are what applies. That is deliberate, and it is the same reasoning
-/// <c>MemberNotificationPreferences</c> uses: materializing the defaults into the read model would
+/// <see cref="Presentation.Default"/> are what applies. That is deliberate, and it is the same
+/// reasoning <c>MemberNotificationPreferences</c> uses: materializing the defaults into the read model would
 /// freeze them at whatever they happened to be on the day each member joined, and the household
 /// would have no way to tell a deliberate choice from a stale one.
 /// </para>
@@ -216,7 +216,8 @@ public record BoardCap(int Value) : ConceptAs<int>(Value)
 /// <param name="BoardCap">How many cards the member wants on the board at once.</param>
 /// <param name="BoardOrder">Whether the board follows the household's order or the member's own.</param>
 /// <param name="ShowLevels">Whether the member is in the levelling game at all. Off unlocks everything.</param>
-/// <param name="ShowStreak">Whether the streak is shown. Off by default — see <see cref="Default"/>.</param>
+/// <param name="ShowStreak">Whether the streak is shown. Off by default — see
+/// <see cref="Presentation.Default"/>.</param>
 /// <param name="ShowLockedWork">Whether locked chores appear as teasers.</param>
 /// <param name="ShowMoneyWaiting">Whether the money a parent still owes is shown.</param>
 /// <param name="TickSteps">Whether steps carry a tick box. The ticks are never stored.</param>
@@ -237,67 +238,6 @@ public record MemberPreferences(
     bool ShowMoneyWaiting,
     bool TickSteps)
 {
-    /// <summary>
-    /// What applies to a member who has never changed anything.
-    /// </summary>
-    /// <param name="memberId">The member.</param>
-    /// <param name="role">What the member is allowed to do, which decides two of the defaults.</param>
-    /// <returns>The preferences in force before anybody has expressed one.</returns>
-    /// <remarks>
-    /// <b>A default is a design position, not a neutral one.</b> The rule applied here is: default on
-    /// what is a <i>record</i>, default off what is a <i>demand</i>.
-    /// <para>
-    /// <b><see cref="ShowStreak"/> defaults to false, and this must not be "tidied" to true.</b> A
-    /// streak is the only mechanic in this app that gets harder every day you succeed: on day 40 the
-    /// cost of one bad day is 40 days. It penalises exactly the days when capacity is lowest —
-    /// illness, a shutdown, a bad sensory week — and day-to-day capacity in this household is not
-    /// predictable from yesterday, so it is a bet against a distribution the member does not control.
-    /// It is also the one mechanic that violates the product's own constitution that nothing can
-    /// decrease: it is a quantity that can only be destroyed, by a single miss. Restraint in how it
-    /// is drawn cannot fix that, because the problem is structural rather than presentational. It
-    /// stays in the model because some people genuinely love a streak and it is a real motivator for
-    /// some autistic people specifically — but it is a thing you choose to take on, not the thing the
-    /// app hands you on day one. See <c>Planning/Decisions/DECIDED-D11-*</c>.
-    /// </para>
-    /// <para>
-    /// <see cref="ShowLockedWork"/> and <see cref="TimeDisplay"/> are the only two that differ by
-    /// role, and neither is about age. Locked teasers are information about the future for somebody
-    /// who wants it and clutter for somebody running the house; a clock hint is what makes a week
-    /// plannable, and only the adults plan weeks.
-    /// </para>
-    /// <para>
-    /// ⚠ <b>Do not put <c>[Roles]</c> on this method.</b> It is a factory rather than a query, but
-    /// Arc still generates a proxy for it because it discovers static methods by their return shape
-    /// — so it looks like it is missing the attribute every other query carries, and adding one is
-    /// the obvious "fix". It is not: annotating it makes Arc register it as a real query endpoint,
-    /// and that registration breaks the container for the whole host — every command in the app then
-    /// fails with <c>Unable to resolve service for type 'Cratis.Chronicle.EventStoreName'</c>,
-    /// taking roughly 280 specs down with it. Measured, not guessed.
-    /// <c>MemberNotificationPreferences.Unspoken</c> is the same shape and is deliberately bare for
-    /// the same reason. Nothing is exposed by leaving it so: the answer is a pure function of the two
-    /// arguments and contains no member's data.
-    /// </para>
-    /// </remarks>
-    public static MemberPreferences Default(MemberId memberId, MemberRole role)
-    {
-        var isAdult = role is MemberRole.Parent or MemberRole.Administrator;
-
-        return new MemberPreferences(
-            memberId,
-            CelebrationLevel.Quiet,
-            MotionPreference.FromSystem,
-            Palette.Standard,
-            isAdult ? TimeDisplay.AnchorWithClock : TimeDisplay.Anchor,
-            StepVisibility.OnTap,
-            BoardCap.Default,
-            BoardOrder.Household,
-            ShowLevels: true,
-            ShowStreak: false,
-            ShowLockedWork: !isAdult,
-            ShowMoneyWaiting: true,
-            TickSteps: false);
-    }
-
     /// <summary>
     /// The preferences in force for a member, whether or not they have ever changed one.
     /// </summary>
@@ -320,6 +260,90 @@ public record MemberPreferences(
     {
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         var stored = await readModels.GetInstanceById<MemberPreferences>(memberId.Value.ToString());
-        return stored ?? Default(memberId, member?.Role ?? MemberRole.None);
+        return stored ?? Presentation.Default(memberId, member?.Role ?? MemberRole.None);
+    }
+}
+
+/// <summary>
+/// Decides how a member's app behaves before they have chosen anything.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a static factory on <see cref="MemberPreferences"/>, and the
+/// reason is authorization rather than taste.</b> Arc discovers a static method on a read model by its
+/// return shape and publishes it as an HTTP query. This one was <see langword="public"/>, so it was
+/// <b>a real registered endpoint</b>: <c>/api/household/members/preferences/default</c>, with an
+/// <b>empty roles array</b>, measured answering 401 under Production only because the fallback
+/// authorization policy catches everything that named no roles. An empty roles array is not a role
+/// check — it is the absence of one — so any signed-in member reached it, and outside Production
+/// there is no fallback policy to catch it at all.
+/// <para>
+/// ⚠️ <b>This is where the remarks used to say "do not put <c>[Roles]</c> on this method" and stop,
+/// and stopping there was the mistake.</b> The warning itself is true and stands: annotating a factory
+/// registers it as a real query endpoint and breaks the DI container for the whole host — every
+/// command then fails to resolve <c>Cratis.Chronicle.EventStoreName</c>, taking roughly 280 specs
+/// with it. Measured, not guessed. But
+/// the old text went on to conclude that leaving it bare was therefore fine, "nothing is exposed by
+/// leaving it so", and that is what misled the next reader: bare is not a decision to leave a factory
+/// in, it is a published route with no roles on it. There was always a third option and this is it —
+/// move the method off the read-model type, at which point there is nothing to annotate and nothing on
+/// the wire.
+/// </para>
+/// <para>
+/// A local function does <b>not</b> work: the compiler lowers one to a private static on the same
+/// type and the generator finds it again — see <c>Calendar/Agenda</c>'s <c>Folding</c>.
+/// <c>Notifications/Inbox</c>'s <c>Receipts</c> and <c>Notifications/Preferences</c>'s <c>Answers</c>
+/// are the same move for the same reason. <b>Do not fold this back in.</b>
+/// </para>
+/// </remarks>
+public static class Presentation
+{
+    /// <summary>
+    /// What applies to a member who has never changed anything.
+    /// </summary>
+    /// <param name="memberId">The member.</param>
+    /// <param name="role">What the member is allowed to do, which decides two of the defaults.</param>
+    /// <returns>The preferences in force before anybody has expressed one.</returns>
+    /// <remarks>
+    /// <b>A default is a design position, not a neutral one.</b> The rule applied here is: default on
+    /// what is a <i>record</i>, default off what is a <i>demand</i>.
+    /// <para>
+    /// <b><see cref="MemberPreferences.ShowStreak"/> defaults to false, and this must not be "tidied"
+    /// to true.</b> A
+    /// streak is the only mechanic in this app that gets harder every day you succeed: on day 40 the
+    /// cost of one bad day is 40 days. It penalises exactly the days when capacity is lowest —
+    /// illness, a shutdown, a bad sensory week — and day-to-day capacity in this household is not
+    /// predictable from yesterday, so it is a bet against a distribution the member does not control.
+    /// It is also the one mechanic that violates the product's own constitution that nothing can
+    /// decrease: it is a quantity that can only be destroyed, by a single miss. Restraint in how it
+    /// is drawn cannot fix that, because the problem is structural rather than presentational. It
+    /// stays in the model because some people genuinely love a streak and it is a real motivator for
+    /// some autistic people specifically — but it is a thing you choose to take on, not the thing the
+    /// app hands you on day one. See <c>Planning/Decisions/DECIDED-D11-*</c>.
+    /// </para>
+    /// <para>
+    /// <see cref="MemberPreferences.ShowLockedWork"/> and <see cref="MemberPreferences.TimeDisplay"/>
+    /// are the only two that differ by role, and neither is about age. Locked teasers are information
+    /// about the future for somebody who wants it and clutter for somebody running the house; a clock
+    /// hint is what makes a week plannable, and only the adults plan weeks.
+    /// </para>
+    /// </remarks>
+    public static MemberPreferences Default(MemberId memberId, MemberRole role)
+    {
+        var isAdult = role is MemberRole.Parent or MemberRole.Administrator;
+
+        return new MemberPreferences(
+            memberId,
+            CelebrationLevel.Quiet,
+            MotionPreference.FromSystem,
+            Palette.Standard,
+            isAdult ? TimeDisplay.AnchorWithClock : TimeDisplay.Anchor,
+            StepVisibility.OnTap,
+            BoardCap.Default,
+            BoardOrder.Household,
+            ShowLevels: true,
+            ShowStreak: false,
+            ShowLockedWork: !isAdult,
+            ShowMoneyWaiting: true,
+            TickSteps: false);
     }
 }

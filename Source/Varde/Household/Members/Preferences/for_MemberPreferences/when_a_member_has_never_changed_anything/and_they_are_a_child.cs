@@ -6,7 +6,7 @@ public class and_they_are_a_child : Specification
     readonly MemberId _emily = MemberId.New();
     MemberPreferences _preferences;
 
-    void Because() => _preferences = MemberPreferences.Default(_emily, MemberRole.Child);
+    void Because() => _preferences = Presentation.Default(_emily, MemberRole.Child);
 
     /// <summary>
     /// The assertion this whole file exists for.

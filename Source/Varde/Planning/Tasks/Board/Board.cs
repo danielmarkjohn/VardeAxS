@@ -76,7 +76,7 @@ public record TaskBoardEntry(
         var open = (await readModels.GetInstances<HouseholdTask>())
             .Where(task => task.IsOpen() && (task.Owner == memberId || task.IsUnassigned()));
 
-        return [.. Ordered(open, memberId, today)];
+        return [.. Ordering.Ordered(open, memberId, today)];
     }
 
     /// <summary>
@@ -100,9 +100,31 @@ public record TaskBoardEntry(
         var today = clock.Today();
         var open = (await readModels.GetInstances<HouseholdTask>()).Where(task => task.IsOpen());
 
-        return [.. Ordered(open, memberId, today)];
+        return [.. Ordering.Ordered(open, memberId, today)];
     }
+}
 
+/// <summary>
+/// Puts the household's open tasks into the order a person reads them in.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than private statics on <see cref="TaskBoardEntry"/>, and the
+/// reason is authorization rather than taste.</b> Arc discovers a static method on a read model by its
+/// return shape and writes it into the generated proxy as an HTTP query, and <see langword="private"/>
+/// does not opt out of that half — it only hides the method from C# callers. While these sat on the
+/// read model the Release build emitted <c>/api/planning/tasks/board/from</c> and
+/// <c>/api/planning/tasks/board/ordered</c> into the proxy with an <b>empty roles array</b>, beside a
+/// <c>ForMember</c> and a <c>ForHousehold</c> that each name all three roles explicitly.
+/// <para>
+/// <c>Chores/Board</c>'s <c>Sifting</c> carries the measurement of what <see langword="private"/> does
+/// and does not buy, and <c>Calendar/Agenda</c>'s <c>Folding</c> records what does <i>not</i> work: a
+/// local function is lowered to a private static on the same type, so the generator still finds it.
+/// Only moving the method off the read-model type takes it off the wire. <b>Do not fold these back
+/// in.</b>
+/// </para>
+/// </remarks>
+public static class Ordering
+{
     /// <summary>
     /// Puts the tasks in the order a person reads them in.
     /// </summary>
@@ -117,7 +139,7 @@ public record TaskBoardEntry(
     /// nothing to sort them by, and shuffling them about between page loads makes a list feel
     /// untrustworthy.
     /// </remarks>
-    static IEnumerable<TaskBoardEntry> Ordered(
+    public static IEnumerable<TaskBoardEntry> Ordered(
         IEnumerable<HouseholdTask> tasks,
         MemberId memberId,
         DateOnly today) =>
@@ -128,7 +150,15 @@ public record TaskBoardEntry(
             .ThenBy(task => task.Title.Value, StringComparer.OrdinalIgnoreCase)
             .Select(task => From(task, memberId, today));
 
-    static TaskBoardEntry From(HouseholdTask task, MemberId memberId, DateOnly today) =>
+    /// <summary>
+    /// One task as it appears on the board.
+    /// </summary>
+    /// <param name="task">The task.</param>
+    /// <param name="memberId">The member doing the looking, so the entry can say whether it is
+    /// theirs.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>The board entry.</returns>
+    public static TaskBoardEntry From(HouseholdTask task, MemberId memberId, DateOnly today) =>
         new(
             task.Id,
             task.Title,

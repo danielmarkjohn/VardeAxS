@@ -99,7 +99,7 @@ public partial class NotificationDispatcher(
         {
             var preferences =
                 await readModels.GetInstanceById<MemberNotificationPreferences>(recipient.Id.Value.ToString())
-                ?? MemberNotificationPreferences.Unspoken(recipient.Id);
+                ?? Answers.Unspoken(recipient.Id);
 
             // A preference silences the delivery and nothing else. The notice stays in the inbox,
             // because turning off a ping must not be able to erase the fact behind it.

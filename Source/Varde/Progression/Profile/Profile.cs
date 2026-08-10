@@ -91,7 +91,7 @@ public record MemberProfile(
         // Read in bulk and paired by id for the same reason as the logs above: a per-member lookup
         // inside the loop would be one round trip per household member on the screen that shows all
         // of them. A member who has never changed a setting has no document here at all, which is
-        // what MemberPreferences.Default is for.
+        // what Presentation.Default is for.
         var preferences = (await readModels.GetInstances<MemberPreferences>())
             .ToDictionary(preference => preference.Id);
 
@@ -183,7 +183,7 @@ public static class Tally
             member,
             standing,
             completionLog,
-            preferences ?? MemberPreferences.Default(member.Id, member.Role),
+            preferences ?? Presentation.Default(member.Id, member.Role),
             today);
 
     /// <summary>

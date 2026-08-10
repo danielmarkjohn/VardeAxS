@@ -32,13 +32,6 @@ public record NotificationPreference(NotificationKind Kind, bool Enabled);
 public record MemberNotificationPreferences(MemberId Id, IEnumerable<NotificationPreference> Choices)
 {
     /// <summary>
-    /// A member who has never expressed a preference.
-    /// </summary>
-    /// <param name="memberId">The member.</param>
-    /// <returns>Empty preferences, which is to say the defaults.</returns>
-    public static MemberNotificationPreferences Unspoken(MemberId memberId) => new(memberId, []);
-
-    /// <summary>
     /// Whether this member wants to hear about a kind of fact.
     /// </summary>
     /// <param name="kind">The kind of fact.</param>
@@ -70,7 +63,7 @@ public record MemberNotificationPreferences(MemberId Id, IEnumerable<Notificatio
     {
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         var stored = await readModels.GetInstanceById<MemberNotificationPreferences>(memberId.Value.ToString())
-            ?? Unspoken(memberId);
+            ?? Answers.Unspoken(memberId);
         var role = member?.Role ?? MemberRole.None;
 
         return new MemberNotificationPreferences(
@@ -106,7 +99,7 @@ public class MemberNotificationPreferencesReducer : IReducerFor<MemberNotificati
         EventContext context)
     {
         var preferences = current ??
-            MemberNotificationPreferences.Unspoken(new MemberId(Guid.Parse(context.EventSourceId.Value)));
+            Answers.Unspoken(new MemberId(Guid.Parse(context.EventSourceId.Value)));
 
         return preferences with
         {
@@ -117,4 +110,34 @@ public class MemberNotificationPreferencesReducer : IReducerFor<MemberNotificati
             ],
         };
     }
+}
+
+/// <summary>
+/// Makes a member's notification answers when they have given none.
+/// </summary>
+/// <remarks>
+/// ⚠️ <b>A class of its own rather than a static factory on
+/// <see cref="MemberNotificationPreferences"/>, and the reason is authorization rather than taste.</b>
+/// Arc discovers a static method on a read model by its return shape and publishes it as an HTTP
+/// query. This one was <see langword="public"/>, so it was <b>a real registered endpoint</b>:
+/// <c>/api/notifications/preferences/unspoken</c>, with an <b>empty roles array</b>, measured
+/// answering 401 under Production only because the fallback authorization policy catches everything
+/// that named no roles. An empty roles array is not a role check — it is the absence of one.
+/// <para>
+/// ⚠️ <b>Do not "fix" a factory like this by annotating it with <c>[Roles]</c>.</b> That registers it
+/// as a real query endpoint and breaks the DI container for the whole host — every command fails with
+/// <c>Unable to resolve service for type 'Cratis.Chronicle.EventStoreName'</c> and roughly 280 specs
+/// go with it. Moving it off the read-model type is the fix that works.
+/// <c>Notifications/Inbox</c>'s <c>Receipts</c> and <c>Household/Members/Preferences</c>'s
+/// <c>Presentation</c> are the same move for the same reason.
+/// </para>
+/// </remarks>
+public static class Answers
+{
+    /// <summary>
+    /// A member who has never expressed a preference.
+    /// </summary>
+    /// <param name="memberId">The member.</param>
+    /// <returns>Empty preferences, which is to say the defaults.</returns>
+    public static MemberNotificationPreferences Unspoken(MemberId memberId) => new(memberId, []);
 }
