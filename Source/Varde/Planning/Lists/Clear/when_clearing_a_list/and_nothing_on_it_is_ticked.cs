@@ -28,6 +28,7 @@ public class and_nothing_on_it_is_ticked : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_there_is_nothing_ticked_to_clear() =>
+        _result.ShouldHaveValidationErrorFor(PlanningMessages.Clear_NothingIsTicked);
 }
 #endif

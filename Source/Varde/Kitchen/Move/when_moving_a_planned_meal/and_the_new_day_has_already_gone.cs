@@ -25,6 +25,7 @@ public class and_the_new_day_has_already_gone : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_plan_cannot_move_into_the_past() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Move_DayMustNotBePast);
 }
 #endif

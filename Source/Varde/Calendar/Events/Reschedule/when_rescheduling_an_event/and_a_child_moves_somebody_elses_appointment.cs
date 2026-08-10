@@ -33,6 +33,7 @@ public class and_a_child_moves_somebody_elses_appointment : Specification
     // household does not know it has to make.
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_not_his_appointment_to_move() =>
+        _result.ShouldHaveValidationErrorFor(CalendarMessages.Reschedule_MustBeOwnEvent);
 }
 #endif

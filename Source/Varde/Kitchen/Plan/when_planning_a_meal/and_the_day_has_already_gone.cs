@@ -35,6 +35,7 @@ public class and_the_day_has_already_gone : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_meal_cannot_be_planned_into_the_past() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Plan_DayMustNotBePast);
 }
 #endif

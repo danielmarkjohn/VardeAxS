@@ -41,6 +41,7 @@ public class and_a_step_is_left_out_of_the_new_order : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_ask_for_an_order_that_lists_every_step() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_an_order_that_lists_every_step() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.ReorderSteps_OrderMustCoverEveryStep);
 }
 #endif

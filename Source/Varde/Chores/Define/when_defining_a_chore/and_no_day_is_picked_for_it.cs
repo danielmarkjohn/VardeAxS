@@ -20,6 +20,7 @@ public class and_no_day_is_picked_for_it : given.a_parent_defining_a_chore
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_at_least_one_day() =>
+        Result.ShouldHaveValidationErrorFor(ChoresMessages.Define_ScheduleMustHaveADay);
 }
 #endif

@@ -25,6 +25,7 @@ public class and_the_plan_was_taken_off_the_calendar : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_cleared_plan_cannot_be_moved() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Move_PlanMustNotBeCleared);
 }
 #endif

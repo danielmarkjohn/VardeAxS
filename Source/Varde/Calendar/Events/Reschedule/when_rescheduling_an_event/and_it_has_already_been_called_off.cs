@@ -33,6 +33,7 @@ public class and_it_has_already_been_called_off : Specification
     // against something that is not going to happen.
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_cancelled_entry_cannot_be_moved() =>
+        _result.ShouldHaveValidationErrorFor(CalendarMessages.Reschedule_MustNotBeCancelled);
 }
 #endif

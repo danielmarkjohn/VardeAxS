@@ -15,6 +15,7 @@ public class and_there_is_no_such_plan : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_there_is_no_such_plan() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Move_PlanMustExist);
 }
 #endif

@@ -27,6 +27,7 @@ public class and_it_was_already_taken_off_the_calendar : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_already_off_the_calendar() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Clear_PlanMustNotAlreadyBeCleared);
 }
 #endif

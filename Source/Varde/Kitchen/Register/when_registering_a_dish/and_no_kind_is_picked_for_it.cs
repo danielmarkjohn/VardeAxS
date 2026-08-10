@@ -19,6 +19,7 @@ public class and_no_kind_is_picked_for_it : given.a_parent_registering_a_dish
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_a_kind() =>
+        Result.ShouldHaveValidationErrorFor(KitchenMessages.Register_KindMustBeChosen);
 }
 #endif

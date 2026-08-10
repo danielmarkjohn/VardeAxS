@@ -59,6 +59,7 @@ public class and_the_same_chore_is_completed_twice_in_one_day : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_refuse_to_pay_for_the_same_chore_twice() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_refuse_to_pay_for_the_same_chore_twice() =>
+        _result.ShouldHaveValidationErrorFor(ChoresMessages.Complete_AlreadyDoneToday);
 }
 #endif

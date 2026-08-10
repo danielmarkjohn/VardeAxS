@@ -29,6 +29,7 @@ public class and_it_has_already_been_dropped : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_has_already_been_dropped() =>
+        _result.ShouldHaveValidationErrorFor(PlanningMessages.Drop_AlreadyDropped);
 }
 #endif

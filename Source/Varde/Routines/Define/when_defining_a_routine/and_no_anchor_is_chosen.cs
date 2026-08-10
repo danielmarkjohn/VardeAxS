@@ -15,6 +15,7 @@ public class and_no_anchor_is_chosen : given.a_parent_defining_a_routine
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_ask_for_the_moment_in_the_day_it_starts_at() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_ask_for_the_moment_in_the_day_it_starts_at() =>
+        Result.ShouldHaveValidationErrorFor(RoutinesMessages.Define_AnchorMustBeChosen);
 }
 #endif

@@ -15,6 +15,7 @@ public class and_the_dish_is_not_in_the_kitchen_book : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_dish_is_not_in_the_book() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Make_DishMustExist);
 }
 #endif

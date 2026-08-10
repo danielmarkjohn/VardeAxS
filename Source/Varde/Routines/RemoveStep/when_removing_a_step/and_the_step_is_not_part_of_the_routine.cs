@@ -24,6 +24,7 @@ public class and_the_step_is_not_part_of_the_routine : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_say_the_step_is_not_part_of_the_routine() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_step_is_not_part_of_the_routine() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.Step_MustBeOnTheRoutine);
 }
 #endif

@@ -41,6 +41,7 @@ public class and_a_meat_free_claim_sits_beside_a_protein : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_diet_contradicts_what_it_is_built_on() =>
+        _result.ShouldHaveValidationErrorFor(KitchenMessages.Tag_DietMustNotContradictIngredients);
 }
 #endif

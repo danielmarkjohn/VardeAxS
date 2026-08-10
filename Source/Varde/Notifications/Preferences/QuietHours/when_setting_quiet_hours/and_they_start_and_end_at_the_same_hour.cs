@@ -17,6 +17,7 @@ public class and_they_start_and_end_at_the_same_hour : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_window_must_not_start_and_end_together() =>
+        _result.ShouldHaveValidationErrorFor(NotificationsMessages.QuietHours_MustNotStartAndEndTogether);
 }
 #endif

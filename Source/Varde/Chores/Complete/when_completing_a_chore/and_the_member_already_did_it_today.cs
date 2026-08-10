@@ -50,6 +50,7 @@ public class and_the_member_already_did_it_today : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_she_has_already_done_it_today() =>
+        _result.ShouldHaveValidationErrorFor(ChoresMessages.Complete_AlreadyDoneToday);
 }
 #endif

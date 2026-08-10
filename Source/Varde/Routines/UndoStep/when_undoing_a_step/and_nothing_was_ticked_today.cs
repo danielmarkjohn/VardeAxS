@@ -24,6 +24,7 @@ public class and_nothing_was_ticked_today : Specification
 
     // Describes the state rather than suggesting a mistake. There is nothing to undo, which is not
     // the same as the child having done something wrong.
-    [Fact] void should_say_the_step_is_not_ticked_off_today() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_step_is_not_ticked_off_today() =>
+        _result.ShouldHaveValidationErrorFor(RoutinesMessages.UndoStep_NotDoneToday);
 }
 #endif

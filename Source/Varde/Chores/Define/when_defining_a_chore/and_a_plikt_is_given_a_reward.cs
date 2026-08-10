@@ -20,6 +20,7 @@ public class and_a_plikt_is_given_a_reward : given.a_parent_defining_a_chore
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_plikt_cannot_pay() =>
+        Result.ShouldHaveValidationErrorFor(ChoresMessages.Define_PliktCannotPay);
 }
 #endif

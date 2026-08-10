@@ -34,6 +34,7 @@ public class and_the_repeat_would_stop_before_it_starts : Specification
     // all, which is a typo rather than an intention.
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_repeat_must_not_end_before_the_day_it_is_anchored_to() =>
+        _result.ShouldHaveValidationErrorFor(CalendarMessages.Recurrence_UntilMustNotBeBeforeTheDay);
 }
 #endif

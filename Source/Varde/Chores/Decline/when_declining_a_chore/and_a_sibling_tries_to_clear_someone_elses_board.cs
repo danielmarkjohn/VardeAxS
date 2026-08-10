@@ -18,6 +18,7 @@ public class and_a_sibling_tries_to_clear_someone_elses_board : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
+    [Fact] void should_say_it_is_not_his_board_to_clear() =>
+        _result.ShouldHaveValidationErrorFor(ChoresMessages.Decline_MustBeOwnBoard);
 }
 #endif

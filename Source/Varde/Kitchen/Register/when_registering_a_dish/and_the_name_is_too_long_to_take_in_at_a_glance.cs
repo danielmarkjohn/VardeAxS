@@ -18,6 +18,7 @@ public class and_the_name_is_too_long_to_take_in_at_a_glance : given.a_parent_re
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_the_name_is_too_long() =>
+        Result.ShouldHaveValidationErrorFor(KitchenMessages.DishName_TooLong);
 }
 #endif

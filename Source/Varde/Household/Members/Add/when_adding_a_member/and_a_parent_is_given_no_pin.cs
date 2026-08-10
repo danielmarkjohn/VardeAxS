@@ -20,6 +20,7 @@ public class and_a_parent_is_given_no_pin : given.an_administrator_adding_a_memb
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
+    [Fact] void should_say_a_parent_must_have_a_code() =>
+        Result.ShouldHaveValidationErrorFor(HouseholdMessages.Add_ParentMustHaveAPin);
 }
 #endif
