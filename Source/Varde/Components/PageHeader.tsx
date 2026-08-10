@@ -27,10 +27,19 @@ export interface PageHeaderProps {
     className?: string;
 }
 
+/*
+ * ⚠ `kiosk` is NOT `--text-home-hero`, and it was until the wall tablet was
+ * looked at. `hero` is 4.5rem with `line-height: 1` — a token for a level number
+ * and a clock, neither of which can wrap. A page title can, and at the kiosk
+ * root it set the `h1` at 90px: the same size as the sentence underneath it, so
+ * the two competed instead of one introducing the other. A screen worked around
+ * that by asking for `size='md'` on a kiosk, which reads backwards and is the
+ * kind of workaround that outlives the reason for it.
+ */
 const titleSizes: Record<PageHeaderSize, string> = {
     md: 'text-home-title-l',
     lg: 'text-home-display',
-    kiosk: 'text-home-hero',
+    kiosk: 'text-home-display-l',
 };
 
 const subtitleSizes: Record<PageHeaderSize, string> = {

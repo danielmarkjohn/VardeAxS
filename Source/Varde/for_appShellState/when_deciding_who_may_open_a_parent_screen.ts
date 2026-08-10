@@ -87,7 +87,14 @@ describe('when choosing how wide to draw a parent screen', () => {
     });
 
     it('should give the wall tablet a layout that scrolls', () => {
-        expect(parentShellVariantFor('kiosk')).toEqual('desktop');
+        expect(parentShellVariantFor('kiosk')).toEqual('wall');
+    });
+
+    it('should never hand a shell the board layout', () => {
+        // `kiosk` is `overflow-hidden` — an admin table clipped at the bottom with no scroll.
+        const everySurface = ['phone', 'kiosk', 'desktop'] as const;
+
+        expect(everySurface.map(parentShellVariantFor)).not.toContain('kiosk');
     });
 
     it('should still give a phone the phone column', () => {

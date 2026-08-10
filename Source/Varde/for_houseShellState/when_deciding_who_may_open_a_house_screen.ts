@@ -151,8 +151,18 @@ describe('when choosing how wide to draw a household screen', () => {
         // Not the `kiosk` variant either, tempting as the matching name is: that one is
         // `overflow-hidden` because the always-on board must never scroll. A week grid, a list of
         // routine steps and a shopping list are all longer than one screen, and clipping at the
-        // bottom is not an improvement on clipping at the right.
-        expect(houseShellVariantFor('kiosk')).toEqual('desktop');
+        // bottom is not an improvement on clipping at the right. `wall` is that variant with the
+        // board's two behaviours removed.
+        expect(houseShellVariantFor('kiosk')).toEqual('wall');
+    });
+
+    it('should never hand a shell the board layout', () => {
+        // `kiosk` fills the viewport and refuses to scroll. Every screen in this shell can be
+        // longer than one, so it would be cut off at the bottom with no way to reach the rest —
+        // which on a wall tablet is indistinguishable from the content not existing.
+        const everySurface = ['phone', 'kiosk', 'desktop'] as const;
+
+        expect(everySurface.map(houseShellVariantFor)).not.toContain('kiosk');
     });
 
     it('should still give a phone the phone column', () => {
