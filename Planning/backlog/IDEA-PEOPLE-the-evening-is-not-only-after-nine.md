@@ -60,7 +60,7 @@ flags-enum conversions are living in, and it closes at the first real deployment
   [`NOTIFICATIONS.md`](../design/NOTIFICATIONS.md) §6 already names: a teenager's phone that should
   be reachable at 23:00 when the tablet is not. That is a real requirement and it is a *second
   setting*, not a variation on this one — and it is the same household-grows case that
-  [`IDEA-PEOPLE-a-member-cannot-change-role.md`](IDEA-PEOPLE-a-member-cannot-change-role.md) is
+  [`DEFECT-PEOPLE-a-member-cannot-change-role.md`](DEFECT-PEOPLE-a-member-cannot-change-role.md) is
   about.
 - **Delivery only.** The inbox still fills, the badge still counts, the digest still groups, and
   there is still no catch-up burst at 19:00.
@@ -75,7 +75,7 @@ No ADR. [`domain.md`](../../.ai/rules/domain.md) untouched.
 one dimension.
 
 ⚠️ **This record is conditional on the same ruling as
-[`IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md):**
+[`DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md):**
 [`NEURODIVERGENCE.md`](../design/NEURODIVERGENCE.md) §6.6 recommends closing notifications as
 decided-no, and the module is built the other way. If the owner closes them, this should not be
 built. If the owner keeps them, this is one of the two things that make keeping them survivable.

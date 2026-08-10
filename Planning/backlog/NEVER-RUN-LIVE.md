@@ -31,8 +31,8 @@ A gate-green change that has never run live is a hypothesis with good evidence.
 pipeline, a chore is defined and completed, the board reflects it, and the payout queue shows the
 debt — all against a real Chronicle and a real MongoDB, observed in a browser.
 
-**Verify by:** `docker compose up -d`, `dotnet run --project Source/Home/Home.csproj`,
-`yarn dev` in `Source/Home`, then walk that path by hand and record what actually happened.
+**Verify by:** `docker compose up -d`, `dotnet run --project Source/Varde/Varde.csproj`,
+`yarn dev` in `Source/Varde`, then walk that path by hand and record what actually happened.
 
 **Size by:** no slices. This is verification, not construction — but expect it to *produce* slices,
 because first live runs always do.

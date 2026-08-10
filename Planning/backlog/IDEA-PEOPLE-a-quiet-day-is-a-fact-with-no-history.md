@@ -1,5 +1,13 @@
 # There is no way to say that today is a quiet day
 
+> **Superseded by
+> [`IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md`](IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md)**
+> — the same «Rolig dag» mechanic, filed twice by two agents who could not see each other. Kept, not
+> deleted: two things survive only here and the survivor points back at them — the Raymaker (2020)
+> autistic-burnout argument for why a bad day is a loss of *capability*, and the reasoning that
+> `MemberPreferences.BoardCap` is the wrong instrument for the minimum set because a cap answers *how
+> many* and a minimum set answers *which ones*.
+
 🟡 **The board is a function of a weekday mask and nothing else, so a Thursday when she has nothing
 left computes exactly the same six cards as every other Thursday.**
 

@@ -123,7 +123,7 @@ connection returns sounds strictly better and is worse, for three independent re
   [slice.md invariant 2](../../.ai/rules/slice.md). A completion queued at 23:55 and flushed at
   07:00 is recorded on the wrong day, breaks the streak it was meant to extend, and cannot be
   corrected — nothing in this app can decrease. See
-  [`IDEA-PLATFORM-the-day-boundary-is-unguarded.md`](IDEA-PLATFORM-the-day-boundary-is-unguarded.md).
+  [`DEFECT-PLATFORM-the-day-boundary-is-unguarded.md`](DEFECT-PLATFORM-the-day-boundary-is-unguarded.md).
 - **It only survives on installed apps.** WebKit deletes *"all of a website's script-writable
   storage after seven days of Safari use without user interaction on the site"*, exempting
   home-screen web apps (<https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/>).

@@ -6,12 +6,34 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
 
 `ls backlog/` is the roster. No count is kept here; a count goes stale.
 
-## Do now — blocked on nothing
+## How to read a row
 
-- 🔴 **The rename to Varde has not been executed** — the solution, namespaces, assembly, event store
-  name and cookie all still say `Home`/`HomeApp`. ⚠️ Cheapest now, because the event store name is
-  persisted data and nothing has written to it yet.
-  **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
+**Severity** — 🔴 blocks a deployment or loses data · 🟠 wrong behaviour that reaches a person ·
+🟡 real but survivable · 🟢 nice to have. 🔵 marks a refusal, which is not a severity.
+
+**Filename prefix** — `DEFECT-` means the code as written does the wrong thing, or something the
+repository itself documents does not happen. `IDEA-` means it was never built. Records with neither
+prefix predate the 2026-08-07 fleet. The prefix is a claim about *kind*, never about confidence —
+see the caveat below.
+
+## ⚠️ The 2026-08-07 records are code reading, and nothing else
+
+**Fifty records were written by four research agents on 2026-08-07 by reading source. Nothing was
+executed, nothing was reproduced, no mutation was planted, no browser was opened.** Every defect
+claim in them is a *suspicion with a named mutation attached* — the `Verify by:` line — and none of
+those mutations has been run. Curating them into the sections below **did not promote any of them to
+"known"**; it sorted them.
+
+This project has been burned three times by a confident unverified claim, most recently a defect
+written up as unlimited production payouts that turned out to be the spec harness. **Plant the
+defect and watch the gate go red before you believe any row here.** Two items are exceptions and say
+so: the first-boot ruling ([D16](Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md))
+and the open-chore double payment are both being worked now.
+
+Curation reduced the 50 to 49 distinct items — one duplicate pair, recorded under
+[*Superseded*](#superseded--kept-never-deleted-readme-rule-5).
+
+## Do now — blocked on nothing
 
 - 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —
   "surf and turf", "jul og bursdag" — writes fine and throws on read, taking the projection with it.
@@ -37,7 +59,332 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   by code reading does not share it — but that reading has never been executed.
   **Record → [`backlog/CHILDRENFROM-KERNEL-UNVERIFIED.md`](backlog/CHILDRENFROM-KERNEL-UNVERIFIED.md).**
 
+## In flight — ruled or being fixed right now
+
+The only two items on this page that are being actively worked. Both are still code reading until
+the spec that proves each one goes red.
+
+- 🔴 **A production Varde cannot be bootstrapped at all** — `Members/Add` is Administrator-only and a
+  fresh store has no members. **Ruled 2026-08-10 as
+  [D16](Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md)**: the first
+  administrator comes from configuration at boot. Implementation in flight in a separate session.
+  → [`backlog/DEFECT-PLATFORM-first-boot-has-no-way-in.md`](backlog/DEFECT-PLATFORM-first-boot-has-no-way-in.md)
+
+- 🟠 **An open chore is one job and two payments** — `Board.cs` shows every `AssignedTo == NotSet`
+  chore to everybody while `CompleteValidator` reads only the caller's log, so two children can be
+  paid in full for one washed car. Dormant with one child. `scripts/smoke.sh` would not catch it.
+  Also filed as `agent-reports/research-feature-opportunities.md` §1.
+  → [`backlog/DEFECT-CHORES-an-open-chore-is-done-once-and-paid-twice.md`](backlog/DEFECT-CHORES-an-open-chore-is-done-once-and-paid-twice.md)
+
+## Defects — the code does the wrong thing, none of it reproduced
+
+- 🟠 **A chore can only be replaced, never changed, and replacing it mints a second payable copy.**
+  `Chores/` has `Define`, `Complete`, `Decline`, `Retire` and no edit; re-defining mints a fresh
+  `ChoreId`, which is the key the once-a-day guard reads. Blocked on nothing.
+  → [`backlog/DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md`](backlog/DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md)
+
+- 🟠 **Nine of `MemberPreferences`' twelve dimensions have no consumer anywhere**, so [D11](Decisions/DECIDED-D11-the-streak-defaults-off.md)
+  shipped settings a member can change that do nothing. Three of the nine have no representation to
+  switch to. Blocked on nothing; the record carries a dependency-ordered build plan.
+  → [`backlog/DEFECT-PEOPLE-preferences-nothing-can-honour.md`](backlog/DEFECT-PEOPLE-preferences-nothing-can-honour.md)
+
+- 🟠 **`docker compose down -v` is the repository's printed recovery for an empty board, and for one
+  of the two causes it destroys the household's entire event log.** Both `scripts/smoke.sh` and
+  `.ai/rules/slice.md` say it. The correct recovery for the other cause is a replay, never run here.
+  → [`backlog/DEFECT-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md`](backlog/DEFECT-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md)
+
+- 🟠 **`HouseholdClock` falls back to UTC silently and `Household:TimeZone` is set nowhere in
+  `deploy/`**, which puts the board a whole day behind for the last two hours of every evening.
+  Blocked on nothing. The frontend half — an open board rolling over at midnight — is unbuilt.
+  → [`backlog/DEFECT-PLATFORM-the-day-boundary-is-unguarded.md`](backlog/DEFECT-PLATFORM-the-day-boundary-is-unguarded.md)
+
+- 🟡 **`MemberRole`'s own documentation claims a constraint enforces exactly one administrator and
+  that a teenager can be promoted — neither is true.** The only constraint in `Household/` is on
+  display names, and no `SetRole` command or `MemberRoleChanged` event exists. Blocked on nothing.
+  → [`backlog/DEFECT-PEOPLE-a-member-cannot-change-role.md`](backlog/DEFECT-PEOPLE-a-member-cannot-change-role.md)
+
+## Turns on D15 — re-read each one before touching it
+
+[D15](Decisions/DECIDED-D15-notifications-are-pull-only.md) ruled notifications **pull only, never
+push**, and names the first three of these itself: *"the curation pass should re-point rather than
+silently close them."* Re-pointed here, not rewritten — the records still argue for a transport that
+D15 refuses.
+
+- 🟠 **Nothing coalesces deliveries** — ten completions on a Saturday morning are ten notifications,
+  against `NOTIFICATIONS.md` §4. **D15 closes this**: batching a transport matters only if there is
+  a transport.
+  → [`backlog/DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](backlog/DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md)
+
+- 🟠 **A reward claimed at bedtime reaches nobody, ever** — quiet hours drop a delivery instead of
+  deferring it. **D15 refuses the fix and the problem survives**: the inbox badge becomes the only
+  mechanism and has to be visible where a parent already looks. Needs rewriting around that.
+  → [`backlog/DEFECT-PEOPLE-a-claim-made-at-bedtime-reaches-nobody-ever.md`](backlog/DEFECT-PEOPLE-a-claim-made-at-bedtime-reaches-nobody-ever.md)
+
+- 🟡 **A household task handed to somebody tells them nothing.** **D15 says it probably survives** —
+  only the delivery half is refused. Its real blocker is unchanged: `TaskAdded` lands on the task's
+  stream, not the owner's, so no inbox reducer can see it.
+  → [`backlog/IDEA-PEOPLE-an-assigned-task-tells-nobody.md`](backlog/IDEA-PEOPLE-an-assigned-task-tells-nobody.md)
+
+- 🟡 **Quiet hours are one window and a household's evening has two** — dinner cannot be protected
+  separately from bedtime. Not named by D15; read it against D15 first, because a second window
+  gates a transport that may no longer exist. ⚠️ Cheapest now — no `QuietHoursSet` has been stored.
+  → [`backlog/IDEA-PEOPLE-the-evening-is-not-only-after-nine.md`](backlog/IDEA-PEOPLE-the-evening-is-not-only-after-nine.md)
+
+## Blocked on a ruling
+
+- 🟡 **Unconditional ukelønn is not modelled.** [D2](Decisions/DECIDED-D2-plikt-vs-oppdrag.md) splits
+  duties from paid jobs, but the fuller expression — a weekly allowance arriving regardless of
+  chores, with Oppdrag on top — needs an amount and a cadence. Research suggests ~30 kr/week for
+  ages 6–8. Blocked on the owner.
+
+- 🟡 **Seasons are not built.** A ~12-week arc resetting the level but never money or badges. The
+  research argues it fixes the deceleration treadmill, the week-4 novelty cliff and the return cost
+  in one mechanic. Blocked on whether the owner wants it — and on
+  [D3](Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md), which as written forbids the
+  reset.
+
+- 🟡 **Payday is four separate acts of remembering** — settlement is one member at a time with a
+  free-text amount and no moment in the week that means payday. Blocked on the D3 question the
+  record raises itself: one screen showing every child's balance is the closest thing to a
+  leaderboard the app would contain.
+  → [`backlog/IDEA-CHORES-payday-is-four-conversations-instead-of-one.md`](backlog/IDEA-CHORES-payday-is-four-conversations-instead-of-one.md)
+
+- 🟡 **A chore belonging to somebody who is away is offered to nobody**, and the table still has to
+  be set. Blocked on the owner: when somebody is away, does their work become the household's, or
+  does it pause?
+  → [`backlog/IDEA-CHORES-a-chore-belonging-to-somebody-who-is-away-is-offered-to-nobody.md`](backlog/IDEA-CHORES-a-chore-belonging-to-somebody-who-is-away-is-offered-to-nobody.md)
+
+- 🟠 **`UX.md` §4.1 specifies per-member levels, XP bars and outstanding counts on the always-on
+  kitchen display, and that contradicts [D3](Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md).**
+  Nothing is built, so this costs a design decision and no code — and `UX.md` needs editing either
+  way. **Decide with the row below it: same screen.**
+  → [`backlog/IDEA-PEOPLE-the-ambient-board-publishes-each-persons-day.md`](backlog/IDEA-PEOPLE-the-ambient-board-publishes-each-persons-day.md)
+
+- 🟠 **The wall tablet is a sign-in screen for twenty-three hours a day** — `useIdleSignOut` returns
+  to the member picker before the ambient dim fires, and five modules with backends and no frontend
+  are exactly the missing content. Blocked on a ruling: is ambient content a second anonymous query
+  or a standing kiosk session?
+  → [`backlog/IDEA-PLATFORM-the-wall-tablet-shows-a-sign-in-screen-all-day.md`](backlog/IDEA-PLATFORM-the-wall-tablet-shows-a-sign-in-screen-all-day.md)
+
+## Chores, rewards and progression
+
+- 🟠 **A claimed treat discharges a debt the app tracks and creates one it does not** — `RewardClaimed`
+  has no `ClaimId` and there is no `RewardGranted`, so nothing records whether the filmkveld happened.
+  Blocked on nothing.
+  → [`backlog/IDEA-CHORES-a-claimed-treat-is-a-promise-nobody-tracks.md`](backlog/IDEA-CHORES-a-claimed-treat-is-a-promise-nobody-tracks.md)
+
+- 🟠 **The balance cannot be explained to either person** — `RewardClaimed` and `RewardSettled` carry
+  no date, so the three facts that move a member's money cannot be put in order. Blocked on nothing,
+  but land the two event-shape changes with the others.
+  → [`backlog/IDEA-CHORES-the-balance-cannot-be-explained-to-either-person.md`](backlog/IDEA-CHORES-the-balance-cannot-be-explained-to-either-person.md)
+
+- 🟡 **A chore is a line of Norwegian text and the primary user is still learning to read one** — a
+  `ChoreGlyph` on the definition. Blocked on nothing. **Half of one deliverable with the row below**
+  (`research-feature-opportunities.md` §3 treats picture and voice as one).
+  → [`backlog/IDEA-CHORES-a-chore-has-no-picture.md`](backlog/IDEA-CHORES-a-chore-has-no-picture.md)
+
+- 🟡 **The board cannot be heard** — no `speechSynthesis` call exists anywhere in `Source/Varde`
+  (confirmed). Tap-to-hear, never autoplay. Blocked on nothing; an `nb-NO` voice on the household's
+  tablet is unverified and the feature is worth nothing without one.
+  → [`backlog/IDEA-CHORES-the-board-cannot-be-heard.md`](backlog/IDEA-CHORES-the-board-cannot-be-heard.md)
+
+- 🟡 **A chore can be outgrown and the only thing the app can do is delete it for everybody** —
+  `Retire` is household-wide and permanent; graduation is per-member and Plikt-only. Blocked on
+  nothing; the record names its own D3 risk.
+  → [`backlog/IDEA-CHORES-a-chore-can-be-outgrown-but-only-deleted.md`](backlog/IDEA-CHORES-a-chore-can-be-outgrown-but-only-deleted.md)
+
+- 🟡 **On a bad day the board is exactly as long as it was on a good one** — «Rolig dag», a control
+  the member reaches for and the app never asks about. Specified in `NEURODIVERGENCE.md` §3.9/§5.3
+  and never filed. Blocked on nothing; four to five slices, the largest in the set.
+  → [`backlog/IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md`](backlog/IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md)
+
+- 🟡 **A chore nobody has done for a month is news about the chore** — a parent-only catalogue
+  signal, never about a person, never a rate. Blocked on nothing; walks closest to D3 of anything
+  here.
+  → [`backlog/IDEA-CHORES-a-chore-nobody-does-is-news-about-the-chore.md`](backlog/IDEA-CHORES-a-chore-nobody-does-is-news-about-the-chore.md)
+
+- 🟡 **Skjermtid is priced, and for some people it is a regulation strategy rather than a treat** —
+  an always-available reward that cannot be priced or claimed. Blocked on nothing; this is a values
+  call the household is entitled to decline.
+  → [`backlog/IDEA-CHORES-a-treat-that-is-a-lifeline-must-not-be-for-sale.md`](backlog/IDEA-CHORES-a-treat-that-is-a-lifeline-must-not-be-for-sale.md)
+
+- 🟡 **The curve runs to level 50 and the ladder is authored to 15**, so past the top levelling keeps
+  counting and stops meaning anything. Blocked on nothing. ⚠️ Also records that `Levelling.cs`'s
+  `<remarks>` still predict the decay curve [D1](Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md)
+  deleted — that half is a documentation defect, fixable on its own.
+  → [`backlog/IDEA-CHORES-the-ladder-is-authored-to-fifteen-and-the-curve-runs-to-fifty.md`](backlog/IDEA-CHORES-the-ladder-is-authored-to-fifteen-and-the-curve-runs-to-fifty.md)
+
+## The household — kitchen, lists, tasks, calendar
+
+- 🟠 **The registry knows which dinners make themselves and nothing ever asks it** —
+  `Attention.MakesItself` ships with no query that filters by it, though `KITCHEN.md` §4 calls it
+  "the tag a tired parent filters by on a Tuesday". Blocked on nothing.
+  → [`backlog/IDEA-HOME-what-can-we-eat-tonight.md`](backlog/IDEA-HOME-what-can-we-eat-tonight.md)
+
+- 🟠 **The calendar can say what is on today; it cannot say what is next** — `IHouseholdClock` only
+  exposes `Today()`, so "is it on right now" cannot be computed at all, though `CALENDAR.md` §1 says
+  it is. Blocked on nothing technical; ask first whether the child is the calendar's user.
+  → [`backlog/IDEA-HOME-what-today-looks-like-at-seven.md`](backlog/IDEA-HOME-what-today-looks-like-at-seven.md)
+
+- 🟠 **The one surface built for two people at once is the only one that is not live** —
+  `HouseholdList.ListById` and `ActiveLists` are one-shot reads while every sibling query is an
+  observable. Blocked on whether Chronicle can observe a single instance by key.
+  → [`backlog/IDEA-HOME-two-phones-one-shopping-trip.md`](backlog/IDEA-HOME-two-phones-one-shopping-trip.md)
+
+- 🟠 **There is no way to volunteer** — taking an unassigned household task goes through
+  parents-only `Tasks/Reassign`, so taking work onto yourself needs somebody with authority.
+  Blocked on nothing; reuses the existing `TaskReassigned` event.
+  → [`backlog/IDEA-HOME-taking-a-task-nobody-owns.md`](backlog/IDEA-HOME-taking-a-task-nobody-owns.md)
+
+- 🟠 **Eating the leftovers is recorded as cooking it again**, so one pot of fårikål over three
+  nights becomes three makings and the registry's memory of how often a dish is made is wrong.
+  Blocked on nothing; additive field, sentinel-safe for stored events.
+  → [`backlog/IDEA-HOME-leftovers-are-not-a-second-cooking.md`](backlog/IDEA-HOME-leftovers-are-not-a-second-cooking.md)
+
+- 🟡 **Nothing gets from the week's plan onto the handleliste** — the two things a household does
+  every week are planned in modules that do not touch. Blocked on the same one-way-arrow question as
+  the meal-planner row below: which module reads which.
+  → [`backlog/IDEA-HOME-from-the-plan-to-the-handleliste.md`](backlog/IDEA-HOME-from-the-plan-to-the-handleliste.md)
+
+- 🟡 **The meal planner cannot see the calendar**, so a Project-effort dinner lands on the training
+  evening. Blocked on nothing. ⚠️ Competes with *what can we eat tonight* above — the record argues
+  that if dinner is decided at 16:40 every day, this one is furniture. Build one.
+  → [`backlog/IDEA-HOME-plan-the-week-against-the-week.md`](backlog/IDEA-HOME-plan-the-week-against-the-week.md)
+
+- 🟡 **Fredagstaco is typed in fifty-two times a year** — Kitchen can plan one dish onto one day and
+  nothing else, while Calendar solved recurrence next door with pure arithmetic. Blocked on nothing.
+  → [`backlog/IDEA-HOME-a-standing-weekly-shape.md`](backlog/IDEA-HOME-a-standing-weekly-shape.md)
+
+- 🟡 **Nothing notices that Thursday at 17:00 has two people in two places** — no query detects two
+  timed occurrences owned by different members overlapping. Blocked on nothing; must never become a
+  notification.
+  → [`backlog/IDEA-HOME-two-things-at-the-same-time.md`](backlog/IDEA-HOME-two-things-at-the-same-time.md)
+
+- 🟡 **The shopping list is served from a box at home and nothing can be captured without it** —
+  `AddItem.Handle()` mints `ItemId` server-side, and the design brief's stated reason for that does
+  not hold for a GUID. Backend half blocked on nothing; the offline queue waits behind a browser.
+  → [`backlog/IDEA-HOME-the-list-in-a-shop-with-no-signal.md`](backlog/IDEA-HOME-the-list-in-a-shop-with-no-signal.md)
+
+- 🟡 **A list can only grow, because no line knows how old it is** — `ListItem` carries no date, so
+  nothing can show or sort by which lines nobody ever ticks. Blocked on nothing; additive.
+  → [`backlog/IDEA-HOME-a-list-line-has-no-age.md`](backlog/IDEA-HOME-a-list-line-has-no-age.md)
+
+## People — routines, surfaces and the member lifecycle
+
+- 🟡 **Nothing in the model says where a job starts or what finished looks like** — `Chores/Describe`
+  is specified in `NEURODIVERGENCE.md` §3.2/§5.2 and unbuilt, which is also why two of D11's shipped
+  preferences govern nothing. Blocked on nothing.
+  → [`backlog/IDEA-PEOPLE-the-first-move-and-what-finished-looks-like.md`](backlog/IDEA-PEOPLE-the-first-move-and-what-finished-looks-like.md)
+
+- 🟡 **Nobody ever leaves, and the picker is the first thing a child sees** — `MemberJoinedHousehold`
+  is a member's only lifecycle event. Blocked on nothing for step-back/rejoin; shares its
+  last-administrator floor with the role-change defect above.
+  → [`backlog/IDEA-PEOPLE-a-member-who-is-no-longer-in-the-house.md`](backlog/IDEA-PEOPLE-a-member-who-is-no-longer-in-the-house.md)
+
+- 🟡 **A routine that stopped halfway has no way to be over** — the chore board got
+  [D10](Decisions/DECIDED-D10-a-decline-is-free.md)'s exit and the routine did not, so
+  `StepsRemaining` reports all day. Blocked on nothing; D10's reasoning applied to the second surface.
+  → [`backlog/IDEA-PEOPLE-a-morning-that-stopped-halfway.md`](backlog/IDEA-PEOPLE-a-morning-that-stopped-halfway.md)
+
+- 🟡 **The child-surface reading floors are prose and nothing checks them** — `UX.md` §5 calls them
+  floors whose breach is a regression, and exactly one is enforced. Blocked on one decision: which
+  locale keys are child-surface keys.
+  → [`backlog/IDEA-PEOPLE-the-child-surface-floors-are-prose.md`](backlog/IDEA-PEOPLE-the-child-surface-floors-are-prose.md)
+
+- 🟡 **Rehearsal is one tap and the evidence is about saying the plan out loud** — `HasBeenRehearsed`
+  goes true from a button a parent can press with the child upstairs. Core flow blocked on nothing;
+  the "changed since rehearsed" half is blocked on the owner.
+  → [`backlog/IDEA-PEOPLE-rehearsal-is-a-tap-not-a-walkthrough.md`](backlog/IDEA-PEOPLE-rehearsal-is-a-tap-not-a-walkthrough.md)
+
+- 🟡 **A routine step and the chore it completes are one thing shown twice** — the bridge works and
+  is invisible from both ends, so a tick changes a card on another screen with nothing to explain it.
+  Blocked on nothing.
+  → [`backlog/IDEA-PEOPLE-a-step-and-its-chore-are-one-thing-shown-twice.md`](backlog/IDEA-PEOPLE-a-step-and-its-chore-are-one-thing-shown-twice.md)
+
+## Platform, deployment and gates
+
+- 🟠 **The backup has never been restored, and two volumes are not in it** — `deploy/README.md` says
+  to run the restore once and it has not been run; `caddy-data` and `chronicle-data-protection` are
+  outside the dump and `mongodump` runs without `--oplog`. Blocked on nothing. Becomes 🔴 the day a
+  real household's data exists.
+  → [`backlog/IDEA-PLATFORM-the-restore-has-never-been-run.md`](backlog/IDEA-PLATFORM-the-restore-has-never-been-run.md)
+
+- 🟠 **No gate has ever rendered a component** — 52 `.tsx` files, none displayed by anything; the CSS
+  layer order, `resolve.dedupe` and the websocket queries are all unchecked. Blocked on nothing. One
+  browser path, not a suite.
+  → [`backlog/IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md`](backlog/IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md)
+
+- 🟠 **A tap that meets a dropped connection is simply lost**, on the device most likely to have a
+  marginal connection and the user least able to interpret a failure — and `Complete` is already
+  idempotent per day, so retrying is safe. Blocked on nothing.
+  → [`backlog/IDEA-PLATFORM-a-dropped-tap-is-simply-lost.md`](backlog/IDEA-PLATFORM-a-dropped-tap-is-simply-lost.md)
+
+- 🟠 **HTTPS on the LAN gates a whole class of capability and the manifest is a stub** — one
+  non-maskable icon and light-only colours behind `index.html`'s "Installable PWA" claim. Blocked on
+  nothing. ⚠️ The record also says the manifest names the app "Home"; it now says "Varde" — that
+  half is stale, the rest holds.
+  → [`backlog/IDEA-PLATFORM-the-lan-is-not-a-secure-context.md`](backlog/IDEA-PLATFORM-the-lan-is-not-a-secure-context.md)
+
+- 🟡 **A real household starts with an empty ladder** and cannot see the design it just installed;
+  the nine-chore starter shape exists only in the dev seeder. Blocked on
+  [D16](Decisions/DECIDED-D16-the-first-administrator-comes-from-configuration.md) landing first —
+  this is content, not access.
+  → [`backlog/IDEA-PLATFORM-a-real-household-starts-with-an-empty-ladder.md`](backlog/IDEA-PLATFORM-a-real-household-starts-with-an-empty-ladder.md)
+
+- 🟡 **Two screens load every completion anyone has ever made** — `MemberProfile.Everyone` and the
+  payout queue each read every `MemberCompletionLog` in full. Correct as written. Blocked on
+  nothing: the work is to measure the slope and write the trigger down, not to fix it yet.
+  → [`backlog/IDEA-PLATFORM-every-screen-reads-every-completion-ever.md`](backlog/IDEA-PLATFORM-every-screen-reads-every-completion-ever.md)
+
+- 🟡 **A child should be able to leave with her own history** — ten years of her life in a database
+  in her parents' house, with no export. Not a compliance feature and must not be argued as one.
+  Blocked on nothing; the PIN verifier must never enter the archive.
+  → [`backlog/IDEA-PLATFORM-a-child-can-leave-with-her-own-history.md`](backlog/IDEA-PLATFORM-a-child-can-leave-with-her-own-history.md)
+
+## Refused — filed so the next pass does not re-derive it
+
+- 🔵 **Cross-module search does not earn its place, and probably never will.** A corpus of ~40
+  hand-maintained items across the whole app. The record names the one trigger that would reverse
+  the refusal: `Kitchen/Registry`, the only read model unbounded by hand.
+  → [`backlog/IDEA-PLATFORM-cross-module-search-does-not-earn-its-place.md`](backlog/IDEA-PLATFORM-cross-module-search-does-not-earn-its-place.md)
+
+## Superseded — kept, never deleted (README rule 5)
+
+- 🟡 **«Rolig dag», filed a second time** by an agent who could not see the first. Same command, same
+  event, same two-date read model, same refusal to let a parent declare it. Superseded by
+  [`backlog/IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md`](backlog/IDEA-CHORES-a-quiet-day-is-a-control-not-a-question.md);
+  kept because two arguments survive only here and the survivor points back at them.
+  → [`backlog/IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md`](backlog/IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md)
+
+## Named in the reports, with no record of its own
+
+The four reports in [`agent-reports/`](agent-reports/) carry findings that never became a file.
+Listed so curation does not lose them; the report section *is* the record.
+
+- 🟠 **Rewards is the money module and it is almost entirely unspecced** — `Claim` (6 rules), `Offer`
+  (5 rules + a constraint) and `Queue`'s arithmetic have no specs, and `MemberStanding` never sees a
+  `RewardClaimed` in any spec. → `agent-reports/research-spec-false-greens.md` §1.
+
+- 🟠 **All 60 rejection specs use the blanket `ShouldHaveValidationErrors()`**, which also passes
+  when a different rule fires *and* when the validator throws. Mechanical, and the highest-leverage
+  item anywhere on this page. → `agent-reports/research-spec-false-greens.md` §2.
+
+- 🟠 **The savings bar shrinks when a parent hands a child cash** — `Showcase.cs:182` computes
+  `spendable / price`. Ruled by [D14](Decisions/DECIDED-D14-a-savings-bar-measures-total-ever-earned.md);
+  a fix is in flight in a separate session and `Rewards/Showcase/` still has no spec folder at all.
+
+- 🟠 **Nine deployment gaps have no record here** — ephemeral Data Protection keys signing everyone
+  out on restart, no log rotation, no healthcheck or deterministic boot, CI never run, no post-deploy
+  check, placeholder Caddy hostnames, floating `mongo` tag, host `.env` permissions.
+  → `agent-reports/research-deployment-readiness.md` §2, gaps 2–5, 7, 9, 10, 12, 13.
+
 ## Done — kept because the reasoning stays checkable (README rule 5)
+
+- ✅ **The rename to Varde has been executed** (commits `23bdeb5`, `1503553`). Re-measured
+  2026-08-10: `Varde.slnx`, `Source/Varde/`, `Varde.csproj`, `options.EventStore = "Varde"`. What
+  still says `homeapp` is deliberate — the GitHub repository is still `woksin/HomeApp` — plus one
+  missed spec folder, `Serialization/for_HomeJsonSerialization/`.
+  **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
 
 - ✅ **The same chore could be completed repeatedly in one day.** **Not reproducible on current code**
   — verified live, three posts, second and third refused, balance moved once. ⚠️ Three claims in the
@@ -58,54 +405,3 @@ keeps **severity · one-line statement · what it is blocked on · the link.** S
   hand-written files linted and 0 of 93 proxies, no omissions either way. ⚠️ This row was filed under
   *Done* while the gate was still red — it had a diagnosis, not a fix.
   **Record → [`backlog/ESLINT-LINTS-GENERATED-PROXIES.md`](backlog/ESLINT-LINTS-GENERATED-PROXIES.md).**
-
-## ⚠️ Uncurated — 50 records written 2026-08-07, not yet indexed
-
-A research fleet wrote 50 records in one pass and the curation step was never run. They are **not
-deduplicated**, several are **defects rather than ideas**, and none has a row here yet. Curating them
-is the first task in [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md) §9.
-
-`ls backlog/IDEA-*` is the roster: `IDEA-CHORES-` (13), `IDEA-HOME-` (11), `IDEA-PEOPLE-` (14),
-`IDEA-PLATFORM-` (12). The four reports they came out of are in
-[`agent-reports/`](agent-reports/): `research-feature-opportunities.md`,
-`research-frontend-briefs.md`, `research-spec-false-greens.md`, `research-deployment-readiness.md`.
-
-⚠️ **Everything in all 54 files is code reading.** Nothing was executed, nothing reproduced, no
-mutation testing, no browser. Every defect claim is a suspicion with a named mutation attached — the
-`Verify by:` line — and none has been run. This project has been burned three times by a confident
-unverified claim; do not promote any of these to "known" without the mutation going red first.
-
-The ones worth reading first, ahead of curation:
-
-- 🔴 **[`backlog/IDEA-PLATFORM-first-boot-has-no-way-in.md`](backlog/IDEA-PLATFORM-first-boot-has-no-way-in.md)**
-  — `Members/Add` is Administrator-only and a fresh store has no members, so a production Varde
-  cannot be bootstrapped at all. Blocks every deployment path; needs a ruling, not a patch.
-- 🟠 **An open chore is done once and paid twice** — `Board.cs` shows every unassigned chore to
-  everyone while `CompleteValidator` sees only the caller's log. Filed twice, by two agents, under
-  `IDEA-CHORES-an-open-chore-is-done-once-and-paid-twice.md` and in
-  `research-feature-opportunities.md` §1. `scripts/smoke.sh` would not catch it.
-- 🟠 **Rewards is unspecced** — `Claim`, `Offer`, `Queue` and the `RewardClaimed` half of
-  `MemberStanding` have no specs at all. See `research-spec-false-greens.md`.
-- 🟠 **All 60 rejection specs use the blanket assertion**, which passes when a different rule fires
-  *and* when the validator throws. Mechanical to fix, highest leverage on the list.
-
-## Blocked on a ruling
-
-⚠️ **Three rulings were given on 2026-08-07 and are not yet written up as ADRs** — D13 (a second
-shell at `/house/*`), D14 (a savings-goal bar measures total ever earned and never goes backwards),
-D15 (notifications are pull only, never push). [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md) §5 carries
-each ruling and its reasoning; until they are in [`Decisions/`](Decisions/) they are not settled and
-the records that depend on them still read as open.
-
-- 🟡 **Unconditional ukelønn is not modelled.** [D2](Decisions/DECIDED-D2-plikt-vs-oppdrag.md) splits
-  duties from paid jobs, but the fuller expression — a weekly allowance arriving regardless of
-  chores, with Oppdrag on top — needs an amount and a cadence. Research suggests ~30 kr/week for
-  ages 6–8. Blocked on the owner.
-
-- 🟡 **Seasons are not built.** A ~12-week arc resetting the level but never money or badges. The
-  research argues it fixes the deceleration treadmill, the week-4 novelty cliff and the return cost
-  in one mechanic. Blocked on whether the owner wants it.
-
-- 🟡 **A weekly payday batch does not exist.** Payouts are settled one member at a time. Batching is
-  the specific mechanism that prevents parent burnout, which is the biggest killer of apps in this
-  category. Blocked on nothing but unscoped.

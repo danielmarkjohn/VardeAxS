@@ -149,7 +149,7 @@ views. Two to three slices.
 - **It may simply never get used.** Retiring a chore is already possible and already rare; adding a
   second, subtler removal verb assumes a parent doing catalogue maintenance thoughtfully, months in.
   That is precisely the behaviour that
-  [`IDEA-CHORES-a-chore-can-only-be-replaced-never-changed.md`](IDEA-CHORES-a-chore-can-only-be-replaced-never-changed.md)
+  [`DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md`](DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md)
   argues has no budget left.
 - **Six-card boards do not have a slot problem yet.** The board-slot argument above assumes a full
   catalogue; with ten chores and one child it is theoretical, and the over-justification argument is

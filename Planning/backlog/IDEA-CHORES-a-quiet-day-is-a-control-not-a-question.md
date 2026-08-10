@@ -7,6 +7,12 @@ a question the app asks.
 Designed in full in `../design/NEURODIVERGENCE.md` §3.9 and §5.3, and never filed as work. This
 record is that filing, plus the board-side consequences the design brief leaves open.
 
+> **Supersedes
+> [`IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md`](IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md)**,
+> the same mechanic filed independently. Read that one too before building: it carries the Raymaker
+> (2020) burnout argument, and the case that `MemberPreferences.BoardCap` cannot express the minimum
+> set because a cap answers *how many* and a minimum set answers *which ones*.
+
 ## What it is
 
 One control in the member's own header. Two states, `normal` and «rolig dag». Tapping it:

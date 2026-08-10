@@ -1,5 +1,14 @@
 # The rename to Varde has not been executed
 
+> ✅ **Done 2026-08-07**, in commits `23bdeb5` and `1503553`. The title and the table below are the
+> claim as it stood before the work and are left unedited so the record stays checkable. Re-measured
+> 2026-08-10: the solution is `Varde.slnx`, the source root `Source/Varde/`, the project
+> `Varde.csproj`, and `Program.cs` sets `options.EventStore = "Varde"`. What remains is named and
+> deliberate, all of it outside `Source/`: the GitHub repository is still `woksin/HomeApp`, so
+> `publish.yml` and [`deploy/README.md`](../../deploy/README.md) still say `homeapp` on purpose, and
+> the spec folder `Source/Varde/Serialization/for_HomeJsonSerialization/` was missed. See
+> [`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md).
+
 🔴 The product is named ([D9](../Decisions/README.md)) and the codebase does not know it.
 
 ## What still says Home / HomeApp

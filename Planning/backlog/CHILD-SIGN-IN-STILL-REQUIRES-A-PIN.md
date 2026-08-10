@@ -97,10 +97,10 @@ never increments the lockout counter, and parents still require a PIN.
 
 **Verify by:** a spec that signs in a PIN-less child and asserts success; a spec that asserts the
 lockout counter is untouched by that path; and a spec that a parent without a PIN is still refused.
-→ `Source/Home/Identity/when_signing_in/and_a_child_taps_her_own_face.cs`,
+→ `Source/Varde/Identity/when_signing_in/and_a_child_taps_her_own_face.cs`,
 `…/and_she_taps_it_five_times_in_a_row.cs`,
 `…/and_a_parent_taps_their_face_without_typing_anything.cs`,
-`Source/Home/Household/Members/Add/when_adding_a_member/and_a_parent_is_given_no_pin.cs`.
+`Source/Varde/Household/Members/Add/when_adding_a_member/and_a_parent_is_given_no_pin.cs`.
 
 **Size by:** one changed slice (`Household/Members/Add`), one changed concept (`Identity/Pin`), one
 changed endpoint (`Identity/IdentityEndpoints`), plus an ADR recording the credential trade.

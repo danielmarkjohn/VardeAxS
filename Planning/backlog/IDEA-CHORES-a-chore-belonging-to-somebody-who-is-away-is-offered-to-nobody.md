@@ -9,7 +9,7 @@ household's board entirely — the work does not move, it *disappears*.
 `Chores/Board/Board.cs` filters a member's board to
 `chore.AssignedTo == memberId || chore.AssignedTo == MemberId.NotSet`. There is no third state and
 no date on it. `Chores/Define` sets `AssignedTo` once; today nothing can change it at all (see
-[`IDEA-CHORES-a-chore-can-only-be-replaced-never-changed.md`](IDEA-CHORES-a-chore-can-only-be-replaced-never-changed.md)),
+[`DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md`](DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md)),
 and even with an edit command the only available move is *permanent reassignment* — which somebody
 then has to remember to undo.
 

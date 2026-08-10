@@ -88,7 +88,7 @@ household app at 03:00 the second costs nothing and is easier to reason about.
 
 Because the event store is *the* asset. Read models are derived and can be replayed
 (<https://cratis.io/chronicle/scenarios/rebuild-a-read-model/>, and
-[`IDEA-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md`](IDEA-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md)).
+[`DEFECT-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md`](DEFECT-PLATFORM-replay-is-the-recovery-a-wipe-is-not.md)).
 The Vite bundle is derived. The container image is derived and tagged in GHCR. The event log is the
 household's actual history — every chore Emily has done, every krone owed and settled, and per
 [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) it is a record that can only

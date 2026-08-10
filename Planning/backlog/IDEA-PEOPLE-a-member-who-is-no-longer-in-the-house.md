@@ -50,7 +50,7 @@ What must hold:
 |---|---|
 | Nothing is deleted and nothing is deducted | An event store keeps every value forever, and this app's constitution is that nothing decreases. A member who steps back is still owed whatever `MemberStanding.Owed()` says, and the payout queue still shows it until a parent settles it |
 | The member stays resolvable by id | `NotificationLog` copies names onto notices precisely so a rename cannot rewrite what somebody was told. A stepped-back member's name has to keep resolving on old notices, so `Member` stays queryable — this is a flag, not a filter at the source |
-| The last administrator cannot step back | The same floor `SetRole` needs, and the same one `MemberRole.Administrator` claims already exists and does not — see [`IDEA-PEOPLE-a-member-cannot-change-role.md`](IDEA-PEOPLE-a-member-cannot-change-role.md) |
+| The last administrator cannot step back | The same floor `SetRole` needs, and the same one `MemberRole.Administrator` claims already exists and does not — see [`DEFECT-PEOPLE-a-member-cannot-change-role.md`](DEFECT-PEOPLE-a-member-cannot-change-role.md) |
 | Off the picker, off the family view, not a notification recipient | Those are the three "who is here" surfaces |
 | The household is told, once | `NotificationKind.MemberJoined` exists because the picker changing under a seven-year-old with no explanation is worse than a line saying who arrived. A tile leaving is the same event from the same seat |
 

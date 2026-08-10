@@ -36,7 +36,7 @@ Only the named combinations ever round-tripped, which is exactly why every exist
 `Chores/Catalog/for_ChoreDefinition/when_a_chore_is_defined/and_it_is_expected_on_mondays_and_wednesdays.cs`
 is the regression guard and uses a combination with no name of its own, deliberately.
 
-`Source/Home/Serialization/FlagsEnums.cs` adds a flags-aware converter ahead of Cratis' in the Arc
+`Source/Varde/Serialization/FlagsEnums.cs` adds a flags-aware converter ahead of Cratis' in the Arc
 and Chronicle option sets, which repairs the **command** side process-wide — an undeclared mask in a
 request body used to fail deserialization before any validator saw it. It cannot repair the projection
 side, and two alternatives were measured and rejected:

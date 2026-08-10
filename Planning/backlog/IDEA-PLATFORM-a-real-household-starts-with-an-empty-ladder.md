@@ -5,7 +5,7 @@ family. The first fifteen minutes of a parent's choices decide whether the produ
 mechanic exists at all, and the app says nothing during them.**
 
 This is about *content*, not access. Whether anybody can get in at all is
-[`IDEA-PLATFORM-first-boot-has-no-way-in.md`](IDEA-PLATFORM-first-boot-has-no-way-in.md); assume it
+[`DEFECT-PLATFORM-first-boot-has-no-way-in.md`](DEFECT-PLATFORM-first-boot-has-no-way-in.md); assume it
 is solved and a parent is signed in, looking at an empty board.
 
 ## What it is
@@ -66,7 +66,7 @@ Oppdrag is permanently in the ledger and permanently in the child's level.
 `Chores/Define/DefineChoreDialog.tsx` and its state module, `Rewards/Catalog/Offer`, the locale
 trees, and possibly one new screen. **Not** `Development/` — nothing in that folder may become
 reachable in Production, and its three structural guards are the reason
-[`IDEA-PLATFORM-first-boot-has-no-way-in.md`](IDEA-PLATFORM-first-boot-has-no-way-in.md) exists at
+[`DEFECT-PLATFORM-first-boot-has-no-way-in.md`](DEFECT-PLATFORM-first-boot-has-no-way-in.md) exists at
 all.
 
 ## The shape worth building
@@ -107,7 +107,7 @@ the design has drifted into seeding.
 ## What would make it a bad idea
 
 **Writing seed data into a production store.** This is the failure that
-[`IDEA-PLATFORM-first-boot-has-no-way-in.md`](IDEA-PLATFORM-first-boot-has-no-way-in.md) documents
+[`DEFECT-PLATFORM-first-boot-has-no-way-in.md`](DEFECT-PLATFORM-first-boot-has-no-way-in.md) documents
 from the other direction: events are permanent, chores can be retired but never deleted, and a
 household that starts with nine chores it did not choose has nine chores it cannot remove and did
 not want. A *suggestion* the parent accepts is a `Define` command they issued. A *seed* is the app

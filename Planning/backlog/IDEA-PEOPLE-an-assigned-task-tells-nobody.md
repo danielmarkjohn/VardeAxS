@@ -81,7 +81,7 @@ exactly one person.
 - **D7** — the whole household, not a kids' chore app. This is the adults' half reaching the
   notification module for the first time.
 - ⚠️ **Conditional on the §6.6 ruling**, exactly as its two siblings are — see
-  [`IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md).
+  [`DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md).
 
 **No change anywhere in `Planning/`.** That is the test that this has been done right: if `Planning`
 has to grow a field, the design is wrong.

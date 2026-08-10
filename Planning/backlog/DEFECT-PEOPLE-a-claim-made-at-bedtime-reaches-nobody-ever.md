@@ -74,7 +74,7 @@ that cannot be an event — §3's rule is that the reactor never spawns a comman
 a `NotificationDelivered` event because it makes delivery durable and invites retry logic. So it is
 process-local state on the dispatcher, and losing it on restart costs **one extra summary**, which is
 the harmless direction. See
-[`IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md),
+[`DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md),
 whose per-recipient interval is the same mechanism from the other side.
 
 ⚠️ **And it needs a trigger, which the module currently has none of.** Everything here is driven by
@@ -119,7 +119,7 @@ defect, which is worth pinning precisely because today's behaviour looks deliber
 
 **Size by:** no slices. One changed service, one reuse of `NotificationDigest` on the delivery path,
 one new spec folder. Shares its state with
-[`IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](IDEA-PEOPLE-the-digest-batches-a-screen-not-a-phone.md)
+[`DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md`](DEFECT-PEOPLE-the-digest-batches-a-screen-not-a-phone.md)
 and should be built with it.
 
 ## What would make this a bad idea
