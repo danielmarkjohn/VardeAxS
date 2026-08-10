@@ -94,6 +94,30 @@ next build overwrites.
 Skills carry the step-by-step recipes: `add-slice`, `add-read-model`, `write-specs`,
 `write-react-surface`, `review-code`.
 
+## The machine this runs on
+
+macOS, so the shell tools are **BSD, not GNU**, and the differences are silent rather than loud.
+Every one of these has already cost this project time:
+
+- **`sed` ignores `\b`.** No error, no warning — the rule simply never matches. Four of the nine
+  rewrites in the Varde rename script were no-ops for this reason, and the rename looked complete
+  while `Varde.slnx` still pointed at a path that no longer existed. Use `[[:<:]]`/`[[:>:]]`, or
+  match a character class explicitly, and **check the replacement count** rather than the exit code.
+- **`mapfile` does not exist** — the system bash is 3.2. Use `while IFS= read -r`.
+- **`timeout` does not exist.** Reach for a background job and a wait loop, or the tool's own
+  timeout flag.
+- **`[ -f ]` follows a symlink**, so it answers "regular file" for all twelve of the `.ai/` fan-out
+  links. Test `-L` first, or a script that rewrites files aborts half-finished.
+
+**`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
+*count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
+filtered build log is not a measurement.
+
+Chrome is installed, so the frontend can be driven headless over the DevTools protocol when
+something needs to be seen rather than inferred. Chrome's own `--screenshot` flag hangs when
+combined with `--virtual-time-budget`; `Page.captureScreenshot` over the protocol is the form that
+terminates.
+
 ## Verification discipline
 
 A claim is only as good as the external signal behind it — a build, a test run, a lint pass, a tool
