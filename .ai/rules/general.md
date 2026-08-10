@@ -109,6 +109,14 @@ Every one of these has already cost this project time:
 - **`[ -f ]` follows a symlink**, so it answers "regular file" for all twelve of the `.ai/` fan-out
   links. Test `-L` first, or a script that rewrites files aborts half-finished.
 
+**`git commit` commits the whole index, not the path you just added.** With several agents working,
+a targeted `git add <file> && git commit` still sweeps in anything another agent has staged — and
+`git mv` stages by design, so a concurrent curation pass renaming files is staged whether it meant
+to be or not. That is how nine backlog renames landed inside a `.gitignore` commit. Use
+`git commit -- <paths>`, which commits only the paths named and ignores the rest of the index, or
+read `git diff --cached --name-only` first. When it happens anyway: the renames are not lost, so
+record the mis-attribution in the next commit message rather than rewriting the history.
+
 **`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.
