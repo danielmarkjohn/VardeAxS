@@ -1,13 +1,96 @@
-import { EmptyState } from 'Components';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { EmptyState, PageShell } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { useSignedInMember } from '../../Identity/IdentityContext';
+import { Everyone } from '../../Progression/Profile/Profile';
+import { ForMember, ThisWeek } from './Agenda';
+import { AgendaView } from './AgendaView';
+import { buildAgenda } from './agendaState';
+
 /**
- * What is happening today — the household shell's landing screen.
+ * How far ahead a personal agenda looks.
  *
- * Placeholder. `HouseholdAgenda` beside this file already folds a week of events, meals, tasks and
- * routines into one answer; the screen that draws it belongs to the Calendar module's frontend and
- * replaces this file whole. It is mounted from `HouseShell` at `/house/today` and at the index, so
- * the route exists and lands somewhere from the first commit rather than 404-ing while five module
- * surfaces are built in parallel.
+ * Seven, so switching between "mine" and "the whole house" changes *whose* rather than *how long* —
+ * `ThisWeek` covers the household's week, and a personal agenda over a different span would make
+ * the toggle silently do two things at once. `Horizon.MaximumDays` is 90; this is nowhere near it.
  */
-export const AgendaPage = () => <EmptyState icon='clock' title={strings.calendar.nav.today} />;
+const personalAgendaDays = 7;
+
+/**
+ * What the household has on — the landing screen at `/house/today`.
+ *
+ * `CALENDAR.md` §3 calls this the module's payoff: *"A family does not experience Tuesday as three
+ * lists in three screens."* One query answers it, and the grouping the answer arrives in is the
+ * server's, so this container is unusually thin — a query, one local toggle, and a navigation.
+ *
+ * ── Two things this page deliberately does not do ────────────────────────────────────────────────
+ *
+ * **It does not work out what day it is.** `AgendaDay.isToday` is stamped server-side against
+ * `IHouseholdClock.Today()`; the browser's clock is never consulted, here or in `agendaState`. A
+ * tablet left on overnight would otherwise keep insisting it was yesterday.
+ *
+ * **It does not merge the three groups.** They arrive separate and are drawn separate. See the
+ * header of `agendaState.ts`.
+ *
+ * The member list comes from `Progression`'s `Everyone` rather than from `Household`'s `AllMembers`,
+ * and that is a deliberate choice rather than a convenience: `AllMembers` is an observable query,
+ * and every observable query in this application currently resolves to an empty set — a live
+ * platform defect being tracked separately. `Everyone` is a plain snapshot query carrying the same
+ * `name` and `avatar`, so the faces beside owned entries appear today. Nothing depends on it: an
+ * empty list degrades to no avatar at all, never to the wrong one.
+ */
+export const AgendaPage = () => {
+    const member = useSignedInMember();
+    const { surface } = useSurfaceMode();
+    const navigate = useNavigate();
+
+    const [mine, setMine] = useState(false);
+
+    const memberId = member.memberId;
+    const [household] = ThisWeek.when(!mine).use();
+    const [personal] = ForMember.when(mine).use({ days: personalAgendaDays, memberId });
+    const [profiles] = Everyone.use();
+
+    const agenda = mine ? personal : household;
+    const days = useMemo(() => buildAgenda(agenda.data), [agenda.data]);
+
+    const members = useMemo(
+        () =>
+            (profiles.data ?? []).map(profile => ({
+                memberId: profile.memberId,
+                name: profile.name,
+                avatar: profile.avatar,
+            })),
+        [profiles.data]
+    );
+
+    // A projection that has not caught up must look like "not yet", never like a crash — and never
+    // like an empty week, which is a statement this screen would be making on no evidence.
+    //
+    // The test is whether the `days` array has arrived, not whether `data` is set: the generated
+    // proxy's `defaultValue` for a `QueryFor<T>` is `{}`, so `data` is truthy from the first render
+    // and a plain null check would skip this branch every time.
+    const hasArrived = Array.isArray(agenda.data?.days);
+    if (!hasArrived && agenda.isPerforming) {
+        return (
+            <PageShell variant={surface}>
+                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            </PageShell>
+        );
+    }
+
+    return (
+        <AgendaView
+            days={days}
+            members={members}
+            surface={surface}
+            mine={mine}
+            onToggleScope={() => setMine(current => !current)}
+            onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+        />
+    );
+};

@@ -1,14 +1,118 @@
-import { EmptyState } from 'Components';
+import { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { DateOnly } from '@cratis/fundamentals';
+import { EmptyState, PageShell } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { useSignedInMember } from '../../Identity/IdentityContext';
+import { Everyone } from '../../Progression/Profile/Profile';
+import { ScheduleEventSheet } from '../Events/Schedule/ScheduleEventSheet';
+import { toIsoDate, type DateParts } from '../calendarState';
+import { CalendarWeekView } from './CalendarWeekView';
+import { ForWeekOf, ThisWeek } from './Week';
+import { buildWeek, isCurrentWeek, weekAnchorFor } from './calendarWeekState';
+
 /**
- * The family week, as a grid.
+ * The family week at `/house/calendar`.
  *
- * Placeholder, replaced by the Calendar module's frontend. Mounted from `HouseShell` at
- * `/house/calendar` rather than anywhere under `/parent`: scheduling is open to `Child`, `Parent`
- * and `Administrator`, so the schedule, reschedule and cancel controls belong on a screen a child
- * can open — see decision D13.
+ * Two queries rather than one, and which is live is the whole of this container's state. `ThisWeek`
+ * answers with no parameter at all — the household's clock decides which week that is — and the
+ * moment somebody pages, `ForWeekOf` takes over with an explicit day. Going back to the current week
+ * drops the anchor rather than computing today, which is the only way to return to it without the
+ * browser ever forming an opinion about what day it is.
+ *
+ * `ForWeekOf` accepts **any** day and re-anchors to Monday itself, so paging is "the day it starts
+ * on, plus or minus seven" and the Monday arithmetic — `Balance.StartOfWeek`, shared with Kitchen so
+ * the two weeks line up column for column — stays on the server where there is one copy of it.
+ *
+ * The member list comes from `Progression`'s `Everyone`, a plain snapshot query, rather than from
+ * `Household`'s observable `AllMembers`: every observable query in the app currently resolves empty,
+ * which is a live platform defect tracked elsewhere. An empty list costs the owned entries their
+ * faces and nothing else.
  */
-export const CalendarWeekPage = () => (
-    <EmptyState icon='calendar' title={strings.calendar.nav.calendar} />
-);
+export const CalendarWeekPage = () => {
+    const member = useSignedInMember();
+    const { surface } = useSurfaceMode();
+    const navigate = useNavigate();
+
+    /** The day being asked about, or nothing while the household's own week is on screen. */
+    const [anchor, setAnchor] = useState<DateParts | undefined>(undefined);
+    const [sheetDay, setSheetDay] = useState<string | undefined>(undefined);
+
+    const [current, refreshCurrent] = ThisWeek.when(!anchor).use();
+    const [chosen, refreshChosen] = ForWeekOf.when(!!anchor).use(
+        anchor ? { date: DateOnly.parse(toIsoDate(anchor)) } : undefined
+    );
+    const [profiles] = Everyone.use();
+
+    const week = anchor ? chosen : current;
+    const days = useMemo(() => buildWeek(week.data), [week.data]);
+
+    // `PerformQuery` is a fresh closure on every render, so it is held in a ref rather than closed
+    // over — the same note `BoardPage` carries.
+    const refresh = useRef({ current: refreshCurrent, chosen: refreshChosen });
+    refresh.current = { current: refreshCurrent, chosen: refreshChosen };
+
+    const members = useMemo(
+        () =>
+            (profiles.data ?? []).map(profile => ({
+                memberId: profile.memberId,
+                name: profile.name,
+                avatar: profile.avatar,
+            })),
+        [profiles.data]
+    );
+
+    const page = (direction: 1 | -1) => {
+        const next = weekAnchorFor(week.data, days, direction);
+        if (next) setAnchor(next);
+    };
+
+    const reload = async () => {
+        // The snapshot query behind the grid does not refresh itself, so a newly scheduled entry
+        // only appears if this asks for it. Whichever of the two is live is the one to ask.
+        if (anchor) {
+            await refresh.current.chosen({ date: DateOnly.parse(toIsoDate(anchor)) });
+            return;
+        }
+        await refresh.current.current();
+    };
+
+    const hasArrived = Array.isArray(week.data?.days);
+    if (!hasArrived && week.isPerforming) {
+        return (
+            <PageShell variant={surface}>
+                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            </PageShell>
+        );
+    }
+
+    return (
+        <>
+            <CalendarWeekView
+                days={days}
+                members={members}
+                surface={surface}
+                isCurrent={isCurrentWeek(days)}
+                onPrevious={() => page(-1)}
+                onNext={() => page(1)}
+                onThisWeek={() => setAnchor(undefined)}
+                onSchedule={day => setSheetDay(day)}
+                onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+            />
+
+            <ScheduleEventSheet
+                open={!!sheetDay}
+                day={sheetDay ?? ''}
+                memberId={member.memberId}
+                onClose={() => setSheetDay(undefined)}
+                onScheduled={() => {
+                    setSheetDay(undefined);
+                    void reload();
+                }}
+            />
+        </>
+    );
+};
