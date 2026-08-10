@@ -38,11 +38,23 @@ the app restarted on the merged tree. Both of the day's live findings were then 
 That last one closes the double-pay defect **live, in both directions**: earlier the same day, on the
 pre-fix binary, Pappa was observed being credited 10 kr for a job Emily had already completed.
 
-⚠️ **One check could not run and says so rather than passing:** the control that proves the fix did
-*not* over-reach — "work that is everybody's own is still paid to each of them" — uses
-*Sortere sokker*, a weekend chore that is not on a weekday board. **Run `smoke.sh` on a Saturday or
-Sunday for the half that matters most.** Until then, "one job is paid once" is verified and "everyone
-still gets paid for their own socks" is not.
+✅ **The control has since run, and the fix is proven in both directions.** It used to need a
+Saturday, because it named a weekend chore; it now discovers a suitable chore from both members'
+live boards, and *Sortere sokker* was moved to every day so a first boot shows the distinction on
+any day rather than two days in seven. **`smoke.sh` is now 25 of 25**, including:
+
+```
+Work that is everybody's own is still paid to each of them
+        using "Sortere sokker" — 5 kr, and everybody has their own
+  PASS  Emily does her own and it is accepted
+  PASS  it is still on Pappa's board after Emily has done hers
+  PASS  and she is owed 5 kr more for it (65 → 70)
+  PASS  and Pappa does his own and is paid too
+  PASS  and it reached his balance, in full (20 → 25)
+```
+
+So a shared job is paid once **and** unshared work still reaches every member. The second assertion
+is the one no money check can see on its own — the card has to stay on the other member's board.
 
 ⚠️ **And the avatars are now visibly the gap.** The picker says *"Tap your own face"* and draws the
 letters E, P and M, because `/avatars/*.svg` 404. [D4](../Decisions/README.md) makes tapping a face
