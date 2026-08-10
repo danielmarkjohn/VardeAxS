@@ -8,13 +8,18 @@
 // the shell, so a string is looked for where its feature lives.
 
 import app from './app';
+import calendar from './calendar';
 import chores from './chores';
 import common from './common';
 import household from './household';
 import identity from './identity';
+import kitchen from './kitchen';
+import notifications from './notifications';
 import parent from './parent';
+import planning from './planning';
 import progression from './progression';
 import rewards from './rewards';
+import routines from './routines';
 
 const en = {
     app,
@@ -25,6 +30,11 @@ const en = {
     rewards,
     progression,
     parent,
+    calendar,
+    kitchen,
+    planning,
+    routines,
+    notifications,
 } as const;
 
 export default en;

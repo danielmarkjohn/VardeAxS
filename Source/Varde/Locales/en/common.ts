@@ -81,6 +81,65 @@ const common = {
             weekend: 'Weekend',
         },
     },
+
+    /**
+     * The two day names every calendar, agenda and routine screen needs, and nothing else.
+     *
+     * They sit beside `weekdays` rather than inside it because they are not days of the week: they
+     * are what a heading says *instead of* a day name when the date happens to be near. "Yesterday"
+     * is deliberately absent — nothing in this app looks backwards at a day that is over.
+     */
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+
+    /** What an entry with no clock time on it is called. */
+    allDay: 'All day',
+
+    /**
+     * The months, keyed by name.
+     *
+     * ⚠ Named keys and not a twelve-element array, and the reason is not style. `strings` is a
+     * Proxy that wraps every non-string node in another Proxy over `{}` (see `Strings.ts`), so an
+     * array would arrive at the caller with no `length` and no `map` — it would type-check, render
+     * nothing, and look like a data problem. A caller with a month *number* in hand indexes this
+     * through its own key list, the way `WeekdayToggle` already does for the days.
+     *
+     * Capitalised in both trees, matching `weekdays` above. Bokmål writes month names lower-case in
+     * running prose, but these are only ever a heading, and a calendar drawing "Mandag" over
+     * "august" is inconsistent in a way a reader notices.
+     */
+    months: {
+        january: 'January',
+        february: 'February',
+        march: 'March',
+        april: 'April',
+        may: 'May',
+        june: 'June',
+        july: 'July',
+        august: 'August',
+        september: 'September',
+        october: 'October',
+        november: 'November',
+        december: 'December',
+    },
+
+    /**
+     * One whole hour, as it is written down the gutter of a day or week grid.
+     *
+     * `{hour}` arrives already zero-padded — the padding is arithmetic, not language. A template
+     * rather than twenty-four entries because twenty-four identical strings in both trees carry no
+     * translation, while this one key can become `'{hour} pm'` in a tree that wants it without
+     * every caller learning a second rule.
+     */
+    hourLabel: '{hour}:00',
+
+    /**
+     * A clock time. Both parts arrive already zero-padded.
+     *
+     * Separate from {@link hourLabel} because the separator is the language's, not the caller's:
+     * a tree that writes half past seven as `7.30` changes it here and nowhere else.
+     */
+    timeLabel: '{hour}:{minute}',
 } as const;
 
 export default common;
