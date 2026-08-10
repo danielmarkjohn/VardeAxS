@@ -32,6 +32,12 @@ payout queue, settled in person.
 
 **Verified in a real browser**: the member picker, a signed-in child's board, and all four
 `/house/*` screens. Screenshots were taken at tablet and phone widths.
+
+There is now a second live gate beside `smoke.sh`: **`scripts/browser-check.mjs`** drives headless
+Chrome over the DevTools protocol, reports whether React mounted, what text rendered, every non-2xx
+request and every uncaught exception, and captures screenshots. It exits non-zero when a route mounts
+nothing. No new dependency — Node's global WebSocket plus the protocol. It found the picker defect
+below on its first run, while `smoke.sh` was passing 12 of 12.
 **Not verified by any human**: nothing on this list has been touched by a person on the actual
 tablet, and none of the Norwegian written today has had a native speaker read it.
 
