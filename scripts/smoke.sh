@@ -32,8 +32,15 @@
 
 set -u
 
-BASE_URL="${BASE_URL:-http://localhost:5000}"
-CHRONICLE="${CHRONICLE:-homeapp-chronicle-1}"
+# Ports and the Chronicle container name come from scripts/dev-settings.sh, which reads `.env`.
+# The old defaults here were `http://localhost:5000` and `homeapp-chronicle-1` - the second a name
+# left behind by the rename to Varde that could never match anything, and the first a port that
+# belongs to a different project on at least one machine.
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "$0")" && pwd)/dev-settings.sh"
+
+BASE_URL="${BASE_URL:-$VARDE_BASE_URL}"
+CHRONICLE="${CHRONICLE:-$VARDE_CHRONICLE_CONTAINER}"
 COOKIES="$(mktemp -t varde-smoke)"
 trap 'rm -f "$COOKIES"' EXIT
 

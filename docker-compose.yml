@@ -3,22 +3,35 @@
 # The Chronicle tag is pinned in lockstep with CratisChronicleVersion in Directory.Packages.props.
 # They must move together: the client and the kernel negotiate wire shapes, and a drifted pair fails
 # in ways that look like domain bugs rather than version bugs.
+#
+# EVERY PUBLISHED PORT IS A VARIABLE, and the defaults below are Chronicle's own — so on a machine
+# running nothing else, `docker compose up -d` behaves exactly as it always did and no `.env` is
+# needed. Where the variables earn their place is a machine that already has another Cratis project
+# on it. See `.env.example`: the collision does not announce itself with a bind error, it lets this
+# application connect to the other project's Chronicle and report itself healthy.
+#
+# Bring it up through `scripts/dev.sh up` rather than by hand. That script reads the same `.env` and
+# derives the application's connection settings from it, which is the only thing keeping the stack
+# and the app from drifting apart — the failure mode being an app pointed at a Chronicle that is not
+# this one.
 volumes:
     chronicle-data:
 
 services:
     chronicle:
-        # The -development image bundles its own MongoDB, which is why 27017 is published here.
-        # Production points a plain release image at a real Mongo instead.
+        # The -development image bundles its own MongoDB, which is why a Mongo port is published
+        # here. Production points a plain release image at a real Mongo instead.
         image: cratis/chronicle:16.17.0-development
         environment:
             - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
         ports:
-            - 27017:27017 # MongoDB
-            - 8080:8080 # Workbench
-            - 11111:11111 # Orleans silo
-            - 30000:30000 # Orleans gateway
-            - 35000:35000 # Chronicle client (gRPC)
+            # host:container — only the host side is variable. The container side is what Chronicle
+            # listens on inside its own network namespace and is never in conflict with anything.
+            - ${VARDE_MONGO_PORT:-27017}:27017 # MongoDB
+            - ${VARDE_WORKBENCH_PORT:-8080}:8080 # Workbench
+            - ${VARDE_SILO_PORT:-11111}:11111 # Orleans silo
+            - ${VARDE_GATEWAY_PORT:-30000}:30000 # Orleans gateway
+            - ${VARDE_CHRONICLE_PORT:-35000}:35000 # Chronicle client (gRPC)
         volumes:
             - chronicle-data:/data/db
 
@@ -30,5 +43,5 @@ services:
             - ALLOW_UNSECURED_TRANSPORT=true
             - DOTNET_ENVIRONMENT=Development
         ports:
-            - 18888:18888 # Dashboard UI
-            - 4317:18889 # OTLP endpoint
+            - ${VARDE_DASHBOARD_PORT:-18888}:18888 # Dashboard UI
+            - ${VARDE_OTLP_PORT:-4317}:18889 # OTLP endpoint

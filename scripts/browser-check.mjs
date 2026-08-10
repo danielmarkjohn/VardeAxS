@@ -27,12 +27,24 @@
 // Everything past the picker needs it.
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const BASE = process.env.BASE ?? 'http://localhost:5000';
+// The app's address, from `.env` if this machine has one, else Chronicle's own default. Hard-coding
+// 5000 here was wrong on any machine where another project owns that port — this harness would then
+// photograph somebody else's application and report on it in perfect detail.
+const envFile = new URL('../.env', import.meta.url);
+const settings = Object.fromEntries(
+    (existsSync(envFile) ? readFileSync(envFile, 'utf8') : '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line && !line.startsWith('#') && line.includes('='))
+        .map(line => [line.slice(0, line.indexOf('=')).trim(), line.slice(line.indexOf('=') + 1).trim()])
+);
+const APP_PORT = process.env.VARDE_APP_PORT ?? settings.VARDE_APP_PORT ?? '5000';
+const BASE = process.env.BASE ?? `http://localhost:${APP_PORT}`;
 const OUT = process.env.OUT ?? './browser-evidence';
 const PORT = Number(process.env.CDP_PORT ?? 9333);
 // The member picker arrives over a websocket after first paint, so a load-event snapshot is early.

@@ -380,3 +380,6 @@ QA/**
 # scripts/browser-check.mjs writes screenshots and DOM dumps here. The evidence is worth reading and
 # not worth committing — Planning/backlog records what a run found, in words.
 browser-evidence/
+
+# Local development port overrides. Template: .env.example
+.env

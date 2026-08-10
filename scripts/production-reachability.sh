@@ -19,8 +19,18 @@
 
 set -uo pipefail
 
-PORT="${1:-5099}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Chronicle and Mongo addresses come from scripts/dev-settings.sh, which reads `.env`. They were
+# hard-coded here, which is the same drift this whole gate exists to catch: a check pinned to one
+# machine's ports silently tests nothing on any other.
+# shellcheck disable=SC1091
+. "$ROOT/scripts/dev-settings.sh"
+
+# Deliberately NOT the development app port. This gate starts its own Production instance, and
+# binding the port a developer already has `dev.sh run` on would either fail or, worse, test that
+# instance instead of the one this script configured.
+PORT="${1:-5099}"
 BASE="http://localhost:$PORT"
 LOG="$(mktemp -t varde-prod-reach)"
 APP_PID=""
@@ -54,9 +64,9 @@ note "no Household__FirstAdministrator__* is set, so the D16 bootstrap does noth
     cd "$ROOT" || exit 1
     ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_URLS="$BASE" \
-    Cratis__MongoDB__Server=mongodb://localhost:27117 \
-    Cratis__MongoDB__Database=Varde \
-    Cratis__Chronicle__ConnectionString='chronicle://localhost:35100/?skipTlsValidation=true' \
+    Cratis__MongoDB__Server="$VARDE_MONGO_SERVER" \
+    Cratis__MongoDB__Database="$VARDE_MONGO_DATABASE" \
+    Cratis__Chronicle__ConnectionString="$VARDE_CHRONICLE_CONNECTION" \
     dotnet run --project Source/Varde -c Debug --no-launch-profile
 ) > "$LOG" 2>&1 &
 APP_PID=$!
