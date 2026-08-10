@@ -248,6 +248,44 @@ const parent = {
             member: 'Member',
             role: 'Role',
             colour: 'Colour',
+            signInCode: 'Sign-in code',
+        },
+
+        /**
+         * Whether a member has a code, and the way to change it.
+         *
+         * ⚠ The column reports `RequiresPin` and nothing else. `MemberCredential` has no query
+         * method — that absence is the whole mechanism keeping the verifier off the wire — so
+         * there is nothing here derived from the hash, not its length and not a masked form of it.
+         * The only question this column answers is "will this member be asked for a code".
+         */
+        code: {
+            has: 'Four digits',
+            /** Not "none" and not "no code" — this is a way of signing in, not a gap. */
+            none: 'Taps their picture',
+            change: 'Change',
+            /** Accessible name on the per-row button, which shows only the word above. */
+            changeFor: 'Change the sign-in code for {name}',
+
+            sheet: {
+                title: 'Sign-in code',
+                field: {
+                    label: 'Four-digit code',
+                    placeholder: '••••',
+                    help: 'Four digits, typed on the big keypad at sign-in.',
+                },
+                save: 'Save code',
+                /**
+                 * A first-class action rather than "clear the box and save". D12 rules that a
+                 * member may have no credential at all, and a removal that is only reachable by
+                 * guessing that an empty field means something is not reachable.
+                 */
+                remove: 'Remove the code',
+                /** Under the remove button. States the trade plainly rather than warning. */
+                removeHelp: 'They will sign in by tapping their own picture, with no code at all.',
+                /** A parent or administrator may not be left without one; the server says so too. */
+                failed: 'That did not save',
+            },
         },
         /** The kernel enforces this; saying it here stops an administrator trying. */
         administratorNote: 'Exactly one administrator is required, and names have to be unique — two Emilys make the sign-in picker ambiguous at exactly the moment it must not be.',
@@ -291,6 +329,15 @@ const parent = {
         },
         experience: 'Experience',
         streak: 'Streak',
+        /**
+         * What a member who has switched levels or the streak off shows instead of a figure.
+         *
+         * ⚠ Load-bearing on this screen specifically. The server zeroes what a member switched off,
+         * so without this the card would read "Level 1, 0 xp" beside a sibling at level 5 — and a
+         * choice would be drawn as a deficit, on the one screen whose whole design is that it must
+         * never rank anybody. "Turned off" is a fact about a setting, not about a person.
+         */
+        optedOut: 'Turned off',
         waiting: 'Waiting to be paid',
         doneToday: 'Done today',
         choresOne: '1 chore',

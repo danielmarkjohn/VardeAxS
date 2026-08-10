@@ -54,24 +54,43 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                         {profile.name}
                     </p>
                 </div>
-                <LevelBadge level={profile.level} size='md' />
+                {/*
+                 * ⚠ A member who has switched levels off has no badge here, and no bar under it.
+                 * The server already zeroes both, so drawing them from the numbers alone would put
+                 * "Level 1" and an empty bar on her card next to a sibling at level 5 — rendering a
+                 * choice as a deficit, on the one screen whose whole design is that it must never
+                 * rank anybody. `showsLevels` is what distinguishes the two, and it is the reason
+                 * `MemberProfile` carries the flag at all.
+                 */}
+                {profile.showsLevels && <LevelBadge level={profile.level} size='md' />}
             </div>
 
-            <XpBar
-                progress={progress.progress}
-                level={progress.level}
-                xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
-                atMaxLevel={progress.atMaxLevel}
-                size='sm'
-            />
+            {profile.showsLevels && (
+                <XpBar
+                    progress={progress.progress}
+                    level={progress.level}
+                    xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                    atMaxLevel={progress.atMaxLevel}
+                    size='sm'
+                />
+            )}
 
+            {/* The four rows stay four whatever anybody has switched off. Only the value changes —
+                a card that loses a row is a card that looks different for a reason a reader will
+                try to interpret. */}
             <dl className='m-0 grid grid-cols-2 gap-3'>
                 <div className='flex flex-col gap-1'>
                     <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
                         {f.experience}
                     </dt>
                     <dd className='m-0 home-tnum text-home-body font-semibold text-home-text-primary'>
-                        {profile.totalExperience} {strings.parent.shared.experienceSuffix}
+                        {profile.showsLevels ? (
+                            <>
+                                {profile.totalExperience} {strings.parent.shared.experienceSuffix}
+                            </>
+                        ) : (
+                            f.optedOut
+                        )}
                     </dd>
                 </div>
 
@@ -79,8 +98,12 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                     <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
                         {f.streak}
                     </dt>
-                    <dd className='m-0'>
-                        <StreakFlame days={profile.streak} size='sm' />
+                    <dd className='m-0 text-home-body font-semibold text-home-text-primary'>
+                        {profile.showsStreak ? (
+                            <StreakFlame days={profile.streak} size='sm' />
+                        ) : (
+                            f.optedOut
+                        )}
                     </dd>
                 </div>
 

@@ -29,10 +29,23 @@ namespace Varde.Household.Members.SetPin;
 /// where the network is the boundary; it is not acceptable for a parent, which
 /// <see cref="SetPinValidator"/> enforces.
 /// </para>
+/// <para>
+/// ⚠ <b>The PIN is declared <c>Pin?</c> and that nullability is what makes clearing reachable from a
+/// screen</b> — exactly the correction <c>Household/Members/Add</c> already carries, for exactly the
+/// same reason. The proxy generator emits each property's <c>PropertyDescriptor(…, isOptional)</c>
+/// straight off the C# nullability, and <c>CommandForm</c> derives whether Save is enabled from the
+/// same required-property check the client runs before fetching. While this said <c>Pin</c>, the
+/// descriptor said "required", and the only way to take a code away — submitting no code — was the
+/// one input the form refused to accept. The command was reachable in principle and dead in
+/// practice, which is the shape <c>D12</c> exists to rule out. Nothing else changes:
+/// <see cref="Identity.Pin.WasGiven(Pin?)"/> already collapses the two absences, the sentinel a form
+/// sends when the box was offered and left empty, and <see langword="null"/> when the key never
+/// arrived at all.
+/// </para>
 /// </remarks>
 [Command]
 [Roles(nameof(MemberRole.Administrator))]
-public record SetPin(MemberId MemberId, Pin Pin)
+public record SetPin(MemberId MemberId, Pin? Pin)
 {
     /// <summary>
     /// Hashes the new code before it reaches the event stream, exactly as joining does.

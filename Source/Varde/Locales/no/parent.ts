@@ -228,6 +228,34 @@ const parent = {
             member: 'Medlem',
             role: 'Rolle',
             colour: 'Farge',
+            signInCode: 'Innloggingskode',
+        },
+
+        /**
+         * Om et medlem har en kode, og veien til å endre den.
+         *
+         * ⚠ Kolonna viser `RequiresPin` og ingenting annet — se den engelske kommentaren.
+         */
+        code: {
+            has: 'Fire sifre',
+            /** Ikke «ingen kode» — dette er en måte å logge inn på, ikke et hull. */
+            none: 'Trykker på bildet sitt',
+            change: 'Endre',
+            changeFor: 'Endre innloggingskoden til {name}',
+
+            sheet: {
+                title: 'Innloggingskode',
+                field: {
+                    label: 'Firesifret kode',
+                    placeholder: '••••',
+                    help: 'Fire sifre, tastet inn på det store tastaturet ved innlogging.',
+                },
+                save: 'Lagre koden',
+                /** En egen handling, ikke «tøm feltet og lagre» — se den engelske kommentaren. */
+                remove: 'Fjern koden',
+                removeHelp: 'Hen logger inn ved å trykke på sitt eget bilde, helt uten kode.',
+                failed: 'Det ble ikke lagret',
+            },
         },
         administratorNote: 'Det skal være nøyaktig én administrator, og navnene må være unike — to som heter Emily gjør innloggingsskjermen tvetydig akkurat der den ikke kan være det.',
         memberCount: '{count} medlemmer',
@@ -270,6 +298,11 @@ const parent = {
         },
         experience: 'Erfaring',
         streak: 'Rekke',
+        /**
+         * Det et medlem som har slått av nivåer eller rekke viser i stedet for et tall — se den
+         * engelske kommentaren. «Slått av» er en opplysning om en innstilling, ikke om en person.
+         */
+        optedOut: 'Slått av',
         waiting: 'Venter på utbetaling',
         doneToday: 'Gjort i dag',
         choresOne: '1 oppgave',
