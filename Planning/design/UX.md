@@ -54,12 +54,10 @@ Everything below is downstream of that.
        → the ambient board is already showing today: her avatar, her level,
          her XP bar, and 3 chore cards. She has not touched anything.
 
-07:21  taps her own face on the board
-       → member picker is skipped: tapping her face on the ambient board goes
-         straight to the PIN keypad with her already selected.
-
-07:21  types 4 digits on a big keypad
-       → submits itself on the 4th digit. No OK button.
+07:21  taps her own face on the member picker
+       → and she is in. Emily has no PIN, so the tap IS the sign-in; there is
+         no keypad anywhere on her path. See D12, and the note under this
+         block. A member who does have a code gets the keypad at 3.1.
 
 07:22  her board. Three cards. Taps "Make your bed".
        → the card pops, a tick lands, "+18 xp" floats up and away, the XP bar
@@ -73,9 +71,10 @@ Everything below is downstream of that.
          the bar fills to 100 %, the level badge flips 5 → 6 and pops once.
 
 16:41  taps her own avatar in the header
-       → profile: level, XP to next level, streak flame, coins earned but not
-         yet handed over ("12 kr waiting"), and the last seven days as a row of
-         dots.
+       → profile: level, XP to next level, coins earned but not yet handed
+         over ("12 kr waiting"), and — only if she has switched it on — a
+         streak flame. Per D11 the streak defaults OFF, so the flame is absent
+         until she asks for it. The seven-day dot row is 3.4 and unbuilt.
 
 16:42  walks off. The board returns to ambient after 90 seconds of no touches.
 ```
@@ -101,8 +100,9 @@ evening  kitchen, after dinner
          → row animates out. The queue is empty. That is the whole flow.
 
 weekly   phone or desktop
-         → adds a chore: title, difficulty, what it pays, what it gives, which
-           days, who. Six fields, one screen, one Save.
+         → adds a chore: what it is about, which kind, which level it unlocks
+           at, what it pays, what it gives, which days, whose it is and how many
+           of them there are. One screen, one Save. See 3.7.
 
 as needed  completes a chore ON BEHALF of a young child who is not holding the
            tablet — same card, long-press → "Mark done for Emily".
@@ -233,6 +233,9 @@ The board she sees at the kitchen wall. It never scrolls.
 │  │ 🦊 │  Hei, Emily!            Thursday             12 kr       │ 6  │ │
 │  └────┘  ═══════════════════════════════════════════════▓░░░░░   └────┘ │
 │  128px   XP bar, gold, 40 px tall            180 xp to level 7   level  │
+│          ⚠ Flame, bar and badge are drawn only for a member who has     │
+│            switched them on. Per D11 the streak defaults OFF, so this   │
+│            header is avatar + greeting + date + coins for a new member. │
 │                                                                         │
 │  ╭───────────────────────────────────────────────────────────────────╮  │
 │  │  ╭────╮   Make your bed                                           │  │
@@ -330,8 +333,11 @@ and it is the one place in the app where numbers are allowed to be big.
 │  │  🔥  6 days  │  │  ◉  12 kr    │  ← waiting       │
 │  │  streak      │  │  waiting     │    for a parent  │
 │  └──────────────┘  └──────────────┘                  │
+│   ⚠ streak tile only if she switched it on (D11);    │
+│     level badge and bar likewise. The coins tile is  │
+│     unconditional — money is not part of the game.   │
 │                                                      │
-│  This week                                           │
+│  This week          ⚠ NOT BUILT — see the note below │
 │   Mon  Tue  Wed  Thu  Fri  Sat  Sun                  │
 │    ●    ●    ●    ●    ◐    ○    ○                   │
 │   3/3  2/2  4/4  3/3  1/3   –    –                   │
@@ -347,8 +353,15 @@ and it is the one place in the app where numbers are allowed to be big.
   moved. A reward is earned in the app and *handed over* by a parent, and the
   dashed-outline `CoinAmount` tone is the visual difference between "you have
   this" and "you are owed this".
-- **The week strip is dots, not a chart.** Full / half / empty, with the fraction
-  underneath for whoever can read it.
+- ⚠️ **The week strip is an open product question, and it is not built.**
+  [D3](../Decisions/DECIDED-D3-nothing-may-decrease.md) rules the fractions out: `3/3  2/2  1/3` is
+  a completion rate and a trend about a person, and Friday's `1/3` renders a shortfall on a
+  child-facing surface. D3 removes it and supplies nothing in its place, so **somebody has to
+  design the replacement** — dots with no denominators, a plain did-something-today binary, or no
+  strip at all are all live and none is written down.
+  <br>There is a second obstacle underneath the first: `MemberCompletionLog` has **no query
+  method**, deliberately, so the frontend cannot see any completion older than today. Today's
+  screen shows a *"Done today"* list instead, and that is why.
 - **No comparison to siblings anywhere.** There is no leaderboard. A household is
   not a competition, and the one child who is always last would stop playing.
 
@@ -430,60 +443,95 @@ fifteen seconds while holding a wallet.
 
 ### 3.7 Chore definition form
 
-Six fields. One screen. No wizard.
+> ⚠️ **Rewritten 2026-08-10, and what it used to say is the point of the warning.**
+> This section specified a **1–10 "HOW HARD IS IT?" difficulty picker**, with helper text reading
+> *"a chore stops paying full price once a member's level climbs past this number"* and a live
+> preview line that *"makes diminishing returns concrete"*.
+>
+> [D1](../Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md) abolished that
+> mechanic. Difficulty and `UnlocksAt` are opposites, not two names for one thing: difficulty meant
+> *this chore pays less as you outgrow it*; `UnlocksAt` means *this chore appears when you reach
+> this level*, and a chore always pays exactly what its definition says. The model was corrected at
+> once and the screens followed. **This document was not**, and it sat here instructing the next
+> reader to build the abolished thing — which is exactly why D1's own Scope names the ladder as the
+> decision most likely to be "helpfully" undone.
+>
+> Recorded rather than deleted. A withdrawn claim that simply vanishes teaches nobody.
+
+Seven questions. One screen. No wizard. Every label below is the live string from
+`Locales/en/parent.ts`; the form is `Chores/Catalog/DefineChoreDialog.tsx`.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
 │  New chore                                            ✕   │
 ├───────────────────────────────────────────────────────────┤
-│  WHAT IS IT CALLED?                          *            │
+│  WHAT IS IT ABOUT?                           *            │
 │  ┌─────────────────────────────────────────────────────┐  │
-│  │ Empty the dishwasher                                │  │
+│  │ The dishwasher                                      │  │
 │  └─────────────────────────────────────────────────────┘  │
-│  Keep it short — it has to fit on a card.                 │
+│  A thing, not an instruction. "The dishwasher", not       │
+│  "Empty the dishwasher". Keep it short — it has to fit    │
+│  on a card.                                               │
 │                                                           │
-│  HOW HARD IS IT?                             *            │
-│  ┌──┬──┬──┬──┬──┬──┬──┬──┬──┬──┐                          │
-│  │1 │2 │3 │4 │5 │6 │7 │8 │9 │10│   44 px each             │
-│  └──┴──┴──┴──┴──┴──┴──┴──┴──┴──┘                          │
-│  Medium — a chore stops paying full price once a member's │
-│  level climbs past this number.                           │
+│  WHAT KIND IS IT?                            *            │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │ Oppdrag                                         ▾   │  │
+│  └─────────────────────────────────────────────────────┘  │
+│  A Plikt earns experience and never money. An Oppdrag     │
+│  earns both.   ‹ then the chosen kind's own gloss ›       │
 │                                                           │
-│  WHAT DOES IT PAY?          WHAT DOES IT GIVE?            │
-│  ┌───────────────┐  ┌─┐     ┌───────────────┐  ┌─┐        │
-│  │ 12         kr │  │+│     │ 30         xp │  │+│        │
-│  └───────────────┘  │−│     └───────────────┘  │−│        │
-│                     └─┘                        └─┘        │
-│  At level 1. Max 500 kr.    Emily gets 30 xp at level 6.  │
+│  WHICH LEVEL DOES IT UNLOCK AT?              *            │
+│  ┌───────────────┐                                        │
+│  │ 1             │                                        │
+│  └───────────────┘                                        │
+│  It appears on a member's board once they reach this      │
+│  level. Level 1 means everyone sees it from the start.    │
+│                                                           │
+│  WHAT DOES IT PAY?           WHAT DOES IT GIVE?           │
+│  ┌───────────────┐           ┌───────────────┐            │
+│  │ 12         kr │           │ 30         xp │            │
+│  └───────────────┘           └───────────────┘            │
+│  Up to 500 kr.               Experience. Every chore      │
+│                              gives some, whichever kind.  │
 │                                                           │
 │  WHICH DAYS?                                 *            │
-│  ( Every day ) ( School days ) ( Weekend )                │
 │  ┌──┬──┬──┬──┬──┬──┬──┐                                   │
-│  │M │T │W │T │F │S │S │   64 px each                      │
+│  │M │T │W │T │F │S │S │                                   │
 │  └──┴──┴──┴──┴──┴──┴──┘                                   │
 │                                                           │
-│  WHO DOES IT?                                             │
-│  ┌─────────────────────────────────────────────────────┐  │
-│  │ Anyone                                          ▾   │  │
-│  └─────────────────────────────────────────────────────┘  │
+│  WHOSE IS IT?              HOW MANY OF THESE ARE THERE?   │
+│  ┌───────────────┐         ┌────────────────────────────┐ │
+│  │ Anyone     ▾  │         │ One each               ▾   │ │
+│  └───────────────┘         └────────────────────────────┘ │
 ├───────────────────────────────────────────────────────────┤
 │                                    [ Cancel ] [  Save  ]  │  ← sticky
 └───────────────────────────────────────────────────────────┘
 ```
 
-- **The difficulty consequence is stated inline**, in words, under the picker.
-  Difficulty is the single number that decides how fast the chore stops paying,
-  and a parent choosing it blind will get it wrong.
-- **A live preview line** under the reward fields — *"Emily gets 30 xp at level
-  6"* — makes diminishing returns concrete before the chore exists rather than
-  three weeks later when a child asks why the dishwasher pays less now.
-- **Weekday shortcuts above the toggles.** "Every day", "school days" and
-  "weekend" cover essentially every chore a household actually runs, so the
-  common case is one tap and the general case is still there underneath.
-- **Sticky footer**, so Save is reachable with a thumb on a phone with the
-  keyboard up.
-- Validation failures come from the backend `DefineValidator` and land under the
-  field, in words a person can act on.
+- **The unlock consequence is stated inline**, in words, under the field — and it describes a
+  *reveal*, never a penalty. *"Level 1 means everyone sees it from the start"* is the sentence that
+  stops a parent reading the field as a difficulty rating, which is the misreading this form has to
+  survive.
+- **Choosing Plikt does not disable the pay field — it replaces it.** A locked panel reading
+  `🔒 0 kr` with *"A Plikt pays nothing. That is what makes it a Plikt."* takes its place. The
+  reasoning is written at the call site: an input a parent can focus and type into, which then
+  throws the value away, is a worse lie than a panel saying plainly there is nothing to type. The
+  label stays so the form does not change shape under the cursor.
+- **"What is it about?", not "What is it called?"**, and the hint is load-bearing. Parents type
+  imperatives — *Empty the dishwasher*, *Make your bed* — and the app cannot rewrite them, so it
+  changes what it invites instead. A board of nouns reads as an inventory of the day's things; a
+  board of imperatives reads as a list of orders from somebody who is not in the room.
+- **"How many of these are there?" sits beside the assignee**, because that is where a parent is
+  already deciding whose work this is, and because it is a genuinely different question. A chore
+  left open to anyone may still be one bed each.
+- **Sticky footer**, so Save is reachable with a thumb on a phone with the keyboard up.
+- Validation failures come from the backend `DefineValidator` and land under the field, already
+  localized, in words a person can act on. Never re-derived in the browser.
+
+**Two things the old mock had and the form does not.** The weekday shortcut row
+(*Every day · School days · Weekend*) is still a good idea and the concepts already exist as named
+`Weekdays` combinations — worth building. The live preview line is not, because the thing it
+previewed no longer happens.
 
 ### 3.8 Household members (administrator)
 
@@ -493,19 +541,29 @@ The only surface allowed to be a table.
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Household                                        [ + Add member ]  │
 ├─────────────────────────────────────────────────────────────────────┤
-│  MEMBER            ROLE            COLOUR      PIN                  │
-│  ┌──┐ Emily        Child           ● grass     ••••    [ Change ]   │
-│  ┌──┐ Oskar        Child           ● sky       ••••    [ Change ]   │
-│  ┌──┐ Mum          Administrator   ● plum      ••••    [ Change ]   │
-│  ┌──┐ Dad          Parent          ● ocean     ••••    [ Change ]   │
+│  MEMBER            ROLE            COLOUR      SIGN-IN CODE         │
+│  ┌──┐ Emily        Child           ● grass     None      [ Change ] │
+│  ┌──┐ Oskar        Child           ● sky       Four digits [Change] │
+│  ┌──┐ Mum          Administrator   ● plum      Four digits [Change] │
+│  ┌──┐ Dad          Parent          ● ocean     Four digits [Change] │
 │                                                                     │
 │  Exactly one administrator is required. Mum cannot be removed        │
 │  or demoted until someone else is promoted.                          │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-Add-member is a sheet with four fields: name, picture (the avatar grid), role,
-PIN. The PIN entry is the same `PinKeypad`, entered twice.
+⚠️ **A mask was specified here and cannot be drawn.**
+[D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md) rules that a member may
+legitimately have **no** credential, so there is nothing to mask for Emily; and its scope forbids
+anything derived from the verifier reaching a screen at all — `MemberCredential` must never gain a
+query method, which makes `••••` unrenderable by construction rather than merely unwise. The column
+shows a two-state word taken from the `RequiresPin` boolean, and *Change* opens a sheet that can
+also **remove** a code, as its own action rather than by emptying a box.
+
+Add-member is a sheet with four fields: name, picture (the avatar grid), role, and an **optional**
+sign-in code — a plain four-digit text field, not a keypad, not confirmed twice. A parent adding a
+seven-year-old never touches it. Making the field optional in the form was not enough on its own;
+`Add.Pin` had to become nullable in the command before the screen could stop demanding one.
 
 The uniqueness constraint on display names is enforced by the kernel, and the
 message says why in the terms the picker cares about: *"Someone in the household
@@ -542,17 +600,37 @@ to be worth looking at without being touched:
 
 Rules for the ambient state:
 
-1. **It is the member picker.** Tapping a face goes straight to that member's
-   keypad. There is no separate "sign in" step to discover — the resting screen
-   *is* the entry point.
+1. **It is the member picker.** Tapping a face signs that member straight in, or
+   goes to her keypad if she has a code. There is no separate "sign in" step to
+   discover — the resting screen *is* the entry point.
 2. **Progress, not tasks.** It shows each member's level, XP bar and a count of
    what is left. It does **not** list anyone's chores: a shared always-on display
    that itemises what a specific child has failed to do is a public shaming
    device, and siblings will use it as one.
 3. **`all done ✓` is celebrated, `2 left` is neutral.** Never red, never a
-   warning tone, never a count of overdue items. Overdue chores are surfaced on
-   the member's *own* board, after sign-in.
+   warning tone, never a count of overdue items — and **not on her own board
+   either.** [D3](../Decisions/DECIDED-D3-nothing-may-decrease.md) forbids a
+   missed-or-overdue flag on any child-facing surface, so relocating it behind
+   sign-in does not satisfy the rule, it just moves the thing the rule bans. A
+   chore nobody did is reported to a parent, in person. The chore board's own
+   statuses are `locked | done | due`, with no fourth.
 4. **No streak "at risk" warnings on the shared board** — same reason.
+
+⚠️ **Two open questions about the progress row, both unanswered by any decision.**
+
+**What does a levels-off member's tile show?** [D11](../Decisions/DECIDED-D11-the-streak-defaults-off.md)
+settles that her level must not be displayed; it does not say what goes there instead. `Profile.For`
+zeroes the value, so a tile drawn naively prints *"L1"* for her — a choice rendered as a deficit,
+beside her siblings, on a screen the whole household walks past. `FamilyView` solves the signed-in
+version with an explicit *Turned off* label, but that label on a shared always-on kitchen display is
+a new design decision rather than a transcription of D11.
+
+**And may this screen have that data at all?** `Profile.Everyone` is
+`[Roles(Child, Parent, Administrator)]`, not `[AllowAnonymous]`, so the signed-out ambient board
+cannot legally fetch per-member progress today. Publishing it anonymously is a security-shaped
+product call, not an implementation detail — it would put every member's level on an unauthenticated
+route on the household LAN. **Nothing in section 4.1's progress row exists yet**; the real resting
+state is the member picker, which draws avatars and names only.
 5. **One rotating panel**, bottom-right, cycling every 45 seconds between the
    date, the household's paid-this-month total, and nothing at all. It is the
    only moving element, and it exists as much for burn-in as for information.
@@ -772,7 +850,7 @@ behind the new interaction.
 | Moment | Treatment |
 |---|---|
 | **Last chore of the day done** | The board's empty state changes to the `'celebrate'` tone: a large green sparkle, "All done!", and the day's totals. This is not a "no items" state — an empty board at 17:00 is the best outcome the app has, and rendering it grey would throw it away. |
-| **Streak continues** | The flame gets its slow 1.8 s idle animation (`animate-home-flame`) and the number ticks up. That is all. A streak is the one mechanic that can make a child feel bad, so it is drawn with restraint. |
+| **Streak continues** | The flame gets its slow 1.8 s idle animation (`animate-home-flame`) and the number ticks up. That is all — and only for a member who switched the streak on, since D11 defaults it off. ⚠️ The "drawn with restraint" rationale below is D11's *rejected* answer, kept only as history: restraint cannot fix it, because the problem is structural rather than presentational. The switch is the fix; the restraint is what it looks like once you have chosen to play. |
 | **Streak broken** | **Nothing.** No announcement, no mourning, no animation. The flame is simply cold the next morning. The app never tells a seven-year-old she failed. |
 
 ### 6.5 Anti-patterns, explicitly
