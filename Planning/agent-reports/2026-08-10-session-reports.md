@@ -324,3 +324,114 @@ of the bundle, not out of the check — now stated in
 Norwegian sentence in the five new surfaces is compile-, lint- and spec-verified and **visually
 unverified** — except the four `/house/*` screens the orchestrator loaded afterwards. None of the
 Norwegian written today has had a native speaker read it.
+
+---
+
+# Third batch — the research wave
+
+## Which query parameter types survive proxy generation
+
+Measured, not inferred: a throwaway 21-parameter query was planted on a read model, built once, and
+the generated proxy read off. **Reusable, and not written down anywhere else.**
+
+| C# query parameter | Carried? |
+|---|---|
+| `int`, `decimal`, `bool`, `string`, `Guid` | ✅ |
+| `DateOnly`, `TimeOnly`, `TimeSpan`, `DateTime` | ✅ |
+| `ConceptAs<string>`, `ConceptAs<int>`, `EventSourceId<Guid>` concepts | ✅ |
+| `int?` and **`Occasion?` — any nullable enum** | ✅ |
+| `IEnumerable<string>`, `IEnumerable<DishName>` | ✅ |
+| **plain enum, and `[Flags]` enum** | ❌ **silently dropped** |
+| `IEnumerable<TEnum>`, `Dictionary<string,int>` | ❌ dropped |
+
+`[Flags]` is a red herring — plain and flags enums drop identically. Root cause:
+`ProxyGenerator.ModelBound.QueryExtensions.IsQueryParameter` admits `IsAPrimitiveType() || IsConcept()
+|| IsEnumerableOfPrimitiveOrConcept()` and has no enum arm, so a caller's argument is reclassified as
+an injected dependency. **The tell that it is a bug: `Occasion?` is carried because
+`IsAPrimitiveType`'s `IsNullable()` clause admits every nullable enum by accident.** The runtime
+disagrees — `ConvertToUnderlyingType` has a dedicated `Enum.Parse` arm — so the server wanted an
+argument the client could not send and answered `MissingArgumentForQuery`, which corrects the record's
+assumption that it silently passed `default(Occasion)`.
+
+## What the browser can and cannot send
+
+The most reframing finding of the session. **All 45 generated proxies declare
+`requestParameters: []`, all 134 `PropertyDescriptor`s are `isOptional: false`, and
+`Command.execute()` validates before it fetches.** Executed: a command with an unset property returns
+`messages: ['due is required']` and makes **no request**.
+
+So the backend's `"The value is required."` — a bare `ldstr` in
+`Cratis.Arc.Chronicle.Commands.RequiredConceptFilter`, with no `ResourceManager`, no `IStringLocalizer`
+and no options hook anywhere in Arc — is unreachable from this app. **54 properties across 27 commands
+are caught by that filter and zero are reachable from a browser.**
+
+Also: `CommandForm`/`CommandDialog` derive `isValid` from the same check, so a form with an unset
+property shows **no message at all** — just a dead OK button. That is what the three form defects
+have in common.
+
+## Drawing by looking
+
+Five rendering passes at 40/56/96/144 px on both canvases, each producing edits that no amount of
+reading the SVG would have produced: **the dragon read as a devil** (angry brows, slit pupils), was
+fixed, then **read as a pig at 144 px** (round snout) before it read as a dragon. The astronaut's
+visor glint read as **a speedometer needle**, then as **a "no entry" slash**. An intermediate fix —
+a cream outline on the dog's ears — was itself rejected on the next screenshot for reading as a
+bonnet.
+
+Also: **the brief's path was wrong.** `vite.config.ts` sets `publicDir` to `../public`, so the Vite
+public root is `Source/Varde/public/`, not `.frontend/public/`. Files where the brief said would
+never have been served. Caught by verifying the built output rather than trusting the instruction.
+
+## Testing a live gate without a live stack
+
+The smoke-control agent could not run Docker, so it built a **fake stack** — `mock/bin/curl` and
+`mock/bin/docker` on `PATH`, modelling both once-a-day rules, per-member boards, balances and payouts,
+with defects behind environment switches, including two traps: a shared chore on both boards, and an
+unshared higher-paid chore that is *locked* for one member.
+
+It caught a real bug: `$sharing | has(.choreId)` reads the key off the map rather than the card, and
+jq threw. It also proved the new board assertion earns its place — under `MOCK_BOARD_LEAK` **only**
+that assertion turns, and no money check notices.
+
+## The upgrade, and why it is not a scheduling problem
+
+Chronicle 16.20.0 alone fails **420 of 1225** specs on one `TypeLoadException`: it adds `Revise` to
+`IEventSequence` and Arc 21.0.0's test shim predates it. Moved together with Arc 21.2.0, **34** still
+fail, clustered in `Rewards/Claim` and the empty-projection cases. **Both builds were green and
+zero-warning through every failing combination** — only the spec run caught any of it, which is worth
+remembering the next time a build gate is offered as evidence.
+
+The wire format is provably unchanged (`Cratis.Chronicle.Contracts.dll` byte-identical between the
+two), so the lockstep comment's stated fear is not what bites.
+
+One suppression landed, and it is the interesting kind: **IDE0032's own suggested fix would have
+reintroduced a documented crash**, folding `MemberStanding`'s explicit backing fields into auto
+properties and deleting the null normalisation its `<remarks>` spends a paragraph forbidding.
+
+⚠️ **This agent also reported that IDE0051 cannot fire here**, reading `.editorconfig:228`. The
+orchestrator wrote that into `.ai/rules/general.md` and then measured it: **IDE0051 does fire** —
+`.globalconfig` outranks that file. A rule about settling enforcement by mutation had itself been
+written from a config reading. Corrected.
+
+## The invoice for parallelism
+
+The integrator found the shared-file list was **understated in four places**: the date logic was in
+five modules, not four (Notifications had an unlisted copy); `formatDay` meant *day-and-month* in
+Kitchen and *weekday-day-month* everywhere else, so lifting them under one name would have silently
+changed Kitchen's grid; the unset `Guid` existed in five places under five names; and `role='list'`
+was ad hoc in sixteen lists and correct in two.
+
+Its mutation is the proof the lift actually unified anything: removing the `DateOnly.MinValue`
+sentinel guard failed **12 tests across 6 files in 5 modules**, including one two modules away from
+the spec that names it.
+
+The Inbox badge moved from the escalation token to the interactive accent, on the reasoning that
+`tokens.css` gives for that colour — *"the app is talking"* — and because a count of waiting notices
+is not `done`, `due`, `overdue` or `locked`, so it cannot escalate by construction.
+
+## What none of the research could do
+
+No agent ran Docker, so: the D16 bootstrap has never run in a container, the Cratis failures cannot
+be attributed to harness or behaviour, the deployment runbook has never been executed, and every
+visual claim about the new primitives and the four new icons is compile-and-lint only. The avatars
+are the single exception — they were looked at, though not in the running app and not by a child.
