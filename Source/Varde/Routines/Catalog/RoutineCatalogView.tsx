@@ -8,6 +8,7 @@ import {
     errorText,
     helperText,
     PageHeader,
+    PlainList,
     Toggle,
 } from 'Components';
 import strings, { format } from 'Strings';
@@ -91,13 +92,13 @@ export const RoutineCatalogView = ({
             />
 
             {problems.length > 0 && (
-                <ul className='flex list-none flex-col gap-1'>
+                <PlainList className='flex flex-col gap-1'>
                     {problems.map(problem => (
                         <li key={problem} className={errorText}>
                             {problem}
                         </li>
                     ))}
-                </ul>
+                </PlainList>
             )}
 
             {isCatalogBare(groups) ? (

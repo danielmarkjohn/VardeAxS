@@ -47,7 +47,6 @@ const parent = {
         failed: 'Det lot seg ikke laste',
         retry: 'Prøv igjen',
         cancel: 'Avbryt',
-        save: 'Lagre',
         anyone: 'Hvem som helst',
         levelShort: 'N{level}',
         unlocksAt: 'Låses opp på nivå {level}',

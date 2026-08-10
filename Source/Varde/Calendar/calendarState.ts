@@ -33,6 +33,8 @@ import { toDateParts, type DateOnlyLike, type DateParts } from 'Locales/dates';
 
 import type { IconName } from 'Components';
 
+import { guidKey, isUnsetGuid, type GuidLike } from '../guids';
+
 export type { DateOnlyLike, DateParts } from 'Locales/dates';
 export { toDateParts } from 'Locales/dates';
 
@@ -47,8 +49,8 @@ export interface TimeParts {
 /** Anything that might arrive in a `TimeOnly`-typed field. */
 export type TimeOnlyLike = TimeParts | string | undefined;
 
-/** Anything that might arrive in a `Guid`-typed field. */
-export type GuidLike = { toString(): string } | string | undefined;
+export type { GuidLike } from '../guids';
+export { guidKey, isUnsetGuid } from '../guids';
 
 /**
  * The year at which a date stops meaning a date and starts meaning "no end".
@@ -58,9 +60,6 @@ export type GuidLike = { toString(): string } | string | undefined;
  * rendering — see {@link isForever}.
  */
 const foreverYear = 9999;
-
-/** The unset `Guid`, in the only form that survives a round trip through JSON. */
-const emptyGuid = '00000000-0000-0000-0000-000000000000';
 
 const isTimeParts = (value: unknown): value is TimeParts =>
     typeof value === 'object' &&
@@ -107,31 +106,15 @@ export const isForever = (value: DateOnlyLike): boolean => {
     return !parts || parts.year >= foreverYear;
 };
 
-/**
- * A `Guid` as the string every lookup and React key is keyed on.
+/*
+ * `guidKey` and `isUnsetGuid` are `guids.ts` and are re-exported at the top of this file, so every
+ * Calendar screen still reads an id through its own module.
  *
- * Lower-cased so two spellings of one id cannot become two entries. Never compare two ids with
- * `===` on the values themselves — a deserialized `Guid` is an object, and two objects for the same
- * id are different objects.
- *
- * @param value The id.
- * @returns The id as a comparable string, or an empty string when there was nothing there.
+ * ⚠ What the unset sentinel MEANS here is Calendar's alone, and it is not what it means on a chore.
+ * An entry nobody owns is not an absence but a statement — it belongs to the household — and
+ * `CALENDAR.md` is explicit that rendering it as ownerless quietly demotes it. See {@link ownerFor},
+ * which is where that reading lives.
  */
-export const guidKey = (value: GuidLike): string => (value ?? '').toString().toLowerCase();
-
-/**
- * Whether an id field is the backend's "nobody" sentinel.
- *
- * The backend never sends `null`; an unset `Guid` is `Guid.empty`. On a calendar that is not an
- * absence but a statement — an entry nobody owns belongs to the household.
- *
- * @param value The id.
- * @returns True when the id is unset.
- */
-export const isUnsetGuid = (value: GuidLike): boolean => {
-    const key = guidKey(value);
-    return key.length === 0 || key === emptyGuid;
-};
 
 /**
  * The months, in the order they are numbered, as keys into `strings.common.months`.

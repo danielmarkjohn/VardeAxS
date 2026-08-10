@@ -1,3 +1,5 @@
+import { isUnsetGuid, unsetGuid } from '../../guids';
+
 import { MemberRole } from '../MemberId';
 
 /*
@@ -5,20 +7,31 @@ import { MemberRole } from '../MemberId';
  * Pure state for the household administration screen.
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * Also the home of the "unset member" sentinel, because that is a member-id concern rather than a
- * chore or a reward one, and both catalogues need it to render "Anyone".
+ * Also where the chore and reward catalogues reach for the "unset member" sentinel, so that the
+ * word `unassigned` — which is a *member* reading of the empty `Guid`, not a universal one — stays
+ * named here. The value itself is `guids.ts`; what it means about a member is this file's.
  */
 
-/** The sentinel `MemberId.NotSet` serializes as — an empty GUID, meaning "nobody in particular". */
-export const unsetMemberId = '00000000-0000-0000-0000-000000000000';
+/**
+ * The sentinel `MemberId.NotSet` serializes as — an empty `Guid`, meaning "nobody in particular".
+ *
+ * An alias for {@link unsetGuid} rather than a second copy of the literal. The name is worth
+ * keeping: a `HomeSelectField` offering "Anyone" wants a value that reads as a member id at the
+ * call site, not as a general-purpose zero.
+ */
+export const unsetMemberId = unsetGuid;
 
 /**
  * Whether an id means "nobody in particular".
+ *
+ * On a chore or a reward that is an *absence*: nobody has been given it, so anybody may take it.
+ * Do not copy this reading elsewhere — the same empty `Guid` on a calendar entry is a statement
+ * rather than an absence, and means the entry is the household's.
+ *
  * @param value The id to test, as a string.
  * @returns True for the unset sentinel, and for nothing at all.
  */
-export const isUnassigned = (value: string | null | undefined): boolean =>
-    !value || value.toLowerCase() === unsetMemberId;
+export const isUnassigned = (value: string | null | undefined): boolean => isUnsetGuid(value);
 
 /** A household member, as the administration table reads one. */
 export interface MemberRowLike {

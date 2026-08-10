@@ -4,12 +4,13 @@ import {
     Button,
     Card,
     Chip,
+    cn,
     EmptyState,
     Icon,
     PageHeader,
     PageShell,
+    PlainList,
     Toolbar,
-    cn,
 } from 'Components';
 import type { ChipTone, IconName, PageShellVariant } from 'Components';
 import type { Locale } from 'Strings';
@@ -317,7 +318,7 @@ export const TaskBoardView = ({
                     <Icon name={bandIcons[band]} size={22} strokeWidth={2.2} />
                     {bandLabel(band)}
                 </h2>
-                <ul className='flex list-none flex-col gap-3 p-0'>
+                <PlainList className='flex flex-col gap-3'>
                     {groups[band].map(card => (
                         <TaskCardView
                             key={card.id}
@@ -330,7 +331,7 @@ export const TaskBoardView = ({
                             onReassign={onReassign}
                         />
                     ))}
-                </ul>
+                </PlainList>
             </section>
         ))}
 

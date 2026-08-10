@@ -1,4 +1,12 @@
-import { Button, Card, EmptyState, PageHeader, cn, pressable } from 'Components';
+import {
+    Button,
+    Card,
+    cn,
+    EmptyState,
+    PageHeader,
+    PlainList,
+    pressable,
+} from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -66,7 +74,7 @@ const PlannerColumn = ({
                 {strings.kitchen.week.nothingPlanned}
             </p>
         ) : (
-            <ul className='flex list-none flex-col gap-1.5 p-0'>
+            <PlainList className='flex flex-col gap-1.5'>
                 {day.planned.map(entry => (
                     <li key={entry.key}>
                         <button
@@ -86,7 +94,7 @@ const PlannerColumn = ({
                         </button>
                     </li>
                 ))}
-            </ul>
+            </PlainList>
         )}
 
         {!day.isPast && (
@@ -208,7 +216,7 @@ export const MealPlannerView = ({
                         title={loadingRegistry ? planner.loading : planner.registryEmpty}
                     />
                 ) : (
-                    <ul className='grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2 xl:grid-cols-3'>
+                    <PlainList className='grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3'>
                         {registry.map(dish => (
                             <li key={dish.id}>
                                 <button
@@ -233,7 +241,7 @@ export const MealPlannerView = ({
                                 </button>
                             </li>
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
         </div>

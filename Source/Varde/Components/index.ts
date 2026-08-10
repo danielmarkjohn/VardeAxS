@@ -31,6 +31,7 @@ export * from './NumberInput';
 export * from './PageHeader';
 export * from './PageShell';
 export * from './PinKeypad';
+export * from './PlainList';
 export * from './ProgressDots';
 export * from './Select';
 export * from './Sheet';

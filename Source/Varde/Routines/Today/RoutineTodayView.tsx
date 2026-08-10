@@ -6,6 +6,7 @@ import {
     EmptyState,
     errorText,
     PageHeader,
+    PlainList,
     ProgressDots,
     TickRow,
 } from 'Components';
@@ -263,16 +264,12 @@ const RoutineCardView = ({
                     </Button>
 
                     {/*
-                     * `role='list'` beside `list-none`: removing the marker also removes the list
-                     * semantics in WebKit, and this is the one list on the screen whose length is
-                     * the information.
+                     * Named, because this is the one list on the screen whose LENGTH is the
+                     * information — how many steps are left in the plan. `PlainList` restores the
+                     * list semantics that removing the marker takes away in WebKit.
                      */}
                     {planIsOpen && (
-                        <ul
-                            role='list'
-                            className='flex list-none flex-col gap-2'
-                            aria-label={t.wholePlanLabel}
-                        >
+                        <PlainList className='flex flex-col gap-2' ariaLabel={t.wholePlanLabel}>
                             {routine.steps.map(step => (
                                 <li key={step.id}>
                                     {/*
@@ -296,7 +293,7 @@ const RoutineCardView = ({
                                     />
                                 </li>
                             ))}
-                        </ul>
+                        </PlainList>
                     )}
                 </>
             )}

@@ -1,4 +1,14 @@
-import { Button, Card, Chip, EmptyState, PageHeader, cardSurface, cn, pressable } from 'Components';
+import {
+    Button,
+    Card,
+    cardSurface,
+    Chip,
+    cn,
+    EmptyState,
+    PageHeader,
+    PlainList,
+    pressable,
+} from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -151,7 +161,7 @@ const DayColumn = ({
                 {day.planned.length === 0 ? (
                     <p className='text-home-body-s text-home-text-tertiary'>{week.nothingPlanned}</p>
                 ) : (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {day.planned.map(entry => (
                             <EntryRow
                                 key={entry.key}
@@ -163,7 +173,7 @@ const DayColumn = ({
                                 }
                             />
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 
@@ -174,11 +184,11 @@ const DayColumn = ({
                 {day.made.length === 0 ? (
                     <p className='text-home-body-s text-home-text-tertiary'>{week.nothingMade}</p>
                 ) : (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {day.made.map(entry => (
                             <EntryRow key={entry.key} entry={entry} />
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 
@@ -319,13 +329,13 @@ export const MealWeekView = ({
                 )}
 
                 {strip.state === 'noticed' && (
-                    <ul className='flex list-none flex-col gap-1.5 p-0'>
+                    <PlainList className='flex flex-col gap-1.5'>
                         {strip.lines.map(line => (
                             <li key={line.key} className='text-home-body text-home-text-secondary'>
                                 {observationText(line)}
                             </li>
                         ))}
-                    </ul>
+                    </PlainList>
                 )}
             </section>
 

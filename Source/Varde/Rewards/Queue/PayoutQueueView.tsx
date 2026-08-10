@@ -4,16 +4,17 @@ import {
     Avatar,
     Button,
     Card,
+    cn,
     CoinAmount,
     EmptyState,
+    errorText,
     Field,
+    helperText,
     Icon,
     NumberInput,
     PageHeader,
+    PlainList,
     Toolbar,
-    cn,
-    errorText,
-    helperText,
 } from 'Components';
 import strings, { format, type Locale } from 'Strings';
 
@@ -139,7 +140,7 @@ const QueueRow = ({
                     {showBreakdown && (
                         <div className='rounded-home-lg bg-home-subtle px-4 py-3'>
                             <p className='sr-only'>{p.breakdownHeading}</p>
-                            <ul className='m-0 flex list-none flex-col gap-2 p-0'>
+                            <PlainList className='flex flex-col gap-2'>
                                 {unsettled.map((completion, index) => (
                                     <li
                                         key={`${completion.title}-${index}`}
@@ -161,7 +162,7 @@ const QueueRow = ({
                                         </span>
                                     </li>
                                 ))}
-                            </ul>
+                            </PlainList>
 
                             {!explains && <p className={cn(helperText, 'mt-3')}>{p.breakdownMissing}</p>}
                         </div>

@@ -27,6 +27,8 @@
  *    a severity, a colour with a judgement in it, or an ordering by how bad something is.
  */
 
+import { isUnsetGuid, type GuidLike } from '../../guids';
+
 import { ObservationKind } from '../ObservationKind';
 import { BalanceSubject } from '../BalanceSubject';
 import type { DishKindName, DishTagNames } from '../kitchenTags';
@@ -34,28 +36,20 @@ import { dishKindNameOf, tagNamesOf } from '../kitchenTags';
 import type { DateOnlyLike, DateParts } from '../kitchenDates';
 import { addDays, compareDays, daysInWeek, isSameDay, toDateParts } from '../kitchenDates';
 
-/**
- * An id as it might arrive in a `Guid`-typed field.
- *
- * Compared through `String(...)` rather than `Guid.equals`, for two reasons that pull the same way:
- * the empty test is the only thing this module asks of an id, and a spec can then write the literal
- * instead of constructing a `Guid` to prove a plan is unset.
- */
-export type GuidLike = { toString(): string } | string | null | undefined;
-
-/** The unset `Guid` the backend sends where `null` would be, for a made entry with no plan behind it. */
-const unsetGuid = '00000000-0000-0000-0000-000000000000';
+export type { GuidLike } from '../../guids';
 
 /**
  * Whether an id field is the unset sentinel.
+ *
+ * On this screen it means one specific thing: a dish that was made with no plan behind it. That is
+ * a fact about the diary and never a verdict — `KITCHEN.md` is firm that nothing here scores the
+ * household against its own intentions, and `DishMade` deliberately carries no link back to the
+ * plan it fulfilled.
+ *
  * @param id The id.
  * @returns True when nothing is there.
  */
-export const isUnsetId = (id: GuidLike): boolean => {
-    if (id === null || id === undefined) return true;
-    const text = String(id);
-    return text.length === 0 || text === unsetGuid;
-};
+export const isUnsetId = (id: GuidLike): boolean => isUnsetGuid(id);
 
 /** One dish on one day, as the calendar sends it. */
 export interface CalendarEntryLike {

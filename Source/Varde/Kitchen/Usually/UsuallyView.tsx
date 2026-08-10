@@ -1,4 +1,9 @@
-import { Card, EmptyState, PageHeader } from 'Components';
+import {
+    Card,
+    EmptyState,
+    PageHeader,
+    PlainList,
+} from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -65,7 +70,7 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
                     title={list.loading ? strings.kitchen.planner.loading : usually.nothingYet}
                 />
             ) : (
-                <ul className='flex list-none flex-col gap-2 p-0'>
+                <PlainList className='flex flex-col gap-2'>
                     {list.dishes.map(dish => (
                         <li key={dish.key} className='rounded-home-md bg-home-subtle px-3 py-2'>
                             <span className='block text-home-body-s font-semibold text-home-text-primary'>
@@ -79,7 +84,7 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
                             />
                         </li>
                     ))}
-                </ul>
+                </PlainList>
             )}
         </Card>
     );

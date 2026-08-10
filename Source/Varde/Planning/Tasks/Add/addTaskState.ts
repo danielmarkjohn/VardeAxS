@@ -19,6 +19,8 @@
  * server, already translated.
  */
 
+import { isUnsetGuid, unsetGuid } from '../../../guids';
+
 /**
  * The longest a task title may be, mirroring `AddValidator`.
  *
@@ -94,19 +96,24 @@ export const dueToSend = (draft: TaskDraft): string | undefined =>
 /**
  * The id an unowned task carries.
  *
- * `Guid.empty` is the backend's unset sentinel — it never uses `null` — so an owner picker set to
- * nobody sends this rather than omitting the field, and `Reassign` uses the same value to hand a
- * task back to whoever gets to it.
+ * An alias for {@link unsetGuid}: `Guid.empty` is the backend's unset sentinel — it never uses
+ * `null` — so an owner picker set to nobody sends this rather than omitting the field, and
+ * `Reassign` uses the same value to hand a task back to whoever gets to it. The name stays because
+ * "empty owner" is what the call sites are talking about.
  */
-export const emptyOwner = '00000000-0000-0000-0000-000000000000';
+export const emptyOwner = unsetGuid;
 
 /**
  * Whether a task is owned by anybody.
+ *
+ * ⚠ An unowned task is the failure this whole module exists to stop, and it is not a neutral state:
+ * the mental-load failure is never the job somebody has, it is the one everybody assumed somebody
+ * else had. That is why `taskBoardState` bands unassigned ABOVE everybody else's.
+ *
  * @param owner The owner id as a string, or nothing.
  * @returns True when somebody has taken it on.
  */
-export const hasOwner = (owner: string | undefined): boolean =>
-    Boolean(owner) && owner !== emptyOwner;
+export const hasOwner = (owner: string | undefined): boolean => !isUnsetGuid(owner);
 
 /** A member, as an owner picker reads one. */
 export interface MemberLike {
