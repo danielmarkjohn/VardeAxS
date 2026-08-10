@@ -15,7 +15,7 @@ Three separate mechanisms, any one of which is enough:
 
 | | |
 |---|---|
-| **Idle sign-out, 90 seconds** | `useIdleSignOut({ enabled: surface === 'kiosk' && status === 'signed-in' })` in `.frontend/App.tsx:34`, defaulting to `afterMs = 90_000` (`Identity/IdentityContext.tsx:149`). ⚠️ **It is enabled on `kiosk` only** — which is the wall tablet, which is exactly where a parent authors |
+| **Idle sign-out, 90 seconds** | `useIdleSignOut({ enabled: surface === 'kiosk' && status === 'signed-in' })` in `.frontend/App.tsx:34`, defaulting to `afterMs = 90_000` (`Identity/IdentityContext.tsx:149`). ⚠️ **It is enabled on `kiosk` only** — which is the wall tablet, which is exactly where a parent authors. ⚠️ **The timer restarts on `pointerdown`, `keydown` and `touchstart`** (`IdentityContext.tsx:164–167`), so it never fires *while* someone types — it fires after ninety seconds of stillness. That makes it the mechanism for the *interruption* case specifically, and makes **navigation the more frequent cause of loss**, since that needs no pause at all |
 | **Navigation** | `DefineChoreDialog` holds its whole draft in plain `useState` (`:74`, `:83`, …). Leaving the page unmounts it |
 | **Closing the dialog** | Same `useState`, same result |
 
@@ -67,6 +67,13 @@ member is a worse defect than a lost draft, and it is the obvious way to impleme
 - **This was established by reading, not by running.** No browser sat idle for ninety seconds. The
   three mechanisms are read off the code; the composite claim — *"come back and it is gone"* — is
   reasoned from them.
+- ✅ **The "nothing is persisted" half was re-checked independently on 2026-08-10 and holds.** A
+  search of every `.ts` and `.tsx` outside `wwwroot` for `localStorage` or `sessionStorage` returns
+  exactly four files: `Locales/Strings.ts`, `Locales/useLocale.ts`, `DesignSystem/useTheme.ts` and
+  `Components/LanguageToggle.tsx`. No draft store, no form state, nothing per-member. The pattern was
+  confirmed able to match before the result was believed — it found `useTheme`, which is known to
+  use storage — because an empty result from an unmatchable pattern is this project's most-repeated
+  false negative.
 - Whether `useDialog` unmounts its child on close, or merely hides it. If it hides, the
   close-the-dialog path may survive while the other two still do not.
 - Whether the idle sign-out is ever hit in practice on a phone. It is `kiosk`-only, so a parent
