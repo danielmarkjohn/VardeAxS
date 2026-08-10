@@ -62,27 +62,54 @@ Two things fell out of the work that were not on this list:
   beside a sibling at level 5, on the one screen `domain.md` designs never to rank anybody. It reads
   *Turned off* now.
 
-⚠️ **Still open, and a bigger pass than this record: 17 query routes across 13 files are published
-with no roles at all** — anyone on the household LAN can read them without signing in. Counted
-2026-08-10: `Calendar/Agenda` 2, `Calendar/Upcoming` 2, `Calendar/Day` 1, `Calendar/Week` 1,
-`Chores/Board` 2, `Planning/Tasks/Board` 2, `Household/Members/Preferences` 1, `Kitchen/Balancing` 1,
-`Kitchen/Calendar` 1, `Kitchen/Usually` 1, `Notifications/Inbox/ReadReceipts` 1,
-`Notifications/Preferences` 1 — **16 to close** — plus `Household/Members/Listing`, which is a
-deliberate `[AllowAnonymous]` (the avatar picker runs before anyone has signed in) and stays open.
+## ✅ Closed 2026-08-10 — and my own description of it was too strong
 
-The fix that works is the separate-class move proven twice: `Tally` in
-`Progression/Profile/Profile.cs:159` and `Arrears` in `Rewards/Queue/Queue.cs:131`. ⚠️
-`MemberPreferences.Default`'s own `<remarks>` recommends `[Roles]` on the read model instead, which
-breaks the DI container and takes ~280 specs with it, and never mentions the move that works — those
-remarks have already misled one agent and should be corrected as part of the fix.
+**Twelve query routes across nine files were being emitted into the generated proxies with an empty
+roles array. All twelve are gone; one route remains open and is meant to be** —
+`Household/Members/Listing`, the avatar picker that by definition runs before anyone has signed in.
 
-⚠️ **The pattern is `readonly roles: string[] = [];`, and an earlier version of this record got that
-wrong.** It said `roles: []`, which is the prose shorthand used throughout the agent reports and
-**matches nothing anywhere in the repository**. That substring was cited here as proof a route had
-been locked down; it returns 0 for a fixed file and 0 for a broken one alike, and seventeen open
-routes sat behind it. The general lesson is now in
-[`../../.ai/rules/general.md`](../../.ai/rules/general.md): run a pattern against a known-positive
-case before citing it, or an empty result is decoration rather than evidence.
+⚠️ **The framing in the commit above this one, and in an earlier version of this section, overstated
+the exposure. It was settled by mutation and the truth is in two halves:**
+
+- **Nine were `private` helpers, and they answered `404`.** `private` does not keep a method out of
+  the *generated proxy* — Arc writes it in, keyed off its return shape — but it **does** keep it out
+  of the server's endpoint table. So nothing was reachable. The defect was in the client artifact: a
+  proxy advertising an unauthenticated route that does not exist, and a standing invitation for the
+  next reader to "fix" the 404 by making the method public.
+- **Three were `public` factories, and they answered `401`.** Genuinely registered, genuinely without
+  a role check — an empty roles array is the *absence* of a check, not a deny — so any signed-in
+  member reached them, and they were saved only by the Production fallback policy. **Outside
+  Production there is no fallback policy at all.** All three return pure functions of their
+  arguments, so no member data was reachable through them.
+
+The mutation that settled it: `KitchenWeek.Compose` private → 404; flipped to `public` → 401; flipped
+back → 404. I had written "a private helper is published as an HTTP query" as though the two halves
+were one thing. They are not, and the weaker half is the more common one.
+
+The fix throughout is the separate-class move (`Tally`, `Arrears`, and now `Sifting`, `Ordering`,
+`Counting`, `Joining`, `Filling`, `Remembering`, `Receipts`, `Answers`, `Presentation`, `Gathering`,
+`Folding`). ⚠️ A local function does **not** work — the compiler lowers it back onto the same type
+and the generator finds it again.
+
+⚠️ **`MemberPreferences.Default`'s remarks were wrong and are corrected.** They warned truthfully that
+`[Roles]` on a factory breaks the DI container and takes ~280 specs with it, then concluded that
+leaving it bare was therefore fine. That conclusion is what misled an earlier agent. The third
+option — move the method off the type — was never mentioned.
+
+**Two traps in the reachability gate itself**, both found while writing the cases:
+`MapFallbackToFile("/index.html").AllowAnonymous()` serves the SPA shell with a **200** for any
+unmatched `/api/...` path, so a status-only assertion reads a *deleted* route as wide open — the
+cases assert on the presence of an Arc query envelope instead. And an observable query answers
+**202**, not 200, so the "still reachable" guard for the member listing had to accept it.
+
+Evidence: 13 open routes across 10 files before, 1 after; 827 lines gone from the generated proxies;
+`scripts/production-reachability.sh` now 25 checks, all passing, **and proven able to fail** —
+planting an anonymous public `Compose` and swapping the listing's `[AllowAnonymous]` for `[Roles]`
+produced exactly two failures with the right messages.
+
+⚠️ **Not verified:** no spec asserts that a method is off the wire, and none can — that is what the
+reachability cases are for. And `NotificationSettingsPage.tsx` still carries a JSDoc comment warning
+about an `Unspoken` class that no longer exists; a stale comment, not a compile error.
 
 ## Why no gate sees any of this
 
