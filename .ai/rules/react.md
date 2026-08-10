@@ -78,6 +78,15 @@ const [board] = ForMember.use({ memberId });
 
 - Import everything from the `Components` barrel: `import { Button, Card, PageShell } from 'Components';`.
   Never reach into a component's file path directly.
+- ⚠️ **Never take a *value* import from the barrel inside a state module.** A view may; a
+  `<Name>State.ts` may not. The barrel pulls in `@cratis/components`, which reaches
+  `primereact/dropdown` as a directory import that Node's ES resolver rejects under Vitest — so every
+  spec file importing that state module **fails to load**, rather than failing an assertion. Measured:
+  one `import { Button } from 'Components'` added to `boardState.ts` took the suite from **370 tests
+  in 52 files to 350 in 48**, and the twenty specs that stopped running were not counted as failures
+  anywhere in the totals line. `import type { … } from 'Components'` is fine — it erases. Where a
+  state module needs a real value, take it from the generated proxy or the concept that defines it
+  (`Chores/Weekdays.ts`), never from the barrel.
 - Function components with a typed props interface, exported as `const`. Props are documented with
   JSDoc — see [`documentation.md`](documentation.md).
 - A view takes `readonly` arrays and callbacks, and renders. It does not fetch, does not decide, and
