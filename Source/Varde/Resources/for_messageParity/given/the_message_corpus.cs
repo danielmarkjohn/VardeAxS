@@ -135,7 +135,9 @@ public static class TheMessageCorpus
         return Array.Exists(
             segments,
             segment =>
-                segment is "obj" or "bin" or "given" ||
+                segment.Equals("obj", StringComparison.Ordinal) ||
+                segment.Equals("bin", StringComparison.Ordinal) ||
+                segment.Equals("given", StringComparison.Ordinal) ||
                 segment.StartsWith("when_", StringComparison.Ordinal) ||
                 segment.StartsWith("for_", StringComparison.Ordinal));
     }
