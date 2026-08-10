@@ -33,7 +33,20 @@ kept, and it appears on nobody else's surface. It applies to today only; tomorro
 computed fresh from the weekday mask and the chore is on it again, unchanged.
 
 The chore **leaves** today's board rather than moving into a "skipped" section, which would be a
-scoreboard for refusals. Completing it afterwards still works and still pays — declining and then
+scoreboard for refusals.
+
+> ⚠️ **2026-08-10 — this decision contradicts itself, and the contradiction is now reachable.**
+> The sentence that follows says *"Completing it afterwards still works and still pays — declining
+> and then doing it are both available."* Both halves are true of the **backend**: `Complete` still
+> accepts, and `Board.SetAsideToday` deliberately lets a completion win. But the chore has left the
+> board, so **no screen can reach it**, and the decline affordance built today makes that visible for
+> the first time.
+>
+> Three ways out, and it is a ruling rather than a fix: accept that declining is final for the day
+> and delete the second sentence; keep the card visible in a muted state so it can still be tapped,
+> which softens "leaves the board"; or add a bring-it-back event, which is a slice rather than a
+> button. **The ruling is not being re-litigated here** — only the fact that it cannot all be true at
+> once. Completing it afterwards still works and still pays — declining and then
 doing it are both available.
 
 **And the counterpart:** when a chore is simply not done, the app does nothing. No overdue state, no

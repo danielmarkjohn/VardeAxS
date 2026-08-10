@@ -103,7 +103,12 @@ All three → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`]
 4. **Is [D15](Decisions/DECIDED-D15-notifications-are-pull-only.md)'s scope right?** The dispatcher
    and log channel were demoted to a diagnostic rather than deleted, and quiet hours is left needing
    its own decision — retiring `QuietHoursSet` is an event-shape change, cheap now.
-5. **Eight nav pills on the house shell**, where D13 specified six. Nothing D13 forbids, but it is a
+5. **[D10](Decisions/DECIDED-D10-a-decline-is-free.md) contradicts itself.** It says a declined chore
+   leaves today's board *and* that completing it afterwards still works. Both hold in the backend;
+   neither is reachable together, because once the card is gone there is no surface to complete it
+   from. Accept that a decline is final for the day, keep the card visible but muted, or add a
+   bring-it-back event. The decline affordance shipped today makes this visible for the first time.
+6. **Eight nav pills on the house shell**, where D13 specified six. Nothing D13 forbids, but it is a
    density change on a wall tablet nobody has looked at.
 
 ---
