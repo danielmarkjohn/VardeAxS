@@ -6,6 +6,7 @@ import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
+import { useIdentity } from '../../Identity/IdentityContext';
 import { Retire } from '../Retire/Retire';
 import { AllChores } from './Catalog';
 import { ChoresView } from './ChoresView';
@@ -20,6 +21,16 @@ import { DefineChoreDialog, type DefineChoreDialogProps } from './DefineChoreDia
  */
 export const ChoresPage = () => {
     const { surface } = useSurfaceMode();
+    /*
+     * ⚠ Read here and handed down, rather than read inside the dialog. The dialog is what a kept
+     * draft belongs to, and the member it belongs to is the one who is *signed in* — never the
+     * assignee it names, and never an id off a row in the table behind it. Passing it as a prop is
+     * what makes that visible at the one place a future edit would get it wrong.
+     *
+     * `useIdentity` rather than `useSignedInMember`: an unnamed member is a valid answer to "whose
+     * draft is this", and it turns the feature off rather than throwing on a screen that works.
+     */
+    const { member } = useIdentity();
     const [choresResult] = AllChores.use();
     const [membersResult] = AllMembers.use();
     const [retire] = Retire.use();
@@ -85,7 +96,12 @@ export const ChoresPage = () => {
                 isLoading={choresResult.isPerforming}
                 showRetired={showRetired}
                 onToggleRetired={() => setShowRetired(current => !current)}
-                onDefine={() => void showDefineChoreDialog({ members: assignees })}
+                onDefine={() =>
+                    void showDefineChoreDialog({
+                        members: assignees,
+                        memberId: member?.memberId.toString() ?? '',
+                    })
+                }
                 onRetire={choreId => void onRetire(choreId)}
                 retiringChoreId={retiringChoreId}
                 problems={problems}

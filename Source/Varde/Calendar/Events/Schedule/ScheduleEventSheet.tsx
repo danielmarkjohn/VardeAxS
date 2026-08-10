@@ -3,13 +3,16 @@ import { useEffect, useState } from 'react';
 import { DateOnly, Guid, TimeOnly } from '@cratis/fundamentals';
 import {
     Button,
+    DraftNotice,
     Field,
     Select,
     Sheet,
     TextInput,
     WeekdayToggle,
+    draftLaidOver,
     errorText,
     helperText,
+    useFormDraft,
 } from 'Components';
 import strings from 'Strings';
 
@@ -73,20 +76,74 @@ export const ScheduleEventSheet = ({
     const copy = strings.calendar.schedule;
     const [schedule] = Schedule.use();
 
+    /*
+     * ⚠ `day` is excluded, and that is the older decision winning rather than an oversight. The
+     * sheet is reopened by tapping a column, and the comment below has always said that reopening on
+     * a different column must start from that column's day. A restored draft may bring back
+     * everything a parent typed; the day is the one thing they answered by tapping, and the tap they
+     * just made is the current answer.
+     */
+    const kept = useFormDraft({
+        form: 'calendar.scheduleEvent',
+        memberId: memberId.toString(),
+        initial: emptyDraft(day),
+        exclude: ['day'],
+    });
+
     const [draft, setDraft] = useState<ScheduleDraft>(() => emptyDraft(day));
+    const [restored, setRestored] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
     const [busy, setBusy] = useState(false);
 
-    // Reopening on a different column must start from that column's day, not from the last one.
+    /**
+     * Whether the draft in state is the one this opening should be working on.
+     *
+     * ⚠ Load-bearing, and the bug it prevents is invisible without it. Both effects below run in
+     * the same commit as the one that opens the sheet, and the second one sees the state the first
+     * has only just *scheduled* — so it would write the empty form over the restored draft, which
+     * `remember` reads as "nothing typed" and answers by deleting the key. The next render puts it
+     * back, so nothing is lost; what is lost is the timestamp, and a draft whose age resets every
+     * time somebody opens the sheet never expires.
+     */
+    const [hydrated, setHydrated] = useState(false);
+
+    // Reopening on a different column must start from that column's day, not from the last one —
+    // and on whatever was half-written when the tablet signed itself out, if that is still wanted.
+    // The sheet stays mounted between openings, so this is a fresh read rather than the mount-time
+    // one: another tab, or a save on this one, may have moved it since.
     useEffect(() => {
-        if (!open) return;
-        setDraft(emptyDraft(day));
+        if (!open) {
+            setHydrated(false);
+            return;
+        }
+        const held = kept.recall();
+        setDraft(draftLaidOver(emptyDraft(day), held));
+        setRestored(held !== undefined);
         setProblems([]);
         setBusy(false);
-    }, [open, day]);
+        setHydrated(true);
+    }, [open, day, kept]);
+
+    useEffect(() => {
+        if (!open || !hydrated) return;
+        kept.remember(draft);
+    }, [open, hydrated, draft, kept]);
 
     const set = <TKey extends keyof ScheduleDraft>(key: TKey, value: ScheduleDraft[TKey]) =>
         setDraft(current => ({ ...current, [key]: value }));
+
+    const startOver = () => {
+        setDraft(emptyDraft(day));
+        setRestored(false);
+        kept.forget();
+    };
+
+    // A dismissal is an answer, and the answer was no. Only an interruption keeps the draft.
+    const dismiss = () => {
+        kept.forget();
+        setRestored(false);
+        onClose();
+    };
 
     const submit = async () => {
         setBusy(true);
@@ -126,6 +183,10 @@ export const ScheduleEventSheet = ({
             return;
         }
 
+        // It is on the calendar now, so the draft is a duplicate rather than a rescue.
+        kept.forget();
+        setDraft(emptyDraft(day));
+        setRestored(false);
         onScheduled();
     };
 
@@ -148,11 +209,11 @@ export const ScheduleEventSheet = ({
     return (
         <Sheet
             open={open}
-            onClose={onClose}
+            onClose={dismiss}
             title={copy.title}
             footer={
                 <div className='flex items-center justify-end gap-3'>
-                    <Button variant='ghost' size='lg' onClick={onClose}>
+                    <Button variant='ghost' size='lg' onClick={dismiss}>
                         {strings.common.close}
                     </Button>
                     <Button
@@ -169,6 +230,8 @@ export const ScheduleEventSheet = ({
             }
         >
             <div className='flex flex-col gap-5'>
+                {restored && <DraftNotice onStartOver={startOver} />}
+
                 <Field label={copy.eventTitle} required>
                     {({ id }) => (
                         <TextInput

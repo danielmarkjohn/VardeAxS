@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { DateOnly, Guid } from '@cratis/fundamentals';
-import { Button, Field, Select, Sheet, TextInput } from 'Components';
+import {
+    Button,
+    DraftNotice,
+    Field,
+    Select,
+    Sheet,
+    TextInput,
+    draftLaidOver,
+    useFormDraft,
+} from 'Components';
 import strings from 'Strings';
 
 import { commandProblems } from '../../../commandProblems';
@@ -26,6 +35,13 @@ export interface AddTaskSheetProps {
     readonly open: boolean;
     /** The household's members, for the owner picker. */
     readonly members: readonly MemberLike[];
+    /**
+     * The signed-in member, and the only thing a kept draft is ever scoped to.
+     *
+     * ⚠ Not `draft.owner`, which is who the task is *for* — a parent may write something down for a
+     * child, and that must not put the parent's half-typed sentence in front of the child.
+     */
+    readonly memberId: string;
     /** Closes it without writing anything down. */
     readonly onClose: () => void;
     /** Called once the server has accepted the task. */
@@ -44,15 +60,55 @@ export interface AddTaskSheetProps {
  * The owner defaults to nobody, which is a destination rather than a gap. Most of what a household
  * has to do is not assigned to anybody at the moment somebody notices it.
  */
-export const AddTaskSheet = ({ open, members, onClose, onAdded }: AddTaskSheetProps) => {
+export const AddTaskSheet = ({
+    open,
+    members,
+    memberId,
+    onClose,
+    onAdded,
+}: AddTaskSheetProps) => {
     const [add] = Add.use();
-    const [draft, setDraft] = useState<TaskDraft>(emptyTaskDraft);
+
+    const kept = useFormDraft({
+        form: 'planning.addTask',
+        memberId,
+        initial: emptyTaskDraft,
+    });
+
+    /*
+     * The board keeps this sheet mounted forever, so the draft is read at mount and laid over the
+     * empty one before the first render. `draftLaidOver` takes only keys `TaskDraft` already has,
+     * and only where the stored value is the same kind of thing — a draft written against an older
+     * shape restores what still fits and drops the rest.
+     */
+    const [draft, setDraft] = useState<TaskDraft>(() =>
+        draftLaidOver(emptyTaskDraft, kept.restored)
+    );
+    const [restored, setRestored] = useState(() => kept.restored !== undefined);
     const [busy, setBusy] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
 
+    // Written on every keystroke rather than on unmount: the tablet signing itself out, the browser
+    // being closed and the tab being discarded all skip React's teardown, and those are exactly the
+    // three interruptions this exists for.
+    useEffect(() => {
+        if (!open) return;
+        kept.remember(draft);
+    }, [open, draft, kept]);
+
+    const startOver = () => {
+        setDraft(emptyTaskDraft);
+        setRestored(false);
+        kept.forget();
+    };
+
+    // A dismissal is the person answering, not the world interrupting — so the draft goes. Offering
+    // back what somebody just decided against is not remembering, it is nagging.
     const close = () => {
         setDraft(emptyTaskDraft);
+        setRestored(false);
         setProblems([]);
+        kept.forget();
         onClose();
     };
 
@@ -92,7 +148,13 @@ export const AddTaskSheet = ({ open, members, onClose, onAdded }: AddTaskSheetPr
         // server can explain rather than a wrong value nobody sees.
         add.clear();
 
+        // The task is written down, so the draft is now a second copy of it. Nothing else deletes
+        // one on a successful save, and a draft that survives its own submit is how the next task
+        // opens on the last one's words.
+        kept.forget();
+
         setDraft(emptyTaskDraft);
+        setRestored(false);
         onAdded();
         onClose();
     };
@@ -116,6 +178,8 @@ export const AddTaskSheet = ({ open, members, onClose, onAdded }: AddTaskSheetPr
             }
         >
             <div className='flex flex-col gap-4'>
+                {restored && <DraftNotice onStartOver={startOver} />}
+
                 <Field label={strings.planning.tasks.taskTitle} required error={problems[0]}>
                     {({ id, invalid }) => (
                         <TextInput

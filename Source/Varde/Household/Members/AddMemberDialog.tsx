@@ -1,11 +1,15 @@
 import { DialogResult, useDialogContext } from '@cratis/arc.react/dialogs';
 import { CommandDialog } from '@cratis/components/CommandDialog';
+import { useRef, useState } from 'react';
 
 import {
+    CommandDraftNotice,
     HomeAvatarPickerField,
     HomeSelectField,
     HomeTextField,
+    draftLaidOver,
     helperText,
+    useFormDraft,
 } from 'Components';
 import strings from 'Strings';
 
@@ -16,7 +20,24 @@ import { Add } from './Add/Add';
 export interface AddMemberDialogProps {
     /** Avatar keys already spoken for — shown greyed with a padlock, never hidden. */
     taken: readonly string[];
+    /** The signed-in administrator, and the only thing a kept draft is ever scoped to. */
+    memberId: string;
 }
+
+/**
+ * What the form shows before anybody touches it, and what *Start over* puts back.
+ *
+ * ⚠ **The PIN is not here, and it is not kept.** Three fields survive an interruption — the name,
+ * the picture and the role — and the fourth never reaches storage: `formDrafts.ts` refuses to write
+ * any field called `pin` from any form, so this is documentation of a rule enforced elsewhere rather
+ * than the rule itself. `domain.md` hashes the PIN before it reaches the event store because an
+ * event store keeps every value forever; `localStorage` on the kitchen wall tablet is weaker than
+ * that, not stronger, and the whole point of the credential is that a sibling cannot use it.
+ *
+ * The name and the picture are the two that cost a re-entry — the picture especially, because
+ * choosing it is a conversation with the child rather than a keystroke.
+ */
+const formDefaults = { name: '', avatar: '', role: MemberRole.child as number };
 
 /**
  * The add-member form.
@@ -31,9 +52,30 @@ export interface AddMemberDialogProps {
  * that name"). Nothing here pre-empts them: a client-side check would be a second rule to keep in
  * step, and it could not see a member being added on another device at the same moment.
  */
-export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
+export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
     const { closeDialog } = useDialogContext();
     const f = strings.parent.household.form;
+
+    /*
+     * `pin` is named again here even though `neverPersistedFields` already covers it. The duplicate
+     * is deliberate: this is the file somebody reads when they wonder whether the PIN is written
+     * down, and "it is handled somewhere else" is not an answer a reader can check from here.
+     */
+    const kept = useFormDraft({
+        form: 'household.addMember',
+        memberId,
+        initial: formDefaults,
+        exclude: ['pin'],
+    });
+    const [opening] = useState(() => draftLaidOver(formDefaults, kept.restored));
+    const [restored, setRestored] = useState(kept.restored !== undefined);
+
+    const held = useRef<Record<string, unknown>>({ ...opening });
+
+    const write = (name: string, value: unknown) => {
+        held.current = { ...held.current, [name]: value };
+        kept.remember(held.current);
+    };
 
     const roleOptions = [
         { value: MemberRole.child, label: strings.parent.roles.child },
@@ -48,11 +90,33 @@ export const AddMemberDialog = ({ taken }: AddMemberDialogProps) => {
             title={f.title}
             okLabel={strings.common.save}
             cancelLabel={strings.parent.shared.cancel}
-            initialValues={{ role: MemberRole.child }}
-            onSuccess={() => closeDialog(DialogResult.Ok)}
-            onCancel={() => closeDialog(DialogResult.Cancelled)}
+            initialValues={opening}
+            onFieldChange={(_command, fieldName, _oldValue, newValue) => write(fieldName, newValue)}
+            // A save means the member exists and a cancel means the answer was no; only an
+            // interruption reaches neither, and only an interruption keeps the draft.
+            onSuccess={() => {
+                kept.forget();
+                closeDialog(DialogResult.Ok);
+            }}
+            onCancel={() => {
+                kept.forget();
+                closeDialog(DialogResult.Cancelled);
+            }}
         >
             <div className='flex flex-col gap-5 py-1'>
+                {restored && (
+                    <CommandDraftNotice
+                        // The PIN box is included in what *Start over* clears even though it was
+                        // never written down, because "start over" has to mean the whole form.
+                        defaults={{ ...formDefaults, pin: '' }}
+                        onStartOver={() => {
+                            held.current = { ...formDefaults };
+                            setRestored(false);
+                            kept.forget();
+                        }}
+                    />
+                )}
+
                 <div className='flex flex-col gap-1'>
                     <HomeTextField<Add>
                         value={command => command.name}
