@@ -49,13 +49,19 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   halves and is corrected.
   **Record → [`backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`](backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md).**
 
-- 🟠 **There are no avatar images at all.** `/avatars/unicorn.svg` and friends 404; no `avatars/`
-  directory exists in `.frontend/public/` or `wwwroot/`, while the seed gives every member an avatar
-  name. [D4](Decisions/README.md) makes tapping an avatar how a child signs in, so D4's mechanism has
-  no artwork behind it. Blocked on nothing.
+- 🟠 **The avatar artwork has never been drawn**, so the picker says *"Tap your own face"* and draws
+  the letters E, P and M. ⚠️ Filed first as a defect; it is not one. `AvatarPicker.tsx:13-15` states
+  that the key list may grow ahead of the artwork and that `Avatar` falls back to a letter on the
+  member's identity colour — the fallback is working as designed. But
+  [D4](Decisions/README.md) makes tapping a *face* how a child signs in, and the catalogue lists
+  twelve animals, so shipping on initials undercuts the mechanism the decision rests on. An unfinished
+  asset task, blocked on nothing.
 
-- 🟡 **The webfont 404s** — `/assets/fonts/Lexend-Variable.woff2` is referenced and absent, so every
-  screen has always rendered in a fallback face. Nobody has yet seen the intended typography.
+- 🟢 **The webfont is an unfinished setup step, not a fault.** `/assets/fonts/Lexend-Variable.woff2`
+  404s, and `.frontend/index.css:39-45` carries the three-step instruction for fetching and placing
+  it, with `--font-home` falling back through `system-ui`. ⚠️ Also filed first as a defect on the
+  strength of a 404 alone. Worth doing — Lexend was chosen for legibility for a new reader — but
+  nothing is broken.
 
 - 🟡 **The greeting truncates on the wall tablet.** "Hi, Emily!" renders as "Hi, E…" at 1280×800 —
   worst on the primary surface, not on a narrow phone.

@@ -54,13 +54,16 @@ how a child signs in; right now she taps an initial.
    yet" and **nobody can sign in through the browser at all**. The rest of the app works; the front
    door does not. Full record →
    [`DEFECT-PLATFORM-observable-queries-return-nothing.md`](DEFECT-PLATFORM-observable-queries-return-nothing.md).
-2. 🟠 **There are no avatar images.** `/avatars/unicorn.svg`, `/avatars/fox.svg` — 404. There is no
-   `avatars/` directory in `.frontend/public/` or `wwwroot/` at all, and the seed gives every member
-   an avatar name. [D4](../Decisions/README.md) makes tapping an avatar the way a child signs in, so
-   the mechanism D4 rests on has no artwork behind it.
-3. 🟡 **The webfont 404s.** `/assets/fonts/Lexend-Variable.woff2` is referenced and absent, so every
-   screen renders in a fallback face. Cosmetic, and it means nobody has yet seen the intended
-   typography.
+2. 🟠 **The avatar artwork has never been drawn**, so the picker draws letters. ⚠️ Written up first as
+   a defect, which it is not: `Components/AvatarPicker.tsx:13-15` says the key list may grow ahead of
+   the artwork, and `Avatar` deliberately falls back to a letter on the member's identity colour. The
+   fallback is working exactly as designed. It still matters, because
+   [D4](../Decisions/README.md) makes tapping a *face* the way a child signs in and the screen says
+   *"Tap your own face"* above three initials — an unfinished asset task, not a fault.
+3. 🟢 **The webfont is an unfinished setup step.** `/assets/fonts/Lexend-Variable.woff2` 404s, and
+   `.frontend/index.css:39-45` carries the three-step instruction for placing it, with `--font-home`
+   falling back through `system-ui`. ⚠️ Also written up first as a defect, on the strength of a 404
+   without reading the comment beside it.
 4. 🟡 **The greeting truncates at tablet width.** "Hi, Emily!" renders as "Hi, E…" at 1280×800 —
    the wall tablet, which is the primary surface. It is not a narrow-phone problem; it is worst on
    the screen the app is designed around.
