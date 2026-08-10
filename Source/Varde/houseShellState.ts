@@ -46,6 +46,35 @@ export const housePaths = {
 export type HouseScreen = (typeof housePaths)[keyof typeof housePaths];
 
 /**
+ * Where the household shell is mounted.
+ *
+ * A separate constant from the parent shell's, and deliberately not shared with it. Decision D13
+ * keeps the two shells independent, and one helper serving both is exactly the merge it forbids —
+ * so this file carries its own copy of the reasoning below rather than importing it.
+ */
+export const houseRoot = '/house';
+
+/**
+ * The absolute path of a household screen.
+ *
+ * ⚠ **Absolute, and that is the whole point of this function.** A bare `to='routines'` on a
+ * `NavLink` rendered inside a descendant `<Routes>` does not resolve against the shell's mount
+ * path — it resolves against **the current location**. Standing on `/house/today`, the eight pills
+ * render `href="/house/today/routines"` and so on, which no route matches. They fall through to
+ * the shell's catch-all, whose `<Navigate>` is relative for the same reason, so each redirect
+ * appends another segment: one tap walks the URL off into hundreds of segments and lands on a page
+ * with navigation and nothing underneath it.
+ *
+ * Nothing in the suite can see this. The paths are right, the routes are right, every spec passes,
+ * and the defect lives entirely in what the router resolves a relative string against at runtime.
+ * It was found in the parent shell by pointing a browser at it, and this shell had it too.
+ *
+ * @param screen The screen to link to.
+ * @returns The path from the root of the application.
+ */
+export const housePathTo = (screen: HouseScreen): string => `${houseRoot}/${screen}`;
+
+/**
  * What a household screen requires of the member trying to open it.
  *
  * `'administrator'` is missing on purpose and must stay missing. Household setup — who lives here

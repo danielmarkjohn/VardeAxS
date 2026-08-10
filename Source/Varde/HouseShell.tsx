@@ -13,6 +13,7 @@ import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
     houseNavItemsFor,
     housePaths,
+    housePathTo,
     houseShellVariantFor,
     landingHouseScreenFor,
     resolveHouseAccess,
@@ -212,7 +213,7 @@ export const HouseShell = () => {
                     {navItems.map(item => (
                         <NavLink
                             key={item.path}
-                            to={item.path}
+                            to={housePathTo(item.path)}
                             className={({ isActive }) => navLinkClasses(isActive)}
                         >
                             <Icon name={item.icon} size={20} />
@@ -314,7 +315,12 @@ export const HouseShell = () => {
                 />
 
                 {/* A stale bookmark or a hand-typed path. Nobody in this house meets a 404. */}
-                <Route path='*' element={landing ? <Navigate to={landing} replace /> : <Refused />} />
+                <Route
+                    path='*'
+                    element={
+                        landing ? <Navigate to={housePathTo(landing)} replace /> : <Refused />
+                    }
+                />
             </Routes>
         </PageShell>
     );
