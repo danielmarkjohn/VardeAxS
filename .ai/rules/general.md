@@ -78,6 +78,16 @@ next build overwrites.
 | Specs | `dotnet test` | zero failures |
 | Frontend | `yarn compile` · `yarn lint` · `yarn test` · `yarn build` | zero errors |
 
+**Three gates run the application rather than the test suite, and they exist because the four above
+cannot fail for the reasons that have actually bitten here.** None is part of the phase workflow; run
+them when the change could reach a running household.
+
+| Gate | Needs | Catches |
+|---|---|---|
+| `scripts/production-reachability.sh` | nothing — no Docker, no Chronicle, no Mongo | anything that differs between Development and Production. ⚠️ **The authorization fallback policy is installed *only* outside Development**, so every other gate here runs in the one configuration where it does not exist. It once made the app answer `401` to `GET /` — a blank page on every device, with health returning 204 |
+| `scripts/smoke.sh` | a running stack, a signed-in member | rules that are green in the harness and wrong in production. The harness substitutes the sink, storage, lifecycle and the event context, which is exactly where this project's defects have lived |
+| `node scripts/browser-check.mjs` | a running stack; Chrome | whether React mounts and what a person sees. A bundle that 200s and a bundle that throws on its first line are identical from outside the browser |
+
 ## Where to look
 
 | Working on | Read |

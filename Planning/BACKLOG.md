@@ -75,6 +75,16 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
 
 ## Found while building, 2026-08-10 — measured, not read
 
+- ✅ **A production Varde served a blank page to every device.** `GET /` answered **401 with an empty
+  body** outside Development, as did every deep route, the manifest, the favicon and both bundle
+  assets — while health returned 204 and the containers reported `Up`. The member picker is the only
+  way anyone signs in, so there was no way out of it. Fixed: static files above `UseRouting`, and
+  `.AllowAnonymous()` on the SPA fallback; both halves mutated separately to prove each is needed.
+  ⚠️ It survived every gate because the authorization fallback policy is installed **only** outside
+  Development, and every live run this project had done was Development. New standing guard:
+  `scripts/production-reachability.sh`, which needs no Docker.
+  **Record → [`backlog/DEFECT-PLATFORM-production-served-a-blank-page.md`](backlog/DEFECT-PLATFORM-production-served-a-blank-page.md).**
+
 - 🟠 **A field left blank answers the household in English.** `"The value is required."` ships inside
   `Cratis.Arc.Chronicle`, so it ignores `Accept-Language`, and `for_messageParity` cannot see it
   because the repository does not author it. Arc rejects a missing concept **before** the validator
