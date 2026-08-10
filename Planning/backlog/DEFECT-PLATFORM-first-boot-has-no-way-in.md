@@ -67,8 +67,30 @@ household will.
 ## What it touches
 
 `Source/Varde/Program.cs`, a new `Source/Varde/Household/Bootstrap/` slice or hosted service,
-`deploy/docker-compose.yml`, `deploy/README.md`, and `Development/HouseholdSeeder.ActAs` — which is
-the piece to reuse rather than reinvent.
+`deploy/docker-compose.yml`, `deploy/README.md`, and `HouseholdSeeder.SeedMembers` — which is the
+piece to reuse rather than reinvent.
+
+⚠️ **Correction, 2026-08-10.** This section previously named `Development/HouseholdSeeder.ActAs` as
+the piece to reuse. **That is the wrong helper**, and it pointed the first implementation attempt at
+a dead end. `ActAs` impersonates a member who **already exists**, which is precisely what an empty
+store does not have. The mechanism that solves the bootstrap is one line above it:
+
+```csharp
+using (members.Count == 0
+    ? systemExecution.AsSystem(nameof(MemberRole.Administrator))
+    : ActAs(members[SeedContent.Mamma], MemberRole.Administrator))
+```
+
+`Source/Varde/Development/HouseholdSeeder.cs:249-251`, under a comment that calls itself *"the
+bootstrap problem in miniature"* and explains why the synthetic principal carries exactly one
+command. **`AsSystem` is what a first-administrator bootstrap needs; `ActAs` is what every command
+after it needs.**
+
+Same correction to the emptiness check: this record and the ruling both said "runs only when
+`Listing.AllMembers` is empty". `AllMembers` is an **observable** query returning `ISubject<…>` — the
+wrong shape to await once at startup, and the reason it answers `isReady: false` over plain HTTP.
+The seeder's own check is `(await readModels.GetInstances<Member>()).Any()`: same read model,
+reached the way a hosted service can actually reach it.
 
 ## The shape worth building, and the one to refuse
 
