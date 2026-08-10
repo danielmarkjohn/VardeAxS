@@ -62,13 +62,27 @@ Two things fell out of the work that were not on this list:
   beside a sibling at level 5, on the one screen `domain.md` designs never to rank anybody. It reads
   *Turned off* now.
 
-⚠️ **Still open, and a bigger pass than this record:** `MemberPreferences.Default` publishes
-`/api/household/members/preferences/default` with `roles: []`, and **twelve more files carry the same
-shape** — `Chores/Board`, all four `Calendar` views, several `Kitchen` slices, `Planning/Tasks/Board`
-and `Notifications`. `Household/Members/Listing` is a deliberate `[AllowAnonymous]` and is fine. The
-fix that works is the separate-class move proven twice now (`Arrears`, then `Tally`); ⚠️ note that
-`MemberPreferences.Default`'s own `<remarks>` recommends `[Roles]`, which breaks the container and
-takes ~280 specs with it, and does **not** mention the move that works.
+⚠️ **Still open, and a bigger pass than this record: 17 query routes across 13 files are published
+with no roles at all** — anyone on the household LAN can read them without signing in. Counted
+2026-08-10: `Calendar/Agenda` 2, `Calendar/Upcoming` 2, `Calendar/Day` 1, `Calendar/Week` 1,
+`Chores/Board` 2, `Planning/Tasks/Board` 2, `Household/Members/Preferences` 1, `Kitchen/Balancing` 1,
+`Kitchen/Calendar` 1, `Kitchen/Usually` 1, `Notifications/Inbox/ReadReceipts` 1,
+`Notifications/Preferences` 1 — **16 to close** — plus `Household/Members/Listing`, which is a
+deliberate `[AllowAnonymous]` (the avatar picker runs before anyone has signed in) and stays open.
+
+The fix that works is the separate-class move proven twice: `Tally` in
+`Progression/Profile/Profile.cs:159` and `Arrears` in `Rewards/Queue/Queue.cs:131`. ⚠️
+`MemberPreferences.Default`'s own `<remarks>` recommends `[Roles]` on the read model instead, which
+breaks the DI container and takes ~280 specs with it, and never mentions the move that works — those
+remarks have already misled one agent and should be corrected as part of the fix.
+
+⚠️ **The pattern is `readonly roles: string[] = [];`, and an earlier version of this record got that
+wrong.** It said `roles: []`, which is the prose shorthand used throughout the agent reports and
+**matches nothing anywhere in the repository**. That substring was cited here as proof a route had
+been locked down; it returns 0 for a fixed file and 0 for a broken one alike, and seventeen open
+routes sat behind it. The general lesson is now in
+[`../../.ai/rules/general.md`](../../.ai/rules/general.md): run a pattern against a known-positive
+case before citing it, or an empty result is decoration rather than evidence.
 
 ## Why no gate sees any of this
 

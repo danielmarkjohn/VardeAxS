@@ -157,6 +157,22 @@ project skips compilation, no analyzer runs, and the build cheerfully reports ze
 reading is not evidence of a clean tree — it is evidence that nothing was checked. This is how the
 trap above was nearly dismissed.
 
+⚠️ **An agent worktree can be cut from a commit hundreds behind `main`, and nothing warns you.**
+Measured: four worktrees dispatched in one batch all came out at `253a910` — 185 commits and eleven
+months behind a `main` sitting at `791b7fa`. Inside such a tree there is no `Source/`, no `.ai/` and
+no `Planning/`; the old `Home/Features/` layout is there instead. `git status` is clean, the branch
+name is right, and the only symptom is that every path in the brief is missing — which reads as a
+badly-written brief, not a bad checkout.
+
+**So every brief must open with a version check**, naming the current commit and telling the agent to
+stop if it sees an older one. That guard is what caught this; four agents stopped at step one instead
+of spending their budget re-implementing a codebase that already existed two directories up. One of
+them nearly concluded the *task* was wrong rather than the tree.
+
+The fix from inside the worktree is `git merge --ff-only main` — the branch has no commits of its
+own, so it is a fast-forward, which is additive and not a history rewrite. Do not unlock and remove
+another agent's worktree to re-cut it while that agent may be mid-write.
+
 **`git commit` commits the whole index, not the path you just added.** With several agents working,
 a targeted `git add <file> && git commit` still sweeps in anything another agent has staged — and
 `git mv` stages by design, so a concurrent curation pass renaming files is staged whether it meant
@@ -196,6 +212,18 @@ wins.
   shape you already assumed, so it confirms your guess instead of testing it, and the more idiomatic
   the code the more likely it misses. Plant the defect, watch the gate go red, then edit the code
   back. Absent that, say *not verified* — never *not implemented*.
+- ⚠️ **A grep you have not proved can match is not evidence, and zero hits is its most dangerous
+  result.** This is the sharper form of the rule above, and it is worse than an assumed shape,
+  because an empty result *reads* like proof of a clean tree. `grep -c "roles: \[\]"` was reported
+  here as confirmation that a query route had been locked down. That substring occurs **nowhere in
+  the repository** — the generated shape is `readonly roles: string[] = [];` — so it returned 0 for
+  the fixed file, and would have returned 0 for every unfixed one. Seventeen genuinely open routes
+  were sitting behind that 0. The conclusion happened to be right, which is the trap: a wrong
+  instrument agreeing with a correct guess teaches you to trust the instrument.
+
+  **So run the pattern against a known-positive case first.** If it cannot find the defect while the
+  defect is still there, it cannot prove the defect is gone. A pattern proven to match is evidence;
+  an unproven one is decoration, and citing it is worse than citing nothing.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
 - ⚠️ **A decision is not landed until a person can reach it.** The failure mode this project keeps
