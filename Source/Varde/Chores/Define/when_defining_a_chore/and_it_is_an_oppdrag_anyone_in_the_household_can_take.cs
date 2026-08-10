@@ -15,7 +15,8 @@ public class and_it_is_an_oppdrag_anyone_in_the_household_can_take : given.a_par
             new RewardAmount(15),
             new ExperiencePoints(35),
             Weekdays.Weekend,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_succeed() => Result.ShouldBeSuccessful();
 

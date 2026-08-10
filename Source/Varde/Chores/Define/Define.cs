@@ -14,6 +14,10 @@ namespace Varde.Chores.Define;
 /// <param name="AssignedTo">
 /// The member responsible, or <see cref="MemberId.NotSet"/> to leave it open to anyone.
 /// </param>
+/// <param name="IsSharedWork">
+/// Whether this is one job for the household rather than a job each member owes separately. See
+/// <see cref="ChoreDefined"/> for why it is asked rather than inferred.
+/// </param>
 [Command]
 [Roles(nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
 public record Define(
@@ -23,7 +27,8 @@ public record Define(
     RewardAmount Reward,
     ExperiencePoints Experience,
     Weekdays Schedule,
-    MemberId AssignedTo)
+    MemberId AssignedTo,
+    bool IsSharedWork)
 {
     /// <summary>
     /// Opens the chore's own stream.
@@ -45,7 +50,8 @@ public record Define(
             UnlockLadder.RewardFor(Kind, Reward),
             Experience,
             Schedule,
-            AssignedTo));
+            AssignedTo,
+            IsSharedWork));
 }
 
 /// <summary>
@@ -103,6 +109,32 @@ public class DefineValidator : CommandValidator<Define>
 /// The reward here is what the chore pays, full stop — there is no per-member scaling applied later.
 /// A member either has the level to take the chore or does not see it yet; what they earn for doing
 /// it never depends on how far past it they have climbed.
+/// <para>
+/// <b><c>IsSharedWork</c> is asked of the parent, and must never be inferred.</b> The two obvious
+/// derivations were both considered and both are wrong on real chores in this household's own seed:
+/// </para>
+/// <list type="bullet">
+/// <item>
+/// <description>
+/// <i>From <c>AssignedTo</c> being unset.</i> Open to anyone answers "whose job is this", which is a
+/// different question from "how many of these jobs are there". «Rydde rommet» left open — because a
+/// parent did not want to name a child rather than because there is one room — would mean one tidy
+/// room discharged the whole household.
+/// </description>
+/// </item>
+/// <item>
+/// <description>
+/// <i>From <c>Kind</c>.</i> An Oppdrag is usually one job and a Plikt usually is not, which is close
+/// enough to be tempting. «Tømme oppvaskmaskinen» settles it: there is exactly one dishwasher whether
+/// or not emptying it pays.
+/// </description>
+/// </item>
+/// </list>
+/// <para>
+/// Not-shared is the default because it is the behaviour that already existed: everybody's job,
+/// counted per member, both children paid for their own bed. Only a parent ticking the box changes
+/// anything, which is what makes the flag safe to add to a board already in use.
+/// </para>
 /// </remarks>
 /// <param name="Title">What the chore is called on the board.</param>
 /// <param name="Kind">Whether it is a duty or a paid job.</param>
@@ -114,6 +146,10 @@ public class DefineValidator : CommandValidator<Define>
 /// the <c>Weekdays</c> enum — see that type for why a flags enum cannot travel on an event.
 /// </param>
 /// <param name="AssignedTo">The member responsible, or the unset sentinel when open to anyone.</param>
+/// <param name="IsSharedWork">
+/// True when the household needs this done once a day by whoever gets to it, false when every member
+/// owes it separately.
+/// </param>
 [EventType]
 public record ChoreDefined(
     ChoreTitle Title,
@@ -122,4 +158,5 @@ public record ChoreDefined(
     RewardAmount Reward,
     ExperiencePoints Experience,
     ChoreSchedule Schedule,
-    MemberId AssignedTo);
+    MemberId AssignedTo,
+    bool IsSharedWork);

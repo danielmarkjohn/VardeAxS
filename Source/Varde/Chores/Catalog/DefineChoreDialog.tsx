@@ -9,6 +9,7 @@ import {
     HomeTextField,
     HomeWeekdaysField,
     Icon,
+    Select,
     cn,
     fieldLabel,
     helperText,
@@ -71,6 +72,20 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
     // observable from here, and `onFieldChange` is the documented way to be told it moved.
     const [kind, setKind] = useState<ChoreKind>(ChoreKind.oppdrag);
 
+    /*
+     * Held in local state and written onto the command in `onBeforeExecute`, rather than bound
+     * through a `HomeSelectField`. The command form fields carry `string | number` values because
+     * that is what the underlying dropdown binds, and this one property is a boolean. Coercing it
+     * through a numeric field would put a 0/1 in the form for a question a parent answers in words,
+     * and there is no validation rule on this property for a bound field to surface anyway.
+     */
+    const [isSharedWork, setIsSharedWork] = useState(false);
+
+    const sharedWorkOptions = [
+        { value: 0, label: f.sharedWorkField.each },
+        { value: 1, label: f.sharedWorkField.once },
+    ];
+
     const assigneeOptions = [
         { value: unsetMemberId, label: strings.parent.shared.anyone },
         ...members.map(member => ({ value: member.id, label: member.name })),
@@ -97,6 +112,7 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
                 // to make an explicit choice rather than silently defining a chore nobody is ever
                 // expected to do.
                 assignedTo: Guid.parse(unsetMemberId),
+                isSharedWork: false,
             }}
             onFieldChange={(command, fieldName, _oldValue, newValue) => {
                 if (fieldName !== 'kind') return;
@@ -110,6 +126,7 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
                 // The select binds a plain string; the command wants a Guid.
                 command.assignedTo = Guid.parse(String(command.assignedTo ?? unsetMemberId));
                 if (!canPay(command.kind)) command.reward = 0;
+                command.isSharedWork = isSharedWork;
                 return command;
             }}
             onSuccess={() => closeDialog(DialogResult.Ok)}
@@ -214,6 +231,23 @@ export const DefineChoreDialog = ({ members }: DefineChoreDialogProps) => {
                     placeholder={f.assignedToField.placeholder}
                     options={assigneeOptions}
                 />
+
+                {/*
+                 * Beside the assignee, because it is the same conversation and a different question.
+                 * "Whose is it" and "how many of them are there" look like one decision and are not:
+                 * a chore left open to anyone may still be one bed each, and a chore with one owner
+                 * today may be the only dishwasher in the house tomorrow.
+                 */}
+                <div className='flex flex-col gap-1'>
+                    <span className={fieldLabel}>{f.sharedWorkField.label}</span>
+                    <Select<number>
+                        value={isSharedWork ? 1 : 0}
+                        options={sharedWorkOptions}
+                        onChange={value => setIsSharedWork(value === 1)}
+                        ariaLabel={f.sharedWorkField.label}
+                    />
+                    <p className={helperText}>{f.sharedWorkField.help}</p>
+                </div>
             </div>
         </CommandDialog>
     );

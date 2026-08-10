@@ -298,7 +298,8 @@ sealed class HouseholdSeeder(
                         new RewardAmount(chore.Reward),
                         new ExperiencePoints(chore.Experience),
                         chore.Schedule,
-                        chore.AssignedTo is null ? MemberId.NotSet : members[chore.AssignedTo]),
+                        chore.AssignedTo is null ? MemberId.NotSet : members[chore.AssignedTo],
+                        chore.IsSharedWork),
                     cancellationToken);
             }
         }

@@ -15,7 +15,8 @@ public class and_the_reward_is_beyond_what_a_chore_may_be_worth : given.a_parent
             new RewardAmount(DefineValidator.MaximumReward + 1),
             new ExperiencePoints(35),
             Weekdays.Weekend,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 

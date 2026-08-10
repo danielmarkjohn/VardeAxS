@@ -15,7 +15,8 @@ public class and_a_plikt_is_given_a_reward : given.a_parent_defining_a_chore
             new RewardAmount(25),
             new ExperiencePoints(10),
             Weekdays.EveryDay,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 

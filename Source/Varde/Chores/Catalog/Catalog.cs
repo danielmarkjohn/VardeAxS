@@ -19,6 +19,12 @@ namespace Varde.Chores.Catalog;
 /// the <c>Weekdays</c> enum — see that type for why a flags enum cannot be stored here.
 /// </param>
 /// <param name="AssignedTo">The member responsible, or the unset sentinel when open to anyone.</param>
+/// <param name="IsSharedWork">
+/// True when the household needs this done once a day by whoever gets to it, false when every member
+/// owes it separately. Carries no default: it is projected straight off <c>ChoreDefined</c>, and the
+/// only parameter here allowed a default is the one a <c>SetValue</c> drives. See that event for why
+/// the answer is asked of a parent rather than derived from <c>AssignedTo</c> or <c>Kind</c>.
+/// </param>
 /// <param name="IsRetired">Whether the chore has been taken off the board.</param>
 [ReadModel]
 [FromEvent<ChoreDefined>]
@@ -31,6 +37,7 @@ public record ChoreDefinition(
     ExperiencePoints Experience,
     ChoreSchedule Schedule,
     MemberId AssignedTo,
+    bool IsSharedWork,
     [property: SetValue<ChoreRetired>(true)]
     bool IsRetired = false)
 {

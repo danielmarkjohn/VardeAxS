@@ -247,6 +247,181 @@ else
     fail "there is a chore to complete" "the board came back with nothing due and nothing done"
 fi
 
+# ---------------------------------------------------------------------------- one job, one payment
+#
+# ⚠️ UNRUN. Every other check in this file was watched failing before it was trusted; these were
+# written against a machine with no ports free for the stack, so nobody has yet seen them go either
+# way. Treat a pass here as unconfirmed until someone has also seen them go red — plant the defect by
+# making CompleteValidator's shared-work rule read `completionLog` instead of ChoreCompletionLog, and
+# the Pappa refusal below is what should turn.
+#
+# What they are for: the defect they guard is invisible to the whole xUnit suite in the way that
+# matters, because the suite has one member per scenario and the harness materializes read models per
+# event source. This is the only place two real members meet one real projection.
+#
+# Selected by title, which is a dependency on the Development seed and is deliberate. The board does
+# not publish IsSharedWork — a card tells a child what the job gives, not that somebody else may take
+# it first — so there is nothing in the payload to select on. «Tømme oppvaskmaskinen» is an Oppdrag
+# open to anyone, expected every day, and marked as one job because there is one dishwasher.
+
+head1 "A job the household needs done once is paid once, not once per member"
+
+shared_title="Tømme oppvaskmaskinen"
+
+sign_in "$EMILY_ID" 1234 >/dev/null
+board=$(get "/api/chores/board/for-member?memberId=$EMILY_ID")
+# `// empty` is wrong for a boolean — jq's alternative operator treats false the same as null, so a
+# card that is present and not done comes back indistinguishable from one that is not on the board at
+# all. Every isDone read here goes through the three-way form instead, which also makes a failure
+# message say which of the two it actually was.
+card_state() { # chore-id — absent | done | not-done
+    jq -r --arg c "$1" \
+        '[.data[] | select(.choreId == $c)]
+            | if length == 0 then "absent" elif .[0].isDone then "done" else "not-done" end'
+}
+
+shared=$(echo "$board" | jq -r --arg t "$shared_title" 'first(.data[] | select(.title == $t)) | .choreId // empty')
+shared_reward=$(echo "$board" | jq -r --arg t "$shared_title" 'first(.data[] | select(.title == $t)) | .reward // 0')
+shared_state=$(echo "$board" | card_state "$shared")
+
+if [ -z "$shared" ]; then
+    fail "the shared chore is on Emily's board" \
+         "no \"$shared_title\" in her board — reseed, or the seed no longer marks it as one job"
+else
+    info "using \"$shared_title\" — $shared_reward kr, one dishwasher"
+    body="{\"memberId\":\"$EMILY_ID\",\"choreId\":\"$shared\"}"
+
+    if [ "$shared_state" = "done" ]; then
+        info "Emily has already done it today, so the accept half is skipped"
+        pass "Emily has the completed job to her name"
+    else
+        hers=$(post /api/chores/complete "$body")
+        if echo "$hers" | accepted; then
+            pass "Emily empties the dishwasher and is paid for it"
+        else
+            fail "Emily empties the dishwasher and is paid for it" "$(echo "$hers" | verdict)"
+        fi
+    fi
+
+    # Her own repeat, so the two refusals can be compared. They mean different things — "you have
+    # done this" and "the house no longer needs this" — and if they ever read the same, nobody can
+    # tell from the outside which rule fired.
+    own_repeat=$(post /api/chores/complete "$body")
+    own_message=$(echo "$own_repeat" | jq -r '.validationResults[0].message // empty')
+    if echo "$own_repeat" | refused_by_validation; then
+        pass "her own repeat is refused: \"$own_message\""
+    else
+        fail "her own repeat is refused" "$(echo "$own_repeat" | verdict)"
+    fi
+
+    # Done cards sink rather than vanish, and hers is the evidence of her morning. The rule that
+    # takes the card off everybody else's board must not take it off the board of the person it
+    # belongs to.
+    board=$(get "/api/chores/board/for-member?memberId=$EMILY_ID")
+    still_hers=$(echo "$board" | card_state "$shared")
+    if [ "$still_hers" = "done" ]; then
+        pass "she still sees the job on her own board, ticked"
+    else
+        fail "she still sees the job on her own board, ticked" "her card came back '$still_hers'"
+    fi
+
+    # ---- and now the second member, which is the whole point of this section ----
+
+    me=$(sign_in "$PAPPA_ID" 1234)
+    if echo "$me" | jq -e '.memberId' >/dev/null 2>&1; then
+        before_owed=$(owed_for "$PAPPA_ID")
+
+        # The board has to agree with the rule. If the card is still sitting there it looks like work
+        # he can do, and the only way to find out otherwise is to press it and be refused — which on
+        # the kitchen tablet reads as the app being broken rather than as the job being finished.
+        his_board=$(get "/api/chores/board/for-member?memberId=$PAPPA_ID")
+        if echo "$his_board" | jq -e --arg c "$shared" 'any(.data[]; .choreId == $c) | not' >/dev/null 2>&1; then
+            pass "the finished job is off Pappa's board"
+        else
+            fail "the finished job is off Pappa's board" \
+                 "it is still being offered to him, so he will tap a card that is going to refuse him"
+        fi
+
+        his=$(post /api/chores/complete "{\"memberId\":\"$PAPPA_ID\",\"choreId\":\"$shared\"}")
+        his_message=$(echo "$his" | jq -r '.validationResults[0].message // empty')
+        if echo "$his" | refused_by_validation; then
+            pass "and his attempt at the same job is refused: \"$his_message\""
+        else
+            fail "a second member cannot be paid for the same job" "$(echo "$his" | verdict)"
+            info "This is the money defect. One dishwasher, two people, two payments — and nothing"
+            info "in the model can take an over-credit back, so it is owed for good."
+        fi
+
+        if [ -n "$his_message" ] && [ "$his_message" != "$own_message" ]; then
+            pass "and it says the house no longer needs it rather than that he already did it"
+        else
+            fail "the two refusals say different things" \
+                 "own repeat said \"$own_message\", second member said \"${his_message:-<nothing>}\""
+        fi
+
+        after_owed=$(owed_for "$PAPPA_ID")
+        if [ -n "$before_owed" ] && [ "$after_owed" = "$before_owed" ]; then
+            pass "Pappa is owed no more than before ($before_owed kr)"
+        else
+            fail "Pappa is owed no more than before" \
+                 "was ${before_owed:-<empty>}, now ${after_owed:-<empty>} — the refusal did not hold"
+        fi
+    else
+        fail "Pappa signs in for the shared-work check" "$(echo "$me" | head -c 200)"
+    fi
+fi
+
+# ---------------------------------------------------------------------------- and the other half
+#
+# The regression control. A fix that refused every open chore a sibling had touched would satisfy
+# every check above and quietly halve what a household of two children earns. «Sortere sokker» is
+# open to anyone and is NOT one job — everybody has their own socks — so both members must still be
+# paid for it. It is a weekend chore, so on a weekday there is nothing to check and the section says
+# so rather than passing silently.
+
+head1 "Work that is everybody's own is still paid to each of them"
+
+ordinary_title="Sortere sokker"
+
+sign_in "$EMILY_ID" 1234 >/dev/null
+board=$(get "/api/chores/board/for-member?memberId=$EMILY_ID")
+ordinary=$(echo "$board" | jq -r --arg t "$ordinary_title" 'first(.data[] | select(.title == $t)) | .choreId // empty')
+
+if [ -z "$ordinary" ]; then
+    info "\"$ordinary_title\" is a weekend chore and is not on today's board, so this cannot be checked"
+    info "Run this on a Saturday or a Sunday for the control that matters most."
+else
+    ordinary_state=$(echo "$board" | card_state "$ordinary")
+    if [ "$ordinary_state" != "done" ]; then
+        first_sort=$(post /api/chores/complete "{\"memberId\":\"$EMILY_ID\",\"choreId\":\"$ordinary\"}")
+        if echo "$first_sort" | accepted; then
+            pass "Emily sorts her own socks and is paid"
+        else
+            fail "Emily sorts her own socks and is paid" "$(echo "$first_sort" | verdict)"
+        fi
+    else
+        info "Emily has already sorted hers today"
+    fi
+
+    sign_in "$PAPPA_ID" 1234 >/dev/null
+    before_owed=$(owed_for "$PAPPA_ID")
+    his_sort=$(post /api/chores/complete "{\"memberId\":\"$PAPPA_ID\",\"choreId\":\"$ordinary\"}")
+    if echo "$his_sort" | accepted; then
+        pass "and Pappa sorts his own and is paid too"
+    else
+        fail "and Pappa sorts his own and is paid too" "$(echo "$his_sort" | verdict)"
+        info "The shared-work rule has leaked into ordinary chores. Everybody's own work is now"
+        info "being treated as one job, and a household of two is earning half of what it should."
+    fi
+
+    after_owed=$(owed_for "$PAPPA_ID")
+    if [ -n "$before_owed" ] && [ -n "$after_owed" ] && [ "$after_owed" -gt "$before_owed" ]; then
+        pass "and it reached his balance ($before_owed → $after_owed)"
+    else
+        fail "and it reached his balance" "was ${before_owed:-<empty>}, now ${after_owed:-<empty>}"
+    fi
+fi
+
 # ---------------------------------------------------------------------------- the rule that guards a payout
 
 head1 "A payout cannot exceed what is owed"

@@ -167,6 +167,18 @@ const parent = {
                 label: 'Whose is it?',
                 placeholder: 'Anyone',
             },
+            sharedWorkField: {
+                /**
+                 * Asked as the household's own question — *how many of these are there?* — rather
+                 * than in the model's words. It sits beside the assignee because that is where a
+                 * parent is already deciding whose work this is, and it is a separate question:
+                 * open to anyone says nothing about whether there is one car or one bed each.
+                 */
+                label: 'How many of these are there?',
+                each: 'One each',
+                once: 'One job for the house',
+                help: 'One each: everybody does their own, and everybody earns it. One job for the house: whoever gets to it does it, and it leaves the board for today.',
+            },
         },
     },
 

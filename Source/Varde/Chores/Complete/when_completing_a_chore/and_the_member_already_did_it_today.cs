@@ -42,7 +42,8 @@ public class and_the_member_already_did_it_today : Specification
                 new RewardAmount(15),
                 new ExperiencePoints(35),
                 Weekdays.EveryDay,
-                MemberId.NotSet));
+                MemberId.NotSet,
+                IsSharedWork: false));
     }
 
     async Task Because() => _result = await _scenario.Validate(new CompleteChore(_emily, _washTheCar));

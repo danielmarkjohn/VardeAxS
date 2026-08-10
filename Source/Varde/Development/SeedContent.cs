@@ -25,6 +25,11 @@ public sealed record SeedMember(string Name, string Avatar, MemberRole Role);
 /// <param name="Experience">What it gives in experience.</param>
 /// <param name="Schedule">The days it is expected on.</param>
 /// <param name="AssignedTo">The member responsible, or null to leave it open to anyone.</param>
+/// <param name="IsSharedWork">
+/// True when the household needs this done once a day by whoever gets to it. Separate from
+/// <paramref name="AssignedTo"/> on purpose — see <c>ChoreDefined</c> for why one cannot be read off
+/// the other.
+/// </param>
 public sealed record SeedChore(
     string Title,
     ChoreKind Kind,
@@ -32,7 +37,8 @@ public sealed record SeedChore(
     int Reward,
     int Experience,
     Weekdays Schedule,
-    string? AssignedTo);
+    string? AssignedTo,
+    bool IsSharedWork);
 
 /// <summary>
 /// A reward the seeder puts on the catalogue.
@@ -250,18 +256,27 @@ public static class SeedContent
     /// "Støvsuge stua"; "Vaske bilen" and "Helgevask av badet" render as locked teasers with four and
     /// nine levels still to go. A board with nothing locked on it does not demonstrate a ladder.
     /// </para>
+    /// <para>
+    /// Six of the nine are open to anyone, and five of those six are <b>one job</b> — there is one
+    /// table, one dishwasher, one living room, one car and one bathroom, so the household needs each
+    /// done once a day by whoever gets to it rather than once per member. "Sortere sokker" is the
+    /// instructive exception: it is open to anyone for the same reason the others are, and it is
+    /// still everybody's own socks. That is why the answer is a separate field a parent gives rather
+    /// than something read off <c>AssignedTo</c>, and the seed carries a case of each so the
+    /// distinction is visible on a first boot instead of only in a spec.
+    /// </para>
     /// </remarks>
     public static readonly IReadOnlyList<SeedChore> Chores =
     [
-        new("Pusse tenner", ChoreKind.Plikt, 1, 0, 5, Weekdays.EveryDay, Emily),
-        new("Rydde rommet", ChoreKind.Plikt, 1, 0, 15, Weekdays.EveryDay, Emily),
-        new("Dekke bordet", ChoreKind.Plikt, 1, 0, 10, Weekdays.EveryDay, null),
-        new("Legge klærne i skittentøyskurven", ChoreKind.Plikt, 2, 0, 10, Weekdays.SchoolDays, Emily),
-        new("Tømme oppvaskmaskinen", ChoreKind.Oppdrag, 1, 10, 25, Weekdays.EveryDay, null),
-        new("Sortere sokker", ChoreKind.Oppdrag, 2, 5, 20, Weekdays.Weekend, null),
-        new("Støvsuge stua", ChoreKind.Oppdrag, 5, 10, 30, Weekdays.Weekend, null),
-        new("Vaske bilen", ChoreKind.Oppdrag, 10, 15, 35, Weekdays.Weekend, null),
-        new("Helgevask av badet", ChoreKind.Oppdrag, 15, 25, 45, Weekdays.Saturday, null),
+        new("Pusse tenner", ChoreKind.Plikt, 1, 0, 5, Weekdays.EveryDay, Emily, false),
+        new("Rydde rommet", ChoreKind.Plikt, 1, 0, 15, Weekdays.EveryDay, Emily, false),
+        new("Dekke bordet", ChoreKind.Plikt, 1, 0, 10, Weekdays.EveryDay, null, true),
+        new("Legge klærne i skittentøyskurven", ChoreKind.Plikt, 2, 0, 10, Weekdays.SchoolDays, Emily, false),
+        new("Tømme oppvaskmaskinen", ChoreKind.Oppdrag, 1, 10, 25, Weekdays.EveryDay, null, true),
+        new("Sortere sokker", ChoreKind.Oppdrag, 2, 5, 20, Weekdays.Weekend, null, false),
+        new("Støvsuge stua", ChoreKind.Oppdrag, 5, 10, 30, Weekdays.Weekend, null, true),
+        new("Vaske bilen", ChoreKind.Oppdrag, 10, 15, 35, Weekdays.Weekend, null, true),
+        new("Helgevask av badet", ChoreKind.Oppdrag, 15, 25, 45, Weekdays.Saturday, null, true),
     ];
 
     /// <summary>

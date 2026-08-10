@@ -43,7 +43,8 @@ public class and_it_is_a_plikt_whose_definition_carries_a_reward : Specification
                 new RewardAmount(15),
                 new ExperiencePoints(10),
                 Weekdays.EveryDay,
-                _emily));
+                _emily,
+                IsSharedWork: false));
     }
 
     async Task Because() => _result = await _scenario.Execute(new CompleteChore(_emily, _makeTheBed));

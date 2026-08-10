@@ -107,7 +107,9 @@ public class CompleteValidator : CommandValidator<Complete>
     /// <summary>
     /// Initializes a new instance of the <see cref="CompleteValidator"/> class.
     /// </summary>
-    /// <param name="completionLog">The member's completion history, injected by event source id.</param>
+    /// <param name="completionLog">The acting member's completion history, injected by event source id.</param>
+    /// <param name="readModels">Reads the chore's definition and the household's history of it, both
+    /// filed under a key this command does not resolve to.</param>
     /// <param name="session">Who is making the request.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <remarks>
@@ -116,8 +118,21 @@ public class CompleteValidator : CommandValidator<Complete>
     /// member exactly as the standing does, so it arrives by the same event-source-id injection with
     /// nothing extra to wire. This is the rule that stops a single chore being completed and paid for
     /// over and over in one day, so it has to read the projection that is actually populated.
+    /// <para>
+    /// <b>There are two once-a-day rules here and neither subsumes the other</b>, because they are
+    /// keyed differently. <c>Complete_AlreadyDoneToday</c> asks whether <i>this member</i> has done
+    /// <i>this chore</i> today, and is the right rule for work every member owes separately. The
+    /// shared-work rule asks whether <i>anybody</i> has, and is the right rule when there is one car.
+    /// Deleting either on the grounds that the other covers it re-opens a money defect: without the
+    /// first, one member is paid repeatedly for their own bed; without the second, one washed car is
+    /// paid for once per child.
+    /// </para>
     /// </remarks>
-    public CompleteValidator(MemberCompletionLog completionLog, IMemberSession session, IHouseholdClock clock)
+    public CompleteValidator(
+        MemberCompletionLog completionLog,
+        IReadModels readModels,
+        IMemberSession session,
+        IHouseholdClock clock)
     {
         RuleFor(command => command.MemberId)
             .Must(memberId => session.Is(memberId) || session.IsParent)
@@ -126,6 +141,61 @@ public class CompleteValidator : CommandValidator<Complete>
         RuleFor(command => command)
             .Must(command => !completionLog.HasCompleted(command.ChoreId, clock.Today()))
             .WithMessage(_ => ChoresMessages.Complete_AlreadyDoneToday);
+
+        // One job, so one completion — by anybody. Neither read below can be injected the way the
+        // log above is: a read model parameter, on a validator constructor or on Provide or on
+        // Handle, is resolved by the command's event source id, that key and no other, and this
+        // command's stream is the member's. Both of these are filed under the chore. Asking for
+        // either as a parameter would fetch one keyed by the member, resolve null, and refuse every
+        // completion in the household. Rewards/Claim reads RewardOffering explicitly for exactly
+        // this reason; the difference here is that one chore id serves both lookups.
+        //
+        // This is a validator read standing in for a uniqueness rule, which slice.md warns against,
+        // and the warning holds: the read happens before the append, so two members tapping the same
+        // card within the same few milliseconds can both pass it. A Chronicle IConstraint would hold
+        // under that race and IUniqueConstraintBuilder.On does accept several properties, so the
+        // composite (ChoreId, CompletedOn) key is expressible — the record left that an open
+        // question and it is answerable: yes. What is *not* expressible is the condition. A
+        // constraint applies to every event of its type unconditionally and ChoreCompleted carries
+        // no notion of shared work, so it would equally refuse two children making their own beds,
+        // which is the worse defect by a distance. A race between two people standing in the same
+        // kitchen is worth accepting; refusing half a household's earnings is not. Written down
+        // rather than glossed, because the next reader is entitled to know this rule is not
+        // race-proof.
+        RuleFor(command => command)
+            .MustAsync(async (command, _) =>
+            {
+                // Null-checked rather than selected with RuleFor(c => c.ChoreId.Value): a payload
+                // that omits the field leaves the concept null, and dereferencing it would throw out
+                // of the validator. Arc catches that and refuses the command with a generic message,
+                // so the throw would look like the rule working.
+                if (command.ChoreId is null)
+                {
+                    return true;
+                }
+
+                var today = clock.Today();
+
+                // Their own repeat belongs to Complete_AlreadyDoneToday. Standing aside here is what
+                // keeps the two messages honest: telling a child somebody else got there first when
+                // she did it herself would be the app inventing a sibling.
+                if (completionLog.HasCompleted(command.ChoreId, today))
+                {
+                    return true;
+                }
+
+                var chore = command.ChoreId.Value.ToString();
+                if (await readModels.GetInstanceById<ChoreDefinition>(chore) is not { IsSharedWork: true })
+                {
+                    return true;
+                }
+
+                // Nullable because "no completion history yet" is a real state, and the ordinary one:
+                // it is every shared chore, every morning, before anybody has touched it.
+                var history = await readModels.GetInstanceById<ChoreCompletionLog>(chore);
+                return history?.WasCompletedOn(today) != true;
+            })
+            .WithMessage(_ => ChoresMessages.Complete_AlreadyDoneByAnother);
     }
 }
 

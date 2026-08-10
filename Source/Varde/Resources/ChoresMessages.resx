@@ -102,6 +102,10 @@
     <value>That one is already done today</value>
     <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: states the fact, never 'you already did that'.</comment>
   </data>
+  <data name="Complete_AlreadyDoneByAnother" xml:space="preserve">
+    <value>That one only needs doing once, and it is done</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing, and the hardest sentence in the module: the card was there this morning and somebody else took it. It says why the work is gone and never who took it, because naming the sibling is the comparison the whole product refuses. Deliberately worded nothing like Complete_AlreadyDoneToday even though both mean "not again today" — the two rules are keyed differently, and a spec that asserts a message by text cannot tell near-identical sentences apart.</comment>
+  </data>
   <data name="Decline_MustBeOwnBoard" xml:space="preserve">
     <value>That chore is on somebody else's board</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. The only rule the decline has, and the only one it may ever have: a decline that can be refused is not free. Same wording as Complete_MustBeOwnChore because it is the same fact about the same mis-tap.</comment>

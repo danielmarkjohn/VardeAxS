@@ -17,7 +17,8 @@ public class and_it_is_a_plikt_assigned_to_one_member : given.a_parent_defining_
             RewardAmount.Nothing,
             new ExperiencePoints(10),
             Weekdays.EveryDay,
-            _emily));
+            _emily,
+            IsSharedWork: false));
 
     [Fact] void should_succeed() => Result.ShouldBeSuccessful();
 

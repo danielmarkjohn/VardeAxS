@@ -147,6 +147,18 @@ const parent = {
                 label: 'Hvem er den til?',
                 placeholder: 'Hvem som helst',
             },
+            sharedWorkField: {
+                /**
+                 * Stilt som husets eget spørsmål — *hvor mange av disse finnes det?* — og ikke i
+                 * modellens ord. Den står ved siden av hvem-feltet fordi det er der en voksen
+                 * allerede avgjør hvem arbeidet tilhører, og det er et annet spørsmål: at en oppgave
+                 * er åpen for alle sier ingenting om det finnes én bil eller én seng hver.
+                 */
+                label: 'Hvor mange av disse finnes det?',
+                each: 'Én hver',
+                once: 'Én jobb for huset',
+                help: 'Én hver: alle gjør sin egen, og alle tjener på den. Én jobb for huset: den som kommer først gjør den, og da er den ferdig for i dag.',
+            },
         },
     },
 
