@@ -73,6 +73,12 @@ public record MemberStanding(
     /// <summary>
     /// Gets every krone the member has ever earned.
     /// </summary>
+    /// <remarks>
+    /// The only total here that can never fall, and the reward showcase draws its saving bars from
+    /// it for exactly that reason. <see cref="Owed"/> answers what can be spent today and drops
+    /// every time a parent settles up or a treat is claimed; a progress bar drawn from that would
+    /// shrink in front of the child who filled it. See the remarks on <c>ShowcaseEntry</c>.
+    /// </remarks>
     [AddFrom<ChoreCompleted>(nameof(ChoreCompleted.RewardAwarded))]
     public RewardAmount TotalEarned
     {

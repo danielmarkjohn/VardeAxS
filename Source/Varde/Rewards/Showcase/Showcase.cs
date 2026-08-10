@@ -8,6 +8,25 @@ namespace Varde.Rewards.Showcase;
 /// <summary>
 /// One reward as it stands for a particular member.
 /// </summary>
+/// <remarks>
+/// <b><c>StillNeeded</c> and <c>ProgressTowards</c> answer different questions and are allowed to
+/// disagree.</b> The first is about today's wallet — can this be claimed right now. The second is
+/// about the work behind it, and only ever grows. A member who earned the whole price and then took
+/// most of it home in coins sees a full bar above a row that still asks for kroner, and both
+/// statements are true.
+/// <para>
+/// Measuring the bar with the balance instead is the obvious simplification and it is the defect
+/// this shape exists to prevent: a parent settling up would make a child's savings bar visibly
+/// shrink while she was holding the money she had earned. Nothing in this app may decrease — see
+/// <c>Planning/Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md</c>, and D14 for the
+/// ruling that settled it here.
+/// </para>
+/// <para>
+/// The two alternatives that lost: dropping the bar entirely, which only moves the falling number
+/// somewhere else on the same screen; and ring-fencing savings in their own pot, which is a second
+/// balance over one pot of money and is forbidden by name in <c>.ai/rules/domain.md</c>.
+/// </para>
+/// </remarks>
 /// <param name="RewardId">The reward.</param>
 /// <param name="Title">What it is called.</param>
 /// <param name="Kind">Whether it is cash, an experience or a savings goal.</param>
@@ -15,8 +34,8 @@ namespace Varde.Rewards.Showcase;
 /// <param name="UnlocksAt">The level it becomes available at.</param>
 /// <param name="IsMine">Whether the reward is reserved for this member rather than open to anyone.</param>
 /// <param name="LevelsUntilUnlocked">How many levels away it still is, zero when unlocked.</param>
-/// <param name="StillNeeded">The kroner still to save before it can be claimed, zero when affordable.</param>
-/// <param name="ProgressTowards">How far the saving has come, from zero to one.</param>
+/// <param name="StillNeeded">The kroner still to be earned before it can be claimed today, zero when affordable.</param>
+/// <param name="ProgressTowards">How far the member's total earnings have come towards the price, from zero to one. It measures work done rather than money in hand, so it never falls.</param>
 public record ShowcaseEntry(
     RewardId RewardId,
     RewardTitle Title,
@@ -95,6 +114,11 @@ public record RewardShowcase(
         var level = standing?.CurrentLevel() ?? Level.Start;
         var spendable = standing?.Owed() ?? RewardAmount.Nothing;
 
+        // Two figures rather than one, because the screen asks two questions. The balance decides
+        // what can be claimed today; everything ever earned decides how full the saving bar is, and
+        // that is the only one of the two that cannot fall. See the remarks on ShowcaseEntry.
+        var everEarned = standing?.TotalEarned ?? RewardAmount.Nothing;
+
         // The same ladder gates the catalogue as gates the board, so the same opt-out has to reach
         // both. A member who left the levelling game and found their chores unlocked but the prizes
         // those chores pay for still behind a level would have been given half an exit, which is the
@@ -128,7 +152,7 @@ public record RewardShowcase(
             .Where(reward => CanAfford(reward, spendable))
             .OrderByDescending(reward => reward.Price.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
+            .Select(reward => From(reward, memberId, level, spendable, everEarned, levelsInPlay))
             .ToList();
 
         // Cash is excluded rather than filtered out by price, for the reason given above.
@@ -136,7 +160,7 @@ public record RewardShowcase(
             .Where(reward => reward.Kind != RewardKind.Cash && reward.Price.Value > spendable.Value)
             .OrderBy(reward => reward.Price.Value - spendable.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
+            .Select(reward => From(reward, memberId, level, spendable, everEarned, levelsInPlay))
             .ToList();
 
         // Locked rewards ignore affordability on purpose: this is a preview of what levelling up
@@ -148,7 +172,7 @@ public record RewardShowcase(
             .OrderBy(reward => reward.UnlocksAt.Value)
             .ThenBy(reward => reward.Title.Value, StringComparer.OrdinalIgnoreCase)
             .Take(LockedTeasersShown)
-            .Select(reward => From(reward, memberId, level, spendable, levelsInPlay))
+            .Select(reward => From(reward, memberId, level, spendable, everEarned, levelsInPlay))
             .ToList();
 
         return new RewardShowcase(
@@ -171,15 +195,28 @@ public record RewardShowcase(
         MemberId memberId,
         Level level,
         RewardAmount spendable,
+        RewardAmount everEarned,
         bool levelsInPlay)
     {
+        // What is missing today, measured against the wallet, so a claim the member cannot make is
+        // never presented as one they can.
         var stillNeeded = Math.Max(0, reward.Price.Value - spendable.Value);
 
+        // The bar measures what has ever been earned, not what is left of it, and putting spendable
+        // back here is the regression the specs under
+        // for_RewardShowcase/when_a_parent_hands_over_cash exist to catch. Every krone earned is a
+        // krone of work that happened; settling up and claiming treats both reduce the balance
+        // without unmaking any of that work, so the balance is the one quantity here that can fall —
+        // and a bar drawn from it falls too, in front of the child who filled it.
+        //
+        // Nothing is stored to make this work: MemberStanding already keeps the four totals, and
+        // TotalEarned is the monotonic one.
+        //
         // An unpriced reward reads as complete rather than as a division by zero. The full bar on a
         // cash-out is not a lie: there is nothing left to save towards.
         var progress = reward.Price.Value <= 0
             ? 1
-            : Math.Clamp((double)spendable.Value / reward.Price.Value, 0, 1);
+            : Math.Clamp((double)everEarned.Value / reward.Price.Value, 0, 1);
 
         return new ShowcaseEntry(
             reward.Id,
