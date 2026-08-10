@@ -17,8 +17,11 @@ import { rememberedCards } from './usuallyState';
  * this is the one that needs nobody else's file. A `/house/usually` route is the better long-term
  * shape once the shell can take one.
  *
- * ⚠ **`ForOccasion` is deliberately absent** — the query that answers "what do we usually have at
- * Christmas". See {@link UsuallyView} for what is broken and why nothing here works around it.
+ * ⚠ **`ForOccasion` is available but not yet drawn here** — the query that answers "what do we
+ * usually have at Christmas". It was unreachable when this screen was built, because the proxy
+ * generator dropped its enum parameter; that is fixed, and it now takes a `DishOccasions` mask, so
+ * `ForOccasion.use({ occasion: Occasion.christmas })` works. The fourth list is owed work rather
+ * than a blocked one. See {@link UsuallyView}.
  */
 export const UsuallyPage = () => {
     const [seasonal] = AtThisTimeOfYear.use();

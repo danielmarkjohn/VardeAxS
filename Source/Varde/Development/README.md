@@ -46,7 +46,7 @@ shows both available work and locked teasers.
 | Dekke bordet | Plikt | 1 | – | 10 | every day | anyone |
 | Legge klærne i skittentøyskurven | Plikt | 2 | – | 10 | school days | Emily |
 | Tømme oppvaskmaskinen | Oppdrag | 1 | 10 kr | 25 | every day | anyone |
-| Sortere sokker | Oppdrag | 2 | 5 kr | 20 | weekend | anyone |
+| Sortere sokker | Oppdrag | 2 | 5 kr | 20 | every day | anyone |
 | Støvsuge stua | Oppdrag | 5 | 10 kr | 30 | weekend | anyone |
 | **Vaske bilen** | Oppdrag | **10** | 15 kr | 35 | weekend | anyone |
 | **Helgevask av badet** | Oppdrag | **15** | 25 kr | 45 | Saturday | anyone |

@@ -96,13 +96,17 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => {
  * something. The phrasing carries that: `{count} times`, `last time {weeks} weeks ago`, and no verb
  * addressed to anybody.
  *
- * ⚠ **The fourth list is missing, and it is the headline one.** "What do we usually have at
- * Christmas" is `RememberedDish.ForOccasion(Occasion)`, and the generated proxy dropped the enum
- * parameter: no `ForOccasionParameters`, an empty `parameterDescriptors`, and a `use(sorting?)` that
- * can only ever send `default(Occasion)` — which short-circuits the tag branch and returns nothing
- * useful. That is a generator defect on the backend side, not something a screen can work around,
- * and hand-rolling a `fetch` to its route is exactly what `react.md` forbids. So the panel ships
- * with three lists and the fourth is absent rather than broken.
+ * ⚠ **The fourth list is still missing, and it is the headline one** — but it is no longer blocked.
+ * "What do we usually have at Christmas" is `ForOccasion`, and when this panel was built the
+ * generated proxy had dropped its enum parameter entirely: no `ForOccasionParameters`, an empty
+ * `parameterDescriptors`, and a `use(sorting?)` with nowhere to put the value. Every call was
+ * answered `MissingArgumentForQuery`, so the screen shipped three lists rather than four broken ones.
+ *
+ * That is fixed. `ForOccasion` now takes the `DishOccasions` mask the read model already carries,
+ * which the generator does emit, and `ForOccasionParameters { occasion: number }` exists. A mask is
+ * also the better question: "jul eller bursdag" is one call rather than two.
+ *
+ * What remains is to draw it — a fourth section, and a way for the household to choose the occasion.
  */
 export const UsuallyView = ({ lists }: UsuallyViewProps) => (
     <section className={cn(cardSurface, 'flex flex-col gap-4 p-5')}>
