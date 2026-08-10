@@ -265,6 +265,16 @@ public static class SeedContent
     /// than something read off <c>AssignedTo</c>, and the seed carries a case of each so the
     /// distinction is visible on a first boot instead of only in a spec.
     /// </para>
+    /// <para>
+    /// <b>The exception is due every day, and that is what makes it one.</b> While it was a weekend
+    /// chore the only unshared open work in the household was off the board five days out of seven,
+    /// so the distinction above was invisible on most first boots and the live control that depends
+    /// on it — "everybody is still paid for their own socks", in <c>scripts/smoke.sh</c> — could not
+    /// run at all on a weekday. The completion history below was never weekend-shaped either: it
+    /// dates this chore two, six and thirteen days back, whichever weekdays those turn out to be. A
+    /// weekend schedule was not what the seed described, and the one thing the seed has to keep
+    /// carrying is a chore that two members can both be paid for on the same day.
+    /// </para>
     /// </remarks>
     public static readonly IReadOnlyList<SeedChore> Chores =
     [
@@ -273,7 +283,7 @@ public static class SeedContent
         new("Dekke bordet", ChoreKind.Plikt, 1, 0, 10, Weekdays.EveryDay, null, true),
         new("Legge klærne i skittentøyskurven", ChoreKind.Plikt, 2, 0, 10, Weekdays.SchoolDays, Emily, false),
         new("Tømme oppvaskmaskinen", ChoreKind.Oppdrag, 1, 10, 25, Weekdays.EveryDay, null, true),
-        new("Sortere sokker", ChoreKind.Oppdrag, 2, 5, 20, Weekdays.Weekend, null, false),
+        new("Sortere sokker", ChoreKind.Oppdrag, 2, 5, 20, Weekdays.EveryDay, null, false),
         new("Støvsuge stua", ChoreKind.Oppdrag, 5, 10, 30, Weekdays.Weekend, null, true),
         new("Vaske bilen", ChoreKind.Oppdrag, 10, 15, 35, Weekdays.Weekend, null, true),
         new("Helgevask av badet", ChoreKind.Oppdrag, 15, 25, 45, Weekdays.Saturday, null, true),
