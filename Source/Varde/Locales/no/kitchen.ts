@@ -16,6 +16,23 @@ const kitchen = {
         planner: 'Middagsplan',
     },
 
+    tonight: {
+        heading: 'I kveld: noe som lager seg selv',
+        tapToPlan: 'Trykk på en for å sette den på i kveld.',
+        loading: 'Henter kjøkkenboka',
+        bookEmpty: 'Ingen middager i kjøkkenboka ennå.',
+        nothingTagged: 'Ingenting i kjøkkenboka er merket som noe som lager seg selv ennå.',
+        since: {
+            never: 'Aldri skrevet opp',
+            plentyOfLately: 'På bordet denne uka',
+            oneWeek: 'Sist for en uke siden',
+            weeks: 'Sist for {weeks} uker siden',
+        },
+        planItLabel: 'Sett {name} på i kveld',
+        planned: '{name} står på i kveld.',
+        failed: 'Det kom ikke på kalenderen.',
+    },
+
     week: {
         title: 'Denne uka',
         range: '{from} – {to}',

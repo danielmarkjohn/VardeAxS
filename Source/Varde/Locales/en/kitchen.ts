@@ -21,6 +21,50 @@ const kitchen = {
         planner: 'Meal plan',
     },
 
+    /**
+     * The shortlist at the top of `/house/meals`.
+     *
+     * ⚠ Same voice rule as the observations below it: no addressee, no implied should. "Sist for ni
+     * uker siden" is a fact about the kitchen book; "dere har ikke hatt fårikål på ni uker" is a
+     * comment about the family. The two empty states say what is missing from the *record* —
+     * dinners, or tags — because neither is a shortcoming of the household.
+     */
+    tonight: {
+        /** Names the day and the filter, so no row has to carry a "makes itself" chip. */
+        heading: 'Tonight: something that makes itself',
+        /** Under the heading, for a parent. The whole row is the control; this is what it does. */
+        tapToPlan: 'Tap one to put it on tonight.',
+        /** The shortlist has not arrived yet. */
+        loading: 'Reading the kitchen book',
+        /** Nothing is written down at all. The answer is to start the book, not to eat differently. */
+        bookEmpty: 'No dinners in the kitchen book yet.',
+        /**
+         * There are dinners, and none of them carries the tag.
+         *
+         * The state every household is in on the day it starts, and for a good while after — the
+         * registry is filled in as the household learns.
+         */
+        nothingTagged: 'Nothing in the kitchen book is tagged as making itself yet.',
+        /**
+         * How long it has been, in one line under the name.
+         *
+         * ⚠ `never` is not a gap of unknown length. A dish written down and never cooked has no
+         * number to print, and `LastHad` is what says so — read it before `weeks`.
+         */
+        since: {
+            never: 'Never written up',
+            plentyOfLately: 'On the table this week',
+            oneWeek: 'Last time a week ago',
+            weeks: 'Last time {weeks} weeks ago',
+        },
+        /** The accessible name on a row, which is the whole tap target. */
+        planItLabel: 'Put {name} on tonight',
+        /** Said once a dish is on the calendar, so the tap is never answered with silence. */
+        planned: '{name} is on for tonight.',
+        /** A refusal that arrived with nothing in it. */
+        failed: 'That did not go on the calendar.',
+    },
+
     week: {
         title: 'This week',
         /** The seven days the grid is showing, filled with two formatted dates. */

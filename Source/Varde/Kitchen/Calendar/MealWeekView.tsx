@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import {
     Button,
     Card,
@@ -26,6 +28,15 @@ export interface MealWeekViewProps {
     days: readonly MealDay[];
     /** What the strip under the grid says. */
     strip: BalanceStrip;
+    /**
+     * The `Kitchen/Tonight` shortlist, drawn immediately under the page header.
+     *
+     * A slot rather than an import, so the week view keeps knowing only its own props and the
+     * shortlist stays entirely inside the slice that owns it. It sits *above* the grid because it is
+     * the answer to the question the grid has just failed to answer — today's column reading
+     * "nothing planned" at half past five is precisely when it is wanted.
+     */
+    tonight?: ReactNode;
     /** The Monday and Sunday, for the heading. */
     from: DateParts | undefined;
     /** The Sunday. */
@@ -331,6 +342,7 @@ const WeekStrip = ({
 export const MealWeekView = ({
     days,
     strip,
+    tonight,
     from,
     to,
     locale,
@@ -388,6 +400,8 @@ export const MealWeekView = ({
                     </>
                 }
             />
+
+            {tonight}
 
             {error && (
                 <p role='alert' className='text-home-body-s font-medium text-home-overdue-ink'>
