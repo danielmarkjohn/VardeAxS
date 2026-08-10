@@ -8,7 +8,29 @@ Captured 2026-08-10 with `scripts/browser-check.mjs` against a live seeded stack
 (3 top-level, 8 `/house/*`, 9 `/parent/*`), signed in as a child and as a parent. Every one mounts;
 the only failing request on any of them is the known webfont 404.
 
-## The finding
+## ✅ Two of the three are fixed, and the mechanism was not the grid
+
+`HouseShell.tsx:180` reads `surface === 'desktop' ? 'desktop' : 'phone'` — so **kiosk was handed the
+*phone* `PageShell`.** `contentWidths.phone` is `38rem`, and `html[data-surface='kiosk']` sets the
+root font to `20px`, so that column is **760 CSS px at any viewport**. The cap is expressed in `rem`
+and `rem` is exactly what kiosk scales; desktop escapes only because `72rem` at a 16px root is 1152px
+with no scaling. That is the whole of "a wider display buys nothing", and it is one ternary.
+
+So the wall tablet has been rendering every `/house/*` screen into a phone-width column at 20px type.
+The two week grids merely broke loudest: a seven-column grid in 760px is impossible, while a stacked
+list only looks odd.
+
+**Both week views now draw seven tappable day tiles with one day open full-width beneath** — and
+**this has been photographed after the fix**, not merely reported. The calendar reads
+*"Mon 10 August · Today · Nothing on"*; the meals week reads *"Mon · PLANNED · Taco · Beef, Quick,
+Needs watching"*. All seven days stay drawn, because both state modules argue the free Thursday is
+the most useful thing the view renders, and a tile with no count says that from a metre away.
+
+⚠️ Still open: the routine sentence, the parent tables, and the chrome. And whether kiosk should get
+its own `PageShell` variant at all is now the live question — widening that column would change all
+eight house screens at once, none of which has been seen at a new width.
+
+## The finding, as originally measured
 
 `data-surface` has three values. `phone` and `desktop` render well everywhere. `kiosk` — which
 `tokens.css` scales type and spacing *up* for, because it is read standing up from across a kitchen —
