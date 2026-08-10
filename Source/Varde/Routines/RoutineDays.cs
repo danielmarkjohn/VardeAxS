@@ -20,7 +20,7 @@ namespace Varde.Routines;
 /// back out, taking the projection with it — a morning a parent could write down and never read
 /// again. Only <see cref="Weekdays.SchoolDays"/>, <see cref="Weekdays.Weekend"/> and
 /// <see cref="Weekdays.EveryDay"/> ever round-tripped, which is exactly why every spec looked green.
-/// <see cref="Serialization.HomeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
+/// <see cref="Serialization.VardeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
 /// but the number is what makes the round trip provable, and an unprovable invariant is one that
 /// comes back.
 /// </para>

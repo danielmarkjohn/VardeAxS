@@ -2,11 +2,24 @@
 
 > ✅ **Done 2026-08-07**, in commits `23bdeb5` and `1503553`. The title and the table below are the
 > claim as it stood before the work and are left unedited so the record stays checkable. Re-measured
-> 2026-08-10: the solution is `Varde.slnx`, the source root `Source/Varde/`, the project
-> `Varde.csproj`, and `Program.cs` sets `options.EventStore = "Varde"`. What remains is named and
-> deliberate, all of it outside `Source/`: the GitHub repository is still `woksin/HomeApp`, so
-> `publish.yml` and [`deploy/README.md`](../../deploy/README.md) still say `homeapp` on purpose, and
-> the spec folder `Source/Varde/Serialization/for_HomeJsonSerialization/` was missed. See
+> **2026-08-10, second update: the rename is complete, including the parts that were outside the
+> code.** The GitHub repository is now `woksin/Varde`, so `publish.yml` — which derives the image
+> name from `$GITHUB_REPOSITORY` — pushes `ghcr.io/woksin/varde`, which is what
+> `deploy/docker-compose.yml` has always pulled. That mismatch was the last thing standing between a
+> published image and a deployment, and it needed no file edit.
+>
+> The missed spec folder is renamed too, and it turned out to be more than a folder: the class itself
+> was `HomeJsonSerialization`, referenced from four `<see cref>`s across Chores, Kitchen and Routines.
+> Now `VardeJsonSerialization`. Call sites were untouched, because it is reached as an extension
+> method.
+>
+> ⚠️ **The working directory is still named `HomeApp`, and that is deliberate.** `docker compose`
+> derives its project name from the directory, so the containers are `homeapp-*` and
+> `scripts/smoke.sh`'s `CHRONICLE` default is correct as written. Renaming the checkout would break
+> that default for no gain; the script documents the override.
+>
+> Earlier state: the solution is `Varde.slnx`, the source root `Source/Varde/`, the project
+> `Varde.csproj`, and `Program.cs` sets `options.EventStore = "Varde"`. See
 > [`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md).
 
 🔴 The product is named ([D9](../Decisions/README.md)) and the codebase does not know it.

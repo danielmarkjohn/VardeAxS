@@ -70,7 +70,7 @@ public enum Weekdays
 /// declared. It wrote to the event log without complaint and then threw
 /// <c>Unable to convert "5" to Enum "Varde.Chores.Weekdays". Value is not defined.</c> on the way back
 /// out, taking the projection with it — a chore a parent could define and never read again.
-/// <see cref="Serialization.HomeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
+/// <see cref="Serialization.VardeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
 /// but the number is what makes the round trip provable, and an unprovable invariant is one that comes
 /// back.
 /// </para>

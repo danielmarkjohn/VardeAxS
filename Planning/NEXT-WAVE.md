@@ -40,9 +40,9 @@ Each of these is cheap now and expensive or unrecoverable later.
 | 1.5 | **Run D16 in a container.** The two `.env` values have never been shown to arrive through compose interpolation | Gate-verified is not live-verified, and this is the one path a real deployment cannot skip |
 | 1.6 | **`deploy/README.md`**: the bootstrap log table's "nothing at all" row is wrong (it is also the correct output once the lines are removed, because `NotConfigured` logs at Debug); add `chmod 600` on `.env`; say how the household reaches the app at all; put three diagnosis commands at the top rather than line 300 | Free, and it is the file being read in the dark |
 
-⚠️ **Owner action, blocking the image:** the GitHub repository is still `woksin/HomeApp`, so `publish.yml`
-pushes `ghcr.io/woksin/homeapp` while `deploy/docker-compose.yml` pulls `ghcr.io/woksin/varde`.
-Renaming the repo aligns both with no file edit.
+✅ **The image-name mismatch is closed.** The repository was renamed to `woksin/Varde` on
+2026-08-10, so `publish.yml` — which derives the name from `$GITHUB_REPOSITORY` — now pushes exactly
+what `deploy/docker-compose.yml` pulls. No file edit was needed, and none should be added.
 
 **★ The marker.** A household can start using it for real after a Production stack is up, one whole
 path works in a browser, **one backup has been restored**, and one copy exists on another machine.

@@ -459,10 +459,11 @@ Listed so curation does not lose them; the report section *is* the record.
 
 ## Done — kept because the reasoning stays checkable (README rule 5)
 
-- ✅ **The rename to Varde has been executed** (commits `23bdeb5`, `1503553`). Re-measured
-  2026-08-10: `Varde.slnx`, `Source/Varde/`, `Varde.csproj`, `options.EventStore = "Varde"`. What
-  still says `homeapp` is deliberate — the GitHub repository is still `woksin/HomeApp` — plus one
-  missed spec folder, `Serialization/for_HomeJsonSerialization/`.
+- ✅ **The rename to Varde is complete, code and repository.** The GitHub repository is now
+  `woksin/Varde`, so `publish.yml` pushes the image `deploy/` has always pulled — the last thing
+  between a published build and a deployment. `HomeJsonSerialization` and its spec folder are
+  renamed too. ⚠️ The working *directory* stays `HomeApp` on purpose: `docker compose` derives its
+  project name from it, and `smoke.sh`'s `CHRONICLE` default depends on that.
   **Record → [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).**
 
 - ✅ **The same chore could be completed repeatedly in one day.** **Not reproducible on current code**

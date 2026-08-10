@@ -17,7 +17,7 @@ namespace Varde.Kitchen;
 /// <c>Unable to convert "72" to Enum "Varde.Kitchen.Occasion". Value is not defined.</c> on the way
 /// back out, taking the projection with it. Only <see cref="Occasion.Holidays"/> — the one named
 /// combination — ever round-tripped, which is exactly why every spec looked green.
-/// <see cref="Serialization.HomeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
+/// <see cref="Serialization.VardeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
 /// but the number is what makes the round trip provable, and an unprovable invariant is one that
 /// comes back.
 /// </para>

@@ -164,7 +164,7 @@ public class FlagsEnumConverters : JsonConverterFactory
 /// where the enum stays because that is the ergonomic shape for a parent ticking boxes.
 /// </para>
 /// </remarks>
-public static class HomeJsonSerialization
+public static class VardeJsonSerialization
 {
     /// <summary>
     /// Adds the flags-enum converter ahead of everything already registered.

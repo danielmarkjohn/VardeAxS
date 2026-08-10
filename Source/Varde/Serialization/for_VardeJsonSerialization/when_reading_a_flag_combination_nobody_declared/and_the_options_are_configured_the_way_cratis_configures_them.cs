@@ -4,7 +4,7 @@ using Cratis.Json;
 using Varde.Chores;
 using Varde.Kitchen;
 
-namespace Varde.Serialization.for_HomeJsonSerialization.when_reading_a_flag_combination_nobody_declared;
+namespace Varde.Serialization.for_VardeJsonSerialization.when_reading_a_flag_combination_nobody_declared;
 
 // The guard on the mechanism Program.cs relies on. Arc and Chronicle each build a JsonSerializerOptions
 // and add Cratis' EnumConverterFactory to it; this rebuilds that shape and asserts that WithFlagsEnums

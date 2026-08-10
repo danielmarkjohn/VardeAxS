@@ -19,7 +19,7 @@ namespace Varde.Kitchen;
 /// read again. Only the named combinations (<see cref="MainIngredient.Fish"/>,
 /// <see cref="MainIngredient.Seafood"/>, <see cref="MainIngredient.Meat"/>) ever round-tripped, which
 /// is exactly why every spec looked green.
-/// <see cref="Serialization.HomeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
+/// <see cref="Serialization.VardeJsonSerialization.WithFlagsEnums"/> repairs that for the running app,
 /// but the number is what makes the round trip provable, and an unprovable invariant is one that
 /// comes back.
 /// </para>

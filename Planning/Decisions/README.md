@@ -47,7 +47,7 @@ the answer is nothing is the cheapest quality mechanism available.
 | D6 | DECIDED 2026-08-06 | Always on the latest dependencies, Cratis first | `backlog/DEPENDENCY-UPGRADE.md` |
 | D7 | DECIDED 2026-08-06 | The whole household, not a kids' chore app | n/a — scope ruling |
 | D8 | DECIDED 2026-08-06 | The app never moves money | `Rewards/PayOut/` |
-| D9 | DECIDED 2026-08-06 | The product is called Varde | n/a — the rename is not yet executed |
+| D9 | DECIDED 2026-08-06 | The product is called Varde | executed 2026-08-10, code and repository |
 | D10 | DECIDED 2026-08-06 | «Ikke i dag» is free, and records nothing countable | `Chores/Decline/` |
 | D11 | DECIDED 2026-08-06 | The streak defaults off; the game is opt-out per member | `Household/Members/Preferences/for_MemberPreferences/` |
 | D12 | DECIDED 2026-08-06 | A member may have no credential at all; PIN-less sign-in never counts | `Identity/when_signing_in/` |
