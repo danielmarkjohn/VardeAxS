@@ -8,7 +8,7 @@ namespace Varde.Household.Members.Add.when_adding_a_member;
 /// </summary>
 /// <remarks>
 /// The sibling spec sends <see cref="Varde.Identity.Pin.NotSet"/> — a parent who was offered a code
-/// and given none. This one sends no field at all, which leaves the concept <c>null</c>.
+/// and given none. This one sends no field at all, which leaves the concept <see langword="null"/>.
 /// <para>
 /// ⚠️ Arc answers a missing concept before the validator is reached, so
 /// <c>Add_ParentMustHaveAPin</c> never fires on this path and is deliberately not asserted; the

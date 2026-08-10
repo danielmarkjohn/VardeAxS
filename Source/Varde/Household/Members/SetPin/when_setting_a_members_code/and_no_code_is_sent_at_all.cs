@@ -8,7 +8,7 @@ namespace Varde.Household.Members.SetPin.when_setting_a_members_code;
 /// </summary>
 /// <remarks>
 /// The sibling spec sends <see cref="Varde.Identity.Pin.NotSet"/> — an administrator who was offered
-/// a code and gave none. This one sends no field at all, which leaves the concept <c>null</c>.
+/// a code and gave none. This one sends no field at all, which leaves the concept <see langword="null"/>.
 /// <para>
 /// ⚠️ <b>The authored rule never runs, and this spec does not hold the whole-command selector in
 /// place.</b> Measured, not assumed: with <c>PayOutValidator</c>'s twin rule temporarily rewritten to
