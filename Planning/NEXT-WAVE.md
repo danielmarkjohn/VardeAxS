@@ -77,6 +77,14 @@ All three → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`]
   [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).
 - **The remaining integrator items**: `Sheet`/`CommandDialog` do not compose, so the two date fields
   built for them are unused; the one-big-step primitive; the mirrored server limits.
+- ⚠️ **Two new duplications, both from the fourth `Usually` list and both worth fixing before they
+  spread further.** `browserToday()` is now a **third** private copy in Kitchen — it does not belong
+  in `kitchenDates.ts`, which is deliberately clock-free, so it needs a home of its own. And
+  `usuallyState.ts` carries a hand-ported copy of `OccasionExtensions._seasons`: three `(month, day)`
+  windows that exist in C# and in TypeScript with **nothing keeping them in step**, because the
+  windows are not on the wire. Specs pin all six boundaries from both sides so a C#-side change has
+  somewhere to go red — but that is documentation, not enforcement. The real fix is to put the season
+  on the wire.
 - **Look at the unicorn again.** It reads slightly stern at picker size, and it is the avatar most
   likely to be chosen by the child this app is for.
 
