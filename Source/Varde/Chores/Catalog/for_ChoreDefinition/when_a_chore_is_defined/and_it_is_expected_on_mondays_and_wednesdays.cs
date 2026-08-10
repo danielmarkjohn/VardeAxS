@@ -33,7 +33,8 @@ public class and_it_is_expected_on_mondays_and_wednesdays : Specification
                 RewardAmount.Nothing,
                 new ExperiencePoints(10),
                 Weekdays.Monday | Weekdays.Wednesday,
-                _emily));
+                _emily,
+                IsSharedWork: false));
 
     [Fact] void should_come_back_out_of_the_log_at_all() => Assert.NotNull(_scenario.Instance);
 

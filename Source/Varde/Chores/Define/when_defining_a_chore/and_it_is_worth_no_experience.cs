@@ -15,7 +15,8 @@ public class and_it_is_worth_no_experience : given.a_parent_defining_a_chore
             new RewardAmount(15),
             ExperiencePoints.None,
             Weekdays.Weekend,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 

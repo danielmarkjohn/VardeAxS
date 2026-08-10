@@ -22,7 +22,8 @@ public class and_it_holds_everything_the_board_needs : Specification
                 new RewardAmount(15),
                 new ExperiencePoints(35),
                 Weekdays.Weekend,
-                _emily));
+                _emily,
+                IsSharedWork: false));
 
     [Fact] void should_stand_on_the_chores_own_id() => Assert.Equal(_washTheCar, _scenario.Instance!.Id);
 
@@ -43,6 +44,9 @@ public class and_it_holds_everything_the_board_needs : Specification
         Assert.Equal(Weekdays.Weekend, _scenario.Instance!.Schedule.Mask);
 
     [Fact] void should_show_who_is_responsible_for_it() => Assert.Equal(_emily, _scenario.Instance!.AssignedTo);
+
+    [Fact] void should_show_that_every_member_owes_it_separately() =>
+        Assert.False(_scenario.Instance!.IsSharedWork);
 
     [Fact] void should_still_be_on_the_board() => Assert.False(_scenario.Instance!.IsRetired);
 }

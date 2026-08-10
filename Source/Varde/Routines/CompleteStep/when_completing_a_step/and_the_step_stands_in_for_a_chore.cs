@@ -50,7 +50,8 @@ public class and_the_step_stands_in_for_a_chore : Specification
                 RewardAmount.Nothing,
                 new ExperiencePoints(10),
                 Weekdays.EveryDay,
-                _emily));
+                _emily,
+                IsSharedWork: false));
 
         _scenario.Given.ForEventSource(_morning).ReadModel(
             new Routine(

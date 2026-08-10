@@ -1,4 +1,5 @@
 using Varde.Chores.Catalog;
+using Varde.Chores.Complete;
 using Varde.Chores.Decline;
 using Varde.Household.Members.Listing;
 using Varde.Household.Members.Preferences;
@@ -112,17 +113,30 @@ public record BoardEntry(
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household has tens of chores, not millions.
+        //
+        // ⚠️ AssignedTo == NotSet below answers "whose job is this", and it is NOT the same question
+        // as "how many of these jobs are there". An open chore is on everybody's board; whether doing
+        // it discharges everybody is ChoreDefinition.IsSharedWork and nothing else. Reading the one
+        // off the other is the tempting simplification and it is wrong in both directions — see
+        // ChoreDefined for the two seeded chores that prove it.
         var mine = (await readModels.GetInstances<ChoreDefinition>())
             .Where(chore =>
                 !chore.IsRetired &&
                 (chore.AssignedTo == memberId || chore.AssignedTo == MemberId.NotSet))
             .ToList();
 
+        // What the household has already got done, for the chores where "done" is a fact about the
+        // household rather than about a member. Read as a batch by chore id — see DoneByAnybodyToday
+        // for why the board and the completion rule have to agree about this, and what happens when
+        // they do not.
+        var sharedWorkDone = await SharedWorkDoneToday(mine, readModels, today);
+
         var available = mine
             .Where(chore =>
                 chore.Schedule.Includes(today) &&
                 UnlockLadder.IsUnlocked(level, chore.UnlocksAt, levelsInPlay) &&
-                !SetAsideToday(setAside, completionLog, chore.Id, today))
+                !SetAsideToday(setAside, completionLog, chore.Id, today) &&
+                !DoneByAnybodyElseToday(sharedWorkDone, completionLog, chore, today))
             .OrderBy(chore => DoneToday(completionLog, chore.Id, today))
             .ThenByDescending(chore => chore.AssignedTo == memberId)
             .ThenBy(chore => chore.UnlocksAt.Value)
@@ -150,6 +164,72 @@ public record BoardEntry(
 
     static bool DoneToday(MemberCompletionLog? completionLog, ChoreId choreId, DateOnly today) =>
         completionLog?.HasCompleted(choreId, today) ?? false;
+
+    /// <summary>
+    /// Which of these chores the household has already got done today, for the ones where that is a
+    /// household-wide fact rather than a per-member one.
+    /// </summary>
+    /// <param name="chores">The chores on this member's board before filtering.</param>
+    /// <param name="readModels">Reads each shared chore's completion history by its own id.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>The ids of the shared chores somebody has already done today.</returns>
+    /// <remarks>
+    /// Only the shared ones are looked up, so an ordinary board costs no extra reads at all and a
+    /// seeded one costs five. <see cref="ChoreCompletionLog"/> is keyed on the chore, so each is a
+    /// direct fetch rather than a scan.
+    /// </remarks>
+    static async Task<HashSet<ChoreId>> SharedWorkDoneToday(
+        IEnumerable<ChoreDefinition> chores,
+        IReadModels readModels,
+        DateOnly today)
+    {
+        var done = new HashSet<ChoreId>();
+        foreach (var chore in chores.Where(chore => chore.IsSharedWork))
+        {
+            var history = await readModels.GetInstanceById<ChoreCompletionLog>(chore.Id.Value.ToString());
+            if (history?.WasCompletedOn(today) == true)
+            {
+                done.Add(chore.Id);
+            }
+        }
+
+        return done;
+    }
+
+    /// <summary>
+    /// Whether a chore should leave today's board because it was one job and somebody else did it.
+    /// </summary>
+    /// <remarks>
+    /// <b>The board and <c>CompleteValidator</c> have to agree about this, and this is the half that
+    /// makes the agreement visible.</b> The rule alone would leave the card sitting on a child's board
+    /// looking exactly like work she could do, and the only way to find out otherwise is to tap it and
+    /// be refused — a card that says no is worse than a card that is not there, and to a seven-year-old
+    /// it reads as the app being broken rather than as the job being finished.
+    /// <para>
+    /// The member who did it keeps their card, because <see cref="DoneToday"/> already sinks it under
+    /// the done divider and taking it away would delete the one bit of the day she has to show for
+    /// herself. So the card vanishes only for everybody else — which is a real cost and is not
+    /// pretended away: she walks up, the card was there this morning, and it is gone. The app cannot
+    /// explain why without naming her sister, which is the comparison the product refuses, so it says
+    /// nothing and the work is simply finished.
+    /// </para>
+    /// <para>
+    /// Locked chores are deliberately not filtered. A locked card is a preview of what levelling up
+    /// makes possible rather than a claim about today, so whether the household happens to have done
+    /// it this morning says nothing about it.
+    /// </para>
+    /// </remarks>
+    /// <param name="sharedWorkDone">The shared chores somebody has already done today.</param>
+    /// <param name="completionLog">The member's own completion history.</param>
+    /// <param name="chore">The chore to test.</param>
+    /// <param name="today">Today's date in the household's time zone.</param>
+    /// <returns>True when the chore should leave this member's board.</returns>
+    static bool DoneByAnybodyElseToday(
+        HashSet<ChoreId> sharedWorkDone,
+        MemberCompletionLog? completionLog,
+        ChoreDefinition chore,
+        DateOnly today) =>
+        sharedWorkDone.Contains(chore.Id) && !DoneToday(completionLog, chore.Id, today);
 
     /// <summary>
     /// Whether a chore should leave today's board because the member said «ikke i dag» to it.

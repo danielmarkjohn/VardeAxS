@@ -15,7 +15,8 @@ public class and_no_day_is_picked_for_it : given.a_parent_defining_a_chore
             new RewardAmount(15),
             new ExperiencePoints(35),
             Weekdays.None,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 

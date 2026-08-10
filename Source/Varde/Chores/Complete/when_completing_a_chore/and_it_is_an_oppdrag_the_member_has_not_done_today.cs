@@ -42,7 +42,8 @@ public class and_it_is_an_oppdrag_the_member_has_not_done_today : Specification
                 new RewardAmount(15),
                 new ExperiencePoints(35),
                 Weekdays.EveryDay,
-                MemberId.NotSet));
+                MemberId.NotSet,
+                IsSharedWork: false));
     }
 
     async Task Because() => _result = await _scenario.Execute(new CompleteChore(_emily, _washTheCar));

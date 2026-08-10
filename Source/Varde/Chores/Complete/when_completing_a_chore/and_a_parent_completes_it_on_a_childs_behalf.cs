@@ -42,7 +42,8 @@ public class and_a_parent_completes_it_on_a_childs_behalf : Specification
                 new RewardAmount(15),
                 new ExperiencePoints(35),
                 Weekdays.EveryDay,
-                MemberId.NotSet));
+                MemberId.NotSet,
+                IsSharedWork: false));
     }
 
     async Task Because() => _result = await _scenario.Execute(new CompleteChore(_emily, _washTheCar));

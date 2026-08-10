@@ -24,7 +24,8 @@ public class and_it_leaves_the_board_keeping_its_terms : Specification
                     new RewardAmount(15),
                     new ExperiencePoints(35),
                     Weekdays.Weekend,
-                    _emily),
+                    _emily,
+                    IsSharedWork: false),
                 new ChoreRetired());
 
     [Fact] void should_be_off_the_board() => Assert.True(_scenario.Instance!.IsRetired);

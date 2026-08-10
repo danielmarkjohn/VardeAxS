@@ -15,7 +15,8 @@ public class and_it_is_neither_a_plikt_nor_an_oppdrag : given.a_parent_defining_
             RewardAmount.Nothing,
             new ExperiencePoints(35),
             Weekdays.Weekend,
-            MemberId.NotSet));
+            MemberId.NotSet,
+            IsSharedWork: false));
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 

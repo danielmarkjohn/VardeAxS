@@ -62,7 +62,8 @@ public class and_the_chore_it_stands_in_for_was_already_done_today : Specificati
                 RewardAmount.Nothing,
                 new ExperiencePoints(10),
                 Weekdays.EveryDay,
-                _emily));
+                _emily,
+                IsSharedWork: false));
 
         _scenario.Given.ForEventSource(_morning).ReadModel(
             new Routine(

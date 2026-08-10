@@ -102,6 +102,10 @@
     <value>Den er allerede gjort i dag</value>
     <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing: states the fact, never 'you already did that'.</comment>
   </data>
+  <data name="Complete_AlreadyDoneByAnother" xml:space="preserve">
+    <value>Denne trengs bare én gang, og den er gjort</value>
+    <comment>CompleteValidator — Chores/Complete/Complete.cs. Child-facing, and the hardest sentence in the module: the card was there this morning and somebody else took it. It says why the work is gone and never who took it, because naming the sibling is the comparison the whole product refuses. Deliberately worded nothing like Complete_AlreadyDoneToday even though both mean "not again today" — the two rules are keyed differently, and a spec that asserts a message by text cannot tell near-identical sentences apart.</comment>
+  </data>
   <data name="Decline_MustBeOwnBoard" xml:space="preserve">
     <value>Den oppgaven står på tavla til noen andre</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. Den eneste regelen «ikke i dag» har, og den eneste den noen gang kan få: en avvisning som kan avvises er ikke gratis.</comment>
