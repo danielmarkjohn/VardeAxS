@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 import {
     Avatar,
     Button,
@@ -33,6 +35,14 @@ export interface BoardViewProps {
     levellingUp: boolean;
     /** Called when a card is tapped. */
     onComplete: (card: BoardCard) => void;
+    /**
+     * Called when the member says «Ikke i dag» about a chore.
+     *
+     * Drawn on every card whose `canDecline` is set, for whoever the board belongs to. There is no
+     * role test here and there must not be one: the command allows a Child, a Parent and an
+     * Administrator, and a parent clearing a child's board on a hard day is the app doing its job.
+     */
+    onDecline: (card: BoardCard) => void;
     /** Called when the member taps her own face. */
     onOpenProfile: () => void;
     /** Called when the member goes looking for something to spend on. */
@@ -71,6 +81,7 @@ export const BoardView = ({
     surface,
     levellingUp,
     onComplete,
+    onDecline,
     onOpenProfile,
     onOpenRewards,
     onOpenParentScreens,
@@ -92,9 +103,8 @@ export const BoardView = ({
             ? strings.chores.board.oneLevelToGo
             : format(strings.chores.board.levelsToGo, { levels });
 
-    const renderCard = (card: BoardCard) => (
+    const renderChore = (card: BoardCard) => (
         <ChoreCard
-            key={card.id}
             title={card.entry.title}
             // The board carries no separate difficulty: `unlocksAt` IS how hard a chore is, which
             // is why it is also the level that reveals it. See UnlockLadder.
@@ -112,6 +122,53 @@ export const BoardView = ({
             className={card.failed ? 'animate-home-shake' : undefined}
         />
     );
+
+    /*
+     * ── Why «Ikke i dag» sits under the card and not on it ───────────────────────────────────────
+     *
+     * `ChoreCard` makes the WHOLE card the button, so there is no legal place inside it for a
+     * second control — a nested button is invalid, and carving a slot out of the design system for
+     * one screen would shrink the completion target every other screen depends on.
+     *
+     * The weighting is the design, and it is deliberately lopsided in three ways at once. «Done» is
+     * the entire card: full width, 112 px tall on a phone and 160 px on the kiosk, bordered,
+     * shadowed, with a coloured status disc on the left where a right-handed thumb rests. «Ikke i
+     * dag» is a ghost button — no fill, no border, no shadow — somewhere between a quarter and a
+     * sixth of that area depending on the surface, pushed to the RIGHT so it sits under the text
+     * rather than under the disc, with a full gap between them. So a finger aimed at the card and
+     * landing low finds card, not decline.
+     *
+     * It is still `child` at the smallest, because the floor on a control a child uses is not
+     * negotiable. Weight is bought with fill and area, never by making the target hard to hit.
+     *
+     * What it is NOT is hidden. No menu, no long-press, no swipe, no "…" — it is drawn on every
+     * card that offers it, every time. Hiding it would defeat the whole point: the affordance has
+     * to be VISIBLE for the card to read as an offer rather than a demand, and a refusal nobody
+     * can see is a refusal that does not exist.
+     */
+    const renderCard = (card: BoardCard) =>
+        card.canDecline ? (
+            <div key={card.id} className={cn('flex flex-col', kiosk ? 'gap-4' : 'gap-3')}>
+                {renderChore(card)}
+                <span className='flex justify-end'>
+                    <Button
+                        variant='ghost'
+                        size={buttonSize}
+                        onClick={() => onDecline(card)}
+                        // The visible label is two words shared by every card on the board, so the
+                        // spoken one carries the chore. It contains the visible text verbatim, so
+                        // voice control can still reach the button by what is written on it.
+                        aria-label={format(strings.chores.board.notTodayAction, {
+                            title: card.entry.title,
+                        })}
+                    >
+                        {strings.chores.board.notToday}
+                    </Button>
+                </span>
+            </div>
+        ) : (
+            <Fragment key={card.id}>{renderChore(card)}</Fragment>
+        );
 
     return (
         <PageShell variant={surface} drift={kiosk} contentClassName='gap-6'>
