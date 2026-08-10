@@ -8,7 +8,9 @@ import {
     PageHeader,
     PlainList,
     pressable,
+    transitionFast,
 } from 'Components';
+import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -30,6 +32,16 @@ export interface MealWeekViewProps {
     to: DateParts | undefined;
     /** The language being rendered, for `Intl` date formatting. */
     locale: Locale;
+    /** Which surface is being drawn. */
+    surface: SurfaceMode;
+    /**
+     * The one day the kiosk opens at full width, already decided by `focusedDayOf`.
+     *
+     * Only read on the kiosk; phone and desktop draw every day in full and have no use for it.
+     */
+    focusedDay: MealDay | undefined;
+    /** The household tapped a day in the kiosk strip. */
+    onFocusDay: (key: string) => void;
     /** The week is still on its way. */
     loading: boolean;
     /**
@@ -215,15 +227,106 @@ const DayColumn = ({
     );
 };
 
+/** "man. 3. aug." — the way every sheet in this slice already names a day. */
+const dayNameOf = (day: MealDay, locale: Locale): string =>
+    `${formatWeekday(day.date, locale)} ${formatDayAndMonth(day.date, locale)}`;
+
+/**
+ * The seven days as tappable tiles, one of them open.
+ *
+ * ⚠ **All seven are here, empty ones included.** That is what lets the week become a strip without
+ * becoming a list: a tile with no count on it is the gap on Thursday, stated from across the room in
+ * a fraction of the width a column needed. Filtering the strip to the days with something on them
+ * would break the same rule `mealWeekState` pads the week out to protect.
+ *
+ * Worded and shaped exactly like the family calendar's strip, because `KitchenWeek` and
+ * `CalendarWeek` are deliberate siblings and the two screens sit one pill apart.
+ */
+const WeekStrip = ({
+    days,
+    locale,
+    focusedKey,
+    onFocusDay,
+}: {
+    days: readonly MealDay[];
+    locale: Locale;
+    focusedKey: string | undefined;
+    onFocusDay: (key: string) => void;
+}) => {
+    const strip = strings.kitchen.week.strip;
+
+    return (
+        <div role='group' aria-label={strip.label} className='flex gap-2'>
+            {days.map(day => {
+                const count = day.planned.length + day.made.length;
+                const selected = day.key === focusedKey;
+
+                return (
+                    <button
+                        key={day.key}
+                        type='button'
+                        aria-pressed={selected}
+                        aria-label={format(count > 0 ? strip.day : strip.dayFree, {
+                            weekday: dayNameOf(day, locale),
+                        })}
+                        onClick={() => onFocusDay(day.key)}
+                        className={cn(
+                            'flex min-h-tap-child flex-1 basis-0 flex-col items-center',
+                            'home-focus-ring justify-center gap-1 rounded-home-lg border-2 px-1 py-2',
+                            transitionFast,
+                            pressable,
+                            selected
+                                ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
+                                : 'border-home-border-default bg-home-surface text-home-text-secondary'
+                        )}
+                    >
+                        <span className='text-home-body-s font-bold'>
+                            {formatWeekday(day.date, locale)}
+                        </span>
+                        <span className='home-tnum text-home-body-s'>{day.date.day}</span>
+                        {/* A fixed slot, so a free day's tile is not shorter than the rest. */}
+                        <span className='flex h-7 items-center'>
+                            {count > 0 && (
+                                <span className='home-tnum flex size-7 items-center justify-center rounded-home-pill bg-home-primary-500 text-home-body-s font-bold text-home-primary-on'>
+                                    {count}
+                                </span>
+                            )}
+                        </span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+};
+
 /**
  * The household's week of meals.
  *
  * Presentational and total: everything it draws is a function of its props. The queries and the four
  * commands live in `MealWeekPage`; every decision about what a day *is* lives in `mealWeekState`.
  *
- * Seven columns on a wide screen and seven stacked cards on a phone, **all seven always drawn**
- * including the empty ones — the gap on Thursday is the single most useful thing this view renders,
- * and a list that skipped it would be unable to show one.
+ * **All seven days are always drawn**, on every surface — the gap on Thursday is the single most
+ * useful thing this view renders, and a list that skipped it would be unable to show one.
+ *
+ * ── Three layouts, and why the kiosk does not get a grid ─────────────────────────────────────────
+ *
+ * **Phone and desktop keep the responsive grid** — one column, then two, four and seven as the
+ * viewport allows. Both read well and neither is touched by anything below.
+ *
+ * **The kiosk gets a strip of seven tiles and one day open underneath.** It is tempting to
+ * "simplify" this back to the `xl:grid-cols-7` the other surfaces use, so here is what happens when
+ * you do. `data-surface='kiosk'` puts the root font at 20px, and `HouseShell` gives every
+ * `/house/*` screen the **phone** `PageShell`, whose column is `38rem` — 760 CSS px at that root.
+ * `xl:` is a *viewport* query and fires at 1280px regardless, so seven columns get laid into a
+ * 760px box: ~100px each, holding dish names, at a quarter above normal type size.
+ *
+ * ⚠ It is not a narrow-viewport problem and a breakpoint will not fix it: measured identically
+ * broken at 1920×1080, because the cap is in rem and the rem is what grew. Desktop survives the same
+ * `xl:grid-cols-7` only because its column is `72rem` at a 16px root — 1152px, and no type scaling.
+ *
+ * Stacking all seven the way the phone does was the other candidate and it loses here: it would put
+ * Thursday well below the fold of a wall-mounted screen nobody thinks to scroll. Horizontal
+ * scrolling was rejected outright, for the same reason.
  */
 export const MealWeekView = ({
     days,
@@ -231,6 +334,9 @@ export const MealWeekView = ({
     from,
     to,
     locale,
+    surface,
+    focusedDay,
+    onFocusDay,
     loading,
     canAuthor,
     onPreviousWeek,
@@ -244,6 +350,7 @@ export const MealWeekView = ({
 }: MealWeekViewProps) => {
     const week = strings.kitchen.week;
     const balance = strings.kitchen.balance;
+    const kiosk = surface === 'kiosk';
 
     const range =
         from && to
@@ -293,6 +400,25 @@ export const MealWeekView = ({
                     icon={loading ? 'clock' : 'utensils'}
                     title={loading ? week.loading : week.noWeekYet}
                 />
+            ) : kiosk ? (
+                <div className='flex flex-col gap-3'>
+                    <WeekStrip
+                        days={days}
+                        locale={locale}
+                        focusedKey={focusedDay?.key}
+                        onFocusDay={onFocusDay}
+                    />
+                    {focusedDay && (
+                        <DayColumn
+                            day={focusedDay}
+                            locale={locale}
+                            canAuthor={canAuthor}
+                            onOpenPlan={onOpenPlan}
+                            onPlanOn={onPlanOn}
+                            onWriteUpOn={onWriteUpOn}
+                        />
+                    )}
+                </div>
             ) : (
                 <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7'>
                     {days.map(day => (

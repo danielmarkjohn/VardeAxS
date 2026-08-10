@@ -46,6 +46,22 @@ const kitchen = {
         loading: 'Reading the week',
         /** Nothing at all came back — a projection that has not caught up, not a crash. */
         noWeekYet: 'No week to show yet',
+
+        /**
+         * The row of seven day tiles the wall tablet shows instead of seven columns.
+         *
+         * Worded exactly as `calendar.week.strip` is, because the two weeks are deliberate siblings
+         * and a household reading them a pill apart should not have to learn two vocabularies.
+         * Presence, never a count — see the note in the calendar tree for why.
+         */
+        strip: {
+            /** Accessible name for the row itself. */
+            label: 'The seven days',
+            /** One tile, when something is planned or was made that day. */
+            day: '{weekday} — something on',
+            /** One tile, when the day is still open. The gap is what this view is for. */
+            dayFree: '{weekday} — nothing on',
+        },
     },
 
     /**

@@ -13,6 +13,7 @@ import { toIsoDate, type DateParts } from '../calendarState';
 import { CalendarWeekView } from './CalendarWeekView';
 import { ForWeekOf, ThisWeek } from './Week';
 import { buildWeek, isCurrentWeek, weekAnchorFor } from './calendarWeekState';
+import { focusedDayOf } from './weekFocusState';
 
 /**
  * The family week at `/house/calendar`.
@@ -40,6 +41,15 @@ export const CalendarWeekPage = () => {
     /** The day being asked about, or nothing while the household's own week is on screen. */
     const [anchor, setAnchor] = useState<DateParts | undefined>(undefined);
     const [sheetDay, setSheetDay] = useState<string | undefined>(undefined);
+
+    /**
+     * The day the household last tapped in the kiosk strip, or nothing if they have not.
+     *
+     * Deliberately *not* cleared when the arrows page: `focusedDayOf` drops a key the new week does
+     * not hold, so paging falls back to today or to the Monday on its own. Clearing it here as well
+     * would be a second copy of that rule, in a component, where it cannot be specified.
+     */
+    const [chosenDay, setChosenDay] = useState<string | undefined>(undefined);
 
     const [current, refreshCurrent] = ThisWeek.when(!anchor).use();
     const [chosen, refreshChosen] = ForWeekOf.when(!!anchor).use(
@@ -94,11 +104,13 @@ export const CalendarWeekPage = () => {
                 members={members}
                 surface={surface}
                 isCurrent={isCurrentWeek(days)}
+                focusedDay={focusedDayOf(days, chosenDay)}
                 onPrevious={() => page(-1)}
                 onNext={() => page(1)}
                 onThisWeek={() => setAnchor(undefined)}
                 onSchedule={day => setSheetDay(day)}
                 onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+                onFocusDay={key => setChosenDay(key)}
             />
 
             <ScheduleEventSheet
