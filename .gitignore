@@ -371,3 +371,8 @@ QA/**
 !QA/gate-log.jsonl
 !QA/*-quality.html
 !QA/index.html
+
+# Agent worktrees. `isolation: "worktree"` puts a full checkout inside the repository, so an
+# unguarded `git add -A` commits three copies of the tree into the tree. Untracked is not enough —
+# that is exactly the shape of mistake that swept fifty unrelated files into the rename commit.
+.claude/worktrees/
