@@ -290,8 +290,10 @@ verbatim nests two — `BoardPage` owns one only because it is mounted directly 
 pages had done it. Fixed. It shows only in the loading branch, and no gate catches it either way.
 Routines also declined to build «Ikke i dag» per-step decline, because `NEURODIVERGENCE.md` §3.8
 wants one and `ROUTINES.md` has none — a product decision rather than an omission to make silently.
-And it flags that **`no/chores.ts` glosses *plikt* as «skal gjøre»**, which §4.8 calls the highest
-value-per-character edit in that document.
+It also flagged that **`no/chores.ts` glosses *plikt* as «skal gjøre»** — ⚠️ **that claim is false**,
+and was checked afterwards rather than repeated onward: the gloss already reads «noe alle i huset
+gjør» and carries a comment saying that one word is not to be swapped back. §4.8's "highest
+value-per-character edit in this entire document" had already been made.
 
 **Kitchen** corrected the workaround this session had been handing out: **`dotnet msbuild
 -getItem:EditorConfigFiles` cannot confirm the `.globalconfig` fix**, because the removal runs
