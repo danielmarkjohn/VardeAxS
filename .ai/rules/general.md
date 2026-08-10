@@ -128,9 +128,17 @@ with, 0 without** — same commit, same command, differing only by `-t:Rebuild` 
 
 The failure is inverted and therefore dangerous in both directions: it looks like the agent broke
 the codebase, and a *clean* run under it proves nothing either, because real findings are equally
-unset. Diagnose with `dotnet msbuild -getItem:EditorConfigFiles` — two `.globalconfig` entries means
-you have it. Correct it by removing the outer copy from the item list through
-`CustomAfterMicrosoftCSharpTargets`; never by editing either `.globalconfig`.
+unset. Correct it by removing the outer copy from the item list through
+`CustomAfterMicrosoftCSharpTargets`; never by editing either `.globalconfig`. Raising `global_level`
+in the worktree's own copy also works — it wins the tie instead of cancelling it.
+
+⚠️ **Neither obvious way of checking the correction works.** `dotnet msbuild -getItem:EditorConfigFiles`
+still lists both files, because the removal runs at `CoreCompile` and `-getItem` is evaluation-only —
+it can detect the *problem*, never confirm the *fix*. And the tempting probe, an unused private field
+expecting **IDE0051**, is a false negative here: `.editorconfig:228` sets `IDE0051` to `none`.
+**Probe with something `.globalconfig` itself raises to warning** — an unused private field also
+yields `CS0649`, `RCS1169`, `SA1201` and `IDE0044`, and `SA1201` is one of the rules `.globalconfig`
+promotes, so seeing it proves the severity configuration is in force rather than cancelled.
 
 ⚠️ **When correcting it, drop the outer config by `%(FullPath)` and nothing else.** Matching on
 `%(Identity)`, or filtering to "configs under my worktree", also drops the SDK's *generated* MSBuild
