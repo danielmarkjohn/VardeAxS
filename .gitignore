@@ -376,3 +376,7 @@ QA/**
 # unguarded `git add -A` commits three copies of the tree into the tree. Untracked is not enough —
 # that is exactly the shape of mistake that swept fifty unrelated files into the rename commit.
 .claude/worktrees/
+
+# scripts/browser-check.mjs writes screenshots and DOM dumps here. The evidence is worth reading and
+# not worth committing — Planning/backlog records what a run found, in words.
+browser-evidence/
