@@ -1,6 +1,7 @@
 import { useDialog } from '@cratis/arc.react/dialogs';
 import { useCallback, useMemo, useState } from 'react';
 
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
@@ -18,6 +19,7 @@ import { DefineChoreDialog, type DefineChoreDialogProps } from './DefineChoreDia
  * nothing here is optimistic: the round trip is the update.
  */
 export const ChoresPage = () => {
+    const { surface } = useSurfaceMode();
     const [choresResult] = AllChores.use();
     const [membersResult] = AllMembers.use();
     const [retire] = Retire.use();
@@ -79,6 +81,7 @@ export const ChoresPage = () => {
             <ChoresView
                 chores={choresResult.data}
                 membersById={membersById}
+                surface={surface}
                 isLoading={choresResult.isPerforming}
                 showRetired={showRetired}
                 onToggleRetired={() => setShowRetired(current => !current)}

@@ -1,15 +1,20 @@
+import type { ReactNode } from 'react';
+
 import {
     Button,
     Card,
     CoinAmount,
     EmptyState,
     PageHeader,
+    PlainList,
     Toolbar,
     cn,
     describeSchedule,
     errorText,
+    fieldLabel,
     helperText,
 } from 'Components';
+import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { ChoreKind } from '../ChoreKind';
@@ -22,6 +27,8 @@ export interface ChoresViewProps {
     chores: readonly ChoreDefinition[];
     /** Member names by id, for the "who" column. */
     membersById: ReadonlyMap<string, string>;
+    /** Which surface this is being drawn on. `kiosk` gets cards instead of the table. */
+    surface: SurfaceMode;
     /** The query has not answered yet. */
     isLoading: boolean;
     /** Whether retired chores are in the table. */
@@ -65,12 +72,162 @@ const KindChip = ({ kind }: { kind: ChoreKind }) => {
     );
 };
 
+/** Who a chore is for, in the words the table and the cards both use. */
+const whoFor = (assignedTo: string, membersById: ReadonlyMap<string, string>): string =>
+    isUnassigned(assignedTo)
+        ? strings.parent.shared.anyone
+        : (membersById.get(assignedTo) ?? strings.parent.shared.unknownMember);
+
+/** Props for {@link Detail}. */
+interface DetailProps {
+    /** The column name this value would have sat under in the table. */
+    label: string;
+    /** The value itself. */
+    children: ReactNode;
+}
+
+/** One label-and-value pair inside a kiosk chore card. */
+const Detail = ({ label, children }: DetailProps) => (
+    <div className='flex flex-col gap-1'>
+        <dt className={fieldLabel}>{label}</dt>
+        <dd className='m-0 text-home-body text-home-text-primary'>{children}</dd>
+    </div>
+);
+
+/** Props for {@link ChoreCards}. */
+interface ChoreCardsProps {
+    /** The chores to draw, already ordered and filtered. */
+    rows: readonly ChoreDefinition[];
+    /** Member names by id. */
+    membersById: ReadonlyMap<string, string>;
+    /** Takes a chore off the board. */
+    onRetire: (choreId: string) => void;
+    /** The chore whose retirement is in flight, if any. */
+    retiringChoreId?: string;
+}
+
+/**
+ * The catalogue as one card per chore — the wall tablet's shape.
+ *
+ * ── Why the table is not simply narrower here ────────────────────────────────────────────────────
+ *
+ * The table is the right thing on a desktop and it is measurably wrong on the kiosk. Both parent
+ * screens are drawn by `AppShell` into `PageShell variant='phone'`, whose content column is capped
+ * at 38 rem; at the kiosk root font size that is 760 px, while every cell is set 25 % larger than
+ * on a desktop. Measured at 1280x800: the table's intrinsic width is 1114 px in a 758 px box, so
+ * 356 px sat outside it — *Dager* cut in half, *Hvem* and the whole actions column gone. The retire
+ * control was not merely hard to reach, it was off the screen.
+ *
+ * Three ways out were considered.
+ *
+ * **Fewer columns on kiosk** was rejected first: the complaint is that a parent cannot see what
+ * they are setting, and hiding the level, the pay or the days answers that by removing the answer.
+ * A catalogue exists to show the whole ladder at once.
+ *
+ * **A discoverable horizontal scroll** was rejected second. It keeps every field, but it puts the
+ * primary control of each row behind a gesture, on a device that is mounted on a wall and read from
+ * a metre away. A sideways scroll on a kitchen board is the interaction nobody performs, and
+ * dressing it in an arrow or a fade only advertises a thing that still should not be necessary.
+ *
+ * **A card per chore** is what is here. Nothing is dropped, nothing is behind a gesture, the fields
+ * wrap into two readable columns, and the retire button is back on screen at a size a standing
+ * adult can hit. It costs vertical scrolling, which this surface already does and which is the one
+ * direction a person does scroll.
+ *
+ * The desktop keeps the table, unchanged. If `PageShell` ever grows a content width for the kiosk
+ * surface, the table becomes viable here again and this component can go.
+ */
+const ChoreCards = ({ rows, membersById, onRetire, retiringChoreId }: ChoreCardsProps) => {
+    const c = strings.parent.chores;
+
+    return (
+        <PlainList className='flex flex-col gap-4' ariaLabel={c.subtitle}>
+            {rows.map(chore => {
+                const choreId = String(chore.id);
+                const who = whoFor(String(chore.assignedTo ?? ''), membersById);
+
+                return (
+                    <li key={choreId}>
+                        <Card
+                            padding='md'
+                            className={cn('flex flex-col gap-4', chore.isRetired && 'opacity-55')}
+                        >
+                            <div className='flex flex-wrap items-center gap-3'>
+                                <h3
+                                    className={cn(
+                                        'text-home-title-s font-semibold text-home-text-primary',
+                                        chore.isRetired && 'line-through decoration-2'
+                                    )}
+                                >
+                                    {chore.title}
+                                </h3>
+                                <KindChip kind={chore.kind} />
+                                {chore.isRetired && (
+                                    <span className='rounded-home-pill bg-home-locked-soft px-3 py-1 text-home-caption font-bold text-home-locked-ink'>
+                                        {c.retired}
+                                    </span>
+                                )}
+                            </div>
+
+                            <dl className='m-0 grid grid-cols-2 gap-x-4 gap-y-3'>
+                                <Detail label={c.columns.unlocksAt}>
+                                    <span className='home-tnum'>
+                                        {format(strings.parent.shared.levelShort, {
+                                            level: chore.unlocksAt,
+                                        })}
+                                    </span>
+                                </Detail>
+                                <Detail label={c.columns.pays}>
+                                    {chore.reward > 0 ? (
+                                        <CoinAmount
+                                            amount={chore.reward}
+                                            tone='plain'
+                                            size='sm'
+                                            showIcon={false}
+                                        />
+                                    ) : (
+                                        <span className='text-home-text-tertiary'>—</span>
+                                    )}
+                                </Detail>
+                                <Detail label={c.columns.gives}>
+                                    <span className='home-tnum'>
+                                        {chore.experience}{' '}
+                                        {strings.parent.shared.experienceSuffix}
+                                    </span>
+                                </Detail>
+                                <Detail label={c.columns.days}>
+                                    {describeSchedule(chore.schedule)}
+                                </Detail>
+                                <Detail label={c.columns.who}>{who}</Detail>
+                            </dl>
+
+                            {!chore.isRetired && (
+                                <Button
+                                    variant='ghost'
+                                    size='lg'
+                                    iconLeft='trash'
+                                    loading={retiringChoreId === choreId}
+                                    aria-label={format(c.retireLabel, { title: chore.title })}
+                                    onClick={() => onRetire(choreId)}
+                                >
+                                    {c.retire}
+                                </Button>
+                            )}
+                        </Card>
+                    </li>
+                );
+            })}
+        </PlainList>
+    );
+};
+
 /**
  * The chore catalogue.
  *
  * The one surface in Varde allowed to look like admin software (UX.md §2.3), and it earns it:
  * this is where a parent scales work to a growing child, so it has to show the whole ladder at
- * once rather than a card per chore.
+ * once rather than a card per chore. That holds on a desktop; see {@link ChoreCards} for why the
+ * wall tablet is the one surface where it does not.
  *
  * Retired chores are shown, dimmed, below everything still expected. They are here precisely to
  * answer "why did that stop appearing?" — hiding them turns a retirement into an unexplained
@@ -79,6 +236,7 @@ const KindChip = ({ kind }: { kind: ChoreKind }) => {
 export const ChoresView = ({
     chores,
     membersById,
+    surface,
     isLoading,
     showRetired,
     onToggleRetired,
@@ -90,6 +248,7 @@ export const ChoresView = ({
     const c = strings.parent.chores;
     const counts = countChores(chores);
     const rows = orderedChores(chores, showRetired);
+    const kiosk = surface === 'kiosk';
 
     return (
         <div className='flex flex-col gap-5'>
@@ -150,7 +309,16 @@ export const ChoresView = ({
                 />
             )}
 
-            {rows.length > 0 && (
+            {rows.length > 0 && kiosk && (
+                <ChoreCards
+                    rows={rows}
+                    membersById={membersById}
+                    onRetire={onRetire}
+                    retiringChoreId={retiringChoreId}
+                />
+            )}
+
+            {rows.length > 0 && !kiosk && (
                 <Card padding='none' className='overflow-hidden'>
                     <div className='overflow-x-auto'>
                         <table className='w-full border-collapse'>
@@ -172,11 +340,10 @@ export const ChoresView = ({
                             <tbody className='divide-y divide-home-border-subtle'>
                                 {rows.map(chore => {
                                     const choreId = String(chore.id);
-                                    const assignedTo = String(chore.assignedTo ?? '');
-                                    const who = isUnassigned(assignedTo)
-                                        ? strings.parent.shared.anyone
-                                        : (membersById.get(assignedTo) ??
-                                          strings.parent.shared.unknownMember);
+                                    const who = whoFor(
+                                        String(chore.assignedTo ?? ''),
+                                        membersById
+                                    );
 
                                     return (
                                         <tr
