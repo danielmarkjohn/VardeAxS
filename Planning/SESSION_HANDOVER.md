@@ -25,14 +25,15 @@ queue, settled in person.
 
 | | Start of session | Now |
 |---|---|---|
-| Backend specs | 986 | **1227** |
-| Frontend specs | 141 in 18 files | **577 in 90 files** |
+| Backend specs | 986 | **1233** |
+| Frontend specs | 141 in 18 files | **641 in 100 files** |
 | Build, Debug + Release | 0 warnings | **unchanged, 0 and 0** |
 | Live smoke checks | 12 | **25, all passing** |
 | Production reachability | *no such gate* | **12, all passing** |
 | Modules with a React surface | 3 | **8 — all of them** |
 | Blanket rejection assertions | 60 | **0** |
 | Dependencies on latest | most | **all but the six Cratis packages** |
+| GitHub repository | `woksin/HomeApp` | **`woksin/Varde`** — the image name now matches `deploy/` |
 
 **Three gates now run the application**, and they exist because the four phase gates cannot fail for
 the reasons that actually bite here — all three are listed in
@@ -94,6 +95,15 @@ so the first CI run does not fail at the door. `deploy.sh` now notices a deploy 
 
 **D13–D16 are written up as ADRs**, three of them carrying an honest `not verified` with the mutation
 that would settle it rather than an invented spec path.
+
+**Product work, chosen for what the app is for.** **Payday** — the mechanism the research names as
+what prevents the parent burnout that kills apps in this category — is now one confirm for the whole
+household instead of four conversations, ordered by role and name rather than by amount, because
+arranging four children by what they are owed is a ranking. **«Ikke i dag»** is on every card: the
+design brief calls it *"the single highest-leverage missing feature in the app"*, the slice and its
+specs had existed since before this session, and **no `.tsx` had ever called it**. The Kitchen module
+can finally answer the question it opens with. And a parent can add a member without inventing a PIN,
+which D12 had permitted on the server and the form had refused.
 
 ---
 
