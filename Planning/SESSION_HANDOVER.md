@@ -1,9 +1,11 @@
 # Session handover
 
-Last updated: **2026-08-10**, end of the third working session. **Varde has been seen, and it did not
-work.** A browser rendered it for the first time; the member picker was empty, and in Production the
-whole app answered `401` with a blank page. Both are fixed, both are now guarded, and the guards were
-proven able to fail.
+Last updated: **2026-08-10**, during the fourth working session. The third session's theme was
+*Varde has been seen, and it did not work*; this one's is **the instruments were lying**. Three
+separate checks this session reported a clean result they were structurally incapable of failing:
+a grep whose pattern matched nothing anywhere, a `curl` against a query that answers over a
+websocket, and an app connected to a different project's event store while reporting itself healthy.
+Each is now a rule in [`../.ai/rules/general.md`](../.ai/rules/general.md).
 
 > Read `Planning/README.md` for how this folder works, then `BACKLOG.md`, then
 > [`NEXT-WAVE.md`](NEXT-WAVE.md) for what to do.
@@ -25,9 +27,10 @@ queue, settled in person.
 
 | | Start of session | Now |
 |---|---|---|
-| Backend specs | 986 | **1233** |
-| Frontend specs | 141 in 18 files | **641 in 100 files** |
+| Backend specs | 986 | **1248** |
+| Frontend specs | 141 in 18 files | **684 in 109 files** |
 | Build, Debug + Release | 0 warnings | **unchanged, 0 and 0** |
+| Query routes open to anyone on the LAN | 17, unnoticed | **13 — four closed, the rest scoped** |
 | Live smoke checks | 12 | **25, all passing** |
 | Production reachability | *no such gate* | **12, all passing** |
 | Modules with a React surface | 3 | **8 — all of them** |
@@ -42,6 +45,49 @@ the reasons that actually bite here — all three are listed in
 - `scripts/production-reachability.sh` — needs nothing, not even Docker.
 - `scripts/smoke.sh` — a running stack and a signed-in member.
 - `node scripts/browser-check.mjs` — a running stack and Chrome; reports whether React mounted.
+
+---
+
+## 2b. Session four — what landed
+
+**A private static helper on a read model is published as an HTTP query.** Arc routes a static method
+by its return shape, and `private` only hides it from C# callers. `CalendarDay.Compose`,
+`CalendarWeek.Compose` and `HouseholdAgenda.Compose` were each on the wire with an **empty roles
+array**, readable by anyone on the household LAN. Fixed by the separate-class move (`Gathering`,
+`Folding`) that `Tally` and `Arrears` already use — a local function does *not* work, because the
+compiler lowers it back onto the same type. Four routes closed and proven by regeneration; **twelve
+across nine files remain**, tracked in
+[`backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md`](backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md).
+
+**The board advertised the game a member had switched off.** `StreakFlame`, `LevelBadge` and `XpBar`
+were drawn from the numbers, not the preferences. The server zeroes both for a member who opted out,
+so her wall tablet showed a permanently cold flame and a badge reading *Level 1* — the two mechanics
+she declined, above the fold, on the screen she cannot avoid. `ProfilePage` and `FamilyView` had
+always consulted the flags; the board, the surface she actually uses, was the one that did not. The
+rule is now `boardChrome` in `boardState`, with five specs and a mutation proof.
+
+**Six views padded the wall tablet twice and clipped it.** Each rendered a second `PageShell` inside
+the one its shell already provides. Measured before and after in a browser at kiosk: content moved
+from `x=100` to `x=50`, returning 100px of width on each side, and a button previously sliced by the
+bottom of the viewport became legible.
+
+**`UX.md` stopped specifying three abolished mechanics.** §3.7 had a full 1–10 difficulty picker with
+helper text promising diminishing returns — the mechanic D1 deleted, still written as current design,
+one import away from the chore form. Rewritten against the form that ships, with the old text quoted
+above it as a recorded withdrawal. §2.1, §3.2, §3.4, §3.8, §4.1 and §6.4 corrected against D3, D11
+and D12. **Three genuine product questions** are left explicitly open in the document rather than
+answered: what replaces the profile week strip now D3 rules out completion fractions, what a
+levels-off member's tile shows on the shared display, and whether that screen may serve per-member
+progress anonymously at all — the last is a security decision wearing a layout costume.
+
+**The completion tick draws itself.** `animate-home-check` and its keyframes had been in `tokens.css`
+from the start and no component ever referenced them, so Tailwind never emitted the utility at all.
+The first beat of the sequence UX.md §6.2 specifies simply did not happen.
+
+⚠️ **A design-system-wide audit for other dead tokens found nothing, and the first run of it was
+wrong.** It reported fifteen unused `--home-*` tokens; every one is bridged inside `tokens.css`
+itself (`--shadow-home-md: var(--home-shadow-md)`), which the search had excluded. Recorded because
+the retraction is the useful part.
 
 ---
 
