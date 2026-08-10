@@ -5,7 +5,11 @@
  * is standing at the tablet: "what's for dinner" is asked by everybody in the house, so the
  * `/house/meals` side is written for anybody, while the planner on `/parent/kitchen` may be denser.
  *
- * Only the navigation labels exist so far; the screens themselves fill this in.
+ * ⚠ The voice rule that binds this whole file, from NEURODIVERGENCE.md §4.10: **drop the second
+ * person.** "Dere har ikke spist hvit fisk denne uka" is a comment about the family; "Hvit fisk:
+ * sist for fire uker siden" is a fact about the record. Same information, no addressee, no implied
+ * should. Every observation string below is `<Subject>: <fact>.` for exactly that reason, and a
+ * sentence with a *you* in it does not belong anywhere in this module.
  */
 const kitchen = {
     nav: {
@@ -13,6 +17,203 @@ const kitchen = {
         meals: 'Meals',
         /** The `/parent/kitchen` pill — where the week is planned. */
         planner: 'Meal plan',
+    },
+
+    week: {
+        title: 'This week',
+        /** The seven days the grid is showing, filled with two formatted dates. */
+        range: '{from} – {to}',
+        /** The heading over a day's intentions. */
+        planned: 'Planned',
+        /** The heading over what actually happened. Past tense, and never compared to the line above. */
+        made: 'We had',
+        previous: 'Week before',
+        next: 'Week after',
+        thisWeek: 'This week',
+        /** Marks the column for today, so a glance finds it without counting. */
+        today: 'Today',
+        /**
+         * An empty day.
+         *
+         * A gap is the point of this view — `Calendar.cs` keeps all seven days precisely so Thursday's
+         * emptiness is visible — so it is named rather than left blank.
+         */
+        nothingPlanned: 'Nothing planned',
+        nothingMade: 'Nothing written up',
+        /** The whole week has not arrived yet. */
+        loading: 'Reading the week',
+        /** Nothing at all came back — a projection that has not caught up, not a crash. */
+        noWeekYet: 'No week to show yet',
+    },
+
+    /**
+     * The observation strip.
+     *
+     * ⚠ Composed as `{subject}: {fact}` — never a sentence with a person in it. There is no `warning`
+     * tone and none may be added: `ObservationTone` stops at `suggestion`, and `ObservationKind` has
+     * `plentyOfLately` and `notForAWhile`, never `tooMuch` or `missing`. A red or amber treatment
+     * here would reintroduce the verdict the enum was shaped to exclude.
+     */
+    balance: {
+        heading: 'The record',
+        /**
+         * Below `TaggedDinnersBeforeNoticing`.
+         *
+         * Says the engine has not started, which is different from saying all is well. `describedDinners`
+         * exists on the read model for exactly this distinction.
+         */
+        notStartedYet: 'Ten described dinners are needed before anything is noticed. So far: {count}.',
+        /** Ten or more on record and nothing stood out. Silence is the normal week. */
+        nothingToNotice: 'Nothing stands out this week.',
+        line: '{subject}: {fact}',
+        subject: {
+            whiteFish: 'White fish',
+            oilyFish: 'Oily fish',
+            meat: 'Meat',
+            /** ⚠ "Meat-free", not "Vegetarian" — the approved copy, and a description of the dinner. */
+            vegetarian: 'Meat-free',
+        },
+        fact: {
+            plentyOfLately: '{count} of the last seven dinners.',
+            noneYetThisWeek: 'not yet this week.',
+            notForAWhile: 'last time {weeks} weeks ago.',
+        },
+    },
+
+    dish: {
+        name: 'What we call it',
+        ingredients: 'What goes in it',
+        /** Shown in a dish sheet where the household never wrote the ingredients down. */
+        noIngredients: 'Nothing written down',
+        /** A dimension nobody has filled in. A statement about the record, not about the dish. */
+        notSaid: 'Not said',
+        kindLabel: 'What sort of thing it is',
+        kind: {
+            dinner: 'Dinner',
+            baking: 'Baking',
+            drink: 'Drink',
+            /** `Procedure`. Surdeigsmating, brining, curing — the method is the whole content. */
+            procedure: 'Steps, not a plate',
+        },
+        effortLabel: 'How much work',
+        effort: {
+            quickFix: 'Quick',
+            ordinary: 'Ordinary',
+            aheadOfTime: 'Start early',
+            project: 'A project',
+        },
+        /** A second axis from effort: fårikål is three hours long and ten minutes of work. */
+        attentionLabel: 'Needs someone there',
+        attention: {
+            handsOn: 'Needs watching',
+            makesItself: 'Makes itself',
+        },
+        dietLabel: 'What it leaves out',
+        diet: {
+            vegetarian: 'Vegetarian',
+            vegan: 'Vegan',
+        },
+        occasionLabel: 'When it suits',
+        /**
+         * The seven single occasions.
+         *
+         * `Occasion.holidays` is deliberately absent: it is the named combination of Christmas, Easter
+         * and 17. mai rather than an eighth thing, so offering it as a tick would let one dish carry
+         * the same fact twice, and printing it beside its three parts would say the same thing four
+         * times. `kitchenTags.ts` decomposes a mask into these seven and nothing else.
+         */
+        occasion: {
+            everyday: 'Everyday',
+            weekend: 'Weekend',
+            guests: 'Guests',
+            christmas: 'Christmas',
+            easter: 'Easter',
+            seventeenthOfMay: '17. mai',
+            birthday: 'Birthday',
+        },
+        mainIngredientLabel: 'What it is built on',
+        /**
+         * The eight single proteins.
+         *
+         * `Fish`, `Seafood` and `Meat` are absent for the same reason `holidays` is — they are named
+         * combinations the balance rules test against, not things a parent ticks.
+         */
+        mainIngredient: {
+            whiteFish: 'White fish',
+            oilyFish: 'Oily fish',
+            shellfish: 'Shellfish',
+            chicken: 'Chicken',
+            beef: 'Beef',
+            pork: 'Pork',
+            lamb: 'Lamb',
+            game: 'Game',
+        },
+    },
+
+    register: {
+        title: 'Add to the kitchen book',
+        retagTitle: 'Change the tags',
+        open: 'Add a dish',
+        /** The suggestion chrome. It must read as a proposal, never as a decision. */
+        suggested: 'Suggested — untick anything that is wrong',
+        save: 'Add it',
+        saveTags: 'Save the tags',
+        cancel: 'Not now',
+        /** A refusal that arrived with nothing in it. The control must never stop and say nothing. */
+        failed: 'That did not save.',
+    },
+
+    plan: {
+        add: 'Plan something',
+        move: 'Move it',
+        clear: 'Take it off',
+        chooseDay: 'Which day',
+        chooseDish: 'Which dish',
+        /** Header of the sheet a parent opens off one planned entry. */
+        entryTitle: 'Planned: {name}',
+        failed: 'That did not go on the calendar.',
+        moveFailed: 'That did not move.',
+        clearFailed: 'That did not come off.',
+    },
+
+    make: {
+        writeUp: 'Write up what we had',
+        chooseDish: 'What did we have',
+        save: 'Write it up',
+        failed: 'That did not get written up.',
+    },
+
+    planner: {
+        title: 'Meal plan',
+        subtitle: 'The week, and the kitchen book behind it',
+        weekHeading: 'The week',
+        registryHeading: 'The kitchen book',
+        /** The registry has nothing in it yet. */
+        registryEmpty: 'No dishes written down yet',
+        /** A dish row opens its sheet. */
+        openDish: 'Open {name}',
+        dishTitle: '{name}',
+        /** Above the three immutable facts in a dish sheet. §5 of the design brief: none is editable. */
+        fixed: 'Set when it was written down',
+        retag: 'Change the tags',
+        close: 'Close',
+        /** The registry is still loading, or the observable has not pushed yet. */
+        loading: 'Reading the kitchen book',
+    },
+
+    usually: {
+        heading: 'What we usually have',
+        atThisTimeOfYear: 'Around now, other years',
+        notForALongTime: 'Not for a long time',
+        mostOften: 'What we have most',
+        /** ⚠ `timesMade === 0` → never print `lastMadeOn`; it is a sentinel, not a day. */
+        neverMade: 'Never written up',
+        lastMade: 'Last time {weeks} weeks ago',
+        lastMadeThisWeek: 'Last time this week',
+        timesMade: '{count} times',
+        onceMade: 'Once',
+        /** One of the three lists came back with nothing in it. */
+        nothingYet: 'Nothing here yet',
     },
 } as const;
 
