@@ -109,6 +109,24 @@ Every one of these has already cost this project time:
 - **`[ -f ]` follows a symlink**, so it answers "regular file" for all twelve of the `.ai/` fan-out
   links. Test `-L` first, or a script that rewrites files aborts half-finished.
 
+**An agent worktree nested inside the checkout cancels the zero-warning gate.** `isolation:
+"worktree"` puts the tree under `.claude/worktrees/<agent>/`, so the SDK's upward search finds *two*
+byte-identical `.globalconfig` files. Roslyn **unsets** any key present in more than one global
+analyzer config at the same precedence, so the two copies cancel the whole severity configuration
+and every finding reports at its default severity. Measured in this repository: **13,010 warnings
+with, 0 without** — same commit, same command, differing only by `-t:Rebuild` reaching the analyzers.
+
+The failure is inverted and therefore dangerous in both directions: it looks like the agent broke
+the codebase, and a *clean* run under it proves nothing either, because real findings are equally
+unset. Diagnose with `dotnet msbuild -getItem:EditorConfigFiles` — two `.globalconfig` entries means
+you have it. Correct it by removing the outer copy from the item list through
+`CustomAfterMicrosoftCSharpTargets`; never by editing either `.globalconfig`.
+
+⚠️ **Only a build that actually recompiles measures anything.** Without `-t:Rebuild` an up-to-date
+project skips compilation, no analyzer runs, and the build cheerfully reports zero warnings. That
+reading is not evidence of a clean tree — it is evidence that nothing was checked. This is how the
+trap above was nearly dismissed.
+
 **`git commit` commits the whole index, not the path you just added.** With several agents working,
 a targeted `git add <file> && git commit` still sweeps in anything another agent has staged — and
 `git mv` stages by design, so a concurrent curation pass renaming files is staged whether it meant
