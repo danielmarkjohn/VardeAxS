@@ -72,7 +72,10 @@ public record MealBalance(DateOnly On, int DescribedDinners, IEnumerable<Balance
                 .Where(making => dinners.ContainsKey(making.Dish))
                 .Select(making => new EatenDinner(
                     making.On,
-                    dinners[making.Dish].MainIngredients,
+
+                    // .Mask, because the balance engine reasons in MainIngredient while the registry
+                    // stores the bits as a number. This is the point of use the concept exists for.
+                    dinners[making.Dish].MainIngredients.Mask,
                     dinners[making.Dish].Diet))
         ];
     }

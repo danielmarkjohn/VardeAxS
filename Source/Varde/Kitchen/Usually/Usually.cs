@@ -21,8 +21,14 @@ namespace Varde.Kitchen.Usually;
 /// <param name="Dish">The dish.</param>
 /// <param name="Name">What the household calls it.</param>
 /// <param name="Kind">Whether it is a dinner, baking, a drink or a procedure.</param>
-/// <param name="Occasions">When it suits.</param>
-/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="Occasions">
+/// When it suits, as a bit mask. Carried as a <c>DishOccasions</c> rather than the <c>Occasion</c>
+/// enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
+/// <param name="MainIngredients">
+/// The animal proteins it is built on, as a bit mask. Carried as a <c>DishProteins</c> rather than
+/// the <c>MainIngredient</c> enum — see that type for why a flags enum cannot reach a read model.
+/// </param>
 /// <param name="Effort">How much work it is.</param>
 /// <param name="Attention">Whether it needs tending while it cooks.</param>
 /// <param name="TimesMade">
@@ -38,8 +44,8 @@ public record RememberedDish(
     DishId Dish,
     DishName Name,
     DishKind Kind,
-    Occasion Occasions,
-    MainIngredient MainIngredients,
+    DishOccasions Occasions,
+    DishProteins MainIngredients,
     Effort Effort,
     Attention Attention,
     int TimesMade,

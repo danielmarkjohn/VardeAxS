@@ -21,7 +21,11 @@ namespace Varde.Kitchen.Calendar;
 /// <param name="Dish">The dish.</param>
 /// <param name="Name">What the household calls it.</param>
 /// <param name="Kind">Whether it is a dinner, baking, a drink or a procedure.</param>
-/// <param name="MainIngredients">The animal proteins it is built on.</param>
+/// <param name="MainIngredients">
+/// The animal proteins it is built on, as a bit mask. Carried as a <c>DishProteins</c> rather than
+/// the <c>MainIngredient</c> enum — see that type for why a flags enum cannot reach a read model,
+/// which this record is part of by way of <see cref="KitchenWeek"/>.
+/// </param>
 /// <param name="Diet">Whether it is confirmed meat-free.</param>
 /// <param name="Effort">How much work it is.</param>
 /// <param name="Attention">Whether it needs tending while it cooks.</param>
@@ -30,7 +34,7 @@ public record CalendarEntry(
     DishId Dish,
     DishName Name,
     DishKind Kind,
-    MainIngredient MainIngredients,
+    DishProteins MainIngredients,
     DietStyle Diet,
     Effort Effort,
     Attention Attention,

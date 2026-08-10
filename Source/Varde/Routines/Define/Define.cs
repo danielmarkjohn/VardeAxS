@@ -35,6 +35,13 @@ public record Define(
     /// Opens the routine's own stream.
     /// </summary>
     /// <returns>The new routine id and the definition event.</returns>
+    /// <remarks>
+    /// <see cref="Days"/> is a <see cref="Weekdays"/> mask on the way in and a
+    /// <see cref="RoutineDays"/> on the event, converted by the concept's implicit operator right
+    /// here. The conversion belongs at this boundary and nowhere else: a parent ticking weekday boxes
+    /// should never have to know that a flags enum cannot survive the event log, and every rule that
+    /// reasons about days keeps doing so in <see cref="Weekdays"/>.
+    /// </remarks>
     public (RoutineId, RoutineDefined) Handle() =>
         (RoutineId.New(), new RoutineDefined(Title, Anchor, BelongsTo, Days));
 }
@@ -80,10 +87,13 @@ public class DefineValidator : CommandValidator<Define>
 /// <param name="Title">What the routine is called.</param>
 /// <param name="Anchor">The event in the day that starts it.</param>
 /// <param name="BelongsTo">The member whose routine it is.</param>
-/// <param name="Days">The days it runs on.</param>
+/// <param name="Days">
+/// The days it runs on, as a weekday bit mask. Carried as a <c>RoutineDays</c> rather than the
+/// <c>Weekdays</c> enum — see that type for why a flags enum cannot travel on an event.
+/// </param>
 [EventType]
 public record RoutineDefined(
     RoutineTitle Title,
     Anchor Anchor,
     MemberId BelongsTo,
-    Weekdays Days);
+    RoutineDays Days);
