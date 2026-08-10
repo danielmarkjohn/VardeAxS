@@ -8,7 +8,23 @@
  * The unread badge on the Inbox pill is NOT here: it is shell chrome, drawn by `HouseShell`, and
  * its accessible name lives with the rest of that shell's strings in `app.house.nav`.
  *
- * Only the navigation labels exist so far; the screens themselves fill this in.
+ * ── The voice ────────────────────────────────────────────────────────────────────────────────────
+ *
+ * Every sentence in this file reports something that HAPPENED. Nothing counts what somebody failed
+ * to do, nothing is overdue, nothing is late, and nothing asks anybody to hurry. `NotificationKind`
+ * has no value for a thing that did not happen and this tree must not invent one in words — see
+ * `Planning/design/NOTIFICATIONS.md` §2 and `.ai/rules/domain.md`.
+ *
+ * An empty inbox is written as a good outcome, not as an absence. It is the same reasoning as the
+ * empty chore board: the state worth celebrating must not render as a grey "no items".
+ *
+ * ── Why the sentences are here and not in the read model ─────────────────────────────────────────
+ *
+ * `DigestGroup` carries `count`, `kind` and `aboutName` as facts. Turning those into a sentence
+ * needs plural agreement, which is a property of a language rather than of the household, so the
+ * grouping lives on the server and the wording lives here. Each kind therefore gets a `one` and a
+ * `many` even where the two are identical — `memberJoined` can only ever happen once per member,
+ * and writing the pair out anyway keeps every kind the same shape for the code that reads them.
  */
 const notifications = {
     nav: {
@@ -16,6 +32,158 @@ const notifications = {
         inbox: 'Inbox',
         /** The `/parent/settings` pill — who hears about what, and when the house is quiet. */
         settings: 'Notifications',
+    },
+
+    inbox: {
+        title: 'What happened',
+        /**
+         * States the pull-only rule to the household in one line — decision D15.
+         *
+         * It is worth saying out loud rather than leaving as an absence: a person who has met other
+         * apps assumes a phone will buzz, and an assumption nobody corrects is how "I never heard
+         * about it" becomes "the app is broken".
+         */
+        subtitle: 'Nothing here arrives on its own. It waits until you come and look.',
+        looking: 'Looking…',
+        /** The count above the list. Singular and plural, because one is the common case. */
+        waitingOne: 'One thing waiting',
+        waitingMany: '{count} things waiting',
+        clearAll: 'Put all of it behind me',
+        clearing: 'Putting it away…',
+        /** On each group. Never "dismiss" and never "delete" — nothing here is destroyed. */
+        markGroupRead: 'Put this behind me',
+        expand: 'Show each one',
+        collapse: 'Show fewer',
+        /** Screen-reader heading over the individual lines inside an expanded group. */
+        linesHeading: 'Each one on its own',
+        /**
+         * Shown when a group is standing in for more lines than it is carrying.
+         *
+         * The group's `count` and its `entries` come from the same composition, so they normally
+         * agree. When they do not, clearing the group can only cover the lines actually in hand, and
+         * saying so is better than a count that quietly refuses to go down.
+         */
+        partial: 'Only the lines shown here can be put away.',
+        empty: {
+            title: 'Nothing waiting',
+            description: 'A quiet inbox is a good day.',
+        },
+        /** Fallback when a command is refused and the server said nothing usable. */
+        failed: 'That did not go through. Try again in a moment.',
+    },
+
+    /**
+     * One line per group of things that happened.
+     *
+     * `other` exists for the enum's `none` member, which no reducer in the module can produce. It is
+     * here so the code that maps a kind to a sentence is total rather than throwing on a value the
+     * wire could still carry after a future kind is added and an old browser tab is left open.
+     */
+    group: {
+        choreCompleted: {
+            one: '{name} finished a chore',
+            many: '{name} finished {count} chores',
+        },
+        rewardClaimed: {
+            one: '{name} chose something',
+            many: '{name} chose {count} things',
+        },
+        rewardSettled: {
+            one: '{name} was paid',
+            many: '{name} was paid {count} times',
+        },
+        memberJoined: {
+            one: '{name} joined the house',
+            many: '{name} joined the house',
+        },
+        other: {
+            one: 'Something happened with {name}',
+            many: '{count} things happened with {name}',
+        },
+    },
+
+    settings: {
+        title: 'What the house tells you',
+        subtitle: 'Nothing is sent anywhere. This is what is waiting when you open the inbox.',
+
+        preferences: {
+            heading: 'What you hear about',
+            /**
+             * ⚠ Worded against `Inbox/Inbox.cs`, not against the design brief.
+             *
+             * `MemberInbox.ForMember` filters its unread lines through `WantsToHearAbout`, so a kind
+             * turned off leaves that member's inbox and that member's badge. `NOTIFICATIONS.md` §4
+             * says "the notice stays in the inbox", which was written when there was a delivery
+             * channel for a preference to silence; with D15 there is none, and the observable effect
+             * of a toggle is exactly this. Promising a person the line is still in their inbox when
+             * it is not is the one failure worth avoiding here.
+             */
+            hint: 'Turning one off keeps that kind out of your inbox. Nothing is deleted — the house keeps the record either way.',
+            looking: 'Looking…',
+            /**
+             * Shown when the query came back with no kinds at all.
+             *
+             * `ForMember` enumerates every kind server-side, so this is the shape of a read that
+             * failed rather than of a member who has chosen nothing. Saying "looking" forever would
+             * describe a screen that is still working when it has stopped.
+             */
+            unanswered: 'Nothing came back to choose from.',
+            failed: 'That did not go through. Try again in a moment.',
+            kind: {
+                choreCompleted: {
+                    label: 'A chore was finished',
+                    description: 'When somebody in the house finishes a chore.',
+                },
+                rewardClaimed: {
+                    label: 'Something was chosen',
+                    description: 'When somebody spends what they have earned.',
+                },
+                rewardSettled: {
+                    label: 'Somebody was paid',
+                    description: 'When money actually changed hands in the kitchen.',
+                },
+                memberJoined: {
+                    label: 'Somebody joined the house',
+                    description: 'When a new person appears on the picker.',
+                },
+                other: {
+                    label: 'Everything else',
+                    description: 'Anything the house learns to say that this screen has not met yet.',
+                },
+            },
+        },
+
+        quietHours: {
+            heading: 'When the house is left alone',
+            /**
+             * Says what the setting does now, which is very little.
+             *
+             * Under D15 nothing is delivered, so the window governs a log line and nothing a person
+             * can feel. The honest sentence is the one that does not promise a quiet phone, because
+             * the phone was never going to make a sound.
+             */
+            hint: 'One window for the whole house, the same for everyone.',
+            from: 'Quiet from',
+            until: 'Quiet until',
+            /** The read-back under the two pickers. */
+            window: 'Quiet from {from} until {until}.',
+            /** Added when the window runs past midnight, which is the ordinary case. */
+            overnight: 'That window runs past midnight.',
+            save: 'Save',
+            saving: 'Saving…',
+            saved: 'Saved.',
+            /** Shown instead of the pickers to anybody the command would refuse. */
+            readOnly: 'A parent chooses this one.',
+            looking: 'Looking…',
+            /**
+             * Shown when the query came back with no window.
+             *
+             * `Current` answers with the household default when nobody has chosen, so an absent
+             * window means the read did not land — never that the house has no quiet hours.
+             */
+            unanswered: 'The house has not said when it wants to be left alone.',
+            failed: 'That did not go through. Try again in a moment.',
+        },
     },
 } as const;
 

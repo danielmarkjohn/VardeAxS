@@ -7,11 +7,113 @@
  *
  * Merket med antall uleste hører ikke hjemme her: det tegnes av `HouseShell` og ligger sammen med
  * resten av skjermflatens tekster i `app.house.nav`.
+ *
+ * Tonen er den samme som i det engelske treet: hver setning forteller om noe som har skjedd. Ingen
+ * teller opp noe noen ikke rakk, ingenting er forsinket, og ingenting maser. Se den engelske
+ * kommentaren og `Planning/design/NOTIFICATIONS.md` §2.
  */
 const notifications = {
     nav: {
         inbox: 'Innboks',
         settings: 'Varsler',
+    },
+
+    inbox: {
+        title: 'Hva som har skjedd',
+        subtitle: 'Ingenting her kommer av seg selv. Det ligger og venter til du ser etter.',
+        looking: 'Ser etter …',
+        waitingOne: 'Én ting venter',
+        waitingMany: '{count} ting venter',
+        clearAll: 'Legg alt bak meg',
+        clearing: 'Legger det bort …',
+        markGroupRead: 'Legg dette bak meg',
+        expand: 'Vis hver enkelt',
+        collapse: 'Vis færre',
+        linesHeading: 'Hver enkelt for seg',
+        partial: 'Bare linjene som vises her, kan legges bort.',
+        empty: {
+            title: 'Ingenting venter',
+            description: 'En tom innboks er en god dag.',
+        },
+        failed: 'Det gikk ikke gjennom. Prøv igjen om litt.',
+    },
+
+    group: {
+        choreCompleted: {
+            one: '{name} gjorde en oppgave',
+            many: '{name} gjorde {count} oppgaver',
+        },
+        rewardClaimed: {
+            one: '{name} valgte seg noe',
+            many: '{name} valgte seg {count} ting',
+        },
+        rewardSettled: {
+            one: '{name} fikk betalt',
+            many: '{name} fikk betalt {count} ganger',
+        },
+        memberJoined: {
+            one: '{name} ble med i huset',
+            many: '{name} ble med i huset',
+        },
+        other: {
+            one: 'Noe skjedde med {name}',
+            many: '{count} ting skjedde med {name}',
+        },
+    },
+
+    settings: {
+        title: 'Hva huset forteller deg',
+        subtitle: 'Ingenting sendes noe sted. Dette er det som ligger og venter når du åpner innboksen.',
+
+        preferences: {
+            heading: 'Hva du hører om',
+            /**
+             * ⚠ Formulert etter `Inbox/Inbox.cs`, ikke etter designnotatet — se den engelske
+             * kommentaren. En type som er skrudd av, forsvinner ut av innboksen og ut av merket.
+             */
+            hint: 'Skrur du av én, holdes den typen utenfor innboksen din. Ingenting slettes — huset har det uansett.',
+            looking: 'Ser etter …',
+            unanswered: 'Ingenting kom tilbake å velge mellom.',
+            failed: 'Det gikk ikke gjennom. Prøv igjen om litt.',
+            kind: {
+                choreCompleted: {
+                    label: 'En oppgave ble gjort',
+                    description: 'Når noen i huset gjør ferdig en oppgave.',
+                },
+                rewardClaimed: {
+                    label: 'Noen valgte seg noe',
+                    description: 'Når noen bruker det de har tjent.',
+                },
+                rewardSettled: {
+                    label: 'Noen fikk betalt',
+                    description: 'Når pengene faktisk skiftet hender på kjøkkenet.',
+                },
+                memberJoined: {
+                    label: 'Noen ble med i huset',
+                    description: 'Når en ny person dukker opp på velgeren.',
+                },
+                other: {
+                    label: 'Alt annet',
+                    description: 'Alt huset lærer seg å si som denne skjermen ikke har møtt ennå.',
+                },
+            },
+        },
+
+        quietHours: {
+            heading: 'Når huset får være i fred',
+            hint: 'Ett vindu for hele huset, likt for alle.',
+            from: 'Stille fra',
+            until: 'Stille til',
+            window: 'Stille fra {from} til {until}.',
+            overnight: 'Vinduet går over midnatt.',
+            save: 'Lagre',
+            saving: 'Lagrer …',
+            saved: 'Lagret.',
+            readOnly: 'Det er en voksen som bestemmer dette.',
+            looking: 'Ser etter …',
+            unanswered: 'Huset har ikke sagt når det vil være i fred.',
+            failed: 'Det gikk ikke gjennom. Prøv igjen om litt.',
+        },
     },
 } as const;
 
