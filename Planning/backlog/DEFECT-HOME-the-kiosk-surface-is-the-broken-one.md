@@ -57,7 +57,12 @@ anything.
 
 ## What is not verified
 
-- **Light mode was not captured** on any screen. Only `THEME=dark`.
+- ✅ **Light mode has since been captured** on six representative screens across both shells, at
+  `desktop`. It is **good** — clean, legible, nothing clipped, and the palette inverts correctly.
+  No finding. Two screens surface their own invariant to the reader, which is worth keeping:
+  `/parent/payouts` says *"Not a scoreboard. The order is role and then name, and never how much is
+  owed."* and `/parent/family` says *"Nobody is ahead of anybody, and this list never re-sorts
+  itself."* Light mode on **kiosk** is still uncaptured.
 - **Nobody has touched a real tablet.** These are headless Chrome at emulated sizes; real device
   pixel ratio, real touch targets and real viewing distance are all unmeasured.
 - The screenshots were taken with the **webfont missing** (a documented, unfinished setup step), so
