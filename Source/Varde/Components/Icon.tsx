@@ -45,7 +45,15 @@ export type IconName =
     | 'bell'
     | 'pencil'
     | 'trash'
-    | 'hand-coins';
+    | 'hand-coins'
+    | 'utensils'
+    | 'basket'
+    | 'repeat'
+    | 'map-pin'
+    | 'undo'
+    | 'inbox'
+    | 'bell-off'
+    | 'grip';
 
 /**
  * Path geometry per icon, drawn on a 24×24 grid with a 2 px stroke so it stays
@@ -175,6 +183,60 @@ const paths: Record<IconName, ReactNode> = {
             <circle cx='16.5' cy='6.5' r='3' />
             <path d='M2.8 15.5 6 12.6h4.4l2.6 1.4a1.4 1.4 0 0 1-.7 2.6h-2.6' />
             <path d='m6.6 19.4 3.8-1.1 6-2.6a1.5 1.5 0 0 1 1.8 2.3l-4.4 3.4H7.4Z' />
+        </>
+    ),
+    'utensils': (
+        <>
+            <path d='M6.5 3v6.5a2.5 2.5 0 0 0 5 0V3M9 9.5V21' />
+            <path d='M17.5 3c-1.7 1.2-2.5 3-2.5 5.2 0 1.7.8 2.8 2.5 3.3V21' />
+        </>
+    ),
+    'basket': (
+        <>
+            <path d='m8 3.5-3 6M16 3.5l3 6' />
+            <path d='M2.8 9.5h18.4l-1.7 8.6a2.2 2.2 0 0 1-2.2 1.9H6.7a2.2 2.2 0 0 1-2.2-1.9Z' />
+            <path d='M9.5 13.2v3.2M14.5 13.2v3.2' />
+        </>
+    ),
+    'repeat': (
+        <>
+            <path d='M4 9V7.5A2.5 2.5 0 0 1 6.5 5H18l-3-3M18 15v1.5a2.5 2.5 0 0 1-2.5 2.5H4l3 3' />
+        </>
+    ),
+    'map-pin': (
+        <>
+            <path d='M12 21.5s7-5.9 7-11a7 7 0 1 0-14 0c0 5.1 7 11 7 11Z' />
+            <circle cx='12' cy='10.2' r='2.7' />
+        </>
+    ),
+    'undo': (
+        <>
+            <path d='M4 8.5h9.5a5.5 5.5 0 0 1 0 11H8' />
+            <path d='m8 4.5-4 4 4 4' />
+        </>
+    ),
+    'inbox': (
+        <>
+            <rect x='3.5' y='4.5' width='17' height='15' rx='2.5' />
+            <path d='M3.5 13.5h4l1.4 2.4h6.2l1.4-2.4h4' />
+        </>
+    ),
+    'bell-off': (
+        <>
+            <path d='M8.6 5.1A6 6 0 0 1 18 10c0 4 1.5 5.5 1.5 5.5H9' />
+            <path d='M6.2 8.4A6.8 6.8 0 0 0 6 10c0 4-1.5 5.5-1.5 5.5h1.8' />
+            <path d='M10 19a2 2 0 0 0 4 0' />
+            <path d='M3.5 3.5 20.5 20.5' />
+        </>
+    ),
+    'grip': (
+        <>
+            <circle cx='9' cy='6' r='1.1' />
+            <circle cx='15' cy='6' r='1.1' />
+            <circle cx='9' cy='12' r='1.1' />
+            <circle cx='15' cy='12' r='1.1' />
+            <circle cx='9' cy='18' r='1.1' />
+            <circle cx='15' cy='18' r='1.1' />
         </>
     ),
 };
