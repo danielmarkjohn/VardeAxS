@@ -33,39 +33,36 @@ const common = {
     },
 
     /**
-     * The 1–10 meter on a chore card.
+     * The unlock meter on a chore card — when the chore opens.
      *
-     * ⚠ These words describe **when a chore opens**, never how hard it is, and the keys keep their
-     * old names only because renaming them would touch components. "Easy" is an evaluation of the
-     * task that becomes an evaluation of the person the moment they find it hard — and on a
-     * low-capacity day the easy-peasy chore is exactly the one that did not happen, sitting there
-     * with a label describing how easy it was supposed to be. For a spiky profile — fluent reader,
-     * cannot start the dishwasher — a household-wide difficulty scale is systematically wrong about
-     * somebody in a way they will notice and cannot argue with.
+     * ⚠ These words say **when a chore opens**, never how hard it is. The group and its keys were
+     * called `difficulty`, `easyPeasy`, `easy`, `medium`, `hard` and `bossLevel` until the names
+     * caught up with the values: the words had already been rewritten to unlock language, and the
+     * stale keys were the last thing telling the next reader that a difficulty scale exists here.
+     * It does not — see
+     * `Planning/Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md`.
      *
-     * The board feeds `unlocksAt` into this meter, so availability is what the number has always
-     * actually meant. Difficulty keeps its real job in the model: it decides `unlocksAt`, and the
-     * chore form explains that consequence to the parent where the decision is made.
+     * "Easy" is an evaluation of the task that becomes an evaluation of the person the moment they
+     * find it hard — and on a low-capacity day the easy-peasy chore is exactly the one that did not
+     * happen, sitting there with a label describing how easy it was supposed to be. For a spiky
+     * profile — fluent reader, cannot start the dishwasher — a household-wide difficulty scale is
+     * systematically wrong about somebody in a way they will notice and cannot argue with.
      */
-    difficulty: {
-        label: 'Opens at',
-        /** Accessible name for the meter. `{value}` of `{max}`, then the word for it. */
-        meter: 'Opens at level {value} of {max}, {word}',
-        easyPeasy: 'Open from the start',
-        easy: 'Opens early',
-        medium: 'Opens midway',
-        hard: 'Opens later',
-        bossLevel: 'Opens near the top',
+    unlock: {
         /**
-         * What the number actually does, said to the parent choosing it. `{word}` is the label above.
+         * Accessible name for the meter: the real level, then the word for it.
          *
-         * ⚠ Never phrase this as the chore paying less as a member levels up. Nothing in the model
-         * does that — `UnlockLadder.RewardFor` takes the kind and the reward, never the level — and
-         * the diminishing-returns reading is the one the domain rules explicitly rejected: a child
-         * with no harder chores to graduate onto experiences it as months of pay cuts for getting
-         * better. A level gates availability and never changes a price.
+         * ⚠ No "of {max}". The meter's bars saturate at a drawing ceiling, but the level does not —
+         * a parent may author a chore anywhere up to `Levelling.MaxLevel`, and "level 25 of 10" is
+         * both nonsense and false. "Level 3 of 10" is also difficulty phrasing: it reads as
+         * three-tenths hard, which is the sentence this whole group exists to stop saying.
          */
-        help: '{word} — a chore with this number appears on the board once the member reaches that level.',
+        meter: 'Opens at level {level}, {word}',
+        fromTheStart: 'Open from the start',
+        early: 'Opens early',
+        midway: 'Opens midway',
+        later: 'Opens later',
+        nearTheTop: 'Opens near the top',
     },
 
     weekdays: {

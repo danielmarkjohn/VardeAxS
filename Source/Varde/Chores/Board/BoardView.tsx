@@ -21,7 +21,7 @@ import { isParent } from '../../appShellState';
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups } from './boardState';
-import { isBoardBare, isDayComplete, totalsFor } from './boardState';
+import { boardChrome, isBoardBare, isDayComplete, totalsFor } from './boardState';
 
 /** Props for {@link BoardView}. */
 export interface BoardViewProps {
@@ -93,6 +93,7 @@ export const BoardView = ({
     const totals = totalsFor(groups.done);
     const dayComplete = isDayComplete(groups);
     const bare = isBoardBare(groups);
+    const chrome = boardChrome(profile);
 
     /** Every control a child touches is `child` at the smallest, `kiosk` at arm's length. */
     const buttonSize = kiosk ? 'kiosk' : 'child';
@@ -106,9 +107,7 @@ export const BoardView = ({
     const renderChore = (card: BoardCard) => (
         <ChoreCard
             title={card.entry.title}
-            // The board carries no separate difficulty: `unlocksAt` IS how hard a chore is, which
-            // is why it is also the level that reveals it. See UnlockLadder.
-            difficulty={card.entry.unlocksAt}
+            unlocksAt={card.entry.unlocksAt}
             reward={card.reward}
             experience={card.entry.experience}
             status={card.status}
@@ -205,7 +204,15 @@ export const BoardView = ({
                     </h1>
 
                     <span className='flex items-center gap-3'>
-                        <StreakFlame days={profile.streak} size={kiosk ? 'kiosk' : 'md'} />
+                        {/* ⚠ Gated on the preference, never on the number. The server already zeroes
+                            `streak` for a member who has the streak switched off, so drawing from
+                            the number alone puts a permanently cold flame above the fold on the
+                            wall tablet — advertising the one mechanic she declined, every morning,
+                            on the screen she cannot avoid. D11 makes the game declinable; a cold
+                            flame is the decline rendered as a deficit. */}
+                        {chrome.showsFlame && (
+                            <StreakFlame days={profile.streak} size={kiosk ? 'kiosk' : 'md'} />
+                        )}
 
                         {/* Only when there is something to wait for. A dashed zero is a reminder
                             that nothing has been earned, which is not a thing this app says. */}
@@ -218,24 +225,36 @@ export const BoardView = ({
                         )}
                     </span>
 
-                    <LevelBadge
-                        level={progress.level}
-                        size={kiosk ? 'kiosk' : 'md'}
-                        celebrating={levellingUp}
-                    />
+                    {chrome.showsLadder && (
+                        <LevelBadge
+                            level={progress.level}
+                            size={kiosk ? 'kiosk' : 'md'}
+                            celebrating={levellingUp}
+                        />
+                    )}
                 </div>
 
-                <XpBar
-                    progress={progress.progress}
-                    level={progress.level}
-                    xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
-                    atMaxLevel={progress.atMaxLevel}
-                    size={kiosk ? 'kiosk' : 'md'}
-                    animated={levellingUp}
-                />
+                {/* Same rule as the flame. With `ShowLevels` off, D11's ruling is that everything
+                    unlocks and the ladder stops being the shape of her day — so a badge reading
+                    "Level 1" and a bar at 0% are not a smaller version of the game, they are a
+                    scoreboard for a game she is not playing. `ProfilePage` and `FamilyView` have
+                    always gated these; this screen is the one that did not, and it is the one she
+                    looks at. */}
+                {chrome.showsLadder && (
+                    <XpBar
+                        progress={progress.progress}
+                        level={progress.level}
+                        xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                        atMaxLevel={progress.atMaxLevel}
+                        size={kiosk ? 'kiosk' : 'md'}
+                        animated={levellingUp}
+                    />
+                )}
 
-                {/* The second beat of a level-up: one gold line, no modal, nothing to dismiss. */}
-                {levellingUp && (
+                {/* The second beat of a level-up: one gold line, no modal, nothing to dismiss.
+                    Silent for a member with levels off — announcing a level to someone who has
+                    hidden levels is the game reaching around its own off switch. */}
+                {chrome.showsLadder && levellingUp && (
                     <p className='animate-home-fade-in text-home-title-s font-bold text-home-coin-ink'>
                         {format(strings.chores.board.levelUp, { level: progress.level })}
                     </p>

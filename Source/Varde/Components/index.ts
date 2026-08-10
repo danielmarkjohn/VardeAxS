@@ -22,7 +22,6 @@ export * from './Chip';
 export * from './ChoreCard';
 export * from './CoinAmount';
 export * from './DeviceSettings';
-export * from './Difficulty';
 export * from './EmptyState';
 export * from './Field';
 export * from './Icon';
@@ -43,6 +42,7 @@ export * from './TextInput';
 export * from './TickRow';
 export * from './Toggle';
 export * from './Toolbar';
+export * from './UnlockMeter';
 export * from './WeekdayToggle';
 export * from './XpBar';
 

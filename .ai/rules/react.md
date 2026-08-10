@@ -102,7 +102,8 @@ const [board] = ForMember.use({ memberId });
   `PinKeypad`. If a screen needs something the system does not have, add it to `Components/` rather
   than growing a one-off inside the slice — that is how two nearly-identical cards appear.
 - Form fields for commands come from `Components/CommandForm` (`HomeTextField`, `HomeNumberField`,
-  `HomeSelectField`, `HomeWeekdaysField`, `HomeAvatarPickerField`, `HomeDifficultyField`). They are
+  `HomeSelectField`, `HomeWeekdaysField`, `HomeAvatarPickerField`, `HomeDateField`,
+  `HomeTimeField`). They are
   built with `asCommandFormField` and bind to the command through a typed accessor, so the field
   knows the property it edits.
 ## Built for the room it runs in

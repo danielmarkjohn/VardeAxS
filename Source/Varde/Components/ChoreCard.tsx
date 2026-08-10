@@ -3,10 +3,10 @@ import strings, { format } from 'Strings';
 import { Avatar } from './Avatar';
 import { cn } from './cn';
 import { CoinAmount } from './CoinAmount';
-import { DifficultyMeter } from './Difficulty';
 import { Icon, type IconName } from './Icon';
 import type { MemberColor } from './memberColors';
 import { pressable, transitionBase } from './styles';
+import { UnlockMeter } from './UnlockMeter';
 
 /**
  * What a chore is doing right now, from the point of view of the member looking
@@ -45,8 +45,14 @@ export interface ChoreAssignee {
 export interface ChoreCardProps {
     /** What the chore is called on the board. */
     title: string;
-    /** Difficulty, 1–10. */
-    difficulty: number;
+    /**
+     * The level this chore unlocks at — what the meter draws.
+     *
+     * ⚠ Not a difficulty. A level decides when the chore *appears*, never what it
+     * pays; the reward below is whatever the definition says, at every level. See
+     * `Planning/Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md`.
+     */
+    unlocksAt: number;
     /**
      * What this chore pays THIS member, in whole kroner.
      *
@@ -72,12 +78,6 @@ export interface ChoreCardProps {
     celebrating?: boolean;
     /** Why the chore is locked — shown instead of the reward row. */
     lockedReason?: string;
-    /**
-     * This member has levelled past the chore's difficulty, so the reward shown
-     * is lower than the chore's base price. Surfaced honestly rather than hidden:
-     * "you have outgrown this" is the whole point of the mechanic.
-     */
-    outgrown?: boolean;
     className?: string;
 }
 
@@ -167,7 +167,7 @@ const layout: Record<ChoreCardVariant, {
  */
 export const ChoreCard = ({
     title,
-    difficulty,
+    unlocksAt,
     reward,
     experience,
     status = 'due',
@@ -177,7 +177,6 @@ export const ChoreCard = ({
     busy = false,
     celebrating = false,
     lockedReason,
-    outgrown = false,
     className,
 }: ChoreCardProps) => {
     const visuals = statusVisuals[status];
@@ -219,8 +218,8 @@ export const ChoreCard = ({
             <span className='flex min-w-0 flex-1 flex-col items-start gap-2'>
                 <span className={cn('font-bold text-left', size.title, visuals.title)}>{title}</span>
 
-                <DifficultyMeter
-                    value={difficulty}
+                <UnlockMeter
+                    unlocksAt={unlocksAt}
                     size={size.meter}
                     dimmed={status === 'done' || status === 'locked'}
                 />
@@ -245,12 +244,6 @@ export const ChoreCard = ({
                                 size={size.coin}
                                 tone={status === 'done' || status === 'locked' ? 'muted' : 'coin'}
                             />
-                        )}
-                        {outgrown && (
-                            <span className='inline-flex items-center gap-1 text-home-body-s text-home-text-tertiary'>
-                                <Icon name='arrow-right' size={16} />
-                                {strings.chores.card.outgrown}
-                            </span>
                         )}
                     </span>
                 )}

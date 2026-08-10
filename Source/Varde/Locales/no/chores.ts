@@ -30,13 +30,16 @@ const chores = {
         /** Samme, for en plikt. En plikt gir ingen penger, så teksten nevner ingen heller. */
         completeActionWithoutReward: '{title}. Ikke gjort ennå. {experience} erfaring.',
         experienceSuffix: 'xp',
-        /**
-         * Liten bisetning, med liten forbokstav — ikke en dom over at hun har blitt større.
+        /*
+         * `outgrown: 'fra et tidligere nivå'` sto her — se den engelske kommentaren for hele
+         * begrunnelsen. Kort: teksten hørte til en `outgrown`-prop som betydde «hun har passert
+         * nivået, så belønningen som vises er lavere enn grunnprisen». Det er avtakende
+         * uttelling, og D1 avskaffet det: en oppgave betaler alltid nøyaktig det definisjonen
+         * sier, på alle nivåer.
          *
-         * ⚠ Ingen andreperson. «Du har vokst fra denne» sier noe om leseren; «fra et tidligere
-         * nivå» sier noe om oppgaven. Samme opplysning, og bare den ene har en person i seg.
+         * Fjernet, ikke omskrevet. Selve setningen var allerede ufarlig, men det finnes ikke
+         * lenger noe faktum den kan uttrykke.
          */
-        outgrown: 'fra et tidligere nivå',
     },
 
     /**

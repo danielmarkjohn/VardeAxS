@@ -253,3 +253,43 @@ export const isDayComplete = (groups: BoardGroups): boolean =>
  */
 export const isBoardBare = (groups: BoardGroups): boolean =>
     groups.due.length === 0 && groups.done.length === 0;
+
+/**
+ * The two per-member switches the board header has to consult before it draws anything.
+ *
+ * Declared structurally rather than importing `MemberProfile`, so this module keeps knowing nothing
+ * about the Progression proxy — anything carrying the two flags satisfies it.
+ */
+export interface ChromePreferences {
+    /** Whether this member plays the levelling game at all. */
+    readonly showsLevels: boolean;
+    /** Whether this member counts a streak. */
+    readonly showsStreak: boolean;
+}
+
+/** What the board header is allowed to draw for a member. */
+export interface BoardChrome {
+    /** Whether to draw the streak flame. */
+    readonly showsFlame: boolean;
+    /** Whether to draw the level badge, the experience bar and the level-up line. */
+    readonly showsLadder: boolean;
+}
+
+/**
+ * Decides the header chrome from the member's preferences — **never from the numbers beside them.**
+ *
+ * ⚠ This exists because the board did it the other way round and nothing caught it. The server
+ * zeroes `streak` and floors `level` for a member who has switched the game off, so a header
+ * drawn from those values renders a permanently cold flame and a badge reading "Level 1" — the two
+ * mechanics she declined, pinned above the fold on the wall tablet she passes every morning.
+ * `ProfilePage` and `FamilyView` had always consulted the flags; the board, the surface she
+ * actually uses, was the one that did not.
+ *
+ * The distinction the two cases below make is the whole point: a zero is not an absence. A member
+ * who opted **in** and happens to be on nothing today still gets her flame, because a cold flame
+ * she chose is a fact about her week, while a cold flame she never chose is an advertisement.
+ */
+export const boardChrome = (preferences: ChromePreferences): BoardChrome => ({
+    showsFlame: preferences.showsStreak,
+    showsLadder: preferences.showsLevels,
+});

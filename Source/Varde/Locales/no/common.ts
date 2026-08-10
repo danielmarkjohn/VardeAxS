@@ -17,22 +17,22 @@ const common = {
     },
 
     /**
-     * Måleren 1–10 på et oppgavekort.
+     * Opplåsingsmåleren på et oppgavekort — når oppgaven åpner.
      *
      * ⚠ Ordene sier **når en oppgave åpner**, aldri hvor vanskelig den er — se den engelske
      * kommentaren. «Lett» er en dom over oppgaven som blir en dom over personen i det øyeblikket
-     * hun synes den er vanskelig. Nøklene beholder de gamle navnene bare fordi det å døpe dem om
-     * ville måtte røre komponentene.
+     * hun synes den er vanskelig. Nøklene het `difficulty`, `easyPeasy` og så videre til navnene
+     * tok igjen verdiene; det var det siste som fortalte neste leser at det finnes en
+     * vanskelighetsskala her. Det gjør det ikke.
      */
-    difficulty: {
-        label: 'Åpner på',
-        meter: 'Åpner på nivå {value} av {max}, {word}',
-        easyPeasy: 'Åpen fra start',
-        easy: 'Åpner tidlig',
-        medium: 'Åpner midtveis',
-        hard: 'Åpner seinere',
-        bossLevel: 'Åpner nær toppen',
-        help: '{word} — en oppgave med dette tallet dukker opp på tavla når medlemmet når det nivået.',
+    unlock: {
+        /** ⚠ Ingen «av {max}» — se den engelske kommentaren. */
+        meter: 'Åpner på nivå {level}, {word}',
+        fromTheStart: 'Åpen fra start',
+        early: 'Åpner tidlig',
+        midway: 'Åpner midtveis',
+        later: 'Åpner seinere',
+        nearTheTop: 'Åpner nær toppen',
     },
 
     weekdays: {

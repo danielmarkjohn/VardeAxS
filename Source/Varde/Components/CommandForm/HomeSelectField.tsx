@@ -57,7 +57,7 @@ export const buildHomeSelectField = <TValue extends string | number>() =>
  * ```
  *
  * For two-to-four choices bound to an enum, prefer a segmented control or the
- * dedicated `HomeDifficultyField` / `HomeWeekdaysField` — a dropdown hides its
- * options behind a tap, which is the wrong trade when there are only three.
+ * dedicated `HomeWeekdaysField` — a dropdown hides its options behind a tap,
+ * which is the wrong trade when there are only three.
  */
 export const HomeSelectField = buildHomeSelectField<string | number>();

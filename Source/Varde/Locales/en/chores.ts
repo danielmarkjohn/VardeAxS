@@ -49,15 +49,18 @@ const chores = {
         completeActionWithoutReward: '{title}. Not done yet. {experience} experience.',
         /** Suffix on the experience pill. Shorthand, and the same shorthand in both languages. */
         experienceSuffix: 'xp',
-        /**
-         * Shown on a chore the member has climbed past. Lower case and unpunctuated on purpose — it
-         * is an aside, not a verdict, and it must not read as being told off for growing up.
+        /*
+         * `outgrown: 'from an earlier level'` stood here, drawn beside the reward on a card whose
+         * `outgrown` prop meant "this member has levelled past the chore, so the reward shown is
+         * lower than its base price". That is diminishing returns, which
+         * `Planning/Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md` abolished:
+         * a chore always pays exactly what its definition says, at every level.
          *
-         * ⚠ No second person. "You have outgrown this one" is a claim about the reader; "from an
-         * earlier level" is a fact about the chore. Same information, and only one of them has a
-         * person in it.
+         * The string itself had already been rewritten into something D1-compatible and no caller
+         * ever passed the prop, so nothing rendered — but the prop's own documentation was still
+         * specifying the abolished mechanic in the present tense, one import away from the chore
+         * form. Removed rather than re-worded: there is no fact left for it to state.
          */
-        outgrown: 'from an earlier level',
     },
 
     /**
