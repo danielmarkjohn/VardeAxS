@@ -27,16 +27,32 @@
 #
 # Usage: never `docker compose up` this by hand. Run deploy/deploy.sh <version>, which writes
 # VARDE_VERSION into the host's .env and rolls the stack over.
+#
+# EVERY IMAGE TAG HERE IS AN EXACT VERSION, and that is not tidiness. deploy.sh runs
+# `docker compose pull` on every deploy, so a floating tag makes each deploy an unannounced upgrade
+# of whatever moved since the last one — and "roll back to the previous tag" only rolls back the one
+# image the tag names. Moving a database's minor version underneath its own data directory is not
+# reversible in general, so the rollback promise is a lie for exactly the failure that needs it most.
+# The comment beside each tag says what it was floating to when it was pinned.
 
 volumes:
     mongo-data:
     chronicle-data-protection:
+    # The app's OWN Data Protection key ring. Distinct from chronicle-data-protection above: that one
+    # keeps the kernel signed into its Workbench, this one keeps the HOUSEHOLD signed into Varde.
+    # Source/Varde/Program.cs persists the ring here outside Development, so a container recreate no
+    # longer mints a new one and invalidates every cookie in the house. Losing this volume signs
+    # everybody out once — recoverable, but it is the wall tablet dropping to the member picker.
+    # Back it up with caddy-data; see deploy/README.md.
+    varde-data-protection:
     caddy-data:
     caddy-config:
 
 services:
     caddy:
-        image: caddy:2
+        # Pinned exact. `caddy:2` resolved to this same digest when it was pinned, so this changed
+        # nothing today and stops the next `docker compose pull` from changing something.
+        image: caddy:2.11.4
         restart: unless-stopped
         # The ONLY published ports in the whole stack. 443/udp carries HTTP/3; harmless if unused.
         ports:
@@ -50,6 +66,11 @@ services:
             # with the same care as mongo-data, or accept re-trusting every phone in the house.
             - caddy-data:/data
             - caddy-config:/config
+        # Started, deliberately NOT healthy. `home` now has a healthcheck, so `service_healthy` is
+        # available here — and gating Caddy on it would mean that an app which cannot reach Chronicle
+        # leaves the household with a connection refused and no way to see anything at all. Caddy up
+        # in front of a sick app answers 502, which is a page a parent can photograph and an operator
+        # can read. The failing dependency belongs in `docker compose ps`, not in a dead port.
         depends_on:
             - home
 
@@ -100,6 +121,27 @@ services:
             - Household__FirstAdministrator__Name=${Household__FirstAdministrator__Name:-}
             - Household__FirstAdministrator__Pin=${Household__FirstAdministrator__Pin:-}
 
+            # The read-only iCalendar feeds. Empty means OFF: with no key configured, both
+            # /api/calendar/feed/... routes answer 404 rather than serving the household's calendar,
+            # which is the only safe default for a surface authentication cannot reach.
+            #
+            # THIS IS A SECRET, and a weaker-shaped one than the PIN. A subscription client is a
+            # background fetcher with no session and no way to be given one, so the feed cannot sit
+            # behind the cookie — the key travels in the URL as a bearer token, and whoever holds the
+            # URL reads the household's calendar. It lives in the host's .env next to the other
+            # values and inherits the same `chmod 600`; deploy/README.md has the generator and the
+            # subscription steps. Do not paste a feed URL into a group chat.
+            #
+            # Changing it invalidates every subscription silently — a phone that has already
+            # subscribed keeps polling the old URL and simply stops receiving updates, with no error
+            # anywhere. Treat a rotation as "re-subscribe every device", not as a config change.
+            - Household__CalendarFeedKey=${Household__CalendarFeedKey:-}
+
+            # Where the Data Protection key ring is written. Must match the mount path under
+            # `volumes:` below, and Source/Varde/Program.cs defaults to this same path — the setting
+            # is here so the two are greppable together rather than one of them being implicit.
+            - Household__DataProtectionKeysPath=/var/lib/varde/data-protection-keys
+
             # Read models (Cratis Arc MongoDB). Overrides the localhost default in appsettings.json.
             # `replicaSet=rs0` rather than `directConnection=true`: the driver discovers the topology
             # from the replica-set config, which mongo-init writes with the member host set to
@@ -126,24 +168,47 @@ services:
             - OTEL_SERVICE_NAME=home
         expose:
             - '8080'
+        volumes:
+            # The app's Data Protection key ring, on the path the environment above names. Without
+            # it every `docker compose up -d` mints a new ring and every member of the household is
+            # signed out — including the kitchen wall tablet, which is deliberately kept signed in
+            # for 30 days. `chronicle` two blocks below has had this since the beginning for exactly
+            # the same reason; this is the same lesson applied to the app.
+            - varde-data-protection:/var/lib/varde/data-protection-keys
         depends_on:
+            # Mongo healthy, not merely started. `mongo-init` completing already implies Mongo was
+            # healthy when it ran, but that is a fact about the past — on a restart where Mongo is
+            # slow to elect itself primary the implication no longer holds, and the app comes up
+            # against a server with no primary and hangs looking for one.
+            mongo:
+                condition: service_healthy
             mongo-init:
                 condition: service_completed_successfully
             chronicle:
                 condition: service_started
-        # No healthcheck yet, deliberately, and this is worth fixing. Source/Varde/Program.cs has no
-        # /health/live or /health/ready endpoints, and the aspnet:10.0-noble base image ships neither
-        # curl nor wget — so any healthcheck written today would be a lie that Docker reports as
-        # green. When the two endpoints land, add:
+        # `restart: unless-stopped` catches a process that EXITS. It does nothing about the failure
+        # this deployment actually produced: a container that is alive, reports Up, and serves
+        # nothing. That is what this is for.
         #
-        #   healthcheck:
-        #     test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/ready || exit 1"]
-        #     interval: 15s
-        #     timeout: 5s
-        #     retries: 3
+        # /health/ready is a real probe rather than a ping — Health/HealthEndpoints.cs pings MongoDB
+        # and asks the Chronicle client whether it holds a connection, and answers 503 when either is
+        # gone. /health/live would only prove Kestrel is accepting sockets.
         #
-        # ...along with whatever puts wget in the image. Until then `restart: unless-stopped` only
-        # catches a process that exits, not one that is wedged.
+        # curl is in the image for this and only this; see the apt-get line in Source/Varde/Dockerfile.
+        # The previous version of this comment said the base image had no HTTP client, which was
+        # true, and that the endpoints did not exist, which is no longer true.
+        #
+        # start_period is generous on purpose. This is a cold start on a home server: Mongo elects a
+        # primary, the Chronicle kernel comes up, and the app's client connects and registers its
+        # read models before readiness can pass. Failures inside start_period do not count towards
+        # `retries` and do not mark the container unhealthy, so a large value costs nothing and a
+        # small one turns a slow Raspberry Pi boot into a restart loop.
+        healthcheck:
+            test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://localhost:8080/health/ready || exit 1']
+            interval: 15s
+            timeout: 5s
+            retries: 3
+            start_period: 120s
 
     chronicle:
         # PIN IN LOCKSTEP WITH `CratisChronicleVersion` IN /Directory.Packages.props (16.17.0 today).
@@ -178,6 +243,10 @@ services:
             - '11111' # Orleans silo-to-silo
             - '30000' # Orleans gateway
         depends_on:
+            # Same reasoning as on `home`: mongo-init having completed is a fact about the past, and
+            # the kernel's storage is this Mongo.
+            mongo:
+                condition: service_healthy
             mongo-init:
                 condition: service_completed_successfully
         # If the kernel refuses the app's anonymous connection with an authentication error, this
@@ -188,7 +257,24 @@ services:
         #   - Cratis__Chronicle__Clients__0__ClientSecret=${CHRONICLE_CLIENT_SECRET:?set it in .env}
 
     mongo:
-        image: mongo:8
+        # PINNED EXACT, AND THE 8.0 LINE IS A CHOICE RATHER THAN "THE NEWEST 8". Three services in
+        # this file run this image and all three must say the same thing.
+        #
+        # `mongo:8` was NOT 8.0 when this was pinned — it resolved to MongoDB 8.2.12. 8.0 is a
+        # MongoDB *major* release with a five-year lifecycle; 8.2 is a minor release, and MongoDB
+        # stops patching a minor release as soon as the next one ships. A home server that is
+        # deployed and then forgotten needs the track that keeps receiving security fixes without
+        # somebody chasing it, which is the major line.
+        #
+        # This is also the tag that made the floating-tag problem concrete: `deploy.sh` pulls on
+        # every deploy, so leaving it as `mongo:8` meant a routine deploy could move the server's
+        # minor version underneath /data/db. Mongo refuses to start on a data directory written by a
+        # newer version, so that direction does not roll back by re-deploying the previous app tag —
+        # "roll back to the previous version" is simply not true for that one class of failure.
+        #
+        # Moving this deliberately is fine and occasionally necessary. Move all three at once, read
+        # the release notes for the jump, and take a backup first; deploy/README.md has the table.
+        image: mongo:8.0.28
         restart: unless-stopped
         # --replSet is what makes this a replica set of one. Chronicle's MongoDB storage and Arc's
         # observable queries both need change streams AND multi-document transactions, and MongoDB
@@ -211,7 +297,8 @@ services:
             start_period: 20s
 
     mongo-init:
-        image: mongo:8
+        # In lockstep with the `mongo` service above — mongosh talks to the server it initiates.
+        image: mongo:8.0.28
         # One shot. `no` is already Compose's default, but every other service in this file says
         # `unless-stopped`, so leaving it implicit reads like an oversight — and a restarting init
         # container would re-run rs.initiate() in a loop. Stated so nobody "fixes" it.
@@ -240,7 +327,10 @@ services:
                   }"
 
     aspire-dashboard:
-        image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+        # Pinned exact. `:latest` resolved to this same digest when it was pinned, so nothing moved
+        # today — but `:latest` on a diagnostics UI is how a deploy that changed nothing about the
+        # app arrives with a dashboard that lost a feature, and the deploy gets blamed for it.
+        image: mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2
         restart: unless-stopped
         environment:
             # Anonymous and unsecured is safe ONLY because nothing publishes these ports to the host.
@@ -258,10 +348,10 @@ services:
             - '18889' # OTLP/gRPC receiver
 
     backup:
-        # Same major as the server, so mongodump and the wire protocol agree. The official mongo
-        # image carries the database tools (mongodump/mongorestore); they are NOT part of mongod
-        # itself and are absent from slimmer Mongo images.
-        image: mongo:8
+        # Same exact version as the server, so mongodump and the wire protocol agree. The official
+        # mongo image carries the database tools (mongodump/mongorestore); they are NOT part of
+        # mongod itself and are absent from slimmer Mongo images.
+        image: mongo:8.0.28
         restart: unless-stopped
         depends_on:
             mongo:
@@ -272,7 +362,23 @@ services:
             # buries them under /var/lib/docker where nobody looks at 2am.
             - ./backups:/backups
         environment:
-            - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+            # 0 MEANS KEEP EVERYTHING, AND IT IS THE DEFAULT ON PURPOSE.
+            #
+            # This used to default to 14, which quietly made the backup service a deletion service.
+            # The two failures it sits between are not symmetric. Running out of disk is slow,
+            # visible, and fixable in an afternoon; discovering on day 15 that the event store has
+            # been subtly wrong since day 3 is unrecoverable, and the app's whole proposition is that
+            # the record accumulates — a child's completions and what she was told she earned.
+            #
+            # The size argument is not close either. This household is four people writing a handful
+            # of events a day, and the archive is gzipped: even at a wildly pessimistic 20 MB per
+            # dump, a full year of daily archives is about 7 GB, on a machine with a disk. There is
+            # no year in which the retention would have paid for itself.
+            #
+            # Set it to a positive number of days only if a specific disk is a specific problem, and
+            # only once the off-box copy in deploy/README.md exists — pruning the only copy you have
+            # is not retention, it is deletion on a timer.
+            - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-0}
         # `$$` is how a literal `$` survives compose's own interpolation — a single `$` would be
         # substituted at compose-parse time and the script would see empty strings. `${...}` inside
         # the running script therefore has to be written `$${...}`.
@@ -282,26 +388,47 @@ services:
         # finding out in 24 hours. A failed dump deletes its own partial file so a truncated archive
         # can never be mistaken for a good one.
         #
+        # --oplog IS THE DIFFERENCE BETWEEN A DUMP AND A RESTORABLE BACKUP. mongodump reads the
+        # collections one after another from a LIVE server, so without it a chore completed halfway
+        # through the dump can land in the event store's collection and not in the read model's, or
+        # the other way round — a snapshot of a moment that never existed. --oplog additionally
+        # captures the oplog entries written while the dump ran, and `mongorestore --oplogReplay`
+        # applies them, which is what makes the archive consistent across every collection at one
+        # instant. It requires a replica set, which is why the single-node rs0 above is load-bearing
+        # for backups too and not only for change streams.
+        #
+        # ⚠️ An --oplog archive restored WITHOUT --oplogReplay silently gives back the inconsistent
+        # snapshot. The restore commands in deploy/README.md carry the flag; keep them in step.
+        #
+        # /backups/LAST-OK exists so that "the backups are running" is a question with an answer.
+        # A `backup ok` line in a log nobody reads is indistinguishable from three weeks of silent
+        # failure, and that silence is precisely what turns a recoverable incident into total loss.
+        # deploy.sh prints this file's age on every deploy, which puts it in front of the one person
+        # who can act on it at the one moment they are already paying attention.
+        #
         # This is a 24h sleep loop, not cron: it drifts by however long a dump takes, and it resets
         # whenever the container is recreated. Accepted trade at household scale. If a fixed
         # wall-clock time ever matters, move it to a systemd timer on the host and delete this
         # service.
         #
-        # RESTORING FROM ONE OF THESE ARCHIVES: the two commands are written out in
-        # deploy/README.md, next to this config, because an untested backup is not a backup and the
-        # restore has to be findable in the dark.
+        # RESTORING FROM ONE OF THESE ARCHIVES: the commands are written out in deploy/README.md,
+        # next to this config, because an untested backup is not a backup and the restore has to be
+        # findable in the dark.
         command:
             - /bin/bash
             - -c
             - |
                 while true; do
                   ts=$$(date -u +%Y%m%dT%H%M%SZ)
-                  if mongodump --host mongo --archive="/backups/home-$${ts}.archive.gz" --gzip --quiet; then
+                  if mongodump --host mongo --oplog --archive="/backups/home-$${ts}.archive.gz" --gzip --quiet; then
                     echo "backup ok $${ts}"
+                    printf '%s\n' "$${ts}" > /backups/LAST-OK
                   else
                     echo "backup FAILED $${ts}"
                     rm -f "/backups/home-$${ts}.archive.gz"
                   fi
-                  find /backups -name 'home-*.archive.gz' -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
+                  if [ "$${BACKUP_RETENTION_DAYS}" -gt 0 ] 2>/dev/null; then
+                    find /backups -name 'home-*.archive.gz' -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
+                  fi
                   sleep 86400
                 done

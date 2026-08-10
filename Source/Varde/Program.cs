@@ -5,6 +5,8 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.AspNetCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Varde.Calendar.Ics;
 using Varde.Development;
 using Varde.Health;
 using Varde.Household.Bootstrap;
@@ -78,6 +80,81 @@ builder.Services
             return Task.CompletedTask;
         };
     });
+
+// Where the key ring that encrypts the cookie above is kept, so that a container recreate cannot
+// take it with it.
+//
+// Unconfigured, ASP.NET writes the ring to $HOME/.aspnet/DataProtection-Keys and logs a warning that
+// the keys are not persisted. That directory is in the container's writable layer, so every deploy
+// and every restart mints a fresh ring and invalidates every cookie in the house at once — and the
+// wall tablet, deliberately kept signed in for 30 days by the options above, drops back to the
+// member picker. To the household it reads as "it logged us out again", on the evening somebody
+// deployed. deploy/docker-compose.yml already gives the Chronicle kernel a volume for exactly this
+// failure; the app is the half of the lesson that was never applied.
+//
+// Both arguments are stated rather than inferred, and both are load-bearing:
+//
+//   The application name is the discriminator every protected payload's purpose chain is derived
+//   from. Left implicit it is the entry assembly's name, so renaming or repackaging the assembly
+//   signs the whole household out while the key ring on disk is perfectly intact.
+//
+//   The path is absolute rather than $HOME-relative, because $HOME is a property of the base image
+//   and of whether a USER line exists. Source/Varde/Dockerfile sets no USER today, so $HOME is
+//   /root; adding one tomorrow would move the ring with no other visible change and no error.
+//   Household:DataProtectionKeysPath overrides it for a host that keeps its state somewhere else.
+//   The volume is mounted on exactly this path in deploy/docker-compose.yml — the two move together.
+//
+// Development stays on the ephemeral default on purpose. There is no volume to mount there, the
+// alternative is a key directory written into somebody's checkout, and a rebuild signing the
+// developer out of a seeded family whose PIN is 1234 costs one tap.
+//
+// THE DIRECTORY IS PROVED WRITABLE BEFORE THE REPOSITORY IS WIRED UP, and that guard is the whole
+// difference between two very different bad evenings. Handing PersistKeysToFileSystem a path the
+// process cannot write does not fail at startup — DataProtectionHostedService catches the load
+// failure and lets the host come up — so the container reports healthy, /health/ready answers 204,
+// the shell renders, and then every attempt to mint or read a cookie throws. Measured: with the
+// directory unwritable the app started, answered 204 on /health/live and 200 on /api/identity/me,
+// and logged `An error occurred while reading the key ring` once. Nobody in the house can sign in,
+// and the only evidence is one line that scrolled past during boot.
+//
+// So a mis-mounted volume degrades to exactly today's behaviour — an ephemeral ring, everyone
+// signed out by the next restart — instead of locking the household out of its own app. That is the
+// same trade Bootstrap and HouseholdClock make: a home server that is up and wrong is recoverable
+// by somebody reading a log, and one that is up and unusable is not.
+if (!builder.Environment.IsDevelopment())
+{
+    var keyRingPath = builder.Configuration["Household:DataProtectionKeysPath"] is { Length: > 0 } configured
+        ? configured
+        : "/var/lib/varde/data-protection-keys";
+
+    var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Varde");
+
+    try
+    {
+        // Creating the directory is not enough on its own: an existing read-only bind mount creates
+        // nothing and throws nothing, and the first failure would then be the first key rollover.
+        // A file written and removed is the cheapest question that has the right answer.
+        var keyRing = Directory.CreateDirectory(keyRingPath);
+        var writeProbe = Path.Combine(keyRing.FullName, ".write-probe");
+        await File.WriteAllTextAsync(writeProbe, string.Empty);
+        File.Delete(writeProbe);
+
+        dataProtection.PersistKeysToFileSystem(keyRing);
+    }
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+    {
+        // Standard error rather than ILogger, because nothing has been built yet — there is no
+        // logging pipeline to write to at this point in the composition root, and the alternative
+        // is deferring the message past builder.Build() and splitting one decision across the file.
+        // Docker collects stderr into `docker compose logs home` either way, which is where
+        // deploy/README.md sends the operator first.
+        await Console.Error.WriteLineAsync(
+            $"Varde: cannot persist the Data Protection key ring to '{keyRingPath}' ({exception.Message}). " +
+            "Falling back to an ephemeral key ring - the household is signed out on every restart. " +
+            "Check the volume mounted there in deploy/docker-compose.yml, or set " +
+            "Household__DataProtectionKeysPath to a writable path.");
+    }
+}
 
 // Secure by default: a command or query that forgets its [Roles]/[AllowAnonymous] attribute is
 // denied rather than silently public. Development keeps the fallback off so the API is explorable.
@@ -172,6 +249,27 @@ app.UseWebSockets();
 app.MapHealthEndpoints();
 
 app.MapIdentityEndpoints();
+
+// The read-only iCalendar feeds — /api/calendar/feed/household.ics and .../member/{id}.ics. Written
+// with the Calendar module and left unmapped because Program.cs was outside that scope, so until now
+// the whole export path was code nobody could reach. It is the only sanctioned way a phone in this
+// house rings about anything: the household types an appointment once on the tablet, every
+// subscribed phone shows it, and the reminder comes from a calendar the family chose rather than
+// from a push this app refuses to send (D15).
+//
+// BOTH ROUTES ARE [AllowAnonymous], AND THAT IS NOT AN OVERSIGHT. A calendar subscription is a
+// background fetcher with no session and no way to be given one, so it cannot carry the household
+// cookie; the guard is a shared secret in the query string, checked by IcsEndpoints.IsAuthorised
+// against Household:CalendarFeedKey. Off by default is what makes mounting them safe: with no key
+// configured — which is every Development boot and any deployment that has not set one — the check
+// fails before a single read model is touched and both routes answer 404. A wrong key gets the same
+// 404, so the response does not distinguish "no feed here" from "wrong secret".
+//
+// Placed beside the identity endpoints rather than behind UseCratis for the same reason they are:
+// this must return text/calendar, not JSON inside Arc's envelope. See Calendar/Ics/IcsEndpoints.cs
+// and Planning/design/CALENDAR.md §5.1.
+app.MapCalendarFeedEndpoints();
+
 app.UseCratis();
 
 // Anonymous for the same reason the static files above are: this returns the SPA shell, and a
