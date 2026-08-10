@@ -1,125 +1,124 @@
 # The next wave — scoped, sequenced, not started
 
 The brief outlives the agent that was going to do it. This file is rewritten each time a wave lands;
-it is never a log of what happened, which is `SESSION_HANDOVER.md`'s job.
+it is never a log of what happened, which is [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md)'s job.
 
-> **Wave 2 is complete.** All four of its briefs — the two money defects, the Rewards specs, the
-> blanket assertions and the five frontends — shipped on 2026-08-10, along with the four ADRs,
-> the flags-enum conversions, the avatars and two live gates. Nothing from it is carried forward.
+Every agent brief here needs the same preamble: the traps in
+[`../.ai/rules/general.md`](../.ai/rules/general.md) — the machine section especially — the
+invariants in [`../.ai/rules/slice.md`](../.ai/rules/slice.md), and **`isolation: "worktree"` for
+anything that builds**, with the `.globalconfig` correction, or the warning gate measures nothing.
 
-Every agent brief here needs the same preamble: the traps in [`../.ai/rules/general.md`](../.ai/rules/general.md)
-(the machine section especially), the invariants in [`../.ai/rules/slice.md`](../.ai/rules/slice.md),
-and **`isolation: "worktree"` for anything that builds** — with the `.globalconfig` correction, or
-the warning gate is meaningless. ⚠️ Tell every agent to check `git log --oneline -1` first; several
-worktrees last session were created from a pre-rename commit 48 behind `main`.
+⚠️ **Open every brief with a version check.** Agent worktrees are cut from a commit ~185 behind
+`main`, silently: clean `git status`, correct branch name, and every path in the brief missing. Four
+agents hit it in one batch, and one of them nearly concluded its *task* was wrong rather than its
+tree. The fix from inside is `git merge --ff-only main`.
+
+⚠️ **Never start the app with bare `dotnet run`.** Use `./scripts/dev.sh up` then
+`./scripts/dev.sh run`. The defaults reach another project's Chronicle on this machine and the app
+reports itself healthy while doing it.
 
 ---
 
 ## The ordering principle
 
-Two things are true at once. **The app works** — a browser renders the picker, a child's board and
-the household shell against a real stack, and 25 live smoke checks pass. **And nobody has ever
-started it the way the household will.** Every live signal to date came from a Development stack with
-a seeded fake family, which is precisely the configuration where the production authorization policy
-does not exist — the hole that let the app serve a blank page to every device until it was found.
+**Design before code, and the design is written down.** Phase 0 in `general.md` is not paperwork: name
+the Module, Feature, Slice and slice type, decide what the *fact* is and whose stream it lands on,
+and say what you are deliberately **not** modelling. Most of this project's expensive mistakes were
+model mistakes wearing an implementation costume, and the deliberate absences are the load-bearing
+half of the domain.
 
-So the order below is not by value. It is: *make the first evening survivable, then make it good.*
+Everything below is ordered by *what unblocks the most other work*, not by size.
 
 ---
 
-## 1. Before a household can be trusted with it
+## In flight right now
 
-Each of these is cheap now and expensive or unrecoverable later.
+Five builds are running. Do not start any of these; take a brief from the next section instead.
+
+| | What | Where the design lives |
+|---|---|---|
+| A | **The parent home** — one screen answering *what needs me*: money owed, unread, tasks due. Also carries D15's inbox badge into the parent shell, discharging the promise D15 traded push away for | [`agent-reports/2026-08-10-what-varde-should-become.md`](agent-reports/2026-08-10-what-varde-should-become.md) idea 2 |
+| B | **Draft persistence** — a half-filled form survives the 90-second kiosk sign-out and a navigation | [`backlog/DEFECT-PEOPLE-a-half-filled-form-does-not-survive-being-interrupted.md`](backlog/DEFECT-PEOPLE-a-half-filled-form-does-not-survive-being-interrupted.md) |
+| C | **`Kitchen/Tonight`** — *what could we eat tonight that does not need me?* The module defends the `MakesItself` tag on this exact use and never built the query | `design/KITCHEN.md` §4 |
+| E | **Household periods** — so the board stops saying *etter skolen* through a nine-week sommerferie | writing `design/PERIODS.md` |
+
+**The rule E turns on**, and the one to check hardest when it lands: **an absence must be structural,
+not remembered.** No period may produce a catch-up list, because that is a debt ledger with a holiday
+as its excuse.
+
+⛔ **A sixth was started and stopped: ukelønn.** Refused by the owner —
+[`backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md`](backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md).
+⚠️ It has a standing invitation in D2's own Scope and is ranked **first of five** in the ideation
+report, so an agent reading either will propose it again. Read the refusal before doing so: the
+short form is that every other number in Varde records **an act**, and an accrual records the
+passage of time.
+
+---
+
+## 1. Next, and nothing blocks any of it
 
 | | What | Why here |
 |---|---|---|
-| 1.1 | **Persist the Data Protection key ring.** No `AddDataProtection()` anywhere; the `home` service has no volume, while `chronicle` right below it has one for exactly this. | Every restart and every deploy signs the whole household out. The wall tablet is deliberately kept signed in for 30 days and drops to the member picker instead. It reads as "it logged us out again", at the worst moment |
-| 1.2 | **A healthcheck on `home`.** Needs `curl` in the Dockerfile; the commented-out block's stated reason is now half false, because the endpoints exist. Add `depends_on: mongo: {condition: service_healthy}`, and a systemd oneshot so a power cut boots through compose | `restart: unless-stopped` catches a process that exits, not one that is alive and serving nothing |
-| 1.3 | **Backups that could actually restore.** `--oplog` on the dump, stop the 14-day delete, one off-box copy, and a `LAST-OK` marker `deploy.sh` prints the age of. Include `caddy-data` and the key ring from 1.1 | One disk, no sync, and a `backup ok` line nobody reads. This is the only unrecoverable failure in the system |
-| 1.4 | **Pin the floating tags** — `mongo:8`, `caddy:2`, `aspire-dashboard:latest`. `deploy.sh` pulls on every deploy | A minor MongoDB bump under the data directory is not always reversible, which makes "roll back to the previous tag" a lie for one class of failure |
-| 1.5 | **Run D16 in a container.** The two `.env` values have never been shown to arrive through compose interpolation | Gate-verified is not live-verified, and this is the one path a real deployment cannot skip |
-| 1.6 | **`deploy/README.md`**: the bootstrap log table's "nothing at all" row is wrong (it is also the correct output once the lines are removed, because `NotConfigured` logs at Debug); add `chmod 600` on `.env`; say how the household reaches the app at all; put three diagnosis commands at the top rather than line 300 | Free, and it is the file being read in the dark |
-
-✅ **The image-name mismatch is closed.** The repository was renamed to `woksin/Varde` on
-2026-08-10, so `publish.yml` — which derives the name from `$GITHUB_REPOSITORY` — now pushes exactly
-what `deploy/docker-compose.yml` pulls. No file edit was needed, and none should be added.
-
-**★ The marker.** A household can start using it for real after a Production stack is up, one whole
-path works in a browser, **one backup has been restored**, and one copy exists on another machine.
-Not before the restore — everything else on this list costs an evening to redo; the event store
-cannot be recovered, and the app's whole proposition is that the record accumulates.
+| 1.1 | **`Chores/Describe`** — the first move, what finished looks like, and **why**. `design/NEURODIVERGENCE.md` §3.2/§5.2 specify it completely: the command, the roles, `ChoreSteps.Most = 5`, and that steps **never** gate completion | It answers two distinct barriers — *"I don't know where to start"* and *"I didn't know what counted as finished"* — and the second is only safe to state precisely **because Varde has no quality scoring**. Add the **rationale** field in the same pass: autonomy support has four ingredients, Varde ships three, and *"providing rationale"* is the one with no field. «Så vi kan spise sammen ved bordet.» |
+| 1.2 | **`Calendar/Events/Reschedule` and `Recur` have no caller.** Verified by import path on 2026-08-10 — the detail screen offers cancel only | Two built, specced, proxied commands nobody can trigger. ⚠️ Check this by **import path**: a name search hits `ScheduleEventSheet` and `EventDetailPage`, and neither imports either command |
+| 1.3 | **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands |
+| 1.4 | **Estimated minutes as the default price of a chore** — a calculator in the form, **not a stored field** | D1's own stated cost, never addressed: a parent adjudicating *"what is emptying the dishwasher worth?"* every time. ⚠️ Do **not** store it: a stored estimate is one caller away from *"this should have taken ten minutes"*, and §4.12 warns that *"easy"* becomes an evaluation of the person the moment they find it hard. It must never reach a child's card |
+| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum |
+| 1.6 | **The payout queue can only be discharged in coins.** `RewardSettled` carries no settlement kind, though `RewardKind.SavingsGoal` exists | *"The blocker is frequently that nobody has coins."* A settlement the household cannot express is a queue that silently stops being used |
 
 ---
 
-## 2. Defects a person can reach today
+## 2. Waiting on the owner — none of these is an agent's call
 
-**None outstanding.** The three that were here — the task sheet inheriting the previous task's due
-date, a parent unable to add a PIN-less member against D12, and the chore dialog greying out Save
-with no explanation — all shipped on 2026-08-10. `Add.Pin` is now the codebase's **first nullable
-command property**, so "every command property is required" is no longer a safe assumption.
-Record → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).
+Three of them came out of the same design pass and are recorded where the work would start, in
+[`design/UX.md`](design/UX.md).
 
-⚠️ Newly found and **not** fixed: `Progression/Profile/Profile.ts` publishes two query routes with an
-empty roles array, generated from `MemberProfile`'s private `Compose`/`ComposeWithDefaults`. The same
-pattern was removed from `Rewards/Queue` today, and the fix is not the obvious one — a static local
-function lowers straight back to a private static. It needs a sweep across every `[ReadModel]` that
-has private statics.
+| | The question |
+|---|---|
+| 2.1 | **What replaces the profile week strip?** D3 rules out `3/3  2/2  1/3` — a completion rate and a trend about a person — and supplies nothing. [`agent-reports/2026-08-10-what-the-past-week-should-say.md`](agent-reports/2026-08-10-what-the-past-week-should-say.md) recommends dropping the grid entirely for a count-capped list, on the structural argument that a fixed frame with variable fill renders a quiet week as drawn emptiness. Its own runner-up is *show nothing beyond today* |
+| 2.2 | **What does a levels-off member's tile show on the shared display?** D11 settles that her level must not be shown and not what goes there instead. `FamilyView` says *Turned off* on a signed-in screen; on an always-on kitchen display that is a new decision |
+| 2.3 | **May the signed-out ambient screen serve per-member progress at all?** `Profile.Everyone` is `[Roles(...)]`, not anonymous. This is a security decision wearing a layout costume |
+| 2.5 | ⚠️ **`design/NEURODIVERGENCE.md` contradicts itself.** §4.18 and §3.8 want completion numbers *"kept on the parent's view"*; §6.13 bans by name a compliance score *"proposed in good faith as 'just for me to keep an eye on things'"*. The research report argues §6.13 should win. The corpus cannot hold both |
 
 ---
 
-## 3. Finish what is now unblocked
+## 3. Known and deliberately not scheduled
 
-- **The Cratis upgrade.** Everything else is on latest. Chronicle 16.20 fails 420 specs against Arc
-  21.0 and 34 against Arc 21.2, in the money slices, while both builds stay green and zero-warning.
-  **It needs a live stack to settle whether that is the harness or the behaviour** →
-  [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).
-- **The remaining integrator items**: `Sheet`/`CommandDialog` do not compose, so the two date fields
-  built for them are unused; the one-big-step primitive; the mirrored server limits.
-- ⚠️ **Two new duplications, both from the fourth `Usually` list and both worth fixing before they
-  spread further.** `browserToday()` is now a **third** private copy in Kitchen — it does not belong
-  in `kitchenDates.ts`, which is deliberately clock-free, so it needs a home of its own. And
-  `usuallyState.ts` carries a hand-ported copy of `OccasionExtensions._seasons`: three `(month, day)`
-  windows that exist in C# and in TypeScript with **nothing keeping them in step**, because the
-  windows are not on the wire. Specs pin all six boundaries from both sides so a C#-side change has
-  somewhere to go red — but that is documentation, not enforcement. The real fix is to put the season
-  on the wire.
-- **Look at the unicorn again.** It reads slightly stern at picker size, and it is the avatar most
-  likely to be chosen by the child this app is for.
+- **The Cratis upgrade** is blocked on a live stack: Chronicle 16.20 fails 420 specs against Arc 21.0
+  and 34 against Arc 21.2. Not a code change — a version-matrix problem.
+- **A backup has still never been restored.** Everything else in a deployment costs an evening to
+  redo; the event store cannot be recovered, and the app's whole proposition is that the record
+  accumulates. This is the one item on the whole plan that is unrecoverable if skipped.
+- **No calendar client has ever subscribed to the ICS feed.** The guard is verified against a live
+  Production run — no key 404, wrong key 404, right key 200 `text/calendar` — but every claim about
+  Google and Apple accepting the output is from documentation, not a device.
 
 ---
 
-## 4. Waiting on the owner — none of these is an agent's call
+## 4. Refused, on the record
 
-1. **`UX.md` §4.1 contradicts [D3](Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md).**
-   It specifies per-member XP bars and outstanding counts on the shared kitchen kiosk — ranking
-   household members against each other, on a wall. A design contract disagreeing with a settled ADR.
-2. **A child cannot reach her own notification settings.** The command permits her, the routing does
-   not, and the preference really does filter her inbox. Three shapes, and leaving it is the one state
-   that is definitely wrong → [`backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md`](backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md).
-3. **`Routines/Anchor` has Norwegian enum members** in generated code, against the English-only
-   invariant. Currently used as generated and glossed in both locale trees.
-4. **Is [D15](Decisions/DECIDED-D15-notifications-are-pull-only.md)'s scope right?** The dispatcher
-   and log channel were demoted to a diagnostic rather than deleted, and quiet hours is left needing
-   its own decision — retiring `QuietHoursSet` is an event-shape change, cheap now.
-5. **[D10](Decisions/DECIDED-D10-a-decline-is-free.md) contradicts itself.** It says a declined chore
-   leaves today's board *and* that completing it afterwards still works. Both hold in the backend;
-   neither is reachable together, because once the card is gone there is no surface to complete it
-   from. Accept that a decline is final for the day, keep the card visible but muted, or add a
-   bring-it-back event. The decline affordance shipped today makes this visible for the first time.
-6. **Eight nav pills on the house shell**, where D13 specified six. Nothing D13 forbids, but it is a
-   density change on a wall tablet nobody has looked at.
+Filed here so the next pass does not re-derive them in good faith.
 
----
-
-## 5. Deliberately not doing
-
-Kept because re-deciding these costs more than they do. Kubernetes, Loki/Tempo/Prometheus/Grafana, a
-hosted uptime monitor, a secret manager, a migration engine, blue-green, a staging environment,
-continuous deployment. **The monitor is a parent in the kitchen, with sub-minute latency.**
-
-Also not: `smoke.sh` in CI. It needs the dev seed and it *writes completions*, so pointing it at the
-household stack would put fabricated chores into a child's permanent history.
-
-Also not: HTTPS beyond `tls internal` or Tailscale. Spend ten minutes on the Caddyfile's commented
-Variant 2 and either promote it or write down that it did not work. **Do not** uncomment Variant 3 —
-publishing a household PIN to the internet removes the boundary the whole threat model rests on.
+- **Seasons.** A Season Level going 19 → 1 is a number on a child's screen going down, and D3 is
+  *nothing may decrease*. Every mitigation offered has the same *shape* as the streak's, and D11
+  already ruled on that shape: restraint cannot fix it, because the problem is structural rather than
+  presentational. The three problems seasons were recruited to solve are gone — the treadmill died
+  with D1, and the return cost is already zero, because nothing decays, expires or turns red.
+- **Any parent-facing view of how a child is doing.** It will be proposed the day the parent home
+  exists, in good faith, as *"just so I can keep an eye on things."* A trend creates a baseline, a
+  baseline creates a deviation, and a deviation gets used in an argument — and during burnout a chart
+  presents lost *capability* as declining *effort*. The one allowed shape is already carved out: a
+  line in the **chore catalogue**, about the **chore** — «Denne har stått på tavla i fire uker uten å
+  bli gjort.» Never on a member's board, never with a name first, never a count.
+- **Notifications through the self-hoster's back door** — ntfy, Gotify, a Home Assistant webhook, a
+  Telegram bot, a nightly digest e-mail. ⚠️ **This is the refusal most likely to be routed around**,
+  because D15 argues against Web Push *specifically* and none of that machinery applies to
+  `curl -d … ntfy.sh/varde`. The reasoning does not depend on the transport: *to a monotropic person
+  an interruption is not a nudge, it is the destruction of a state that costs as much to rebuild as
+  it cost to enter.* And the asymmetry settles it — the failure mode of pull-only is a parent
+  forgetting to look, which a better badge fixes; the failure mode of push is the family muting the
+  app, which nothing fixes and which is invisible until the app is already dead.
+- **A chore two people do together** is *not* refused, but it is last. Nothing in Varde serves
+  relatedness and it is the need a family app is uniquely placed to serve — but a household of three
+  has few genuinely shared jobs, and if the card ever shows who ticked and who did not it is a
+  compliance surface with a warm name. Cooperative only; never a compete type.
