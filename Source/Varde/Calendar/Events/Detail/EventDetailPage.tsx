@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Guid } from '@cratis/fundamentals';
-import { EmptyState, PageShell } from 'Components';
+import { EmptyState } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
@@ -92,9 +92,7 @@ export const EventDetailPage = () => {
 
     if (isReadable && !view.exists && detail.isPerforming) {
         return (
-            <PageShell variant={surface}>
-                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
-            </PageShell>
+            <EmptyState icon='clock' size='lg' title={strings.common.checking} />
         );
     }
 

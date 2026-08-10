@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { DateOnly } from '@cratis/fundamentals';
-import { EmptyState, PageShell } from 'Components';
+import { EmptyState } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
@@ -83,9 +83,7 @@ export const CalendarWeekPage = () => {
     const hasArrived = Array.isArray(week.data?.days);
     if (!hasArrived && week.isPerforming) {
         return (
-            <PageShell variant={surface}>
-                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
-            </PageShell>
+            <EmptyState icon='clock' size='lg' title={strings.common.checking} />
         );
     }
 

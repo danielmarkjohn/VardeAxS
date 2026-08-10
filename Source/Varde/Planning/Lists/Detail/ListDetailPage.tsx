@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
-import { EmptyState, PageShell } from 'Components';
+import { EmptyState } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
@@ -200,20 +200,18 @@ export const ListDetailPage = () => {
 
     if (!hasLoaded(list.data)) {
         return (
-            <PageShell variant={variant}>
-                <EmptyState
-                    icon={list.isPerforming ? 'clock' : 'basket'}
-                    size='lg'
-                    title={
-                        list.isPerforming
-                            ? strings.planning.list.loading
-                            : strings.planning.list.notFound
-                    }
-                    description={
-                        list.isPerforming ? undefined : strings.planning.list.notFoundHelp
-                    }
-                />
-            </PageShell>
+            <EmptyState
+                icon={list.isPerforming ? 'clock' : 'basket'}
+                size='lg'
+                title={
+                    list.isPerforming
+                        ? strings.planning.list.loading
+                        : strings.planning.list.notFound
+                }
+                description={
+                    list.isPerforming ? undefined : strings.planning.list.notFoundHelp
+                }
+            />
         );
     }
 
