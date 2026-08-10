@@ -153,19 +153,20 @@ export const houseNavItems: readonly HouseNavItem[] = [
  * falling off the parent tables. Several views nest a second `PageShell` inside this one, so the
  * kiosk gutter was being subtracted from 760 px twice.
  *
- * **Why `'desktop'` rather than `'kiosk'`, which is the same-named variant.** The `kiosk` variant is
- * `overflow-hidden` by design — it is the always-on board, which must never scroll because nobody
- * standing at a fridge discovers content below the fold. A week grid, a list of routine steps and a
- * shopping list are all longer than one screen, so a shell that cannot scroll would trade clipping
- * at the right edge for clipping at the bottom. `desktop` scrolls, and its `72rem` cap re-read at a
- * 20 px root is 1440 px: the full width of a wall tablet, still bounded on a large monitor so prose
- * never runs to an unreadable line length.
+ * **The real gap was in `PageShell`, not here.** `contentWidths.kiosk` was already `'100%'` — the
+ * right number all along. But selecting that width also selected `overflow-hidden`, because width
+ * and scrolling were welded into one variant; and this shell cannot refuse to scroll, since a week
+ * grid, a list of routine steps and a shopping list are each longer than one screen. Faced with
+ * "full width but clipped at the bottom" or "scrolls but 760 px", both shells took the second. The
+ * variant is split now: `'wall'` is the kiosk's width and gutters with scrolling, and `'kiosk'`
+ * stays what it always was — the always-on board, which must never scroll because nobody standing
+ * at a fridge discovers content below the fold.
  *
  * @param surface The device's persisted surface mode.
  * @returns The page layout to draw.
  */
 export const houseShellVariantFor = (surface: SurfaceMode): PageShellVariant =>
-    surface === 'phone' ? 'phone' : 'desktop';
+    surface === 'kiosk' ? 'wall' : surface;
 
 /** Why a household screen is or is not being rendered. */
 export type HouseAccess =

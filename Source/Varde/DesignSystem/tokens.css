@@ -75,7 +75,28 @@
   --text-home-display--line-height: 1.1;
   --text-home-display--letter-spacing: -0.025em;
 
-  --text-home-hero: 4.5rem;                   /* 72px — kiosk level number, kiosk clock */
+  /* 60px — the largest size WORDS are set in. Kiosk page titles, and any
+   * sentence a wall tablet has to carry across the room.
+   *
+   * It exists because the step from `display` to `hero` was 3rem to 4.5rem with
+   * nothing between, so anything that wanted "bigger than display" reached for
+   * `hero` and got a token built for a single glyph run. Leading is 1.2 rather
+   * than hero's 1, and tracking is deliberately looser than `display`: Lexend's
+   * wide default spacing is why the face was chosen, and tightening it back up
+   * costs a developing reader exactly what the typeface was bought for. */
+  --text-home-display-l: 3.75rem;
+  --text-home-display-l--line-height: 1.2;
+  --text-home-display-l--letter-spacing: -0.015em;
+
+  /* 72px — kiosk level number, kiosk clock.
+   *
+   * ⚠ ONE GLYPH RUN THAT NEVER WRAPS. `line-height: 1` leaves no room between
+   * line boxes, so the moment this is applied to something that takes two lines
+   * the ink physically overlaps — measured on the routine sentence at the kiosk
+   * root: 106px of ink in a 90px line box, which reads as a rendering fault
+   * rather than as a type choice. A number and a clock cannot wrap, which is why
+   * it has never shown up here. Words want `--text-home-display-l`. */
+  --text-home-hero: 4.5rem;
   --text-home-hero--line-height: 1;
   --text-home-hero--letter-spacing: -0.03em;
 

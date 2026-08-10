@@ -127,9 +127,10 @@ export const isAdministrator = (role: MemberRole | undefined): boolean =>
  * `/parent/rewards` and `/parent/kitchen` all lost their right-hand columns off the edge on the
  * kiosk: an admin table was being asked to fit a handset.
  *
- * `desktop` is the layout that scrolls and is wide; re-read at a 20 px root its `72rem` cap is
- * 1440 px. The `kiosk` variant is not an option here for the reason the old comment gave and got
- * half right — it is `overflow-hidden`, which is the wrong shape for a table.
+ * `'wall'` is the kiosk's full width and gutters, and it scrolls. The old comment here got half of
+ * this right — it correctly refused the `kiosk` variant, which is `overflow-hidden` and the wrong
+ * shape for a table — and then took the phone's column as the only alternative, because until
+ * `'wall'` existed there was no other. Width and scrolling were one knob.
  *
  * The same mapping is in `houseShellState.houseShellVariantFor`, and the full reasoning is written
  * out there. Two copies rather than one shared helper, for the reason decision D13 gives about the
@@ -140,7 +141,7 @@ export const isAdministrator = (role: MemberRole | undefined): boolean =>
  * @returns The page layout to draw.
  */
 export const parentShellVariantFor = (surface: SurfaceMode): PageShellVariant =>
-    surface === 'phone' ? 'phone' : 'desktop';
+    surface === 'kiosk' ? 'wall' : surface;
 
 /** Why a screen is or is not being rendered. */
 export type ShellAccess =
