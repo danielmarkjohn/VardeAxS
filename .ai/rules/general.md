@@ -198,3 +198,18 @@ wins.
   back. Absent that, say *not verified* — never *not implemented*.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
+- ⚠️ **A decision is not landed until a person can reach it.** The failure mode this project keeps
+  producing is not a broken rule — it is a rule that works perfectly and has no way in. Found three
+  times in one day:
+  - **D10** — a decline costs nothing. The slice is built, specced, and `Board.cs` already filters a
+    set-aside chore off the board. **No `.tsx` called it**, so every card offered only *done*.
+  - **D12** — a member may have no credential. `Pin.WasGiven(Pin?)` takes a nullable and the
+    localized refusal exists. **The form gated Save on typing a PIN.**
+  - Notification preferences are `[Roles(Child, Parent, Administrator)]` and really do filter a
+    child's inbox. **The screen is routed parent-only.**
+
+  **No gate here can see this.** The specs prove the command works, the build proves it compiles, and
+  `smoke.sh` proves the route answers over HTTP — none of them asserts that a person holding a tablet
+  can get to it. So when a decision lands, the last check is not a green suite: it is naming the
+  screen, the control, and the role of the human who taps it. If you cannot, the decision is
+  documentation.
