@@ -55,6 +55,44 @@ deciding rather than defaulting. ⚠️ Note also that the evidence for Lexend i
 proficiency is largely the designer's own and not independently replicated, so "it is the
 accessibility font" is not by itself the argument.
 
+## ✅ Rows 2 and 6 fixed, and row 3's premise corrected
+
+**`Sheet` has a real focus trap** — `Components/focusTrap.ts`, 30 specs, verified in Chrome by
+driving it from the keyboard. Hand-rolled rather than `inert`, and the reason is worth keeping:
+`inert` must go on the **ancestors** of the open dialog, and a `Sheet` renders *inline inside the
+page it covers*, so using it would mean portalling all thirteen sheets to `document.body`. Three
+further defects surfaced while fixing it — the effect depended on `onClose`, an inline arrow at most
+call sites, so it re-ran on every render of the page above and re-focused the panel out from under
+whatever was being typed; two sheets' `autoFocus` was being stolen; and Escape while a `Select`
+overlay was open closed the whole sheet.
+
+**`EmptyState` takes a `headingLevel`**, defaulting to `h2`. The split was measured, not guessed: of
+51 call sites, **40 are inline** inside a page that already has an `h1`, and 11 are the whole page.
+Tying the level to `size` was considered and rejected — it sorts today's callers correctly and would
+silently restructure the outline the first time an inline panel was made roomier.
+
+⚠️ **Row 3's `IconButton` suspicion was wrong, and it was settled by measurement.**
+`px-0 aspect-square` over `min-h-*` produces a **square** in Chrome at every size — 44, 64 and 88,
+each matching its `--spacing-tap*` token exactly. No 26 × 44 box exists and nothing was changed.
+`scripts/measure-iconbutton.mjs` is committed so this is re-measured rather than re-reasoned.
+
+## Still open, with the call sites named
+
+**Eleven `EmptyState` call sites want `headingLevel='h1'`** — they are the whole page, so there is
+currently no `h1` at all. Three are states a household sits in: `AppShell.tsx:136` (refusal),
+`HouseShell.tsx:134` (locked refusal), `Planning/Lists/Detail/ListDetailPage.tsx:200` (list not
+found). Eight are pre-query placeholders: `AppShell.tsx:196`, `HouseShell.tsx:188`,
+`.frontend/App.tsx:47`, `Chores/Board/BoardPage.tsx:285`, `Calendar/Agenda/AgendaPage.tsx:80`,
+`Calendar/Week/CalendarWeekPage.tsx:96`, `Calendar/Events/Detail/EventDetailPage.tsx:99`,
+`Routines/Today/RoutineTodayPage.tsx:174`.
+
+**The three `h1 → h3` skips are not reachable from `EmptyState`** — each is a card title in a screen,
+and the fix is `h3` → `h2` in place: `Chores/Catalog/ChoresView.tsx:156`,
+`Rewards/Catalog/RewardsView.tsx:118`, `Kitchen/Usually/UsuallyView.tsx:102` and `:138`.
+
+**Row 4 is confirmed by measurement**: the `Sheet` close button is `size='md'` = 44 px and appears on
+`/house/today`, a child surface with a 64 px floor.
+
 ## ✅ Fixed the same day
 
 - **`--home-text-tertiary` failed AA on fifteen of sixteen light surfaces**, passing only on pure
