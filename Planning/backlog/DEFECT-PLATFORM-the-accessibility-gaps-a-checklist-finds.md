@@ -110,3 +110,33 @@ measure to `100%`.
 
 **Size by:** rows 1, 5 and 6 are single edits. Row 2 is a real component change. Row 4 is a pass over
 one shell. Rows 3 and the Lexend question are design decisions first.
+
+## ⚠️ A related claim from the design audit was wrong, and the correction is the useful part
+
+The design-system pass reported that `ProfilePage` and `ShowcasePage` passed `variant={surface}` and
+therefore **lost everything below the fold on the kiosk**, citing `PageShell`'s own documentation that
+content past the fold there "does not exist". It was inferred from that documentation and never
+observed.
+
+**It is not true at the app root.** `#root` is `min-height: 100dvh` (`.frontend/index.css:82–84`),
+not a fixed height, so the `overflow-hidden` box grows past the viewport and the **document** scrolls
+instead. Measured in Chrome at 1280 × 800: `window.scrollTo(0, 99999)` moved **1096 of 1096** possible
+pixels on `/progress` and **658 of 658** on `/rewards`. These two mount directly under `main` rather
+than inside a shell, which is what makes them different from the six views where the same shape
+genuinely did clip.
+
+Both moved to `variant='wall'` anyway, and the reason is worth keeping: asking for the board's
+non-scrolling layout on a page that is not the board is wrong on its own terms, and it becomes a live
+clip the moment any ancestor bounds the height.
+
+**What was actually costing content was the layout.** `/progress` was **1896 px** tall and is now
+1296; `/rewards` was 1458 and is now 1040. Both were phone screens stretched across a 1180 px column —
+progress spent 620 px on four centred lines before the first fact. What sat below the fold was the
+day's completions, every preference switch, the saving goal and the whole locked band.
+
+⚠️ **`HouseholdView`'s kiosk table defect was also not real.** Measured 1178 px of table in a 1178 px
+box at 1280 × 800, and 922 in 922 at 1024 × 768. The audit reasoned by analogy from `ChoresView`'s
+eight-column table because the two share cell helpers; this one has four columns. Nothing was changed.
+
+**The honest gap:** none of this is covered by a spec. The layout decisions live in JSX rather than in
+a state module, so nothing in either suite goes red if the `wall` variant is reverted tomorrow.
