@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
-import { EmptyState, PageShell } from 'Components';
+import { Button, EmptyState, PageShell } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useQueryReach } from '../../useQueryReach';
 import {
     capInForce,
     opensStepsByDefault,
@@ -19,7 +20,13 @@ import { hasLoaded } from '../../Progression/Profile/profileState';
 import { Complete, type ChoreCompleted } from '../Complete/Complete';
 import { Decline, type ChoreSetAsideForToday } from '../Decline/Decline';
 import { ForMember as BoardForMember } from './Board';
-import { buildBoard, capBoard, type BoardCard, type BoardSignals } from './boardState';
+import {
+    boardGate,
+    buildBoard,
+    capBoard,
+    type BoardCard,
+    type BoardSignals,
+} from './boardState';
 import { BoardView } from './BoardView';
 
 /*
@@ -122,7 +129,11 @@ export const BoardPage = () => {
      * `BoardCap` is answered entirely here — see `capBoard` for why that one has to be in the
      * browser when its neighbours are on the server.
      */
-    const { preferences: shape, isLoading: shapeIsLoading } = useMemberPresentation();
+    const {
+        preferences: shape,
+        isLoading: shapeIsLoading,
+        refresh: refreshShape,
+    } = useMemberPresentation();
     const [complete] = Complete.use();
 
     /*
@@ -328,15 +339,93 @@ export const BoardPage = () => {
      */
     const shapeSettled = hasResolved(shape) || !shapeIsLoading;
 
-    if (!hasLoaded(profile.data) || !shapeSettled) {
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * ⚠ **The guard above is correct and was defeated one layer down.** `!shapeIsLoading` lets the
+     * board through as soon as the preferences query stops performing — which covers a query that
+     * came back refused and is closed for a query that never came back at all, because Arc's
+     * `useQuery` swallows a transport failure and leaves `isPerforming` true for ever. The board's
+     * own author predicted this failure and built the hatch; the library holds it shut. The
+     * mechanism, the citations and why a deadline is the only instrument available are in
+     * `queryReachState.ts`.
+     *
+     * All three of the screen's queries are watched through one expression, and `board.isPerforming`
+     * is in it for a case worse than the stall: a REFRESH that fails leaves the last board on screen
+     * with `isPerforming` stuck true, so the tablet shows a stale board that looks completely
+     * current. That is the failure a child cannot see and would not think to doubt.
+     */
+    const waitingOnTheHouse =
+        board.isPerforming || !hasLoaded(profile.data) || !shapeSettled;
+    const reach = useQueryReach(waitingOnTheHouse);
+
+    /*
+     * Whether the board query has ever come back for THIS member.
+     *
+     * ⚠ Nothing else can answer that question. `BoardEntry.ForMember`'s default value is `[]`, and a
+     * query that has not answered, a query that failed, and a Saturday with nothing scheduled are
+     * the same empty array — so an emptiness the screen has not earned the right to describe is
+     * indistinguishable from one it has. `isPerforming` going false once is the only evidence that a
+     * real answer arrived; see `mayClaimNothingToday`.
+     *
+     * A ref keyed on the member rather than state, so a member switch un-earns it without an effect
+     * whose ordering against the query's own would decide whether the next child is told her board
+     * is empty. It only ever moves one way within a member, and it is derived entirely from this
+     * render's own values.
+     */
+    const answeredFor = useRef<string | undefined>(undefined);
+    if (!board.isPerforming) answeredFor.current = memberKey;
+    const boardHasAnswered = answeredFor.current === memberKey;
+
+    /*
+     * The recovery is a person tapping, and deliberately not a retry loop. A board that re-queries
+     * on a timer looks identical whether it is working or not, which is how this defect got here;
+     * one control, in one place, that either fills the screen or does not is legible from across a
+     * kitchen. All three go together, because a board without a profile is a header of `undefined`.
+     */
+    const onTryAgain = useCallback(() => {
+        void Promise.all([
+            refresh.current.board({ memberId }),
+            refresh.current.profile({ memberId }),
+            refreshShape(),
+        ]);
+    }, [memberId, refreshShape]);
+
+    const gate = boardGate({
+        profileHasLoaded: hasLoaded(profile.data),
+        shapeSettled,
+        reach,
+    });
+
+    if (gate !== 'board') {
         return (
             <PageShell variant={surface}>
-                <EmptyState
-                    icon='clock'
-                    title={strings.app.loading}
-                    size='lg'
-                    headingLevel='h1'
-                />
+                {gate === 'waiting' ? (
+                    <EmptyState
+                        icon='clock'
+                        title={strings.app.loading}
+                        size='lg'
+                        headingLevel='h1'
+                    />
+                ) : (
+                    <EmptyState
+                        icon='wifi-off'
+                        title={strings.chores.board.noAnswer.title}
+                        description={strings.chores.board.noAnswer.hint}
+                        size='lg'
+                        headingLevel='h1'
+                        action={
+                            <Button
+                                variant='primary'
+                                size={surface === 'kiosk' ? 'kiosk' : 'child'}
+                                iconLeft='repeat'
+                                onClick={onTryAgain}
+                            >
+                                {strings.common.tryAgain}
+                            </Button>
+                        }
+                    />
+                )}
             </PageShell>
         );
     }
@@ -351,6 +440,9 @@ export const BoardPage = () => {
             surface={surface}
             levellingUp={levellingUp}
             error={error}
+            unreachable={reach === 'unreachable'}
+            boardHasAnswered={boardHasAnswered}
+            onTryAgain={onTryAgain}
             onComplete={card => void onComplete(card)}
             onDecline={card => void onDecline(card)}
             onOpenProfile={() => navigate('/progress')}

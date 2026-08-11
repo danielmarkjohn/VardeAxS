@@ -57,7 +57,8 @@ export type IconName =
     | 'wrench'
     | 'hammer'
     | 'box'
-    | 'anchor';
+    | 'anchor'
+    | 'wifi-off';
 
 /**
  * Path geometry per icon, drawn on a 24×24 grid with a 2 px stroke so it stays
@@ -272,6 +273,19 @@ const paths: Record<IconName, ReactNode> = {
             <circle cx='12' cy='5' r='2.2' />
             <path d='M12 7.2V21M8 10.5h8' />
             <path d='M3.8 14.5a8.2 8.2 0 0 0 16.4 0' />
+        </>
+    ),
+    // The connection glyph, struck through — the same slash `bell-off` uses, so "this one is off"
+    // reads the same way twice. Drawn for the one screen a child meets it on: three arcs and a dot
+    // are recognisable at 80 px from across a kitchen, and the arcs are kept short enough that the
+    // slash cuts all of them rather than clipping a corner.
+    'wifi-off': (
+        <>
+            <path d='M2.5 8.6a15.5 15.5 0 0 1 19 0' />
+            <path d='M5.8 12.4a10.5 10.5 0 0 1 12.4 0' />
+            <path d='M9 16.1a5.5 5.5 0 0 1 6 0' />
+            <path d='M12 19.6h.01' />
+            <path d='M3.5 3.5 20.5 20.5' />
         </>
     ),
 };

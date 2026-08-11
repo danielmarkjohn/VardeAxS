@@ -38,6 +38,35 @@ const common = {
         startOver: 'Start over',
     },
 
+    /**
+     * What a screen says when a query has stopped answering.
+     *
+     * ⚠ **This is about the wire and never about a rule.** A server that refused something says so
+     * itself, already localized, and that sentence is shown verbatim through `commandProblems`. This
+     * group is for the case where the server said *nothing* — see `queryReachState.ts` for why the
+     * app cannot tell that apart from success without a clock.
+     *
+     * `line` is deliberately the same sentence as `identity.signIn.unavailable`, word for word. That
+     * screen has been the only place in the app that could name this condition, and a household that
+     * has read it once on the sign-in screen should meet the same words everywhere else rather than
+     * a second phrasing of the same fact. The two want to become one key the next time somebody owns
+     * both files.
+     *
+     * Declarative, like `draft` above: it states where the world is and stops. Not "Something went
+     * wrong", which is both vaguer and an accusation of the app, and not a question.
+     */
+    noAnswer: {
+        line: 'Cannot reach the house server.',
+        /**
+         * Added under `line` where a screen is already showing data.
+         *
+         * The important half: the numbers on screen are real, they were true, and they are no longer
+         * being kept up to date. A screen that looks current and is not is the failure this whole
+         * notice exists to make visible.
+         */
+        stale: 'What is on this screen may be out of date.',
+    },
+
     language: {
         label: 'Language',
         /**

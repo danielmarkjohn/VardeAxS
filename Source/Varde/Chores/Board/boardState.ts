@@ -52,6 +52,7 @@
 import type { ChoreStatus } from 'Components';
 
 import { ChoreKind } from '../ChoreKind';
+import type { QueryReach } from '../../queryReachState';
 import type { BoardEntry } from './Board';
 
 /**
@@ -451,6 +452,47 @@ export const isDayComplete = (groups: BoardGroups): boolean =>
 export const isBoardBare = (groups: BoardGroups): boolean =>
     groups.due.length === 0 && groups.done.length === 0;
 
+/** What the board knows about its own emptiness, beyond the cards themselves. */
+export interface EmptyBoardClaim {
+    /** The board query has come back at least once for this member. */
+    readonly boardHasAnswered: boolean;
+    /** The house has stopped answering. */
+    readonly unreachable: boolean;
+    /** The household has already explained this empty board its own way. */
+    readonly hasPeriodBanner: boolean;
+}
+
+/**
+ * Whether the board is allowed to say that nothing is on it today.
+ *
+ * ⚠ **An unanswered query and an empty Saturday are the same array**, and this is the guard between
+ * them. `BoardEntry.ForMember`'s generated default value is `[]`, so a board query that has not
+ * answered — or that failed at the transport and therefore never will (`queryReachState.ts`) —
+ * hands the screen exactly what a genuinely quiet day hands it. Left alone, the screen reads that
+ * silence as a fact and tells a seven-year-old she has no chores today: not a spinner she can see is
+ * wrong, but a confident false statement she has no way to doubt.
+ *
+ * Measured in a browser before this existed: with the board query blocked and the other two
+ * answering, the tablet showed «Ingenting står på tavla i dag. Tavla fylles på igjen i morgen.»
+ * over a fully-drawn header. Nothing on screen suggested anything was wrong.
+ *
+ * It is the same refusal `Chores/Ceiling/weeklyCeilingState` makes about money — *"a figure that is
+ * not there must not be reported as a zero"* — applied to the count of a child's work.
+ *
+ * `hasPeriodBanner` is the older half of the rule and unrelated to the wire: when the household has
+ * declared itself away, the banner is the whole explanation, and two explanations for one empty
+ * screen is worse than either.
+ *
+ * @param groups The three bands, after capping.
+ * @param claim What the screen knows about where that emptiness came from.
+ * @returns Whether to draw the "nothing today" state.
+ */
+export const mayClaimNothingToday = (groups: BoardGroups, claim: EmptyBoardClaim): boolean =>
+    isBoardBare(groups) &&
+    claim.boardHasAnswered &&
+    !claim.unreachable &&
+    !claim.hasPeriodBanner;
+
 /**
  * The two per-member switches the board header has to consult before it draws anything.
  *
@@ -490,3 +532,58 @@ export const boardChrome = (preferences: ChromePreferences): BoardChrome => ({
     showsFlame: preferences.showsStreak,
     showsLadder: preferences.showsLevels,
 });
+
+/** What the board draws instead of the board, when it cannot draw the board yet. */
+export type BoardGate =
+    /** Her answers are in hand. Draw it. */
+    | 'board'
+    /** Something is still on its way, and recently enough to be worth waiting for. */
+    | 'waiting'
+    /** Nothing is coming. Say so, and offer the way back. */
+    | 'noAnswer';
+
+/** What the page knows at the moment it decides. */
+export interface BoardGateSignals {
+    /** Her standing has arrived. The header cannot be drawn at all without it. */
+    readonly profileHasLoaded: boolean;
+    /** Her own settings have either arrived or stopped coming. */
+    readonly shapeSettled: boolean;
+    /** Whether everything the screen is short of is still plausibly on its way. */
+    readonly reach: QueryReach;
+}
+
+/**
+ * Whether to draw the board, keep waiting, or say the house is not answering.
+ *
+ * ── The ruling this encodes ──────────────────────────────────────────────────────────────────────
+ *
+ * *A board that is briefly wrong is recoverable; a board that never arrives is not.* That sentence
+ * was already written on `BoardPage`, above a guard that let the board through on default
+ * preferences as soon as the preferences query stopped performing. The guard is right and it was
+ * defeated one layer down: Arc swallows a query's transport failure and leaves `isPerforming` true
+ * for ever (`queryReachState.ts`), so a preferences query that **never came back** never stopped
+ * performing, and the escape hatch written for exactly this case was closed for the case that
+ * matters most. `reach` is what re-opens it.
+ *
+ * ── Why the profile is treated differently from the preferences ──────────────────────────────────
+ *
+ * Falling through on defaults is only honest where a default is a real answer. It is for the
+ * preferences: every one of the twelve has a household default, and a member who asked for one card
+ * seeing six is the recoverable wrongness the ruling licenses. It is not for the profile —
+ * `MemberProfile`'s `defaultValue` is `{}`, so there is no level, no experience and no balance to
+ * draw, and `BoardView` would render a header made of `undefined`. A wrong board is recoverable; an
+ * invented one is not, so a missing profile gets the honest screen instead.
+ *
+ * ⚠ **`'waiting'` must never be reachable for ever.** That is the whole defect this closes, and the
+ * only thing standing between it and a permanent spinner is that `reach` eventually stops being
+ * `'waiting'` on its own. Any future condition added here has to be one that a deadline can end.
+ *
+ * @param signals What the page knows.
+ * @returns Which of the three screens to draw.
+ */
+export const boardGate = (signals: BoardGateSignals): BoardGate => {
+    if (signals.profileHasLoaded && signals.shapeSettled) return 'board';
+    if (signals.reach !== 'unreachable') return 'waiting';
+
+    return signals.profileHasLoaded ? 'board' : 'noAnswer';
+};

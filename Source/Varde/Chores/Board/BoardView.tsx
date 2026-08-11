@@ -8,6 +8,7 @@ import {
     cn,
     EmptyState,
     LevelBadge,
+    NoAnswerNotice,
     PageShell,
     pressable,
     StreakFlame,
@@ -22,7 +23,13 @@ import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/Per
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups, ChoreGuidance } from './boardState';
-import { boardChrome, guidanceIsOpen, isBoardBare, isDayComplete, totalsFor } from './boardState';
+import {
+    boardChrome,
+    guidanceIsOpen,
+    isDayComplete,
+    mayClaimNothingToday,
+    totalsFor,
+} from './boardState';
 
 /** Props for {@link BoardView}. */
 export interface BoardViewProps {
@@ -78,6 +85,24 @@ export interface BoardViewProps {
     onSignOut: () => void;
     /** A completion that came back rejected, in words. */
     error?: string;
+    /**
+     * The house has stopped answering, so what is drawn below may be old or missing.
+     *
+     * Distinct from {@link error}, and the two can be true at once. `error` is a verdict the server
+     * gave about one tap; this is the absence of any verdict at all, about the whole screen. See
+     * `queryReachState.ts` for why the app cannot tell that apart from success without a clock.
+     */
+    unreachable?: boolean;
+    /**
+     * Whether the board query has come back at least once for this member.
+     *
+     * ⚠ Load-bearing, and it is not the same question as "are there any cards". An unanswered board
+     * query and an empty Saturday both arrive as `[]`; without this the screen states the second
+     * when it means the first. See `mayClaimNothingToday`.
+     */
+    boardHasAnswered?: boolean;
+    /** Called when the member asks the board to try the house again. */
+    onTryAgain?: () => void;
 }
 
 /**
@@ -108,12 +133,14 @@ export const BoardView = ({
     onOpenParentScreens,
     onSignOut,
     error,
+    unreachable = false,
+    boardHasAnswered = true,
+    onTryAgain,
 }: BoardViewProps) => {
     const kiosk = surface === 'kiosk';
     const progress = levelProgressOf(profile);
     const totals = totalsFor(groups.done);
     const dayComplete = isDayComplete(groups);
-    const bare = isBoardBare(groups);
     const chrome = boardChrome(profile);
 
     /*
@@ -279,6 +306,17 @@ export const BoardView = ({
                         {error}
                     </p>
                 )}
+
+                {/* Under the failure line rather than over it: a message about the tap she just
+                    made comes before a message about the house, and the order is fixed so the
+                    board never rearranges itself around which of the two happens to be showing. */}
+                {unreachable && (
+                    <NoAnswerNotice
+                        message={strings.chores.board.noAnswer.title}
+                        onTryAgain={onTryAgain}
+                        size={buttonSize}
+                    />
+                )}
             </header>
 
             {/* On the kiosk the board should not scroll, but clipping a chore out of existence is
@@ -289,7 +327,13 @@ export const BoardView = ({
                     ("nothing due today") would be the wrong half of the truth. */}
                 {period && <PeriodBanner banner={period} surface='board' size='lg' />}
 
-                {bare && !period && (
+                {/* ⚠ The three conditions on this one are the sharpest part of the screen, and the
+                    rule is in `mayClaimNothingToday` where it is specced rather than inline here. */}
+                {mayClaimNothingToday(groups, {
+                    boardHasAnswered,
+                    unreachable,
+                    hasPeriodBanner: Boolean(period),
+                }) && (
                     <EmptyState
                         icon='calendar'
                         title={strings.chores.board.nothingToday}

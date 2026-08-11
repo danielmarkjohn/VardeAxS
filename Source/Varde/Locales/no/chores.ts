@@ -137,6 +137,22 @@ const chores = {
         nothingTodayHint: 'Tavla fylles på igjen i morgen.',
         /** Sier hva hun skal gjøre, aldri hva som gikk galt. Feilen er ikke hennes. */
         completionFailed: 'Det gikk ikke. Prøv en gang til.',
+
+        /* ── Når tavla aldri kommer ───────────────────────────────────────────────────────────
+         *
+         * En annen stemme enn `common.noAnswer`, som sier «Får ikke kontakt med hjemmeserveren.» —
+         * sant, men «hjemmeserveren» er ikke et ord en sjuåring har. Hele begrunnelsen står i
+         * `en/chores.ts`. Kort: første linje sier at feilen er et sted som ikke er henne, andre
+         * linje er det eneste hun kan gjøre noe med — og den gir to utveier, ikke én.
+         *
+         * ⚠ Aldri «laster», aldri «et øyeblikk». Poenget er nettopp at appen har sluttet å påstå at
+         * det kommer et svar.
+         */
+        noAnswer: {
+            title: 'Tavla får ikke kontakt med huset.',
+            hint: 'Prøv igjen, eller spør en voksen.',
+        },
+
         /** Den ene gullinja under toppen etter et nytt nivå. Borte igjen etter 1,4 sekunder. */
         levelUp: 'Nivå {level}!',
         /** Merkelapp på penger en voksen fortsatt skylder. Aldri «saldo» — de har ikke flyttet seg. */
