@@ -39,7 +39,7 @@ public class and_a_treat_has_already_taken_part_of_what_was_earned : Specificati
             new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(60)));
     }
 
-    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, new RewardAmount(50)));
+    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, new RewardAmount(50), SettlementKind.Cash));
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 

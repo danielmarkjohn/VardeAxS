@@ -1,5 +1,7 @@
 import type { DateOnlyLike } from 'Locales/dates';
 
+import { SettlementKind } from '../RewardId';
+
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
  * Pure state for the payout queue.
@@ -181,14 +183,51 @@ export interface PaydayEntryLike extends QueueEntryLike {
     readonly memberId: MemberIdLike;
 }
 
-/** One member's place in today's payday: who, and how much a parent says they handed over. */
+/*
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ * How a debt was settled.
+ * ─────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * ⚠ NOTHING HERE SELECTS A MECHANISM THE APP THEN PERFORMS. The app does not move money and never
+ * will; the choice is a parent saying what they did in the kitchen, and the only thing that changes
+ * is what gets written down. See the remarks on `SettlementKind` in the C#.
+ *
+ * The screen keys on a string rather than on the generated numeric enum, because that is what a
+ * `SegmentedControl` speaks and because `'savings'` in a spec failure reads as itself while `2` does
+ * not. The conversion happens once, in `paydayPlan`, on the way to the wire.
+ */
+
+/** How a parent says they settled, as this screen holds it. */
+export type SettlementChoice = 'cash' | 'savings';
+
+/**
+ * What every row starts on.
+ *
+ * Coins, because that is the common case, and a row a parent has not touched must cost them no taps
+ * at all. The whole point of the alternative is to unblock the Saturdays when there is no cash in
+ * the house — not to make the ordinary Saturday into a form.
+ */
+export const defaultSettlementChoice: SettlementChoice = 'cash';
+
+/**
+ * The value the command carries for a choice.
+ *
+ * @param choice What the parent picked.
+ * @returns The settlement kind to send.
+ */
+export const settlementKindOf = (choice: SettlementChoice): SettlementKind =>
+    choice === 'savings' ? SettlementKind.savings : SettlementKind.cash;
+
+/** One member's place in today's payday: who, how much, and how a parent says they settled it. */
 export interface PaydayLine {
     /** Who is being settled. */
     readonly memberId: string;
     /** What they are shown as, so an outcome can be reported by name. */
     readonly name: string;
-    /** What the parent says changed hands, in whole kroner. */
+    /** What the parent says was settled, in whole kroner. */
     readonly amount: number;
+    /** How the parent says they settled it. */
+    readonly kind: SettlementKind;
 }
 
 /**
@@ -208,12 +247,15 @@ export interface PaydayLine {
  * @param entries The queue, in the order it was received.
  * @param amounts What the parent has typed, keyed by member id. A member with no entry here is taken
  * to be settling their whole balance, which is what the field is pre-filled with.
+ * @param choices How the parent says they settled, keyed by member id. A member with no entry here
+ * is taken to have been handed coins — the row's own default, and the case that must stay free.
  * @returns One line per member to settle, in row order, each clamped to whole kroner within the
  * balance.
  */
 export const paydayPlan = (
     entries: readonly PaydayEntryLike[],
-    amounts: Readonly<Record<string, number>>
+    amounts: Readonly<Record<string, number>>,
+    choices: Readonly<Record<string, SettlementChoice>> = {}
 ): PaydayLine[] =>
     paydayOrder(entries)
         .map(entry => {
@@ -225,6 +267,10 @@ export const paydayPlan = (
                     amounts[memberId] ?? defaultSettlement(entry),
                     outstandingFor(entry)
                 ),
+                // Never `SettlementKind.none`. The server refuses that, correctly — a settlement
+                // nobody said anything about would otherwise be filed under a guess — so an absent
+                // choice resolves to the default here rather than travelling as an unset.
+                kind: settlementKindOf(choices[memberId] ?? defaultSettlementChoice),
             };
         })
         .filter(line => line.amount > 0);
@@ -286,6 +332,36 @@ export interface PaydaySettlement extends PaydayLine {
     readonly problems: readonly string[];
 }
 
+/** What a payday came to, split by how the household says it settled. */
+export interface KindTotals {
+    /** Recorded as coins in a hand, in whole kroner. */
+    readonly cash: number;
+    /** Recorded as money put away where it stays theirs, in whole kroner. */
+    readonly savings: number;
+}
+
+/**
+ * What was recorded, split by kind.
+ *
+ * ⚠ **A summary of one batch, and it must never become a running total.** A standing "in the
+ * sparegris" figure would be a second balance the app keeps about money it cannot see: it never
+ * learns when the child takes some out, so it would drift, and the drift surfaces as the app telling
+ * her she has money she has already spent. One pot, and the pot is `MemberStanding.Owed()`. This
+ * exists so the sentence a parent reads after tapping confirm describes what they actually did —
+ * "40 kr handed over, 50 kr put away" — and it is discarded with the rest of the batch.
+ *
+ * @param settlements The settlements to add up.
+ * @returns The two totals.
+ */
+export const totalsByKind = (settlements: readonly PaydaySettlement[]): KindTotals => ({
+    cash: settlements
+        .filter(settlement => settlement.kind !== SettlementKind.savings)
+        .reduce((total, settlement) => total + settlement.amount, 0),
+    savings: settlements
+        .filter(settlement => settlement.kind === SettlementKind.savings)
+        .reduce((total, settlement) => total + settlement.amount, 0),
+});
+
 /** An honest account of a payday, once every member has been attempted. */
 export interface PaydayAccount {
     /** Members whose settlement the server accepted. */
@@ -294,8 +370,12 @@ export interface PaydayAccount {
     readonly refused: readonly PaydaySettlement[];
     /** Members whose settlement got no verdict. May or may not exist. Never re-sent automatically. */
     readonly unrecorded: readonly PaydaySettlement[];
-    /** What was recorded as handed over, in whole kroner. */
+    /** What was recorded as settled, in whole kroner, whatever the kind. */
     readonly recordedTotal: number;
+    /** The same total, split by how the parent says they settled. */
+    readonly recordedByKind: KindTotals;
+    /** Both kinds were used today, so the split is worth printing rather than repeating the total. */
+    readonly recordedInMoreThanOneWay: boolean;
     /** Nothing was attempted. */
     readonly isEmpty: boolean;
     /** Everything attempted was recorded. */
@@ -324,12 +404,15 @@ export const accountFor = (settlements: readonly PaydaySettlement[]): PaydayAcco
     const recorded = settlements.filter(settlement => settlement.outcome === 'recorded');
     const refused = settlements.filter(settlement => settlement.outcome === 'refused');
     const unrecorded = settlements.filter(settlement => settlement.outcome === 'unrecorded');
+    const byKind = totalsByKind(recorded);
 
     return {
         recorded,
         refused,
         unrecorded,
         recordedTotal: recorded.reduce((total, settlement) => total + settlement.amount, 0),
+        recordedByKind: byKind,
+        recordedInMoreThanOneWay: byKind.cash > 0 && byKind.savings > 0,
         isEmpty: settlements.length === 0,
         everythingWasRecorded: settlements.length > 0 && recorded.length === settlements.length,
         needsAttention: refused.length > 0 || unrecorded.length > 0,

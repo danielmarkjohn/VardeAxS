@@ -79,7 +79,8 @@ const parent = {
         /** Neutral by construction. A queue is a list of what is owed, never a telling-off. */
         empty: {
             title: 'Nothing owed',
-            description: 'Everything that has been earned has been handed over.',
+            /* "Settled" rather than "handed over": a debt can now be discharged as money put away. */
+            description: 'Everything that has been earned has been settled.',
         },
         totalOwed: 'Owed in total',
         owedTo: 'Owed to {name}',
@@ -90,7 +91,12 @@ const parent = {
         hideBreakdown: 'Hide what this is made of',
         breakdownHeading: 'What it is made of',
         breakdownMissing: 'The itemisation has not caught up yet — the total is still right.',
-        amountLabel: 'Handing over',
+        /**
+         * Bare on purpose. It used to read "Handing over", which presumed coins; the control beside
+         * it — `rewards.payday.settledAs` — now carries how the money moved, so this field says only
+         * how much.
+         */
+        amountLabel: 'Amount',
         amountHelp: 'Starts at the whole balance. Hand over less and the rest stays in the queue.',
         /** Records a physical act that already happened, so the wording says so. */
         handOver: 'Handed over',

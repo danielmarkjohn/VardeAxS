@@ -437,7 +437,7 @@ sealed class HouseholdSeeder(
         using (ActAs(members[SeedContent.Pappa], MemberRole.Parent))
         {
             await Execute(
-                new PayOutReward(emily, new RewardAmount(SeedContent.SettledForEmily)),
+                new PayOutReward(emily, new RewardAmount(SeedContent.SettledForEmily), SettlementKind.Cash),
                 cancellationToken);
         }
 

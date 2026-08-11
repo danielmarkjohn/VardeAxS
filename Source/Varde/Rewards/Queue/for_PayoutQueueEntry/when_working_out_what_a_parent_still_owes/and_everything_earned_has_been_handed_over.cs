@@ -17,7 +17,7 @@ public class and_everything_earned_has_been_handed_over : given.a_household_whos
             Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Did("Vaske bilen", _saturday, 40),
-            new RewardSettled(new RewardAmount(40), _mum));
+            new RewardSettled(new RewardAmount(40), SettlementKind.Cash, _mum));
 
     async Task Because() => await WhatIsStillOwed();
 

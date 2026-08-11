@@ -28,7 +28,7 @@ public class and_the_amount_is_within_what_is_owed : Specification
                 RewardAmount.Nothing));
     }
 
-    async Task Because() => _result = await _scenario.Execute(new SettleReward(_emily, new RewardAmount(30)));
+    async Task Because() => _result = await _scenario.Execute(new SettleReward(_emily, new RewardAmount(30), SettlementKind.Cash));
 
     [Fact] void should_succeed() => _result.ShouldBeSuccessful();
 

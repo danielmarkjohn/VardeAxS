@@ -63,11 +63,31 @@ const rewards = {
         notARanking: 'Ikke en poengtavle. Rekkefølgen er rolle og så navn, aldri hvor mye som skyldes.',
 
         amountHelp:
-            'Starter på hele beløpet. Gi fra deg mindre, så blir resten stående i køen. Tøm feltet for å la noen stå over i dag.',
+            'Starter på hele beløpet. Gjør opp for mindre, så blir resten stående i køen. Tøm feltet for å la noen stå over i dag.',
 
-        /** Entall skrevet ut for hånd, så det aldri står «1 personer». */
-        confirmOne: 'Registrer det 1 person har fått',
-        confirmMany: 'Registrer det {count} personer har fått',
+        /**
+         * Hvordan oppgjøret ble gjort — valget som gjør at køen kan tømmes på en lørdag uten kontanter
+         * i huset. ⚠ Ingen av alternativene skal høres ut som at appen har gjort noe: den skriver ned
+         * det en forelder sier de gjorde. ⚠ Dette er ikke en oversikt over hva hun har kjøpt, og skal
+         * aldri bli det — de to valgene svarer på hvor pengene er nå, aldri på hva hun brukte dem til.
+         */
+        settledAs: {
+            label: 'Hvordan det ble gjort opp',
+            /** Standardvalget. Hver rad starter her, så en vanlig lørdag koster ingen ekstra trykk. */
+            cash: 'Penger i hånda',
+            savings: 'Satt til side',
+            help: 'Satt til side vil si sparegrisen, kontoen eller konvolutten — fortsatt hennes, bare ikke i hånda.',
+        },
+
+        /**
+         * «Oppgjør» og ikke «overlevering»: en rad kan nå være penger satt til side i stedet for
+         * mynter som skifter hender, og knappen dekker begge. Den registrerer fortsatt, den betaler
+         * ikke — den delen av formuleringen er ufravikelig.
+         *
+         * Entall skrevet ut for hånd, så det aldri står «1 personer».
+         */
+        confirmOne: 'Registrer oppgjøret for 1 person',
+        confirmMany: 'Registrer oppgjøret for {count} personer',
         /** Bekreftelsen er borte, i stedet for å melde at en utbetalingsdag skjedde uten at den gjorde det. */
         confirmNone: 'Ingenting å registrere',
         recording: 'Registrerer …',
@@ -86,9 +106,15 @@ const rewards = {
         outcome: {
             heading: 'Dette ble skrevet ned',
             /** Aldri «utbetalingsdagen er ferdig» — appen har ikke gjort noe ferdig, det har en forelder. */
-            allRecorded: 'Alle {count} overleveringer er skrevet ned. {total} kr til sammen.',
-            someRecorded: '{count} av {total} overleveringer er skrevet ned. {amount} kr til sammen.',
+            allRecorded: 'Alle {count} oppgjør er skrevet ned. {total} kr til sammen.',
+            someRecorded: '{count} av {total} oppgjør er skrevet ned. {amount} kr til sammen.',
             noneRecorded: 'Ingenting ble skrevet ned.',
+            /**
+             * Skrives bare når begge måtene er brukt, så en helt vanlig lørdag med bare mynter leser
+             * akkurat som før. Et sammendrag av denne ene runden — appen fører ingen løpende sum over
+             * hva som er satt til side, for den får aldri vite når noe tas ut igjen.
+             */
+            splitByKind: '{cash} kr i hånda, {savings} kr satt til side.',
             refusedHeading: 'Disse ble avvist, så ingenting ble skrevet ned for dem',
             /** Trygt å sende på nytt: serveren avviste før den skrev noe. */
             retry: 'Prøv disse på nytt',

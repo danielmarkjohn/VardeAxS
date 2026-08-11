@@ -78,7 +78,11 @@ const parent = {
         hideBreakdown: 'Skjul hva dette består av',
         breakdownHeading: 'Hva det består av',
         breakdownMissing: 'Oppstillingen har ikke rukket å ta igjen — beløpet stemmer likevel.',
-        amountLabel: 'Gir fra deg',
+        /**
+         * Bevisst nakent. Det sto «Gir fra deg», som forutsatte mynter; kontrollen ved siden av —
+         * `rewards.payday.settledAs` — sier nå hvordan pengene ble gjort opp, så feltet sier bare hvor mye.
+         */
+        amountLabel: 'Beløp',
         amountHelp: 'Starter på hele beløpet. Gi mindre, så blir resten stående i køen.',
         /** Appen fører opp noe som allerede har skjedd i kjøkkenet, og ordet sier det. */
         handOver: 'Gitt fra hånd til hånd',

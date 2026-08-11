@@ -14,6 +14,7 @@ import {
     paydayPlan,
     type PaydayLine,
     type PaydaySettlement,
+    type SettlementChoice,
 } from './payoutQueueState';
 
 /**
@@ -32,12 +33,13 @@ export const PayoutQueuePage = () => {
     const { locale } = useLocale();
 
     const [amounts, setAmounts] = useState<Record<string, number>>({});
+    const [choices, setChoices] = useState<Record<string, SettlementChoice>>({});
     const [settlingMemberId, setSettlingMemberId] = useState<string | undefined>(undefined);
     const [settlements, setSettlements] = useState<readonly PaydaySettlement[]>([]);
     const [isSettling, setIsSettling] = useState(false);
 
     const entries = result.data;
-    const plan = paydayPlan(entries, amounts);
+    const plan = paydayPlan(entries, amounts, choices);
 
     const settle = useCallback(
         async (lines: readonly PaydayLine[]) => {
@@ -66,6 +68,10 @@ export const PayoutQueuePage = () => {
                 payOut.clear();
                 payOut.memberId = Guid.parse(line.memberId);
                 payOut.amount = line.amount;
+                // Set every iteration, like the other two. A kind left over from the previous member
+                // would record a settlement the parent did not describe — and unlike a wrong amount,
+                // nothing on the screen afterwards would show it.
+                payOut.kind = line.kind;
 
                 const commandResult = await payOut.execute();
 
@@ -103,6 +109,7 @@ export const PayoutQueuePage = () => {
             locale={locale}
             isLoading={result.isPerforming}
             amounts={amounts}
+            choices={choices}
             plan={plan}
             account={accountFor(settlements)}
             settlements={settlements}
@@ -110,6 +117,9 @@ export const PayoutQueuePage = () => {
             settlingMemberId={settlingMemberId}
             onAmountChange={(memberId, amount) =>
                 setAmounts(current => ({ ...current, [memberId]: amount }))
+            }
+            onChoiceChange={(memberId, choice) =>
+                setChoices(current => ({ ...current, [memberId]: choice }))
             }
             onSettle={lines => void settle(lines)}
         />
