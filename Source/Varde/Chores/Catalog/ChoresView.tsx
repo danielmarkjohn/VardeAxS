@@ -18,6 +18,7 @@ import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { ChoreKind } from '../ChoreKind';
+import { WeeklyCeilingNote } from '../Ceiling/WeeklyCeilingNote';
 import type { ChoreDefinition } from './Catalog';
 import { countChores, isUnassigned, orderedChores } from './choresPageState';
 
@@ -418,6 +419,10 @@ export const ChoresView = ({
                     </span>
                 )}
             </Toolbar>
+
+            {/* What this board commits the household to, said where the committing happens. Owned
+                by `Chores/Ceiling` and self-contained — one import, one line. */}
+            <WeeklyCeilingNote />
 
             {problems.length > 0 && (
                 <div role='alert' className='flex flex-col gap-1'>

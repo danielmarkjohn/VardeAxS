@@ -207,6 +207,21 @@ const parent = {
         },
     },
 
+    /*
+     * Hva den publiserte tavla kan betale på en uke — se den engelske kommentaren for hele
+     * begrunnelsen. Kort: hvert ord her handler om TAVLA og ingenting om en person, og tallet er et
+     * tak og ikke et budsjett. Derfor «opptil» overalt.
+     */
+    ceiling: {
+        title: 'Hva denne tavla kan betale',
+        aWeek: 'i uka, på det meste',
+        howItIsCounted: 'Hvert Oppdrag, på hver dag det er ventet, for alle som kan ta det.',
+        whenUnlocked: 'Opptil {amount} kr i uka når alt her er låst opp.',
+        lockedOne: 'Ett Oppdrag til venter lenger opp på stigen.',
+        lockedMany: '{count} Oppdrag til venter lenger opp på stigen.',
+        nothing: 'Ingenting på denne tavla gir penger ennå.',
+    },
+
     rewards: {
         title: 'Belønninger',
         subtitle: 'Hva det som tjenes kan brukes på, også det som er trukket tilbake.',

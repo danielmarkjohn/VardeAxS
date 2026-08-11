@@ -250,6 +250,42 @@ const parent = {
         },
     },
 
+    /*
+     * What the published board can pay in a week, shown on the chore catalogue.
+     *
+     * ⚠ Every word here is about the BOARD and none of it about a person, and that is the constraint
+     * the whole section is written under. No name, no count of what anybody did, no comparison, no
+     * completion rate, no "spent against". The number moves when a parent publishes, retires or
+     * re-prices a chore — never when a child does one.
+     *
+     * ⚠ And it is a ceiling, not a budget. There is no limit to set here, so there is no overspend,
+     * so there is no culprit — and the culprit would have been a child who did too many chores.
+     * Every figure is phrased "up to", because that is what an upper bound is. If a word ever
+     * appears in this section that could be read as a target missed, it is the wrong word.
+     */
+    ceiling: {
+        title: 'What this board can pay',
+        /**
+         * The caption beside the figure. "At most" is doing the work of the whole feature: it is an
+         * upper bound and never an expectation, so it may not read as a target the household is
+         * heading for.
+         */
+        aWeek: 'a week, at most',
+        /**
+         * How the figure is arrived at, so a surprising number can be checked rather than doubted.
+         * The last clause is the one that surprises: a chore everybody owes separately is earned
+         * separately by each of them, which is the default for a new chore.
+         */
+        howItIsCounted: 'Every Oppdrag, on each day it is expected, for everyone who can take it.',
+        /** The second figure, drawn only when the ladder is actually holding something back. */
+        whenUnlocked: 'Up to {amount} kr a week once everything here has been unlocked.',
+        /** What sits between the two figures, so the difference is legible rather than mysterious. */
+        lockedOne: 'One more Oppdrag waits further up the ladder.',
+        lockedMany: '{count} more Oppdrag wait further up the ladder.',
+        /** A board of nothing but Plikt, which is a perfectly good board. */
+        nothing: 'Nothing on this board pays anything yet.',
+    },
+
     rewards: {
         title: 'Rewards',
         subtitle: 'What earnings can be spent on, withdrawn ones included.',
