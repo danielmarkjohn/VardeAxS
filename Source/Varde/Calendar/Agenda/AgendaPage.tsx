@@ -101,14 +101,25 @@ export const AgendaPage = () => {
      * she opens the household. The guard above is right about never claiming an empty week; it had
      * no way to stop claiming an answer was coming.
      */
+    /*
+     * ⚠ **And the wait key is what makes the recovery below more than decoration.** Tapping *Try
+     * again* while the house is still down re-performs a query that is still out, so `waiting` never
+     * goes false across the tap; without a key naming this wait, the deadline would still be holding
+     * the elapsed time of the wait she tapped to end, and the notice would redraw in the frame it was
+     * cleared. The scope belongs in the key beside the attempt for the same reason: flipping between
+     * the household's week and her own swaps one in-flight query for another, and the incoming one
+     * would otherwise be born past its own deadline.
+     */
     const waiting = !hasArrived && agenda.isPerforming;
-    const reach = useQueryReach(waiting);
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(waiting, undefined, `${mine ? 'mine' : 'house'}:${attempt}`);
 
     /* Whichever of the two queries is live is the one to ask again. ⚠ The personal one is re-performed
        WITH its arguments: `PerformQuery` hands on whatever it is given, so a bare call re-runs a query
        whose required parameters are now undefined — it returns 200, issues no request, and lands on
        the generated default. */
     const onTryAgain = () => {
+        setAttempt(previous => previous + 1);
         void (mine ? refreshPersonal({ days: personalAgendaDays, memberId }) : refreshHousehold());
     };
 

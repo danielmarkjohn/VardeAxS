@@ -230,7 +230,14 @@ export const RoutineTodayPage = () => {
      * the stall: a REFRESH that fails after a tick leaves the previous day on screen with
      * `isPerforming` stuck true, so the plan looks completely current and is not.
      */
-    const reach = useQueryReach(today.isPerforming);
+    /*
+     * ⚠ And the wait key is what makes the recovery below work *during* the outage rather than only
+     * after it. The tap re-performs a query that is still out, so `isPerforming` never goes false
+     * across it and the clock would still hold the wait she tapped to end — the notice returning in
+     * the same frame. The member rides along for the switch-mid-flight case the ref below guards.
+     */
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(today.isPerforming, undefined, `${memberKey}:${attempt}`);
 
     /*
      * Whether the day query has ever come back for THIS member.
@@ -250,6 +257,7 @@ export const RoutineTodayPage = () => {
     /* One control, tapped by a person, and deliberately not a retry loop — a screen that re-queries
        on a timer looks identical whether it is working or not. */
     const onTryAgain = useCallback(() => {
+        setAttempt(previous => previous + 1);
         void refresh.current({ memberId });
     }, [memberId]);
 

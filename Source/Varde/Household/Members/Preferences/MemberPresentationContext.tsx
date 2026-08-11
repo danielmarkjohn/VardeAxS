@@ -216,7 +216,18 @@ export const MemberPresentationProvider = ({
      * Nothing in the four gates can see this. The command spec passes, the query spec passes, the
      * build passes, and the screen is wrong the moment a person touches it twice.
      */
+    /*
+     * Which wait the deadline below is measuring, and the reason this provider needs one at all.
+     * Every consumer's recovery control comes back through `refresh`, and a refresh tapped while the
+     * house is still down re-performs a query that is still out — `isPerforming` never goes false
+     * across it, so without a key naming the new wait the clock would still hold the old one and
+     * `isUnreachable` would come back true in the frame it was cleared. The counter lives here rather
+     * than in each consumer because `refresh` is the one door all of them use.
+     */
+    const [attempt, setAttempt] = useState(0);
+
     const refresh = useCallback(async (): Promise<void> => {
+        setAttempt(previous => previous + 1);
         await refreshRef.current({ memberId });
     }, [memberId]);
 
@@ -243,7 +254,7 @@ export const MemberPresentationProvider = ({
      * or a zero — has no such licence: there the absence has to be said out loud, which is what
      * `isUnreachable` is for.
      */
-    const reach = useQueryReach(preferences.isPerforming);
+    const reach = useQueryReach(preferences.isPerforming, undefined, `${memberId}:${attempt}`);
 
     const value = useMemo<MemberPresentationState>(
         () => ({
