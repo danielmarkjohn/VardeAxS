@@ -7,6 +7,7 @@ import {
     cn,
     EmptyState,
     Icon,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     Toolbar,
@@ -38,6 +39,17 @@ export interface TaskBoardViewProps {
     readonly locale: Locale;
     /** The first query has not answered yet. */
     readonly loading: boolean;
+    /**
+     * The board stopped answering, so no tasks are coming.
+     *
+     * ⚠ Distinct from `problems`, which carries what the SERVER said about a command. This is the
+     * case where it said nothing at all — see `queryReachState.ts`. It also guards the empty state
+     * below: `ForMember` and `ForHousehold` both default to `[]`, so an outage and a household with
+     * nothing left to do are the same array, and only one of them should be congratulated.
+     */
+    readonly hasNoAnswer: boolean;
+    /** Asks the house for the board again. */
+    readonly onTryAgain: () => void;
     /** Whether the person looking may drop and hand on. */
     readonly canManage: boolean;
     /** What each task's owner is called, keyed on the task id. */
@@ -218,6 +230,8 @@ export const TaskBoardView = ({
     scope,
     locale,
     loading,
+    hasNoAnswer,
+    onTryAgain,
     canManage,
     ownerNames,
     problems,
@@ -291,9 +305,24 @@ export const TaskBoardView = ({
             </Card>
         )}
 
-        {loading && <EmptyState icon='clock' title={strings.planning.tasks.loading} />}
+        {hasNoAnswer && (
+            <NoAnswerNotice
+                message={strings.common.noAnswer.child.line}
+                stale={!isBoardClear(groups)}
+                onTryAgain={onTryAgain}
+                size='child'
+            />
+        )}
 
-        {!loading && isBoardClear(groups) && (
+        {loading && !hasNoAnswer && (
+            <EmptyState icon='clock' title={strings.planning.tasks.loading} />
+        )}
+
+        {/* ⚠ `!hasNoAnswer` as well as `!loading`. This branch does not merely say the board is
+            empty, it CELEBRATES — `tone='celebrate'`, a sparkle. Telling a household that everything
+            is done, on the strength of a query that never came back, is the confident false
+            statement rather than the honest blank. */}
+        {!loading && !hasNoAnswer && isBoardClear(groups) && (
             <EmptyState
                 icon='sparkle'
                 tone='celebrate'

@@ -440,9 +440,17 @@ export const ChoresView = ({
                     )
                 }
             >
-                <span className='text-home-body-s text-home-text-secondary'>
-                    {format(c.activeCount, { count: counts.active })}
-                </span>
+                {/* ⚠ No count at all until the catalogue has answered. `AllChores` defaults to `[]`,
+                    so an unanswered query printed «0 på tavla» over a board of twelve — a confident
+                    count, in ordinary words, directly above a spinner that said the opposite. The
+                    same refusal `ShowcasePage` makes about a balance and `weeklyCeilingState` makes
+                    about a week's money: a figure that is not there must not be reported as a
+                    zero. */}
+                {!isLoading && (
+                    <span className='text-home-body-s text-home-text-secondary'>
+                        {format(c.activeCount, { count: counts.active })}
+                    </span>
+                )}
                 {counts.retired > 0 && (
                     <span className='text-home-body-s text-home-text-tertiary'>
                         {format(c.retiredCount, { count: counts.retired })}

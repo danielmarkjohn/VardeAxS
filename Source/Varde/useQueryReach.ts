@@ -21,13 +21,34 @@ import { reachOf, unreachableAfterMs, type QueryReach } from './queryReachState'
  * sites would change how every screen talks to the server in order to fix what one of them draws;
  * this is additive, opt-in, and one line at the call site.
  *
+ * ── Why there is a third parameter ───────────────────────────────────────────────────────────────
+ *
+ * Resetting when the answer lands covers every wait that *ends*. It does not cover a wait that is
+ * replaced by another one while it is still out, and there the omission inverts the hook: `waitedMs`
+ * is still holding the old wait's elapsed time, so the new wait is born past its own deadline and
+ * the screen says the house is unreachable before it has asked. Two ways in, both real:
+ *
+ *   • **A member switch mid-flight.** The board's queries re-key on the member; `isWaiting` never
+ *     goes false across the switch, so the incoming member's screen inherits the outgoing one's
+ *     clock.
+ *   • **A person tapping *Try again*.** The recovery control on eight surfaces re-performs a query
+ *     that is still out, which is the same shape — and it is worse here, because the notice she is
+ *     trying to clear is the thing that never clears. Every *Try again* verified so far was tapped
+ *     **after** the outage was lifted, so the query answered, `isWaiting` went false, and this path
+ *     was never taken. Tapping it while the house is still down is what exposes it.
+ *
+ * `waitKey` is whatever names *which* wait this is — a member id, a retry counter. Change it and the
+ * clock starts again. Leave it off and the behaviour is exactly what it was: one continuous wait.
+ *
  * @param isWaiting Whether the screen is still short of something it needs to draw.
  * @param deadlineMs How long that may go on. Defaults to {@link unreachableAfterMs}.
+ * @param waitKey What this wait is for. Changing it restarts the clock.
  * @returns Whether the thing arrived, is still coming, or has stopped coming.
  */
 export const useQueryReach = (
     isWaiting: boolean,
-    deadlineMs: number = unreachableAfterMs
+    deadlineMs: number = unreachableAfterMs,
+    waitKey?: string | number
 ): QueryReach => {
     const [waitedMs, setWaitedMs] = useState(0);
 
@@ -39,6 +60,11 @@ export const useQueryReach = (
             return undefined;
         }
 
+        // And back to zero for a wait that begins while the previous one is still out, which is the
+        // case the line above cannot see. Free when it is already zero: React bails out of a state
+        // update to the same value, so the ordinary first wait does not re-render for this.
+        setWaitedMs(0);
+
         // One timer rather than an interval. Nothing on screen changes between the start of the
         // wait and the end of it, so a ticking clock would re-render a loading screen eight times
         // to draw the same pixels.
@@ -46,7 +72,7 @@ export const useQueryReach = (
         const timer = window.setTimeout(() => setWaitedMs(Date.now() - began), deadlineMs);
 
         return () => window.clearTimeout(timer);
-    }, [isWaiting, deadlineMs]);
+    }, [isWaiting, deadlineMs, waitKey]);
 
     return reachOf(isWaiting, waitedMs, deadlineMs);
 };

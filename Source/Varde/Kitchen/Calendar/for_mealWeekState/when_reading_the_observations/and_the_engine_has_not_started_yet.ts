@@ -23,9 +23,25 @@ describe('when reading the observations and the engine has not started yet', () 
         expect(strip.state).toBe('not-started');
     });
 
-    it('should treat a balance that has not arrived as not started', () => {
-        expect(balanceStripOf(undefined).state).toBe('not-started');
-        expect(balanceStripOf({}).state).toBe('not-started');
+    /*
+     * ⚠ **This spec used to assert the opposite, and it was pinning a defect rather than a rule.**
+     * It read *"should treat a balance that has not arrived as not started"* and required
+     * `balanceStripOf(undefined)` and `balanceStripOf({})` to come back `'not-started'` — which is
+     * how the strip came to tell a household with two hundred described dinners «Så langt: 0»
+     * whenever the query failed at the transport. `Balancing.Today` defaults to `{}`, so that is
+     * exactly the value an outage delivers.
+     *
+     * The spec was doing its job: it was green, it was specific, and it faithfully described what
+     * the code did. What it never asked was whether the two cases it merged were the same fact. They
+     * are not — "the engine has not started" is a statement about the household, and "no answer
+     * arrived" is a statement about the network — and a spec that asserts a conflation makes the
+     * conflation harder to remove than no spec would have.
+     *
+     * The case now lives next door in `and_the_balance_never_arrived.ts`, and this file keeps only
+     * the reading it is named for.
+     */
+    it('should keep saying so for a household that really has described nothing', () => {
+        expect(balanceStripOf({ describedDinners: 0 }).state).toBe('not-started');
     });
 
     it('should not print an observation that arrived before the engine had enough history', () => {

@@ -3,6 +3,7 @@ import {
     Card,
     cn,
     EmptyState,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     pressable,
@@ -27,6 +28,22 @@ export interface MealPlannerViewProps {
     locale: Locale;
     /** The registry query has not answered yet. */
     loadingRegistry: boolean;
+    /**
+     * The plans have come back at least once, so an empty day really is an empty day.
+     *
+     * ⚠ Without this the grid is the most confident wrong answer in the application. `AllPlans`
+     * defaults to `[]`, so a week nobody could fetch and a week nobody planned are the same array —
+     * and unlike every other screen in this family, the columns had **no loading state at all** to
+     * fall into. They drew seven ordinary days, each reading «Ingenting planlagt», each with a
+     * working *Legg til* on it. The kitchen book below them showed «Henter kjøkkenboka» honestly,
+     * which made it worse rather than better: a visible spinner on one panel certifies the panel
+     * beside it as loaded.
+     */
+    plansHaveArrived: boolean;
+    /** Neither the plans nor the book are coming. */
+    hasNoAnswer: boolean;
+    /** Asks the house for both again. */
+    onTryAgain: () => void;
     /** Called when the week before is wanted. */
     onPreviousWeek: () => void;
     /** Called when the week after is wanted. */
@@ -51,11 +68,13 @@ export interface MealPlannerViewProps {
 const PlannerColumn = ({
     day,
     locale,
+    plansHaveArrived,
     onOpenPlan,
     onPlanOn,
 }: {
     day: PlannerDay;
     locale: Locale;
+    plansHaveArrived: boolean;
     onOpenPlan: (entry: PlannerEntry) => void;
     onPlanOn: (day: PlannerDay) => void;
 }) => (
@@ -70,9 +89,15 @@ const PlannerColumn = ({
         </div>
 
         {day.planned.length === 0 ? (
-            <p className='text-home-caption text-home-text-tertiary'>
-                {strings.kitchen.week.nothingPlanned}
-            </p>
+            /* Nothing at all until the plans have landed — never «Ingenting planlagt», which is a
+               statement about the household's week and not about this screen's luck with the
+               network. The same refusal `ShowcasePage` makes about a balance: an unanswered query
+               is drawn as no figure, not as a nought. */
+            plansHaveArrived && (
+                <p className='text-home-caption text-home-text-tertiary'>
+                    {strings.kitchen.week.nothingPlanned}
+                </p>
+            )
         ) : (
             <PlainList className='flex flex-col gap-1.5'>
                 {day.planned.map(entry => (
@@ -128,6 +153,9 @@ export const MealPlannerView = ({
     monday,
     locale,
     loadingRegistry,
+    plansHaveArrived,
+    hasNoAnswer,
+    onTryAgain,
     onPreviousWeek,
     onNextWeek,
     onThisWeek,
@@ -158,6 +186,10 @@ export const MealPlannerView = ({
                     {error}
                 </p>
             )}
+
+            {/* The adult sentence here, not the child one: this screen is `/parent/meals` and the
+                person reading it has an address bar and knows what a server is. */}
+            {hasNoAnswer && <NoAnswerNotice stale={false} onTryAgain={onTryAgain} />}
 
             <section className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -196,6 +228,7 @@ export const MealPlannerView = ({
                     {days.map(day => (
                         <PlannerColumn
                             key={day.key}
+                            plansHaveArrived={plansHaveArrived}
                             day={day}
                             locale={locale}
                             onOpenPlan={onOpenPlan}

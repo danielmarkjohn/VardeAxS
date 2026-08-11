@@ -13,6 +13,16 @@ export interface NoAnswerScreenProps {
      * else gets `child`, which is the floor for any control a seven-year-old uses.
      */
     surface?: SurfaceMode;
+    /**
+     * Where this sits in the page's heading order. Defaults to `'h1'`.
+     *
+     * `'h1'` is right for the screens this was built for, which draw nothing else — a page whose
+     * only content is an error gives a screen-reader member nothing to land on without it. It is
+     * wrong on a page that still draws its own heading around this, and `MemberPicker` is that page:
+     * the household's «Hvem er det?» is the `h1` whether or not anybody can be listed under it, so a
+     * second one here would be two top-level headings on one screen.
+     */
+    headingLevel?: 'h1' | 'h2';
     /** Asks the screen to try the house again. */
     onTryAgain: () => void;
 }
@@ -46,13 +56,17 @@ export interface NoAnswerScreenProps {
  * defect survived unnoticed in the first place. One control, in one place, that either fills the
  * screen or does not.
  */
-export const NoAnswerScreen = ({ surface, onTryAgain }: NoAnswerScreenProps) => (
+export const NoAnswerScreen = ({
+    surface,
+    headingLevel = 'h1',
+    onTryAgain,
+}: NoAnswerScreenProps) => (
     <EmptyState
         icon='wifi-off'
         title={strings.common.noAnswer.child.line}
         description={strings.common.noAnswer.child.hint}
         size='lg'
-        headingLevel='h1'
+        headingLevel={headingLevel}
         action={
             <Button
                 variant='primary'

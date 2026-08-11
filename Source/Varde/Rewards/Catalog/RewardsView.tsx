@@ -260,9 +260,14 @@ export const RewardsView = ({
                     )
                 }
             >
-                <span className='text-home-body-s text-home-text-secondary'>
-                    {format(r.availableCount, { count: counts.available })}
-                </span>
+                {/* ⚠ No count at all until the catalogue has answered — see the same guard on
+                    `ChoresView`. «0 i katalogen» over a catalogue holding six rewards is the
+                    `?? 0` defect in a different type. */}
+                {!isLoading && (
+                    <span className='text-home-body-s text-home-text-secondary'>
+                        {format(r.availableCount, { count: counts.available })}
+                    </span>
+                )}
                 {counts.withdrawn > 0 && (
                     <span className='text-home-body-s text-home-text-tertiary'>
                         {format(r.withdrawnCount, { count: counts.withdrawn })}

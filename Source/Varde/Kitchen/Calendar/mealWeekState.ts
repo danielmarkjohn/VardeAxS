@@ -154,6 +154,17 @@ export interface MealDay {
 
 /** What the strip under the grid is saying. */
 export type BalanceState =
+    /**
+     * The balance never arrived, so the strip says nothing at all.
+     *
+     * ⚠ This is not a fourth thing to draw — it is the absence of the other three, and it exists
+     * because `not-started` was standing in for it. `Balancing.Today`'s generated `defaultValue` is
+     * `{}`, so a query that failed at the transport reached this function as a balance with no
+     * `describedDinners`, `?? 0` turned that into a nought, and the strip announced **«Ti beskrevne
+     * middager skal til før noe merkes. Så langt: 0.»** to a household with two hundred of them. A
+     * confident, ordinary, wrong sentence beside a grid that was honestly saying «Henter uka».
+     */
+    | 'unanswered'
     /** Fewer than ten described dinners on record: the engine has not started, and says so. */
     | 'not-started'
     /** Ten or more, and nothing stood out. Silence is the normal week. */
@@ -304,23 +315,33 @@ export const hasWeek = (week: KitchenWeekLike | undefined): boolean =>
 /**
  * What the strip under the grid says.
  *
- * The three states are a read of `describedDinners`, which exists on the read model for exactly this
+ * The states are a read of `describedDinners`, which exists on the read model for exactly this
  * distinction: it is what tells an empty observation list apart from a silent one. Without it a
  * household's first week would look identical to a balanced one, and the app would be implying a
  * verdict it has no evidence for.
+ *
+ * ⚠ **`describedDinners` answers a second question the same way, and that one was being missed.**
+ * The field is *absent* on the query's `{}` default and a *number* on every real answer, including a
+ * genuine nought — so it separates "no answer" from "answered with nothing" without a second flag,
+ * which is the same reason `hasWeek` reads `from` and `tonightShortlistOf` reads `on` rather than
+ * counting rows. `?? 0` collapsed those two cases into one and picked the wrong one.
  *
  * @param balance Today's balance, straight off `Balancing.Today`.
  * @returns What to say, and the lines to say it with.
  */
 export const balanceStripOf = (balance: MealBalanceLike | undefined): BalanceStrip => {
-    const described = balance?.describedDinners ?? 0;
+    if (balance?.describedDinners === undefined) {
+        return { state: 'unanswered', describedDinners: 0, lines: [] };
+    }
+
+    const described = balance.describedDinners;
 
     if (described < dinnersBeforeNoticing) {
         return { state: 'not-started', describedDinners: described, lines: [] };
     }
 
     const lines: ObservationLine[] = [];
-    for (const [ordinal, observation] of (balance?.observations ?? []).entries()) {
+    for (const [ordinal, observation] of (balance.observations ?? []).entries()) {
         const subject = nameOfSubject(observation.subject);
         const fact = nameOfKind(observation.kind);
 

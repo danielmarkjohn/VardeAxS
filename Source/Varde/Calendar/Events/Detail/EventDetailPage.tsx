@@ -29,9 +29,15 @@ import { buildEventDetail, buildMoves } from './eventDetailState';
  * children collection alongside those mappings is the combination that comes back silently empty.
  * `ChangesTo` is the second model, and it is what makes the old day showable at all.
  *
- * ⚠ `AllEvents` in the same proxy is an observable query and is deliberately not used: every
- * observable query in this application currently resolves to an empty set, a live platform defect
- * tracked separately. `EventById` is the snapshot form and answers the same question for one entry.
+ * `AllEvents` in the same proxy is an observable query and is not used here; `EventById` is the
+ * snapshot form and answers the same question for one entry, which is the whole of what this screen
+ * needs.
+ *
+ * ⚠ The reason this used to give — *"every observable query in this application currently resolves to
+ * an empty set, a live platform defect tracked separately"* — has not been true since 2026-08-10 and
+ * was already false when it was written. See `AgendaPage` for the measurement. Asking one entry of a
+ * one-entry query remains the right call; the justification was borrowed from a defect that had
+ * already been closed.
  *
  * The cancel command is offered to everybody and refused by the server where it should be — a child
  * may call off her own entries and not her sister's, and that rule reads `IMemberSession` on the

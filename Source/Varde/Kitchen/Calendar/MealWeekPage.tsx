@@ -12,6 +12,7 @@ import { isParent } from '../../appShellState';
 // quietly stop agreeing.
 import { focusedDayOf } from '../../Calendar/Week/weekFocusState';
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useQueryReach } from '../../useQueryReach';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { Clear } from '../Clear/Clear';
 import { DishPickerSheet } from '../DishPickerSheet';
@@ -127,6 +128,20 @@ export const MealWeekPage = () => {
     const week = anchor ? otherWeek.data : thisWeek.data;
     const loading = anchor ? otherWeek.isPerforming : thisWeek.isPerforming;
 
+    /*
+     * ⚠ The anchor is the wait key. Paging to another week starts `ForWeekOf` while `ThisWeek` may
+     * still be out — `when()` swaps which of the two is enabled and `loading` never touches false
+     * between them — so without it the week she paged to would inherit the elapsed clock of the week
+     * she paged away from and could announce the house unreachable before asking. Same shape as the
+     * task board's scope toggle. See `useQueryReach`.
+     */
+    const reach = useQueryReach(loading, undefined, anchor ? dayKeyOf(anchor) : 'this-week');
+
+    const tryAgain = () => {
+        void (anchor ? refresh.current.otherWeek({ date: toDateOnly(anchor) }) : refresh.current.thisWeek());
+        void refresh.current.balance();
+    };
+
     const today = toDateParts(balance.data?.on) ?? browserToday();
     const todayKey = dayKeyOf(today);
 
@@ -234,6 +249,8 @@ export const MealWeekPage = () => {
     return (
         <>
             <MealWeekView
+                hasNoAnswer={reach === 'unreachable'}
+                onTryAgain={tryAgain}
                 days={days}
                 strip={strip}
                 tonight={<TonightPanel onPlanned={reread} />}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useQueryReach } from '../../useQueryReach';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import type { NotificationKind } from '../NotificationKind';
 import { ForMember } from './Preferences';
@@ -171,10 +172,33 @@ export const NotificationSettingsPage = () => {
         );
     }, [setQuietHours, chosen.from, chosen.until]);
 
+    /*
+     * One deadline over both queries, because "am I still short of something" is one question on a
+     * screen with two panels — and in the failure this covers, a dropped LAN, they go together.
+     *
+     * ⚠ Both panels already draw an honest `unanswered` line, and both were unreachable: each is
+     * gated on `isLoading…`, which on a transport failure never goes false, so «Ser etter …» won and
+     * went on winning. The copy those authors wrote for exactly this moment had no way of being
+     * shown. That is the recurring shape here — the guard is right and the layer beneath it defeats
+     * it — and it is why the fix is a deadline rather than new words.
+     */
+    const reach = useQueryReach(
+        preferences.isPerforming || quietHours.isPerforming,
+        undefined,
+        member.memberId.toString()
+    );
+
     return (
         <NotificationSettingsView
             preferences={preferences.data}
             isLoadingPreferences={preferences.isPerforming}
+            hasNoAnswer={reach === 'unreachable'}
+            onTryAgain={() => {
+                // `memberId` for the one that declares it, bare for the one that does not — see the
+                // note on the refs above.
+                void refreshPreferencesRef.current({ memberId: member.memberId });
+                void refreshQuietHoursRef.current();
+            }}
             savingKind={savingKind}
             preferenceProblems={preferenceProblems}
             onChoose={(kind, enabled) => void choose(kind, enabled)}

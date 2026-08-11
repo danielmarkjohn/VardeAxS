@@ -7,6 +7,7 @@ import {
     Chip,
     cn,
     EmptyState,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     pressable,
@@ -55,6 +56,17 @@ export interface MealWeekViewProps {
     onFocusDay: (key: string) => void;
     /** The week is still on its way. */
     loading: boolean;
+    /**
+     * The week stopped answering, so nothing is coming.
+     *
+     * ⚠ Distinct from `error`, which carries what the SERVER said about a command. This is the case
+     * where it said nothing at all — see `queryReachState.ts`. It also decides which of the two
+     * empty-state words is honest: `week.noWeekYet` is a claim about the household, and «Henter uka»
+     * is a claim that an answer is still coming. Past the deadline both are false.
+     */
+    hasNoAnswer: boolean;
+    /** Asks the house for the week again. */
+    onTryAgain: () => void;
     /**
      * Draw the authoring controls.
      *
@@ -357,6 +369,8 @@ export const MealWeekView = ({
     focusedDay,
     onFocusDay,
     loading,
+    hasNoAnswer,
+    onTryAgain,
     canAuthor,
     onPreviousWeek,
     onNextWeek,
@@ -416,11 +430,26 @@ export const MealWeekView = ({
                 </p>
             )}
 
-            {days.length === 0 ? (
-                <EmptyState
-                    icon={loading ? 'clock' : 'utensils'}
-                    title={loading ? week.loading : week.noWeekYet}
+            {hasNoAnswer && (
+                <NoAnswerNotice
+                    message={strings.common.noAnswer.child.line}
+                    stale={days.length > 0}
+                    onTryAgain={onTryAgain}
+                    size='child'
                 />
+            )}
+
+            {days.length === 0 ? (
+                /* Nothing at all once the house has stopped answering: the notice above has said the
+                   only true thing there is to say, and both of the words below it would contradict
+                   it — one by claiming an answer is still on its way, the other by claiming the
+                   household has no week. */
+                !hasNoAnswer && (
+                    <EmptyState
+                        icon={loading ? 'clock' : 'utensils'}
+                        title={loading ? week.loading : week.noWeekYet}
+                    />
+                )
             ) : kiosk ? (
                 <div className='flex flex-col gap-3'>
                     <WeekStrip

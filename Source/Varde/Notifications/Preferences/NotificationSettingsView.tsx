@@ -5,6 +5,7 @@ import {
     Card,
     EmptyState,
     Field,
+    NoAnswerNotice,
     PageHeader,
     Select,
     Toggle,
@@ -31,6 +32,17 @@ export interface NotificationSettingsViewProps {
     preferences: PreferencesLike | undefined;
     /** The preferences query has not answered yet. */
     isLoadingPreferences: boolean;
+    /**
+     * Neither query is coming back.
+     *
+     * ⚠ Distinct from `preferenceProblems` and `quietHoursProblems`, which carry what the SERVER said
+     * about a save. This is the case where it said nothing at all — see `queryReachState.ts`. One
+     * flag for the page rather than one per panel, because the failure it names is the LAN and the
+     * LAN does not drop for one query.
+     */
+    hasNoAnswer: boolean;
+    /** Asks the house for both answers again. */
+    onTryAgain: () => void;
     /** The kind whose switch is in flight, if any. */
     savingKind?: NotificationKind;
     /** Server messages from a preference that came back refused. */
@@ -101,6 +113,8 @@ const wordingFor = (kind: NotificationKind) => {
 export const NotificationSettingsView = ({
     preferences,
     isLoadingPreferences,
+    hasNoAnswer,
+    onTryAgain,
     savingKind,
     preferenceProblems,
     onChoose,
@@ -118,9 +132,23 @@ export const NotificationSettingsView = ({
     const rows = preferenceRows(preferences);
     const hours = useMemo(() => hourChoices(), []);
 
+    // Once the house has stopped answering, "Ser etter …" is a claim the screen can no longer make.
+    // Both panels then fall through to the `unanswered` line their own authors wrote for this exact
+    // moment and which, until there was a deadline, nothing could ever reach.
+    const stillLookingForPreferences = isLoadingPreferences && !hasNoAnswer;
+    const stillLookingForQuietHours = isLoadingQuietHours && !hasNoAnswer;
+
     return (
         <div className='flex flex-col gap-5'>
             <PageHeader title={copy.title} subtitle={copy.subtitle} />
+
+            {hasNoAnswer && (
+                <NoAnswerNotice
+                    message={strings.common.noAnswer.child.line}
+                    onTryAgain={onTryAgain}
+                    size='child'
+                />
+            )}
 
             <Card padding='md' className='flex flex-col gap-3'>
                 <h2 className={sectionHeading}>{copy.preferences.heading}</h2>
@@ -128,10 +156,10 @@ export const NotificationSettingsView = ({
 
                 {rows.length === 0 && (
                     <EmptyState
-                        icon={isLoadingPreferences ? 'clock' : 'bell-off'}
+                        icon={stillLookingForPreferences ? 'clock' : 'bell-off'}
                         size='sm'
                         title={
-                            isLoadingPreferences
+                            stillLookingForPreferences
                                 ? copy.preferences.looking
                                 : copy.preferences.unanswered
                         }
@@ -174,7 +202,7 @@ export const NotificationSettingsView = ({
                         icon='clock'
                         size='sm'
                         title={
-                            isLoadingQuietHours
+                            stillLookingForQuietHours
                                 ? copy.quietHours.looking
                                 : copy.quietHours.unanswered
                         }

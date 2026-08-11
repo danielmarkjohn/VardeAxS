@@ -10,6 +10,7 @@ import {
     errorText,
     helperText,
     Icon,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     Toolbar,
@@ -40,6 +41,17 @@ export interface InboxViewProps {
     locale: Locale;
     /** The query has not answered yet. */
     isLoading: boolean;
+    /**
+     * The digest stopped answering, so nothing is coming.
+     *
+     * ⚠ Distinct from `problems`, which carries what the SERVER said about a receipt. This is the
+     * case where it said nothing at all — see `queryReachState.ts`. It is also the one thing standing
+     * between an outage and the celebration below: an unanswered digest and a fully-read inbox are
+     * the same empty digest, and only one of them deserves a tick.
+     */
+    hasNoAnswer: boolean;
+    /** Asks the house for the digest again. */
+    onTryAgain: () => void;
     /** The group whose receipts are in flight, if any, by {@link groupKey}. */
     clearingKey?: string;
     /** The whole inbox is being cleared. */
@@ -246,6 +258,8 @@ export const InboxView = ({
     digest,
     locale,
     isLoading,
+    hasNoAnswer,
+    onTryAgain,
     clearingKey,
     isClearingAll,
     problems,
@@ -307,9 +321,27 @@ export const InboxView = ({
                 </div>
             )}
 
-            {isLoading && groups.length === 0 && <EmptyState icon='clock' title={copy.looking} />}
+            {/* Replaces the spinner rather than sitting over it: two lines saying "still coming"
+                and "not coming" at once is worse than either. */}
+            {hasNoAnswer && (
+                <NoAnswerNotice
+                    message={strings.common.noAnswer.child.line}
+                    stale={groups.length > 0}
+                    onTryAgain={onTryAgain}
+                    size='child'
+                />
+            )}
 
-            {!isLoading && groups.length === 0 && (
+            {isLoading && !hasNoAnswer && groups.length === 0 && (
+                <EmptyState icon='clock' title={copy.looking} />
+            )}
+
+            {/* ⚠ `!hasNoAnswer` as well as `!isLoading`, and this is the branch that matters most on
+                the screen: it does not merely say the inbox is empty, it CELEBRATES — a tick and a
+                `tone='celebrate'`. Congratulating a member on having read everything, when in fact
+                nothing could be read, is the confident false statement this whole mechanism exists
+                to stop. */}
+            {!isLoading && !hasNoAnswer && groups.length === 0 && (
                 <EmptyState
                     icon='check-circle'
                     tone='celebrate'
