@@ -20,6 +20,7 @@ import planning from './planning';
 import progression from './progression';
 import rewards from './rewards';
 import routines from './routines';
+import upkeep from './upkeep';
 
 const en = {
     app,
@@ -35,6 +36,7 @@ const en = {
     planning,
     routines,
     notifications,
+    upkeep,
 } as const;
 
 export default en;
