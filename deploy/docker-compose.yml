@@ -356,11 +356,39 @@ services:
         depends_on:
             mongo:
                 condition: service_healthy
+            # MONGO BEING HEALTHY IS NOT ENOUGH, AND THE HEALTHCHECK ITSELF SAYS SO. It runs
+            # `db.adminCommand('ping')`, which answers before rs.initiate() has run — the comment on
+            # that healthcheck calls that out as the property `mongo-init` needs, and it is equally a
+            # property `backup` must not be caught by. Without this second condition the first dump
+            # races the replica-set initiation and loses: `--oplog` needs an oplog, an uninitiated
+            # server has none, and mongodump exits 1 with
+            #   Failed: error getting oplog start: error getting recent oplog entry:
+            #   mongo: no documents in result
+            #
+            # Measured on a fresh stack 2026-08-11: `backup FAILED` with no archive and no LAST-OK,
+            # then a 24-hour sleep. So the immediate dump that is supposed to PROVE the backup path
+            # works was the one dump guaranteed to fail, and a newly deployed household went a full
+            # day with no backup at all while `deploy.sh` called the missing marker "expected on the
+            # very first deploy".
+            mongo-init:
+                condition: service_completed_successfully
         volumes:
             # A bind mount, not a named volume, on purpose: the archives have to be findable and
             # syncable off-host by rclone/restic/rsync from the host filesystem. A named volume
             # buries them under /var/lib/docker where nobody looks at 2am.
             - ./backups:/backups
+            # THE THREE VOLUMES mongodump CANNOT SEE, mounted read-only so the same schedule can tar
+            # them into the same directory. mongodump dumps Mongo; these hold state that is not in
+            # Mongo and was therefore in no backup at all.
+            #
+            # caddy-data is the expensive one: it holds the local CA that `tls internal` issues from,
+            # and losing it re-issues a NEW root, so every phone, tablet and laptop in the house
+            # warns until it is re-trusted BY HAND, one device at a time, including a seven-year-old's.
+            # varde-data-protection signs the whole household out once. chronicle-data-protection only
+            # signs the kernel out of its own Workbench, and is here because it costs one line.
+            - caddy-data:/volumes/caddy-data:ro
+            - varde-data-protection:/volumes/varde-data-protection:ro
+            - chronicle-data-protection:/volumes/chronicle-data-protection:ro
         environment:
             # 0 MEANS KEEP EVERYTHING, AND IT IS THE DEFAULT ON PURPOSE.
             #
@@ -414,19 +442,50 @@ services:
         # RESTORING FROM ONE OF THESE ARCHIVES: the commands are written out in deploy/README.md,
         # next to this config, because an untested backup is not a backup and the restore has to be
         # findable in the dark.
+        # --quiet IS GONE, AND KEEPING IT WAS NOT A SMALLER CHANGE — IT WAS A SILENT ONE.
+        # It suppresses the failure REASON, not merely the progress chatter, so a failed dump logged
+        # `backup FAILED <ts>` and nothing more. Measured 2026-08-11 in a throwaway container: with
+        # --quiet the captured stderr of a failing dump is the EMPTY STRING; without it the same
+        # failure yields the whole diagnosis, e.g.
+        #   Failed: error getting oplog start: error getting recent oplog entry:
+        #   mongo: no documents in result
+        # which is the one failure this service has actually produced, and which previously had to be
+        # reproduced by hand to be named at all.
+        #
+        # The chatter --quiet existed to suppress is still suppressed, by a different mechanism:
+        # stdout and stderr are captured into $err and DISCARDED when the dump succeeds. A healthy
+        # run logs exactly `backup ok <ts>` as before; a broken one says why, at 2am, to whoever is
+        # reading `docker compose logs backup`.
         command:
             - /bin/bash
             - -c
             - |
                 while true; do
                   ts=$$(date -u +%Y%m%dT%H%M%SZ)
-                  if mongodump --host mongo --oplog --archive="/backups/home-$${ts}.archive.gz" --gzip --quiet; then
+                  if err=$$(mongodump --host mongo --oplog --archive="/backups/home-$${ts}.archive.gz" --gzip 2>&1); then
                     echo "backup ok $${ts}"
                     printf '%s\n' "$${ts}" > /backups/LAST-OK
                   else
-                    echo "backup FAILED $${ts}"
+                    echo "backup FAILED $${ts}: $${err}"
                     rm -f "/backups/home-$${ts}.archive.gz"
                   fi
+                  # The three volumes, tarred beside the dump. DELIBERATELY AFTER the LAST-OK write
+                  # and deliberately unable to affect it: a volume that is missing, empty or
+                  # unreadable must never turn a good mongodump into a reported failure, because the
+                  # dump is the thing that cannot be rebuilt and these three can. Each writes to a
+                  # .part file and is renamed only on success, the same rule the dump follows, so a
+                  # truncated tar can never be mistaken for a good one. Overwritten each run rather
+                  # than timestamped: they change rarely and the newest is the only one worth having.
+                  for v in caddy-data varde-data-protection chronicle-data-protection; do
+                    if [ -d "/volumes/$${v}" ]; then
+                      if tar czf "/backups/$${v}.tar.gz.part" -C "/volumes/$${v}" . 2>/dev/null; then
+                        mv "/backups/$${v}.tar.gz.part" "/backups/$${v}.tar.gz"
+                      else
+                        echo "volume backup FAILED $${v}"
+                        rm -f "/backups/$${v}.tar.gz.part"
+                      fi
+                    fi
+                  done
                   if [ "$${BACKUP_RETENTION_DAYS}" -gt 0 ] 2>/dev/null; then
                     find /backups -name 'home-*.archive.gz' -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
                   fi
