@@ -8,6 +8,8 @@ import strings, { format } from 'Strings';
 
 import { AgendaPage } from './Calendar/Agenda/AgendaPage';
 import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
+import { TomorrowPage } from './Calendar/Tomorrow/TomorrowPage';
+import { tomorrowPath, tomorrowRouteSegment } from './Calendar/Tomorrow/tomorrowRoute';
 import { UpcomingPage } from './Calendar/Upcoming/UpcomingPage';
 import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
@@ -308,6 +310,32 @@ export const HouseShell = () => {
                             )}
                         </NavLink>
                     ))}
+
+                    {/* «I morgen» — what tomorrow is, read at bedtime.
+
+                        ⚠ Hand-written rather than an entry in `houseNavItems`, and that is a
+                        deviation with a reason and an expiry rather than a style. `houseShellState`
+                        was being edited by another agent when this screen landed, so `housePaths`
+                        could not take a `tomorrow` segment — and the spec in `for_houseShellState/`
+                        that asserts the pill row *is* the household's screens therefore does not
+                        cover this pill. `Calendar/Tomorrow/tomorrowRoute.ts` carries the four steps
+                        that close it. Do not copy this shape for the next screen.
+
+                        It sits directly after the generated row rather than beside Today because
+                        the row already wraps on both surfaces and the first line belongs to the
+                        screens a household opens daily. Tomorrow is opened once, in the evening.
+
+                        `tomorrowPath` is absolute, for the reason `housePathTo` documents at
+                        length: a bare `to='tomorrow'` inside a descendant `<Routes>` resolves
+                        against the current location, so standing on `/house/today` it would render
+                        `/house/today/tomorrow` and walk the URL into the catch-all. */}
+                    <NavLink
+                        to={tomorrowPath}
+                        className={({ isActive }) => navLinkClasses(isActive)}
+                    >
+                        <Icon name='sun' size={20} />
+                        <span>{strings.calendar.tomorrow.nav}</span>
+                    </NavLink>
                 </nav>
 
                 <DeviceSettingsButton />
@@ -355,6 +383,19 @@ export const HouseShell = () => {
                         element={
                             <Screen member={member} requires='member'>
                                 <EventDetailPage />
+                            </Screen>
+                        }
+                    />
+                    {/* What tomorrow is. `requires='member'` and never anything narrower: the
+                        reader this screen was written for is the seven-year-old asking «hva skjer i
+                        morgen?» at bedtime, and a tomorrow only the adults can open is a tomorrow
+                        that answers nobody who needed asking. `HouseholdTomorrow.ForHousehold` is
+                        `[Roles(Child, Parent, Administrator)]` to match. */}
+                    <Route
+                        path={tomorrowRouteSegment}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <TomorrowPage />
                             </Screen>
                         }
                     />

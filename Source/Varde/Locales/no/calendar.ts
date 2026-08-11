@@ -161,6 +161,22 @@ const calendar = {
         inDays: 'Om {days} dager',
         tomorrow: 'I morgen',
     },
+
+    // «I morgen» — skjermen for én dag, lest ved leggetid. Alt her forteller hvordan dagen ser ut;
+    // ingenting her ber noen om noe. Se den engelske kommentaren for hele resonnementet.
+    tomorrow: {
+        nav: 'I morgen',
+        title: 'I morgen',
+        // Husholdningens egne spørsmål, ikke substantiver — samme valg som agendaen.
+        events: 'Hvor vi skal være',
+        meals: 'Hva vi skal spise',
+        empty: 'I morgen er en helt vanlig dag.',
+        // En setning om dagen, aldri en oppfordring om å fylle den.
+        emptyHint: 'Det står ingenting oppført.',
+        // {name} er familiens eget ord — «Påske», «Hytta» — aldri hvilken slags periode det er.
+        period: 'I morgen er det {name}.',
+        label: 'Dette skjer i morgen',
+    },
 } as const;
 
 export default calendar;
