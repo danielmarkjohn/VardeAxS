@@ -407,7 +407,8 @@ recorded rather than deleted, because the claim was cited elsewhere while it was
 | The week | `Source/Varde/Calendar/Week/CalendarWeekPage.tsx`, `CalendarWeekView.tsx` | `/house/calendar` |
 | One entry | `Source/Varde/Calendar/Events/Detail/EventDetailPage.tsx`, `EventDetailView.tsx` | `/house/calendar/:eventId` |
 | The next N days | `Source/Varde/Calendar/Upcoming/UpcomingPage.tsx`, `UpcomingPanel.tsx` | `/house/upcoming` |
-| Scheduling, rescheduling, cancelling | `Source/Varde/Calendar/Events/Schedule/ScheduleEventSheet.tsx` | a sheet, per D13 |
+| Scheduling | `Source/Varde/Calendar/Events/Schedule/ScheduleEventSheet.tsx` | a sheet, per D13 |
+| Rescheduling, recurrence, cancelling | `Source/Varde/Calendar/Events/Detail/EventDetailPage.tsx`, with `Reschedule` and `Recur` as their own sheets | ⚠️ This row said all three lived in `ScheduleEventSheet.tsx`. Cancel was on the detail page and rescheduling was **nowhere at all** — `Reschedule` and `Recur` were built, specced and proxied with no caller for months. Each sheet opens holding what the entry already says, which is correctness rather than convenience: `Reschedule` carries both times, so a blank form would silently turn a timed entry into an all-day one, and `Recur` replaces the whole rule rather than merging it |
 
 Shared row rendering is `Source/Varde/Calendar/EventRow.tsx`; state modules are `calendarState.ts`,
 `calendarText.ts` and one per page. Strings: `Source/Varde/Locales/en/calendar.ts` and

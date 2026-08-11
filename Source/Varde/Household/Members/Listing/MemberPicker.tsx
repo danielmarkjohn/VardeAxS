@@ -125,8 +125,11 @@ export const MemberPicker = () => {
 
     const loading = members.isPerforming && !members.hasData;
 
+    // `drift` is the burn-in defence, and this is the screen that needs it most. The board is up for
+    // ninety seconds at a time; the picker is what the wall tablet shows for the other sixteen hours.
+    // It was passed on the board and not here, so the protection was running on the wrong screen.
     return (
-        <PageShell variant={surface} contentClassName='gap-8 py-6'>
+        <PageShell variant={surface} drift={surface === 'kiosk'} contentClassName='gap-8 py-6'>
             <h1 className='text-center text-home-display font-bold text-home-text-primary'>
                 {strings.identity.picker.title}
             </h1>
