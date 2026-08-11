@@ -264,6 +264,24 @@ names the owning compose project for exactly this reason.
 database is empty" sent this session chasing a seeder that was working. Use
 `scripts/browser-check.mjs` — a real browser is the only client that can see an observable query.
 
+⚠️ **Staging an outage on an observable query needs the hub blocked, not the route — and a
+route-shaped block returns a clean result for a fully broken screen.** `Chores/Catalog`'s proxy
+declares `/api/chores/catalog/all-chores`; blocking it changes **nothing**, because an observable
+never fetches that route. It rides the shared stream at `/.cratis/queries/sse`. Measured twice on
+2026-08-11: nine chores still rendered with their own route blocked, and `HouseholdPage` drew all
+three members with `members/listing/*` blocked.
+
+**So there are two transports and a screen is only cleared by the one its own queries use.** A
+one-shot query (`upkeep/rounds/everything`, `calendar/upcoming/*`) does need its route blocked; an
+observable needs the hub. ⚠️ This is the *verification method itself* falling to the rule about
+proving a pattern before believing a clean result — several passes staged outages this way, and any
+"this screen handles it" claim from a route-shaped block on an observable screen **is not evidence**.
+**Say which transport you blocked.**
+
+⚠️ **And the same distinction decides the shape of the guard**, not just the test: an observable's
+`isPerforming` falls once and stays down, while a snapshot's `refresh()` raises it again — so reading
+it directly on a snapshot blanks a register a parent is working in.
+
 ⚠️ **The stream is Server-Sent Events, not a websocket** — this file said websocket until 2026-08-11
 and so does at least one backlog record. `@cratis/arc.react`'s `Arc` defaults
 `queryTransportMethod` to `QueryTransportMethod.ServerSentEvents`, and `.frontend/App.tsx` passes no
