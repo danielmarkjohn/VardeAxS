@@ -13,8 +13,23 @@ const identity = {
      */
     picker: {
         title: 'Who is it?',
-        /** The one instruction on the screen. Four words, nothing to parse. */
+        /**
+         * The one instruction on the screen — on a screen somebody is holding.
+         *
+         * The wall tablet does not draw it: at 20 px it is about five arcminutes from two metres,
+         * which is under the acuity limit for anyone not already standing at it, and redundant for
+         * anyone who is, because the faces are the only tappable thing on the screen.
+         */
         hint: 'Tap your own face',
+        /**
+         * The resting screen's clock, spoken.
+         *
+         * `21:47` on its own says nothing without the eyes to see it is a clock, so the visible
+         * digits are hidden from assistive technology and this sentence is read instead. It always
+         * carries the date, including on the layouts too crowded to draw one — the date is dropped
+         * because of reading distance, and reading distance is not a listener's problem.
+         */
+        clockReading: 'It is {time}, {date}',
         loading: 'Finding everyone…',
         empty: 'Nobody lives here yet',
         /** Accessible name for a member tile — the picture and the name are the visible signals. */
