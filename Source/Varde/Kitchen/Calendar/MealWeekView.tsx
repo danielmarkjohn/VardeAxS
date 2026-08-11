@@ -326,14 +326,21 @@ const WeekStrip = ({
  *
  * **The kiosk gets a strip of seven tiles and one day open underneath.** It is tempting to
  * "simplify" this back to the `xl:grid-cols-7` the other surfaces use, so here is what happens when
- * you do. `data-surface='kiosk'` puts the root font at 20px, and `HouseShell` gives every
- * `/house/*` screen the **phone** `PageShell`, whose column is `38rem` — 760 CSS px at that root.
- * `xl:` is a *viewport* query and fires at 1280px regardless, so seven columns get laid into a
- * 760px box: ~100px each, holding dish names, at a quarter above normal type size.
+ * you do — **re-measured on the current shell, because the original reason has expired.**
  *
- * ⚠ It is not a narrow-viewport problem and a breakpoint will not fix it: measured identically
- * broken at 1920×1080, because the cap is in rem and the rem is what grew. Desktop survives the same
- * `xl:grid-cols-7` only because its column is `72rem` at a 16px root — 1152px, and no type scaling.
+ * The original reason was the column: `HouseShell` handed every `/house/*` screen the phone
+ * `PageShell` and its 38 rem, which is 760 px at the 20px kiosk root, so seven columns came to
+ * ~100px each. That is no longer true. `houseShellVariantFor` maps the kiosk surface to `'wall'` and
+ * `PageShell` gives `'wall'` 100 %, so the column is 1178 px at 1280x800 and a seventh of it is
+ * 155 px.
+ *
+ * ⚠ **155 px is still not a column, and the failure is visible rather than theoretical.** Rendering
+ * this grid on the kiosk surface at 1280x800 puts *"Tomatsuppe med makaroni"*, *"Fiskegrateng"* and
+ * the `Needs watching` chips outside their tiles and over the neighbouring day — the tile clips
+ * nothing and the text simply overhangs, so the week reads as one smeared column rather than seven.
+ * Desktop survives the same `xl:grid-cols-7` because its column is `72rem` at a 16px root — 1152px
+ * of *unscaled* type, which is the difference. It is not a narrow-viewport problem and a breakpoint
+ * will not fix it: the type scale is what grew.
  *
  * Stacking all seven the way the phone does was the other candidate and it loses here: it would put
  * Thursday well below the fold of a wall-mounted screen nobody thinks to scroll. Horizontal
