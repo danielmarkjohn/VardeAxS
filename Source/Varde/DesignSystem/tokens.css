@@ -1149,12 +1149,62 @@ html[data-celebration='still'] .home-celebrate-fill {
  * ten and not for a colour wheel: that is the measured argument for a closed set, and the reason
  * there is no colour picker.
  *
- * ── BLÅBÆR HAS NO BLOCK, ON PURPOSE ────────────────────────────────────────
+ * ── ⚠ BLÅBÆR HAS A BLOCK, AND IT DID NOT UNTIL A SCREENSHOT SAID OTHERWISE ──
  *
- * It IS the base — sections 3 and 4. `data-look='blueberry'` matches nothing here and the ordinary
- * tokens answer, so there is exactly one definition of the default accent rather than two that can
- * drift. `measure-contrast.mjs` measures it as the no-look baseline for the same reason.
+ * It was left out deliberately: Blåbær IS the base, sections 3 and 4 already define it, and a second
+ * copy is a second thing that can drift. `data-look='blueberry'` simply matched nothing and the
+ * ordinary tokens answered. Every gate passed — the contrast matrix measured it as the no-look
+ * baseline and agreed with itself perfectly.
+ *
+ * **It was wrong, and only running the app showed it.** `LookPicker` paints each swatch by putting
+ * `data-look` on the swatch itself, so a swatch for a look with no block inherits whatever `<html>`
+ * is wearing. Photographed on `/progress` with Rose active: the *Blueberry* swatch was pink — the one
+ * control in the app whose entire job is to show you a colour, showing the wrong one, and showing it
+ * most confusingly to somebody who had already changed her mind and wanted to go back.
+ *
+ * So the fourteen tokens are restated below, and the duplication is answered by a gate rather than by
+ * care: `measure-contrast.mjs` resolves all fourteen under `data-look='blueberry'` and under no look
+ * at all, in both themes, and fails if any pair disagrees. Two definitions that cannot drift are a
+ * different thing from two that must be kept in step by hand.
  * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Blåbær ── The app as it has always been. Restated so a swatch can show it; held identical to
+ * sections 3 and 4 by `measure-contrast.mjs`, which fails on any disagreement. */
+[data-look='blueberry'][data-theme='light'] {
+  --home-primary-50: #F1EFFE;
+  --home-primary-100: #E3DFFC;
+  --home-primary-200: #C7BFFA;
+  --home-primary-300: #A497F6;
+  --home-primary-400: #8271EF;
+  --home-primary-500: #6353E6;
+  --home-primary-600: #4E3ED0;
+  --home-primary-700: #3E30A9;
+  --home-primary-800: #322785;
+  --home-primary-900: #241C61;
+  --home-primary-on: #FFFFFF;
+
+  --home-canvas: #F8F5EF;
+  --home-surface: #FFFFFF;
+  --home-subtle: #F2EEE6;
+}
+
+[data-look='blueberry'][data-theme='dark'] {
+  --home-primary-50: rgba(132, 116, 246, 0.10);
+  --home-primary-100: rgba(132, 116, 246, 0.16);
+  --home-primary-200: rgba(132, 116, 246, 0.26);
+  --home-primary-300: rgba(132, 116, 246, 0.38);
+  --home-primary-400: #6353E6;
+  --home-primary-500: #8271EF;
+  --home-primary-600: #A497F6;
+  --home-primary-700: #BEB4F9;
+  --home-primary-800: #D6D0FB;
+  --home-primary-900: #ECE8FE;
+  --home-primary-on: #14103A;
+
+  --home-canvas: #10131F;
+  --home-surface: #1A1F31;
+  --home-subtle: #232941;
+}
 
 /* ── Rose ── H ≈ 6. The pink. Sits in the widest free arc in the hue map, 346°→38°. */
 [data-look='rose'][data-theme='light'] {

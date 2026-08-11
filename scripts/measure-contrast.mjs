@@ -586,6 +586,63 @@ if (SEPARATION_ONLY) {
     process.exit(fail.length ? 1 : 0);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * Blåbær must be the base, token for token.
+ *
+ * Section 8 restates the fourteen tokens under `[data-look='blueberry']` even though sections 3 and
+ * 4 already define exactly those values, and that duplication exists for one reason: `LookPicker`
+ * paints each swatch by putting `data-look` on the swatch, so a look with no block of its own shows
+ * whatever `<html>` is currently wearing. Photographed with Rose active, the Blueberry swatch was
+ * pink.
+ *
+ * A second copy of fourteen values is a second thing that can drift, so it is checked rather than
+ * trusted. This is the cheap half of the deal that made the duplication acceptable.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+const LOOK_CONTRACT = [
+    'primary-50', 'primary-100', 'primary-200', 'primary-300', 'primary-400',
+    'primary-500', 'primary-600', 'primary-700', 'primary-800', 'primary-900',
+    'primary-on', 'canvas', 'surface', 'subtle',
+];
+
+const resolveAll = async (config, tokens) => {
+    const script = `
+    (() => {
+        const api = window.__varde;
+        api.configure(${JSON.stringify(config)});
+        const out = {};
+        for (const token of ${JSON.stringify(tokens)}) {
+            const answer = api.resolve('var(--home-' + token + ')');
+            out[token] = answer.ok ? answer.computed : '(unresolved)';
+        }
+        return out;
+    })()
+    `;
+    return evaluate(script);
+};
+
+note('');
+note('── Blåbær is the base, token for token ──');
+let driftCount = 0;
+for (const theme of ['light', 'dark']) {
+    const base = await resolveAll({ theme, look: undefined, palette: undefined }, LOOK_CONTRACT);
+    const named = await resolveAll({ theme, look: BASE_LOOK, palette: undefined }, LOOK_CONTRACT);
+    const drifted = LOOK_CONTRACT.filter(token => base[token] !== named[token]);
+    note(
+        `  ${theme.padEnd(6)} ${LOOK_CONTRACT.length} tokens  ` +
+            (drifted.length ? `✗ ${drifted.length} disagree` : '✓ identical')
+    );
+    for (const token of drifted) {
+        driftCount++;
+        note(`      ${token}: base ${base[token]}  vs  [data-look=blueberry] ${named[token]}`);
+    }
+}
+if (driftCount) {
+    fail.push(
+        `${driftCount} token(s) differ between the base palette and [data-look='blueberry'] — ` +
+            'the swatch would lie about what tapping Blåbær does'
+    );
+}
+
 note('');
 note('── Positive control: the figures tokens.css states in its own comments ──');
 note('   A gate that cannot reproduce a number already known is decoration.');
