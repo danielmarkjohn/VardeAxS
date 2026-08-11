@@ -265,6 +265,48 @@ const calendar = {
         /** Exactly one day away, so the plural above would read wrong. */
         tomorrow: 'Tomorrow',
     },
+
+    /**
+     * «I morgen» — the one-day screen, read at bedtime.
+     *
+     * ⚠ **Every line here is indicative and none of them is a count.** §3.1's four rules bite
+     * hardest on this screen, because it is opened at the worst possible hour to hand somebody a
+     * list: the day is *described*, never assigned. There is no "you have", no "remember to", no
+     * "don't forget" — and the backend carries no chores, routines or tasks, so there is nothing
+     * here to write such a sentence about even if somebody wanted to. See `Tomorrow.cs`.
+     *
+     * `nav` is short on purpose: the pill row already wraps on both surfaces.
+     */
+    tomorrow: {
+        /** The pill. */
+        nav: 'Tomorrow',
+        /** The screen's heading. */
+        title: 'Tomorrow',
+        /**
+         * The two group headings, kept as the household's own questions rather than nouns — the
+         * same call the agenda makes, and for the same reason.
+         */
+        events: 'Where we have to be',
+        meals: 'What we are eating',
+        /** The whole day, with nothing on it and nothing announced about it. */
+        empty: 'Tomorrow is an ordinary day.',
+        /**
+         * The sentence under it.
+         *
+         * A statement about the day, never a nudge to go and fill it. "Nothing planned yet" would
+         * be the app noticing a gap, which is the reading §3.1 rules out.
+         */
+        emptyHint: 'Nothing is written down for it.',
+        /**
+         * The banner when the household has announced something about the day.
+         *
+         * `{name}` is the family's own word — «Påske», «Hytta» — and never a kind. The sentence is
+         * built so that whatever word arrives reads as a statement of fact.
+         */
+        period: 'Tomorrow is {name}.',
+        /** The region label for the day's contents. */
+        label: 'What tomorrow holds',
+    },
 } as const;
 
 export default calendar;
