@@ -1,6 +1,7 @@
 using Varde.Chores.Complete;
 using Varde.Household.Members.Add;
 using Varde.Progression;
+using Varde.Rewards;
 using Varde.Rewards.Claim;
 using Varde.Rewards.PayOut;
 
@@ -20,17 +21,34 @@ namespace Varde.Notifications.Inbox;
 /// nothing in this module can move a krone. The joining event that opens a member's stream carries a
 /// PIN verifier; that field is read here and deliberately never copied.
 /// </para>
+/// <para>
+/// <b><see cref="SettledAs"/> is carried so the sentence can be true.</b> A settlement is the one
+/// notice addressed to the child it is about, and <c>RewardSettled</c> now says whether the parent
+/// handed coins over or put the money somewhere it stays hers. Telling her she was paid when the
+/// forty kroner went into the sparegris is the app inventing a fact about her money, which is the
+/// whole reason the event is called <i>settled</i> and not <i>paid</i>.
+/// </para>
+/// <para>
+/// ⚠️ <c>SettlementKind.None</c> means two different things here and a reader must keep them apart.
+/// On any kind other than a settlement it is simply unset and never read. On a settlement it is the
+/// honest state of every row recorded before the household could say how — <c>PayOutValidator</c>
+/// refuses it on anything written today. Neither reading may render as coins, and neither may render
+/// as an error: nobody asserted anything, so the sentence says only that a settlement was written
+/// down.
+/// </para>
 /// </remarks>
 /// <param name="Id">The notice's id — its place in the household's event log.</param>
 /// <param name="Kind">What kind of fact it is.</param>
 /// <param name="Title">What the chore or reward was called at the time, or nothing when the kind names no thing.</param>
 /// <param name="Amount">What it was worth at the time, or nothing when the kind carries no amount.</param>
+/// <param name="SettledAs">How the money moved, on a settlement. <c>None</c> on every other kind, and on a settlement recorded before the household could say.</param>
 /// <param name="On">The day the fact belongs to, in the household's reckoning.</param>
 public record Notice(
     NotificationId Id,
     NotificationKind Kind,
     NoticeTitle Title,
     RewardAmount Amount,
+    SettlementKind SettledAs,
     DateOnly On);
 
 /// <summary>
@@ -129,6 +147,7 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
                     NotificationKind.MemberJoined,
                     NoticeTitle.NotSet,
                     RewardAmount.Nothing,
+                    SettlementKind.None,
                     DayOf(context)),
             ],
         };
@@ -157,6 +176,7 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
                 NotificationKind.ChoreCompleted,
                 new NoticeTitle(@event.Title.Value),
                 @event.RewardAwarded,
+                SettlementKind.None,
                 @event.CompletedOn));
 
     /// <summary>
@@ -184,10 +204,11 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
                 NotificationKind.RewardClaimed,
                 new NoticeTitle(@event.Title.Value),
                 @event.Price,
+                SettlementKind.None,
                 DayOf(context)));
 
     /// <summary>
-    /// Records that a parent handed money over.
+    /// Records that a parent settled up, and how they say they did it.
     /// </summary>
     /// <param name="event">The settlement event.</param>
     /// <param name="current">The log so far.</param>
@@ -195,8 +216,14 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
     /// <returns>The log with the settlement on it.</returns>
     /// <remarks>
     /// The one kind addressed to the member it is about. Which parent settled is on the event and
-    /// deliberately not copied here — the fact that closes the loop for a child is that the money
-    /// arrived, and naming who paid invites a comparison between two parents that helps nobody.
+    /// deliberately not copied here — the fact that closes the loop for a child is that the debt was
+    /// discharged, and naming who paid invites a comparison between two parents that helps nobody.
+    /// <para>
+    /// <c>Kind</c> <i>is</i> copied, and it is the only field on this event that changes what the
+    /// child is told. Coins in her hand and money put away are two different answers to the one
+    /// question she will ask tomorrow — where are my forty kroner — and a notice that flattens them
+    /// into "you were paid" is wrong half the time, to the reader least able to check it.
+    /// </para>
     /// </remarks>
     public MemberNotificationLog Settled(
         RewardSettled @event,
@@ -210,6 +237,7 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
                 NotificationKind.RewardSettled,
                 NoticeTitle.NotSet,
                 @event.Amount,
+                @event.Kind,
                 DayOf(context)));
 
     /// <summary>

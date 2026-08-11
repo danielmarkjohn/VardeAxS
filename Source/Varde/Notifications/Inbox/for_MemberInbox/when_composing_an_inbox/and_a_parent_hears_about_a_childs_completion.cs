@@ -2,6 +2,7 @@
 using Varde.Household.Members.Listing;
 using Varde.Notifications.given;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Inbox.for_MemberInbox.when_composing_an_inbox;
 
@@ -29,6 +30,7 @@ public class and_a_parent_hears_about_a_childs_completion : Specification
                             NotificationKind.ChoreCompleted,
                             "Vaske bilen",
                             new RewardAmount(15),
+                            SettlementKind.None,
                             _saturday)
                     ]));
 

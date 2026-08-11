@@ -1,5 +1,6 @@
 using Varde.Notifications.Inbox;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Digest;
 
@@ -12,9 +13,16 @@ namespace Varde.Notifications.Digest;
 /// through, and a list to work through on a Saturday morning is how a parent ends up being the
 /// bottleneck this whole module exists to remove.
 /// <para>
-/// The sentence itself is not here. <see cref="Count"/>, <see cref="Kind"/> and
-/// <see cref="AboutName"/> are the facts; turning them into Norwegian — with the plural agreement
-/// that needs — belongs in the frontend locale files with everything else the family reads.
+/// The sentence itself is not here. <see cref="Count"/>, <see cref="Kind"/>,
+/// <see cref="SettledAs"/> and <see cref="AboutName"/> are the facts; turning them into Norwegian —
+/// with the plural agreement that needs — belongs in the frontend locale files with everything else
+/// the family reads.
+/// </para>
+/// <para>
+/// <b><see cref="SettledAs"/> is part of what makes a group one group</b>, not a detail hanging off
+/// it. Coins handed over and money put in the sparegris are two different sentences, so a Saturday
+/// where a parent did both is two lines rather than one line that is half wrong. Every other kind
+/// carries <c>None</c> and groups exactly as it always did.
 /// </para>
 /// </remarks>
 /// <param name="Kind">What kind of fact the group is about.</param>
@@ -24,6 +32,7 @@ namespace Varde.Notifications.Digest;
 /// <param name="AboutAvatar">That member's picture.</param>
 /// <param name="Count">How many times it happened that day.</param>
 /// <param name="Total">What the group came to in kroner, or nothing when the kind carries no amount.</param>
+/// <param name="SettledAs">How the money moved, on a group of settlements. <c>None</c> on every other kind, and on settlements recorded before the household could say.</param>
 /// <param name="Newest">The newest notice in the group, which is what the group sorts by.</param>
 /// <param name="Entries">The individual lines, newest first, for when somebody expands the group.</param>
 [ReadModel]
@@ -35,6 +44,7 @@ public record DigestGroup(
     Avatar AboutAvatar,
     int Count,
     RewardAmount Total,
+    SettlementKind SettledAs,
     NotificationId Newest,
     IEnumerable<InboxEntry> Entries);
 
@@ -47,9 +57,10 @@ public record DigestGroup(
 /// exactly the same lines <c>MemberInbox</c> returns — never from a second query — because a badge
 /// saying four and a digest explaining three is how a parent learns to trust neither.
 /// <para>
-/// Grouped by member, kind and day, and by nothing else. Not by week, because "Emily fullførte 23
-/// oppgaver" stops being a thing anybody acts on; not across members, because the action a parent has
-/// to take is per child. The day is the unit a household actually runs on.
+/// Grouped by member, kind, day and — where the kind is a settlement — how it was settled. Not by
+/// week, because "Emily fullførte 23 oppgaver" stops being a thing anybody acts on; not across
+/// members, because the action a parent has to take is per child. The day is the unit a household
+/// actually runs on.
 /// </para>
 /// <para>
 /// A shape-only read model with no projection wiring. There is nothing durable here — a group is
@@ -80,7 +91,11 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
             inbox.UnreadCount,
             [
                 .. inbox.Unread
-                    .GroupBy(entry => (entry.About, entry.Kind, entry.On))
+
+                    // SettledAs is in the key, not just on the group: a group is one sentence, and
+                    // coins in a hand and money put away are not the same sentence. It is None on
+                    // every kind that is not a settlement, so nothing else groups differently.
+                    .GroupBy(entry => (entry.About, entry.Kind, entry.On, entry.SettledAs))
                     .Select(Group)
 
                     // Groups sort by their newest member, so a group that just gained a line moves to
@@ -90,7 +105,8 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
             ]);
     }
 
-    static DigestGroup Group(IGrouping<(MemberId About, NotificationKind Kind, DateOnly On), InboxEntry> entries)
+    static DigestGroup Group(
+        IGrouping<(MemberId About, NotificationKind Kind, DateOnly On, SettlementKind SettledAs), InboxEntry> entries)
     {
         // Already newest-first coming out of the inbox, and GroupBy preserves that order within a
         // group — so the first entry is the newest and no re-sort is needed to find it.
@@ -104,6 +120,7 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
             lines[0].AboutAvatar,
             lines.Count,
             new RewardAmount(lines.Sum(entry => entry.Amount.Value)),
+            entries.Key.SettledAs,
             lines[0].Id,
             lines);
     }

@@ -3,6 +3,7 @@ using Varde.Household.Members.Listing;
 using Varde.Notifications.given;
 using Varde.Notifications.Preferences;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Inbox.for_MemberInbox.when_composing_an_inbox;
 
@@ -62,9 +63,21 @@ public class and_the_parent_has_already_dealt_with_some_of_it : Specification
         Assert.Empty(_withClaimsTurnedOff.Unread);
 
     Notice Completed(long id, string title) =>
-        new(new NotificationId(id), NotificationKind.ChoreCompleted, title, new RewardAmount(15), _saturday);
+        new(
+            new NotificationId(id),
+            NotificationKind.ChoreCompleted,
+            title,
+            new RewardAmount(15),
+            SettlementKind.None,
+            _saturday);
 
     Notice Claimed(long id, string title) =>
-        new(new NotificationId(id), NotificationKind.RewardClaimed, title, new RewardAmount(40), _saturday);
+        new(
+            new NotificationId(id),
+            NotificationKind.RewardClaimed,
+            title,
+            new RewardAmount(40),
+            SettlementKind.None,
+            _saturday);
 }
 #endif

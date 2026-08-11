@@ -2,6 +2,7 @@
 using Varde.Household.Members.Listing;
 using Varde.Notifications.given;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Inbox.for_MemberInbox.when_composing_an_inbox;
 
@@ -46,6 +47,12 @@ public class and_the_newest_thing_comes_first : Specification
         Assert.Equal([9L, 6L, 3L], _inbox.Unread.Select(entry => entry.Id.Value));
 
     Notice Completed(long id, string title) =>
-        new(new NotificationId(id), NotificationKind.ChoreCompleted, title, RewardAmount.Nothing, _saturday);
+        new(
+            new NotificationId(id),
+            NotificationKind.ChoreCompleted,
+            title,
+            RewardAmount.Nothing,
+            SettlementKind.None,
+            _saturday);
 }
 #endif
