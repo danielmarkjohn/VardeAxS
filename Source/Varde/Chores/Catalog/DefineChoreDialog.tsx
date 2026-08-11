@@ -69,6 +69,15 @@ interface RewardEstimateProps {
  * `setCommandValues` rather than assignment to the instance: it writes through the same path a field
  * change does, so the reward field repaints and its validation runs. `CommandDraftNotice` does the
  * same thing for the same reason.
+ *
+ * ⚠ **The suggestion appears when the minutes box commits, not on each keystroke, and that was
+ * measured rather than assumed.** `NumberInput` wraps PrimeReact's `InputNumber` and reads
+ * `onValueChange`, which fires on blur and on the stepper buttons — not on `onChange`. Driven in a
+ * real browser: typing `25` shows nothing, tabbing out shows "About 25 kr", and accepting it puts
+ * `25 kr` in the price field. Left alone deliberately. The stepper commits immediately and it is the
+ * primary interaction on the wall tablet, which is the primary surface; the typing path is a desktop
+ * keyboard, where moving to the next field is the next thing a person does anyway. Fixing it means
+ * changing `NumberInput` for every caller in the app to buy a repaint on one form.
  */
 const RewardEstimate = ({ onAccepted }: RewardEstimateProps) => {
     const { setCommandValues } = useCommandFormContext<Record<string, unknown>>();

@@ -71,7 +71,12 @@ const chores = {
          * ⚠ Sier hva den voksne skal gjøre i stedet, ikke bare at det ikke går. Se den engelske
          * kommentaren.
          */
-        kindIsSettled: 'En oppgave forblir en {kind}. Skal den bytte, ta denne av tavla og lag en ny.',
+        /*
+         * ⚠ Kolon i stedet for artikkel. «En plikt» og «et oppdrag» har ulikt kjønn, så «forblir en
+         * {kind}» blir «en oppdrag» annenhver gang. Det skjedde i en ekte nettleser. Se den engelske
+         * kommentaren.
+         */
+        kindIsSettled: 'En oppgave beholder typen sin: {kind}. Skal den bytte, ta denne av tavla og lag en ny.',
         missing: 'Den oppgaven er ikke her lenger.',
     },
 

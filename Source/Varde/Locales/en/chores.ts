@@ -97,7 +97,15 @@ const chores = {
          * plikt/oppdrag boundary is a different chore, so retire-and-redefine is the honest
          * operation — and a parent who is told only "you cannot" will assume it is a missing feature.
          */
-        kindIsSettled: 'A chore stays a {kind}. To change that, retire this one and make a new one.',
+        /*
+         * ⚠ A colon rather than an article, and it is not a stylistic choice. `{kind}` is one of two
+         * untranslated Norwegian nouns, and English wants "a Plikt" but "an Oppdrag" — a sentence
+         * built as "stays a {kind}" reads "a Oppdrag" half the time. It did, in a real browser, on
+         * the first chore anybody opened. The colon form is correct whichever noun lands in it and
+         * in both languages, which is the only shape that survives a placeholder holding a word the
+         * sentence cannot inflect for.
+         */
+        kindIsSettled: 'A chore keeps its kind: {kind}. To change that, retire this one and make a new one.',
         /** The empty-handed case: the row disappeared under the parent while the form was open. */
         missing: 'That chore is no longer here.',
     },
