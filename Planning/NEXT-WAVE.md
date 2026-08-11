@@ -43,7 +43,10 @@ Dispatched 2026-08-11, wave two — all five in worktrees off `53b2be3`, with di
 | G | **The board-shaping preferences** — `BoardCap`, `BoardOrder`, `Steps`, `ShowComingSoon` | `Chores/Board/`, `Preferences/BoardShaping*`, `Locales/*/chores.ts` (appended at the end) |
 | H | **Chore authoring** — §1.3 and §1.4 together: a `Chores/Amend` slice, and estimated minutes as a calculator that stores nothing | `Chores/Amend/`, `Chores/Define/`, `Chores/Catalog/`, `Locales/*/chores.ts` (after `define`) |
 | I | **The weekly board ceiling** — §1.5 | a new `Chores/` slice, `Locales/*/parent.ts` |
-| J | **Research: what a second child does to every screen** — read-only | writes one report, nothing else |
+| J | ✅ **landed** — research: what a second child does to every screen | [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md) |
+| K | ✅ **landed** — the reachability audit, re-run from scratch at `c92b4e0` | [`backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md`](backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md) |
+| L | **§1.0 and the five role/route mismatches** — a child's way into the household shell, then `Notifications/Preferences/Set`, `Planning/Tasks` ×3, `Routines/Rehearsal`, `Household/Periods` | the two shells, `ParentHomePage`, `Locales/*/app.ts`, and the four mismatched modules |
+| M | **Research: what breaks when she is ten** — read-only | writes one report, nothing else |
 
 ⚠️ **F and G split one defect record between them, and the split is the risky part.** The rule the
 record exists to enforce is *control and consumer in the same change*; two agents each honouring it
@@ -83,9 +86,35 @@ commands all along.
 
 | | What | Why here |
 |---|---|---|
+| 1.0 | ⚠️ **A child can reach three screens. The server opens twelve to her.** Nothing in the app navigates a child into `/house/*` — `AppShell.tsx` only ever goes to `parentPathTo(…)` (`:287`, `:306`, `:410`), and the single edge into the household shell anywhere is `ParentHomePage.tsx:77`, which is parent-only *and* built only when `unread > 0` (`parentHomeState.ts:288`). With a clear inbox the shell has **no entrance at all** | The calendar, the meal week, the lists, the routines and **her own inbox** are open to her on the server and unreachable from her tablet — nine screens, ~20 commands. Six locale files document these as hers: `calendar.ts:5` says *"where a seven-year-old is a full reader"*, `notifications.ts:4` that the inbox is hers *"because being told what happened is not administration"*, `kitchen.ts:6` that `/house/meals` is *"written for anybody"*. This is D13's stated purpose defeated in practice, and it is the biggest instance yet of the shape this project keeps producing. ⚠️ D13 stays decided — *"the two shells are independent"* is a rule about **code sharing**, not a rule that a person may not walk between them, and mistaking the second for the first is how this survived |
 | 1.3 | **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Describe`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands. ⚠️ The load-bearing constraint is that `ChoreCompleted` copies title, kind, reward and level **as they stood that day** — an amendment must not be able to reach a past completion, and that needs a spec, not an argument |
 | 1.4 | **Estimated minutes as the default price of a chore** — a calculator in the form, **not a stored field** | D1's own stated cost, never addressed: a parent adjudicating *"what is emptying the dishwasher worth?"* every time. ⚠️ Do **not** store it: a stored estimate is one caller away from *"this should have taken ten minutes"*, and §4.12 warns that *"easy"* becomes an evaluation of the person the moment they find it hard. It must never reach a child's card |
-| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum. ⚠️ It is a **ceiling, not a budget**: a budget has an overspend, an overspend has a culprit, and the culprit is a child who did too many chores |
+| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum. ⚠️ It is a **ceiling, not a budget**: a budget has an overspend, an overspend has a culprit, and the culprit is a child who did too many chores. ⚠️ And the per-chore term is **not** `reward × scheduledDays` — see §1c |
+
+### 1c. ⚠️ The weekly ceiling is wrong the day there are two children
+
+`ChoreDefinition` carries `IsSharedWork`, and `Chores/Complete/Complete.cs:188` gates the
+already-done-by-another rule on it. For the **default** case — `IsSharedWork: false` — a sibling's
+completion blocks nobody and **both members are paid in full**. So the per-chore weekly term is
+`reward × scheduledDays × the number of members it is on the board for`, and only shared work is
+`reward × scheduledDays`.
+
+The matched spec pair `and_a_sibling_already_did_this_ordinary_chore_today.cs` /
+`…_shared_chore_today.cs` is byte-for-byte identical but for the flag, and the ordinary one's header
+comment names the failure exactly: *"a household of two children paid half what it earned."*
+
+⚠️ **Why this is worse than an arithmetic slip.** A ceiling that understates the maximum, silently,
+is worse than no ceiling: it is a number a parent trusts while authoring, and it fails in the
+direction of *"you can afford more than you can"* — the one direction a bound must never be wrong in.
+
+⚠️ **And no gate here can catch it.** `Development/SeedContent.cs:241-244` seeds Mamma, Pappa and
+Emily — **one child** — so the two formulas are numerically identical in every browser check,
+screenshot and smoke run this project has ever done. Verifying live against the seeded household
+returns the right number for the wrong reason. The real verification is a state-module spec with two
+child members, which is pure and needs no server.
+
+Found by [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md)
+and sent to the agent mid-build.
 
 ## 1b. Landed, and this file said otherwise
 
