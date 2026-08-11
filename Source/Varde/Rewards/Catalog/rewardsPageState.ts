@@ -114,3 +114,38 @@ export const countRewards = (rewards: readonly RewardRowLike[]): RewardCounts =>
     available: rewards.filter(reward => !reward.isWithdrawn).length,
     withdrawn: rewards.filter(reward => reward.isWithdrawn).length,
 });
+
+/** What {@link rewardsCatalogGate} tells the screen to draw. */
+export type RewardsCatalogGate = 'catalogue' | 'waiting' | 'noAnswer';
+
+/** What {@link rewardsCatalogGate} needs to decide. */
+export interface RewardsCatalogGateSignals {
+    /** Whether the catalogue query has come back at least once. */
+    hasAnswered: boolean;
+    /** Whether any reward is in hand to draw. */
+    hasRewards: boolean;
+    /** Whether the wait has gone on long enough to stop expecting an answer. */
+    unreachable: boolean;
+}
+
+/**
+ * Whether the catalogue may be drawn, and what stands in for it when it may not.
+ *
+ * ⚠ Measured on `/parent/rewards` with the SSE hub blocked: **«Laster …» still on screen at 45
+ * seconds**, no error, no notice, no control. The same permanent wait as `/parent/chores` beside it,
+ * for the same reason — `isPerforming` is the only thing the view was given, and an observable whose
+ * stream never delivers leaves it true for ever.
+ *
+ * See `choresPageState.choresCatalogGate`, which this mirrors deliberately: the two catalogue screens
+ * are the same shape and were caught by the same block, so they are worth reading together.
+ *
+ * @param signals What the screen knows.
+ * @returns Whether to draw the catalogue, a wait, or the house-is-not-answering screen.
+ */
+export const rewardsCatalogGate = (
+    signals: RewardsCatalogGateSignals
+): RewardsCatalogGate => {
+    if (signals.hasAnswered || signals.hasRewards) return 'catalogue';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};

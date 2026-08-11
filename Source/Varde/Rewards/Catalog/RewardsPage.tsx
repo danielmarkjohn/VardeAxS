@@ -1,13 +1,17 @@
+import { ArcContext } from '@cratis/arc.react';
 import { useDialog } from '@cratis/arc.react/dialogs';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
+import { useQueryReach } from '../../useQueryReach';
 import { AllRewards } from './Catalog';
 import { OfferRewardDialog, type OfferRewardDialogProps } from './OfferRewardDialog';
+import { rewardsCatalogGate } from './rewardsPageState';
 import { RewardsView } from './RewardsView';
 import { Withdraw } from './Withdraw/Withdraw';
 
@@ -20,6 +24,7 @@ import { Withdraw } from './Withdraw/Withdraw';
  */
 export const RewardsPage = () => {
     const { surface } = useSurfaceMode();
+    const { reconnectQueries } = useContext(ArcContext);
     const [rewardsResult] = AllRewards.use();
     const [membersResult] = AllMembers.use();
     const [withdraw] = Withdraw.use();
@@ -27,6 +32,8 @@ export const RewardsPage = () => {
     const [showWithdrawn, setShowWithdrawn] = useState(true);
     const [withdrawingRewardId, setWithdrawingRewardId] = useState<string | undefined>(undefined);
     const [problems, setProblems] = useState<string[]>([]);
+    /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
+    const [attempt, setAttempt] = useState(0);
 
     const [OfferRewardDialogWrapper, showOfferRewardDialog] = useDialog<
         object,
@@ -77,6 +84,40 @@ export const RewardsPage = () => {
         },
         [rewardsResult.data, withdraw]
     );
+
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * Both queries ride the one SSE hub, so a hub that is gone is gone for both. No latch is needed
+     * around `isPerforming` because these are observables: every delivered result is built with
+     * `isPerforming: false` and there is no re-perform to raise it again, so the flag falls once and
+     * stays down. `reconnectQueries` is the only recovery an observable has, and `attempt` is what
+     * restarts the deadline so a tap during the outage does not redraw the notice it just cleared.
+     */
+    const isWaiting = rewardsResult.isPerforming || membersResult.isPerforming;
+    const reach = useQueryReach(isWaiting, undefined, attempt);
+
+    const onTryAgain = useCallback(() => {
+        setAttempt(count => count + 1);
+        reconnectQueries?.();
+    }, [reconnectQueries]);
+
+    const gate = rewardsCatalogGate({
+        hasAnswered: !isWaiting,
+        hasRewards: rewardsResult.data.length > 0,
+        unreachable: reach === 'unreachable',
+    });
+
+    // `AppShell` supplies the page shell; these are only what goes inside it.
+    if (gate === 'waiting') {
+        return (
+            <EmptyState icon='clock' title={strings.app.loading} size='lg' headingLevel='h1' />
+        );
+    }
+
+    if (gate === 'noAnswer') {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
 
     return (
         <>

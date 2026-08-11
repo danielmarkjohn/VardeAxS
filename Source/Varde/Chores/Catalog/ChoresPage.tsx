@@ -1,12 +1,15 @@
+import { ArcContext } from '@cratis/arc.react';
 import { useDialog } from '@cratis/arc.react/dialogs';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
+import { useQueryReach } from '../../useQueryReach';
 import {
     AmendChoreDialog,
     type AmendChoreDialogProps,
@@ -22,6 +25,7 @@ import {
 import { saysAnything } from '../Describe/describeChoreState';
 import { Retire } from '../Retire/Retire';
 import { AllChores } from './Catalog';
+import { choresCatalogGate } from './choresPageState';
 import { ChoresView } from './ChoresView';
 import { DefineChoreDialog, type DefineChoreDialogProps } from './DefineChoreDialog';
 
@@ -34,6 +38,7 @@ import { DefineChoreDialog, type DefineChoreDialogProps } from './DefineChoreDia
  */
 export const ChoresPage = () => {
     const { surface } = useSurfaceMode();
+    const { reconnectQueries } = useContext(ArcContext);
     /*
      * ⚠ Read here and handed down, rather than read inside the dialog. The dialog is what a kept
      * draft belongs to, and the member it belongs to is the one who is *signed in* — never the
@@ -82,6 +87,8 @@ export const ChoresPage = () => {
     const [showRetired, setShowRetired] = useState(true);
     const [retiringChoreId, setRetiringChoreId] = useState<string | undefined>(undefined);
     const [problems, setProblems] = useState<string[]>([]);
+    /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
+    const [attempt, setAttempt] = useState(0);
 
     const [DefineChoreDialogWrapper, showDefineChoreDialog] = useDialog<
         object,
@@ -233,6 +240,47 @@ export const ChoresPage = () => {
         },
         [choresResult.data, retire]
     );
+
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * The three observable queries above all ride the one SSE hub, so a hub that is gone is gone for
+     * all of them. `AsPublished` is deliberately NOT in this expression: it is a one-shot on a
+     * different transport, it answers perfectly well while the hub is down, and waiting on it would
+     * make the deadline depend on the query least likely to be out.
+     *
+     * No latch is needed around `isPerforming` because these are observables — the flag falls once
+     * and stays down, there being no re-perform to raise it again.
+     */
+    const isWaiting =
+        choresResult.isPerforming ||
+        membersResult.isPerforming ||
+        descriptionsResult.isPerforming;
+    const reach = useQueryReach(isWaiting, undefined, attempt);
+
+    /* `reconnectQueries` is the only recovery an observable has; `attempt` restarts the deadline so
+       a tap during the outage does not redraw the notice in the frame it was cleared. */
+    const onTryAgain = useCallback(() => {
+        setAttempt(count => count + 1);
+        reconnectQueries?.();
+    }, [reconnectQueries]);
+
+    const gate = choresCatalogGate({
+        hasAnswered: !isWaiting,
+        hasChores: choresResult.data.length > 0,
+        unreachable: reach === 'unreachable',
+    });
+
+    // `AppShell` supplies the page shell; these are only what goes inside it.
+    if (gate === 'waiting') {
+        return (
+            <EmptyState icon='clock' title={strings.app.loading} size='lg' headingLevel='h1' />
+        );
+    }
+
+    if (gate === 'noAnswer') {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
 
     return (
         <>
