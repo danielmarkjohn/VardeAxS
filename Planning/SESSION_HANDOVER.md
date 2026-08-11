@@ -91,6 +91,57 @@ the retraction is the useful part.
 
 ---
 
+## 2c. The design and access pass
+
+Four research passes ran read-only — the design system, the wall tablet as an ambient object, the
+feature landscape, and whether everyone can actually use it. Their reports are in `agent-reports/`
+and their findings drove most of what follows.
+
+**The wall tablet stopped being a login screen left running.** It is a clock, the date and the
+household's faces. The research computed the glanceability budget nobody had: at the kiosk root
+`--text-home-hero` is 90 px ≈ **19 arcminutes at two metres**, the only size in the scale legible in
+peripheral vision — and `tokens.css` had minted that token for *"kiosk clock"*, a clock nobody ever
+built. Asking what the screen was *for* also turned up a one-word bug: `drift`, the burn-in defence,
+was passed on the board and not on the picker, so it ran on the screen shown for ninety seconds and
+not the one shown for sixteen hours.
+
+**Type and colour were settled by measurement.** `--home-text-tertiary` failed AA on **fifteen of
+sixteen** light surfaces while its own annotation, *"4.6:1 on `--home-surface`"*, was true of the one
+it named. The XP bar's fill is 1.24:1 on its own track and ⚠️ **darkening the track makes it worse** —
+the gold is darker than the track, so they converge; it has a boundary now. And Lexend ships,
+self-hosted: the negative tracking on every display token was a correction to *that face*, and
+dropping it had nowhere to land, since `system-ui` is Roboto on the tablet and SF Pro on the phones.
+
+**Features:** household periods, `Chores/Describe` with a rationale field, `Kitchen/Tonight`,
+settlement kinds, the parent home, draft persistence, and rescheduling and recurrence given a way in.
+
+⚠️ **The largest finding is not fixed.** Nine of the twelve member preferences had no control and no
+consumer — `Motion: Reduced`, `Celebration: Quiet`, `Palette: LowStimulus`, `BoardCap` — the app's
+entire answer to a bad day. `Steps` gained a reader; eight remain. See
+[`backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`](backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md).
+
+## 2d. ⚠️ Six false claims in one session, and they share a shape
+
+Every one was plausible, specific, and **inferred from a document that was correct about a different
+case**. Three shipped as corrections before anyone noticed; three were caught by an agent that
+measured instead of reasoning.
+
+| The claim | Why it was believable | What was true |
+|---|---|---|
+| `grep -c "roles: \[\]" → 0` proves a route is locked | It is the shorthand every agent report uses | The substring occurs **nowhere** in the repository; it returns 0 for a broken fix too |
+| A private static on a read model is a live HTTP route | Arc really does emit it into the proxy | `private` keeps it out of the endpoint table — those nine answered **404** |
+| `curl` shows an empty household | The status was 200 and the body was empty | An observable query answers **202** and delivers over a websocket |
+| Two screens clip below the fold on kiosk | `PageShell`'s own docs say so, and it is true inside a shell | `#root` is `min-height: 100dvh`; the document scrolls. 1096 of 1096 px |
+| `IconButton` may render 26 × 44 | `px-0 aspect-square` with no width is genuinely ambiguous | Square at every size: 44, 64, 88 |
+| `eslint-plugin-no-null` is enabled | The import is right there | The rule is never switched on |
+
+**The instrument, not the argument, settled all six.** The rule that came out of it is in
+[`../.ai/rules/general.md`](../.ai/rules/general.md): run a pattern against a known-positive case
+before believing an empty result. The skip-link fix is the model — it was verified by reverting to
+the old target and confirming focus fell to `BODY`.
+
+---
+
 ## 3. The two defects that mattered, both invisible to every gate
 
 ### A production Varde served a blank page to every device
