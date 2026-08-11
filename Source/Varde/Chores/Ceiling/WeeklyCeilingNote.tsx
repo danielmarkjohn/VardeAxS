@@ -21,7 +21,11 @@ import { readCeiling } from './weeklyCeilingState';
  */
 export const WeeklyCeilingNote = () => {
     const [ceiling] = AsPublished.use();
-    const note = readCeiling(ceiling.data, ceiling.isPerforming);
+    const note = readCeiling({
+        ceiling: ceiling.data,
+        isPerforming: ceiling.isPerforming,
+        isSuccess: ceiling.isSuccess,
+    });
 
     return <>{!note.isWaiting && <WeeklyCeilingView note={note} />}</>;
 };

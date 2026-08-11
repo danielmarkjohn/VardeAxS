@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { readCeiling, type WeeklyCeilingLike } from '../weeklyCeilingState';
 
 const answered = (ceiling: Partial<WeeklyCeilingLike>) =>
-    readCeiling({ now: 0, whenFullyUnlocked: 0, payingChores: 0, lockedChores: 0, ...ceiling }, false);
+    readCeiling({
+        ceiling: { now: 0, whenFullyUnlocked: 0, payingChores: 0, lockedChores: 0, ...ceiling },
+        isPerforming: false,
+        isSuccess: true,
+    });
 
 describe('when reading what the board can pay and the query has not answered yet', () => {
     // The generated query hands out `{} as any` until the first answer lands, so this is the first
     // frame of every render of this note rather than an edge case.
-    const note = readCeiling(undefined, true);
+    const note = readCeiling({ ceiling: undefined, isPerforming: true, isSuccess: false });
 
     it('should count an absent figure as nothing rather than NaN', () => {
         expect(note.now).toBe(0);
@@ -22,8 +26,33 @@ describe('when reading what the board can pay and the query has not answered yet
     });
 });
 
+describe('when reading what the board can pay and the query came back refused', () => {
+    // ⚠ The case that made `isSuccess` necessary. A refusal carries the same empty payload as a
+    // board with no paid work on it, so without it the note answers a failed request with "Nothing
+    // on this board pays anything yet" — a confident false statement rather than a silent failure,
+    // and the parent has no way to tell the two apart.
+    const note = readCeiling({ ceiling: {}, isPerforming: false, isSuccess: false });
+
+    it('should say nothing rather than report a figure it does not have', () => {
+        expect(note.isWaiting).toBe(true);
+    });
+});
+
+describe('when reading what the board can pay and a figure already on screen is refetched', () => {
+    const note = readCeiling({
+        ceiling: { now: 90, whenFullyUnlocked: 90 },
+        isPerforming: true,
+        isSuccess: true,
+    });
+
+    it('should hold the figure rather than blink it out and back', () => {
+        expect(note.isWaiting).toBe(false);
+        expect(note.now).toBe(90);
+    });
+});
+
 describe('when reading what the board can pay and every field is missing from the answer', () => {
-    const note = readCeiling({}, false);
+    const note = readCeiling({ ceiling: {}, isPerforming: false, isSuccess: true });
 
     it('should read a board that has said nothing as paying nothing', () => {
         expect(note.paysAnything).toBe(false);

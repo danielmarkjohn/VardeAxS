@@ -52,17 +52,23 @@ export interface CeilingNote {
     readonly isWaiting: boolean;
 }
 
+/** What the query has told us so far, as the note needs to know it. */
+export interface CeilingAnswer {
+    /** The figures, or undefined before anything has arrived. */
+    readonly ceiling?: WeeklyCeilingLike;
+    /** The query is in flight. */
+    readonly isPerforming: boolean;
+    /** The query has come back, and come back well. */
+    readonly isSuccess: boolean;
+}
+
 /**
  * Reads the ceiling the server sent.
  *
- * @param ceiling What the query answered, or undefined before it has.
- * @param isLoading Whether the query is still out.
+ * @param answer What the query has told us so far.
  * @returns The figures to draw and whether to draw them.
  */
-export const readCeiling = (
-    ceiling: WeeklyCeilingLike | undefined,
-    isLoading: boolean
-): CeilingNote => {
+export const readCeiling = ({ ceiling, isPerforming, isSuccess }: CeilingAnswer): CeilingNote => {
     const now = kroner(ceiling?.now);
     const whenFullyUnlocked = Math.max(now, kroner(ceiling?.whenFullyUnlocked));
     const paysAnything = whenFullyUnlocked > 0;
@@ -79,8 +85,17 @@ export const readCeiling = (
          * itself a frame later. A ceiling flicking from 0 to 240 is the one animation this note must
          * never perform: the wrong number is the reassuring one, and it is on screen exactly long
          * enough to be read.
+         *
+         * ⚠ `isSuccess` is in here for a sharper reason than the flicker. A query that came back
+         * REFUSED carries the same empty payload as a board with no paid work on it, so without it
+         * the note answers a failed request with "Nothing on this board pays anything yet" — which is
+         * not a silent failure but a confident false one, and the parent has no way to tell. Saying
+         * nothing is the honest state; a figure that is not there must not be reported as a zero.
+         *
+         * `paysAnything` holds the note on screen through a refetch, so a figure already read does
+         * not blink out and back while the query goes round again.
          */
-        isWaiting: isLoading && !paysAnything,
+        isWaiting: (isPerforming || !isSuccess) && !paysAnything,
     };
 };
 
