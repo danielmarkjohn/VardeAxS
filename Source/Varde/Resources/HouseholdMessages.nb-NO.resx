@@ -74,6 +74,10 @@
     <value>En forelder eller administrator trenger en PIN-kode</value>
     <comment>SetPinValidator — Household/Members/SetPin/SetPin.cs. Samme setning som Add_ParentMustHaveAPin med vilje: det er samme regel, møtt på et annet tidspunkt.</comment>
   </data>
+  <data name="SetPin_MustBeOwnCode" xml:space="preserve">
+    <value>Den koden hører til noen andre</value>
+    <comment>SetPinValidator — Household/Members/SetPin/SetPin.cs. Med vilje samme setningsform som Preferences_MustBeOwnPreferences; se den engelske kommentaren for hele begrunnelsen.</comment>
+  </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
     <value>Disse innstillingene hører til noen andre</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs — og MemberPreferencesForMemberValidator, som verner lesingen av de samme innstillingene med samme regel. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>

@@ -15,10 +15,44 @@ export interface SetPinMember {
     readonly name: string;
 }
 
+/**
+ * The words the sheet is drawn with.
+ *
+ * ⚠ **A prop rather than a fixed path into `strings`, because the same sheet is read by two
+ * different people.** An administrator at the household table is looking at a row about somebody
+ * else, so that tree says *"They will sign in by tapping their own picture"*; a member on her own
+ * progress screen is the person the code belongs to, and on that screen she is seven. One sheet, one
+ * command, one D12 decision — two voices. Both blocks have this shape, which is what keeps them
+ * from drifting apart silently.
+ */
+export interface SetPinSheetCopy {
+    /** The sheet's heading. */
+    readonly title: string;
+    /** The code field. */
+    readonly field: {
+        /** The field label. */
+        readonly label: string;
+        /** What the empty box shows. */
+        readonly placeholder: string;
+        /** The line under the field. */
+        readonly help: string;
+    };
+    /** The save control. */
+    readonly save: string;
+    /** The removal control, which is its own action and not an empty save. */
+    readonly remove: string;
+    /** The line under the removal control, stating the trade plainly. */
+    readonly removeHelp: string;
+    /** What is said when the server refuses without saying why. */
+    readonly failed: string;
+}
+
 /** Props for {@link SetPinSheet}. */
 export interface SetPinSheetProps {
     /** The member being changed, or nothing when the sheet is shut. */
     readonly member?: SetPinMember;
+    /** The words to draw it with. Defaults to the household table's, which is where it began. */
+    readonly copy?: SetPinSheetCopy;
     /** Shuts it without changing anything. */
     readonly onClose: () => void;
 }
@@ -26,9 +60,17 @@ export interface SetPinSheetProps {
 /**
  * Gives a member a sign-in code, or takes theirs away.
  *
- * Opened from the household table, which is administrator-only — matching `SetPin`'s own
- * `[Roles(Administrator)]`. Setting somebody else's credential is the most powerful thing that
- * screen can do: a parent can settle money, but changing a code is how one member becomes another.
+ * ── Two ways in, and the second one is the point ─────────────────────────────────────────────────
+ *
+ * Opened from the household table on `/parent/household`, which is administrator-only, **and from
+ * the member's own `/progress`, which any signed-in member reaches.** `SetPin` used to be
+ * `[Roles(Administrator)]` and the table was the whole of its reach, so a child whose sibling had
+ * learned her code could not change it without finding an administrator — which made the
+ * credential's own purpose unserviceable, because the threat the PIN answers *is* a sibling.
+ *
+ * The command is now open to every member and the ownership rule lives in `SetPinValidator`, so
+ * nothing here decides who may change whose. A sibling who reaches this sheet through a forced URL
+ * is refused by the server, in Norwegian, and that sentence is rendered untouched.
  *
  * ── Two buttons, on purpose ──────────────────────────────────────────────────────────────────────
  *
@@ -44,13 +86,16 @@ export interface SetPinSheetProps {
  * rule — a second copy in the browser is a second thing that can disagree, and only one of the two
  * speaks Norwegian.
  */
-export const SetPinSheet = ({ member, onClose }: SetPinSheetProps) => {
+export const SetPinSheet = ({
+    member,
+    copy = strings.parent.household.code.sheet,
+    onClose,
+}: SetPinSheetProps) => {
     const [setPin] = SetPin.use();
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
 
-    const copy = strings.parent.household.code.sheet;
     const memberId = member?.id;
 
     // A second member opened from the same table starts from an empty box, not the previous one's

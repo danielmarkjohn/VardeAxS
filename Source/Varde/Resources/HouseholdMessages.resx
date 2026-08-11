@@ -74,6 +74,10 @@
     <value>A parent or an administrator needs a PIN</value>
     <comment>SetPinValidator — Household/Members/SetPin/SetPin.cs. Same sentence as Add_ParentMustHaveAPin on purpose: it is the same rule, met at a different moment, and a reader should not have to work out whether it is a different one.</comment>
   </data>
+  <data name="SetPin_MustBeOwnCode" xml:space="preserve">
+    <value>That code belongs to somebody else</value>
+    <comment>SetPinValidator — Household/Members/SetPin/SetPin.cs. Deliberately the same sentence shape as Preferences_MustBeOwnPreferences: both refuse the same thing — one member reaching for another member's own. Says whose the code is rather than accusing the reader of trying something; a sibling who taps the wrong row is far likelier than a sibling who meant it.</comment>
+  </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
     <value>These settings belong to somebody else</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs — and MemberPreferencesForMemberValidator, which guards the read of the same settings with the same rule. States whose the settings are, rather than what the reader is not allowed to do.</comment>

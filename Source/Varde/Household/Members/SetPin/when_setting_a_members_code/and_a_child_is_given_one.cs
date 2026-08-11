@@ -7,11 +7,16 @@ namespace Varde.Household.Members.SetPin.when_setting_a_members_code;
 /// A second child arrives and the first one now wants her own board to herself — the change
 /// <c>D4</c> said would one day be wanted, made without a migration.
 /// </summary>
-public class and_a_child_is_given_one : given.an_administrator_changing_a_code
+public class and_a_child_is_given_one : given.a_household_changing_a_code
 {
+    readonly MemberId _administrator = MemberId.New();
     readonly MemberId _emily = MemberId.New();
 
-    void Establish() => GivenMember(_emily, MemberRole.Child);
+    void Establish()
+    {
+        Acting(_administrator, MemberRole.Administrator);
+        GivenMember(_emily, MemberRole.Child);
+    }
 
     async Task Because() => Result = await Scenario.Execute(new SetMemberPin(_emily, "1234"));
 

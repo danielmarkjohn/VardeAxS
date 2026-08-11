@@ -14,11 +14,16 @@ namespace Varde.Household.Members.SetPin.when_setting_a_members_code;
 /// off. The role is read off the household's own record of who this person is, never off the
 /// payload.
 /// </remarks>
-public class and_a_parents_code_is_taken_off : given.an_administrator_changing_a_code
+public class and_a_parents_code_is_taken_off : given.a_household_changing_a_code
 {
+    readonly MemberId _administrator = MemberId.New();
     readonly MemberId _mum = MemberId.New();
 
-    void Establish() => GivenMember(_mum, MemberRole.Parent);
+    void Establish()
+    {
+        Acting(_administrator, MemberRole.Administrator);
+        GivenMember(_mum, MemberRole.Parent);
+    }
 
     async Task Because() => Result = await Scenario.Validate(new SetMemberPin(_mum, Pin.NotSet));
 
