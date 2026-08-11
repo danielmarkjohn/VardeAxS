@@ -1,5 +1,6 @@
 using Varde.Household.Members.Listing;
 using Varde.Household.Members.Preferences.Set;
+using Varde.Identity;
 
 namespace Varde.Household.Members.Preferences;
 
@@ -268,6 +269,24 @@ public record MemberPreferences(
     /// Own settings, or a parent reading a child's. They say nothing about anybody else and carry no
     /// balance, but they are still a personal choice rather than a household noticeboard.
     /// </para>
+    /// <para>
+    /// ⚠️ <b>That paragraph stood here as prose with nothing behind it.</b> Signed in as a Child on
+    /// the seeded household, <c>GET /api/household/members/preferences/for-member</c> with a parent's
+    /// id answered <b>HTTP 200 with that parent's whole document</b> — measured, not reasoned. It was
+    /// the last of five queries claiming a session rule none of them had; the other four are in
+    /// <c>Notifications</c> and were closed first.
+    /// </para>
+    /// <para>
+    /// <b>The rule now lives in <see cref="MemberPreferencesForMemberValidator"/> rather than in this
+    /// body, and that is the whole design of the fix.</b> This method has four C# callers and only
+    /// one of them is the person the settings belong to. <c>Rewards/Showcase</c> and
+    /// <c>Progression/Profile</c> are <i>deliberately</i> readable by anyone in the household, and
+    /// <c>Chores/Ceiling</c> walks every member in a loop to add up what the board can pay — none of
+    /// those has a signed-in member it is "acting as", so a guard written into this body would refuse
+    /// three correct callers to close one open route. A <c>QueryValidator</c> guards the published
+    /// route and nothing else, which is exactly the seam the defect was on: the HTTP boundary, where
+    /// a <c>memberId</c> stops being a lookup key and starts being a claim about who is asking.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<MemberPreferences> ForMember(MemberId memberId, IReadModels readModels)
@@ -275,6 +294,88 @@ public record MemberPreferences(
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         var stored = await readModels.GetInstanceById<MemberPreferences>(memberId.Value.ToString());
         return stored ?? Presentation.Default(memberId, member?.Role ?? MemberRole.None);
+    }
+}
+
+/// <summary>
+/// The arguments <see cref="MemberPreferences.ForMember"/> is called with over HTTP.
+/// </summary>
+/// <param name="MemberId">The member whose settings were asked for.</param>
+/// <remarks>
+/// <b>The name is a convention, not a choice, and getting it wrong fails silently.</b> Arc looks for
+/// <c>{ReadModel}{Query}Parameters</c> first and <c>{Query}Parameters</c> second, and binds whichever
+/// it finds only if that type has a public property of matching name <i>and</i> type for every one of
+/// the query's own arguments — injected dependencies excluded. When nothing matches, the validation
+/// filter quietly falls back to validating each argument on its own, which runs the concept
+/// validators and <b>not</b> the rule beside this type. So a rename of the query method, of the read
+/// model, or of the one property here unwires the guard without breaking the build.
+/// <para>
+/// The prefixed form is deliberate: several read models in this tree publish a query called
+/// <c>ForMember</c>, so the bare name is ambiguous across the assembly.
+/// </para>
+/// <para>
+/// ⚠️ <b>Nothing about this can be settled by reading it.</b> The wiring was proved by request: a
+/// Child asking for a parent's settings answered 200 with the document before this type existed, and
+/// a localized refusal after — see <see cref="MemberPreferencesForMemberValidator"/>.
+/// </para>
+/// <para>
+/// ⚠️ <b>And the unwiring was proved the same way, because "it would fail silently" is itself a claim
+/// worth measuring.</b> Renaming this record's one property from <c>MemberId</c> to <c>Member</c> —
+/// nothing else — put the hole straight back: the same Child asking for the same parent's settings
+/// answered <b>HTTP 200 with the whole document again</b>. The build stayed clean, no warning was
+/// emitted, and every other spec in the suite stayed green. The rename is a refactor an editor would
+/// offer and a reviewer would wave through. <c>for_MemberPreferencesForMemberParameters</c> is the
+/// one thing in this tree that goes red on it, and it did.
+/// </para>
+/// </remarks>
+public record MemberPreferencesForMemberParameters(MemberId MemberId);
+
+/// <summary>
+/// Decides whether the caller may read the settings they asked for.
+/// </summary>
+/// <remarks>
+/// <b>The same rule as <c>SetValidator</c> next door, in the same words</b> — deliberately, and it
+/// reuses that rule's message rather than minting a second one. The settings a member cannot change
+/// were, until this existed, settings anybody could read, and a household is entitled to one answer
+/// to "whose are these" rather than two that happen to agree.
+/// <para>
+/// <b>A <c>QueryValidator</c> rather than a check inside the query body, because the query has four
+/// C# callers and only the HTTP route is the problem.</b> See the remarks on
+/// <see cref="MemberPreferences.ForMember"/> for why a guard in the body would have refused three
+/// callers that are behaving correctly.
+/// </para>
+/// <para>
+/// <b>It also refuses better than the exception the <c>Notifications</c> queries throw.</b> Arc runs
+/// this before the performer and short-circuits, so a refusal comes back as <c>isValid: false</c>
+/// with a <b>localized</b> message and no <c>data</c> — HTTP 400, through the same channel a command
+/// rejection already travels. The <c>Notifications</c> four answer HTTP 500 with an English constant,
+/// because an exception out of a query body is all Arc offers from in there. Neither is the 403 this
+/// deserves; <c>IAuthorizationQueryFilter</c> is the interface that would give one, and it is
+/// unexplored.
+/// </para>
+/// <para>
+/// ⚠️ <b>Empty and <see langword="null"/> were both unavailable as refusals, and not for the reason
+/// they look unavailable.</b> Empty is a value this query legitimately returns — a member who has
+/// never chosen anything gets <see cref="Presentation.Default"/>. And <see langword="null"/> only
+/// looks distinguishable in C#: the generated proxy stands a default value in for a null result, and
+/// that default is an empty object literal — so a refusal returned as nothing at all reaches the
+/// browser shaped like a real answer with nothing in it.
+/// </para>
+/// </remarks>
+public class MemberPreferencesForMemberValidator : QueryValidator<MemberPreferencesForMemberParameters>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MemberPreferencesForMemberValidator"/> class.
+    /// </summary>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
+    public MemberPreferencesForMemberValidator(IMemberSession session)
+    {
+        // The whole parameter rather than its .Value, and the concept is never dereferenced in the
+        // selector: a request that omits memberId leaves it null, and a selector reaching through it
+        // throws out of the validator instead of producing the refusal the caller should have got.
+        RuleFor(parameters => parameters.MemberId)
+            .Must(memberId => session.Is(memberId) || session.IsParent)
+            .WithMessage(_ => HouseholdMessages.Preferences_MustBeOwnPreferences);
     }
 }
 

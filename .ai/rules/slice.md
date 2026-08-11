@@ -249,6 +249,40 @@ wrong money or an empty screen.
     not a way to keep it off the wire. Roles are always `nameof(MemberRole.X)`, never a string
     literal. Never check a role with an `if` inside `Handle()`.
 
+    ⚠️ **`[Roles]` says *which roles*, never *whose data* — and until 2026-08-11 nothing in this tree
+    said the second part for a query.** A role gate keeps a route off the public internet; it cannot
+    express *own, or a parent's on a child's behalf*. Five queries carried `<remarks>` claiming a
+    session rule they did not have, and two were **exploited before they were fixed**: signed in as a
+    child, a request naming a parent's id returned **HTTP 200** with that parent's entire inbox, and
+    with their entire preferences document.
+
+    **A query that returns something personal needs an ownership rule of its own.** Two shapes exist,
+    and they refuse differently:
+
+    - **`QueryValidator<{ReadModel}{Query}Parameters>`** — `Household/Members/Preferences` is the
+      worked example and the **first in the tree**. Refuses **400**, `isValid: false`, **localized per
+      request**, through the channel commands already use. Prefer it.
+    - **A session check inside the body**, throwing — what `Notifications` settled for. Refuses
+      **500** with an English constant, because Arc routes every query exception through
+      `QueryResult.FromException` and offers no way to produce `QueryResult.Unauthorized` from inside
+      a query. It works and it is worse; convert when you touch one.
+
+    ⚠️ **The validator binds by NAME, and a rename unwires it in silence.** Arc matches
+    `{ReadModel}{Query}Parameters` and, on no match, **falls back to per-argument validation with no
+    diagnostic**. Measured: renaming one property reopened the hole live — HTTP 200 with the whole
+    document, a clean build, and every other spec green. **So the parameters type needs its own spec
+    asserting the binding**, or the guard is one refactor from being decorative.
+
+    ⚠️ **And a refused read must never answer with an empty value or `null`.** Empty is a legitimate
+    answer for several of these, and `null` only *looks* distinguishable in C#: the generated proxy
+    declares `defaultValue` as `{} as any`, so a null arrives in the browser **shaped like a real
+    answer with nothing in it**. See the query-default table in [`react.md`](react.md).
+
+    A genuine **403** may be reachable through `IAuthorizationQueryFilter`, which short-circuits
+    before validation — **read from the decompiled assembly and never run.** It would fix all five and
+    remove the naming fragility. Treat it as an unproven pattern: prove it resolves before building on
+    it.
+
 ### Commands
 
 14. **A command with more than one candidate event-source-id property must implement
