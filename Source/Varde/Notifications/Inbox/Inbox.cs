@@ -1,6 +1,7 @@
 using Varde.Household.Members.Listing;
 using Varde.Notifications.Preferences;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Inbox;
 
@@ -23,6 +24,7 @@ namespace Varde.Notifications.Inbox;
 /// <param name="AboutAvatar">That member's picture.</param>
 /// <param name="Title">What the chore or reward was called at the time.</param>
 /// <param name="Amount">What it was worth at the time.</param>
+/// <param name="SettledAs">How the money moved, on a settlement. <c>None</c> on every other kind, and on a settlement recorded before the household could say.</param>
 /// <param name="On">The day the fact belongs to.</param>
 [ReadModel]
 public record InboxEntry(
@@ -33,6 +35,7 @@ public record InboxEntry(
     Avatar AboutAvatar,
     NoticeTitle Title,
     RewardAmount Amount,
+    SettlementKind SettledAs,
     DateOnly On);
 
 /// <summary>
@@ -127,6 +130,7 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
                     entry.Log.Avatar,
                     entry.Notice.Title,
                     entry.Notice.Amount,
+                    entry.Notice.SettledAs,
                     entry.Notice.On))
         ];
 

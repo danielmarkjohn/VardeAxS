@@ -3,6 +3,7 @@ using Varde.Household.Members.Listing;
 using Varde.Notifications.given;
 using Varde.Notifications.Inbox;
 using Varde.Progression;
+using Varde.Rewards;
 
 namespace Varde.Notifications.Digest.for_NotificationDigest.when_grouping_a_saturday_morning;
 
@@ -80,9 +81,21 @@ public class and_four_completions_become_one_line : Specification
             group.On == _saturday);
 
     Notice Completed(long id, string title, DateOnly on) =>
-        new(new NotificationId(id), NotificationKind.ChoreCompleted, title, new RewardAmount(15), on);
+        new(
+            new NotificationId(id),
+            NotificationKind.ChoreCompleted,
+            title,
+            new RewardAmount(15),
+            SettlementKind.None,
+            on);
 
     Notice Claimed(long id, string title, DateOnly on) =>
-        new(new NotificationId(id), NotificationKind.RewardClaimed, title, new RewardAmount(40), on);
+        new(
+            new NotificationId(id),
+            NotificationKind.RewardClaimed,
+            title,
+            new RewardAmount(40),
+            SettlementKind.None,
+            on);
 }
 #endif

@@ -24,8 +24,9 @@ import {
     groupsOf,
     lineTitle,
     linesInGroup,
+    settlementWordingOf,
     showsTotal,
-    totalChangedHands,
+    totalWasSettled,
     waitingCount,
     type DigestGroupLike,
     type DigestLike,
@@ -61,24 +62,28 @@ export interface InboxViewProps {
  * The `switch` is exhaustive over `NotificationKind` on purpose. A kind added to the enum later
  * should be a compile error here — a new fact reaching the household as a blank row is the failure
  * this module is least able to notice.
+ *
+ * A settlement branches once more, on how it was settled, because coins in a hand and money put away
+ * in the sparegris are two different facts about a child's own money and one sentence cannot be true
+ * of both. The choice is {@link settlementWordingOf}'s, so it can be specified without a DOM.
  */
-const sentenceFor = (kind: NotificationKind | undefined, name: string, count: number): string => {
-    const group = strings.notifications.group;
+const sentenceFor = (group: DigestGroupLike, name: string, count: number): string => {
+    const sentences = strings.notifications.group;
 
     const wording = (() => {
-        switch (kind) {
+        switch (group.kind) {
             case NotificationKind.choreCompleted:
-                return group.choreCompleted;
+                return sentences.choreCompleted;
             case NotificationKind.rewardClaimed:
-                return group.rewardClaimed;
+                return sentences.rewardClaimed;
             case NotificationKind.rewardSettled:
-                return group.rewardSettled;
+                return sentences.rewardSettled[settlementWordingOf(group)];
             case NotificationKind.memberJoined:
-                return group.memberJoined;
+                return sentences.memberJoined;
             case NotificationKind.none:
             case undefined:
             default:
-                return group.other;
+                return sentences.other;
         }
     })();
 
@@ -127,7 +132,7 @@ const DigestCard = ({
                     />
                     <div className='min-w-0'>
                         <p className='text-home-body-l font-bold text-home-text-primary'>
-                            {sentenceFor(group.kind, name, count)}
+                            {sentenceFor(group, name, count)}
                         </p>
                         {day && <p className='text-home-body-s text-home-text-secondary'>{day}</p>}
                     </div>
@@ -136,7 +141,7 @@ const DigestCard = ({
                 {showsTotal(group) && (
                     <CoinAmount
                         amount={group.total ?? 0}
-                        tone={totalChangedHands(group) ? 'coin' : 'pending'}
+                        tone={totalWasSettled(group) ? 'coin' : 'pending'}
                         size='lg'
                     />
                 )}

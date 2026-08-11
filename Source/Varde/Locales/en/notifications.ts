@@ -20,11 +20,15 @@
  *
  * ── Why the sentences are here and not in the read model ─────────────────────────────────────────
  *
- * `DigestGroup` carries `count`, `kind` and `aboutName` as facts. Turning those into a sentence
- * needs plural agreement, which is a property of a language rather than of the household, so the
- * grouping lives on the server and the wording lives here. Each kind therefore gets a `one` and a
- * `many` even where the two are identical — `memberJoined` can only ever happen once per member,
- * and writing the pair out anyway keeps every kind the same shape for the code that reads them.
+ * `DigestGroup` carries `count`, `kind`, `settledAs` and `aboutName` as facts. Turning those into a
+ * sentence needs plural agreement, which is a property of a language rather than of the household,
+ * so the grouping lives on the server and the wording lives here. Each kind therefore gets a `one`
+ * and a `many` even where the two are identical — `memberJoined` can only ever happen once per
+ * member, and writing the pair out anyway keeps every kind the same shape for the code that reads
+ * them.
+ *
+ * `rewardSettled` is the one kind that branches before it reaches that pair, because one sentence
+ * cannot be true of both ways of settling. See the comment on it.
  */
 const notifications = {
     nav: {
@@ -88,9 +92,40 @@ const notifications = {
             one: '{name} chose something',
             many: '{name} chose {count} things',
         },
+        /**
+         * The one kind that cannot be said in a single sentence.
+         *
+         * `SettlementKind` answers where the money is now, and the two answers — in her hand, or put
+         * somewhere it stays hers — are two different facts about a child's own money. "Was paid"
+         * covered both and was false for half of them, told to the person least able to check it.
+         * The server groups settlements by kind as well as by day, so a group is never half of each.
+         *
+         * ⚠ Neither sentence may name a container. The sparegris, an account and an envelope on the
+         * shelf are all `savings`, deliberately, so "in the sparegris" would be the screen inventing
+         * the one detail nobody recorded — the same mistake in a smaller size.
+         *
+         * ⚠ And no total accumulates anywhere. This says what happened once; the app never learns
+         * when money comes back out, so any running "saved so far" figure would drift into telling a
+         * child she has money she has already spent.
+         */
         rewardSettled: {
-            one: '{name} was paid',
-            many: '{name} was paid {count} times',
+            cash: {
+                one: '{name} got money in hand',
+                many: '{name} got money in hand {count} times',
+            },
+            savings: {
+                one: '{name} had money put away',
+                many: '{name} had money put away {count} times',
+            },
+            /**
+             * `SettlementKind.none`, which is a real state and always will be: every settlement
+             * written down before the household could say how has no kind in its payload. It says
+             * the part that is known and stops. Not an error, and never a guess at coins.
+             */
+            unrecorded: {
+                one: 'A settlement was written down for {name}',
+                many: '{count} settlements were written down for {name}',
+            },
         },
         memberJoined: {
             one: '{name} joined the house',
@@ -138,9 +173,19 @@ const notifications = {
                     label: 'Something was chosen',
                     description: 'When somebody spends what they have earned.',
                 },
+                /**
+                 * ⚠ Reworded when settlements gained a kind. "When money actually changed hands in
+                 * the kitchen" described only half of them: a debt settled into the sparegris is a
+                 * settlement in which nothing changed hands, and this line is what a person reads
+                 * when deciding whether to hear about them at all.
+                 *
+                 * One toggle covers both ways, on purpose. Splitting it would leave a household that
+                 * had already turned settlements off hearing about half of them again.
+                 */
                 rewardSettled: {
-                    label: 'Somebody was paid',
-                    description: 'When money actually changed hands in the kitchen.',
+                    label: 'A settlement was written down',
+                    description:
+                        'When a grown-up writes down settling up — coins in a hand, or money put away in the sparegris or the bank.',
                 },
                 memberJoined: {
                     label: 'Somebody joined the house',

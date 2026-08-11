@@ -6,7 +6,7 @@ using Varde.Rewards.PayOut;
 
 namespace Varde.Notifications.Inbox.for_MemberNotificationLog.when_a_reward_is_settled;
 
-public class and_the_member_is_told_they_were_paid : Specification
+public class and_the_coins_were_handed_over : Specification
 {
     readonly MemberId _emily = MemberId.New();
     readonly MemberId _dad = MemberId.New();
@@ -27,14 +27,19 @@ public class and_the_member_is_told_they_were_paid : Specification
     [Fact] void should_carry_the_amount_that_was_handed_over() =>
         Assert.Equal(60, Settlement().Amount.Value);
 
+    // The reason the kind is copied at all. Her inbox may say the money is in her hand only where a
+    // parent said that is where it went.
+    [Fact] void should_carry_that_it_was_coins() =>
+        Assert.Equal(SettlementKind.Cash, Settlement().SettledAs);
+
     // A settlement names no chore and no treat, so there is nothing to title it with. The frontend
     // renders the amount; inventing a sentence here would put Norwegian in a read model.
     [Fact] void should_name_nothing_in_particular() =>
         Assert.Equal(NoticeTitle.NotSet, Settlement().Title);
 
     // Which parent settled is on the event and deliberately not copied. The fact that closes the
-    // loop for a child is that the money arrived, not who counted it out.
-    [Fact] void should_be_addressed_to_the_member_who_was_paid() =>
+    // loop for a child is that the debt was discharged, not who counted it out.
+    [Fact] void should_be_addressed_to_the_member_who_was_settled_with() =>
         Assert.Equal(
             NotificationAudience.Subject,
             Notified.Audience(NotificationKind.RewardSettled));

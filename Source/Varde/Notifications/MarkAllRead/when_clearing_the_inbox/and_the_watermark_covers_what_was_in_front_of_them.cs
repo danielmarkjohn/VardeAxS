@@ -3,6 +3,7 @@ using Varde.Household.Members.Listing;
 using Varde.Notifications.given;
 using Varde.Notifications.Inbox;
 using Varde.Progression;
+using Varde.Rewards;
 
 using MarkEverythingRead = Varde.Notifications.MarkAllRead.MarkAllRead;
 
@@ -46,6 +47,12 @@ public class and_the_watermark_covers_what_was_in_front_of_them : Specification
         Assert.Equal(NotificationId.NotSet, _throughOnAnEmptyInbox);
 
     Notice Completed(long id, string title) =>
-        new(new NotificationId(id), NotificationKind.ChoreCompleted, title, new RewardAmount(15), _saturday);
+        new(
+            new NotificationId(id),
+            NotificationKind.ChoreCompleted,
+            title,
+            new RewardAmount(15),
+            SettlementKind.None,
+            _saturday);
 }
 #endif
