@@ -352,3 +352,19 @@ wins.
   are deliberate — is
   `Planning/backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md`. ⚠️ Run it by **import path**, never
   by type name: two different slices are both called `Set`.
+
+  ⚠️ **A command can be reachable by one of its authorized callers and unreachable by another, and
+  the audit above is structurally blind to that.** Its question is *does a `.tsx` import this proxy* —
+  which is answered "yes" the moment **any** caller exists, so a command with two authorized shapes
+  and one wired screen is recorded as closed. `Chores/Decline` is the worked example and it is the
+  costly kind: `DeclineValidator` accepts a **parent acting on a child's behalf**, and its own
+  `<remarks>` call that *"exactly the help a low-capacity day needs — it removes the demand without
+  the child having to pick up a tablet to do it."* `BoardPage` only ever sends `useSignedInMember()`,
+  so the path that asks nothing of the person who cannot act is the one path nobody can walk. The
+  audit lists `Decline` as **closed**, and is right by its own method.
+
+  **So reachability is per role and per shape, not per command.** When a validator admits more than
+  one caller — `session.Is(memberId) || session.IsParent` is the recurring form — each admitted
+  caller needs its own screen, control and human named, or an explicit note saying why that shape is
+  deliberately unbuilt. ⚠️ And note where this bites hardest: the second caller is almost always the
+  *helping* one, so the shape that goes missing is reliably the accessibility path.
