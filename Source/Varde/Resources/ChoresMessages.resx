@@ -90,6 +90,30 @@
     <value>A chore unlocks at level 1 or later</value>
     <comment>DefineValidator — Chores/Define/Define.cs.</comment>
   </data>
+  <data name="Amend_ChoreMustBeOnTheBoard" xml:space="preserve">
+    <value>That chore has been retired, so changing its terms would change nothing</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Parent-facing. Says why the work would be wasted rather than forbidding it, and names retirement as what is in the way — a parent who meant to bring the chore back needs to know it is not the price that is stopping them. Same reasoning as Describe_ChoreMustBeOnTheBoard, deliberately worded differently because the two rules refuse different work.</comment>
+  </data>
+  <data name="Amend_ScheduleMustHaveADay" xml:space="preserve">
+    <value>A chore needs at least one day it is on the board</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Same sentence as Define_ScheduleMustHaveADay because it is the same rule about the same field; the two keys stay separate so a reader of either validator finds its own message.</comment>
+  </data>
+  <data name="Amend_RewardTooHigh" xml:space="preserve">
+    <value>A single chore cannot be worth more than {0} kr</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. {0} is DefineValidator.MaximumReward, substituted invariantly through LocalizedMessage.With — the cap is shared with Define because it is one guard against one slipped decimal point.</comment>
+  </data>
+  <data name="Amend_ExperienceMustBeEarned" xml:space="preserve">
+    <value>A chore must be worth some experience</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs.</comment>
+  </data>
+  <data name="Amend_PliktCannotPay" xml:space="preserve">
+    <value>A plikt earns experience, not money. A chore cannot change between plikt and oppdrag — retire this one and define an oppdrag instead</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Longer than Define_PliktCannotPay on purpose: on the define form the parent can fix it by changing the kind, and here they cannot, so the sentence has to say what to do instead. Plikt/oppdrag are the domain terms and stay Norwegian in both languages.</comment>
+  </data>
+  <data name="Amend_UnlocksAtMustBeLevelOneOrLater" xml:space="preserve">
+    <value>A chore unlocks at level 1 or later</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs.</comment>
+  </data>
   <data name="Complete_ChoreMustExist" xml:space="preserve">
     <value>That chore does not exist</value>
     <comment>Complete.Provide — Chores/Complete/Complete.cs.</comment>

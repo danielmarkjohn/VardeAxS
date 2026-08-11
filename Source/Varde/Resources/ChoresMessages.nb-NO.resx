@@ -90,6 +90,30 @@
     <value>En oppgave låses opp på nivå 1 eller høyere</value>
     <comment>DefineValidator — Chores/Define/Define.cs.</comment>
   </data>
+  <data name="Amend_ChoreMustBeOnTheBoard" xml:space="preserve">
+    <value>Den oppgaven er tatt av tavla, så det ville ikke endret noe å endre vilkårene</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Til en voksen. Sier hvorfor arbeidet ville vært bortkastet, og at det er pensjoneringen som står i veien — ikke prisen. Se den engelske kommentaren for hele resonnementet.</comment>
+  </data>
+  <data name="Amend_ScheduleMustHaveADay" xml:space="preserve">
+    <value>En oppgave trenger minst én dag den står på tavla</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Samme setning som Define_ScheduleMustHaveADay: «står på tavla» heller enn «skal gjøres», fordi «skal» er pliktmodalen. Se den engelske kommentaren.</comment>
+  </data>
+  <data name="Amend_RewardTooHigh" xml:space="preserve">
+    <value>Én oppgave kan ikke være verdt mer enn {0} kr</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. {0} is DefineValidator.MaximumReward.</comment>
+  </data>
+  <data name="Amend_ExperienceMustBeEarned" xml:space="preserve">
+    <value>En oppgave må gi litt erfaring</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs.</comment>
+  </data>
+  <data name="Amend_PliktCannotPay" xml:space="preserve">
+    <value>En plikt gir erfaring, ikke penger. En oppgave kan ikke bytte mellom plikt og oppdrag — ta denne av tavla og lag et oppdrag i stedet</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs. Lengre enn Define_PliktCannotPay med vilje: på definisjonsskjemaet kan den voksne rette det ved å bytte type, her kan de ikke, så setningen må si hva de skal gjøre i stedet. Se den engelske kommentaren.</comment>
+  </data>
+  <data name="Amend_UnlocksAtMustBeLevelOneOrLater" xml:space="preserve">
+    <value>En oppgave låses opp på nivå 1 eller høyere</value>
+    <comment>AmendValidator — Chores/Amend/Amend.cs.</comment>
+  </data>
   <data name="Complete_ChoreMustExist" xml:space="preserve">
     <value>Den oppgaven finnes ikke</value>
     <comment>Complete.Provide — Chores/Complete/Complete.cs.</comment>
