@@ -55,7 +55,7 @@ export const ProfilePage = () => {
     const navigate = useNavigate();
 
     const memberId = member.memberId;
-    const [profile] = ProfileForMember.use({ memberId });
+    const [profile, refreshProfile] = ProfileForMember.use({ memberId });
     const [board] = BoardForMember.use({ memberId });
 
     const kiosk = surface === 'kiosk';
@@ -238,7 +238,25 @@ export const ProfilePage = () => {
                  * progress finds it first, and the switches for the game sit beside it rather than
                  * in front of it.
                  */}
-                <MemberPreferencesCard memberId={memberId} />
+                {/*
+                 * ⚠ `onSaved` re-reads THIS page's profile, and the arguments are passed again.
+                 * `PerformQuery` hands whatever it is given straight to `queryInstance.perform`, so
+                 * a bare `refreshProfile()` re-performs a query whose required `memberId` is
+                 * undefined — no GET is issued, the result falls back to the generated `{}` default,
+                 * `hasLoaded` goes false and the whole screen drops to its loading state after a
+                 * save that succeeded. That exact shape cost this panel a day already; see the
+                 * remarks on `MemberPresentationContext.refresh`.
+                 *
+                 * Why it is needed at all: the switches govern figures composed by `MemberProfile`,
+                 * which is a different query from the preferences the card refreshes for itself. Off
+                 * this callback, the tile a member just switched off holds its value until she
+                 * navigates away and back — measured in a browser, the switch moved inside a second
+                 * while the coin above it stayed for five.
+                 */}
+                <MemberPreferencesCard
+                    memberId={memberId}
+                    onSaved={() => void refreshProfile({ memberId })}
+                />
             </div>
         </PageShell>
     );

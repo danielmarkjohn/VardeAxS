@@ -25,6 +25,20 @@ import {
 export interface MemberPreferencesCardProps {
     /** Whose settings these are. */
     readonly memberId: Guid;
+    /**
+     * Called once the server has accepted a change and the settings have been re-read.
+     *
+     * ⚠ **For the screens that draw something these settings govern, and it is not optional
+     * politeness.** This panel refreshes the *preferences* query, which is what repaints the switch
+     * and the app's presentation attributes. It knows nothing about the other queries on the page —
+     * and `MemberProfile` is a separate query that composes the figures these switches decide. So
+     * without this, a member taps *Money waiting* off, watches the switch move, and the dashed coin
+     * two inches above it stays exactly where it was until she navigates away and back. Measured in
+     * a browser: the switch flipped inside a second and the tile held its 55 kr through a full five.
+     * That is a control that looks broken while working perfectly, which is the failure this whole
+     * panel exists to stop.
+     */
+    readonly onSaved?: () => void;
 }
 
 /**
@@ -62,7 +76,7 @@ export interface MemberPreferencesCardProps {
  * the refetch that repaints the app, because the provider applies the attributes from the same
  * value this panel is drawn from.
  */
-export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) => {
+export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCardProps) => {
     const { preferences: current, isLoading, refresh } = useMemberPresentation();
     const [setPreferences] = SetPreferences.use();
 
@@ -122,8 +136,12 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
             // independently on the same day. Reading the provider removes the shape entirely: the
             // parameters live in the one place that owns the call.
             await refresh();
+
+            // After the refresh, never instead of it: the page's own queries have to be re-read
+            // against the record the server confirmed rather than the one this screen hoped for.
+            onSaved?.();
         },
-        [memberId, refresh, setPreferences]
+        [memberId, onSaved, refresh, setPreferences]
     );
 
     const choose = useCallback(
