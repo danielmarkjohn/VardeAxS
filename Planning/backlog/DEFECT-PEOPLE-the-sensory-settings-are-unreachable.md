@@ -19,7 +19,8 @@ the others.
 |---|---|---|
 | `ShowLevels`, `ShowStreak`, `ShowLockedWork` | ✅ `MemberPreferencesView` | ✅ `Board.cs`, and now `boardChrome` |
 | `ShowComingSoon` | ❌ | ✅ `Board.cs` |
-| `Celebration` · `Motion` · `Palette` · `TimeDisplay` · `Steps` · `StepTicking` · `BoardOrder` · `BoardCap` | ❌ **nothing** | ❌ **nothing** |
+| `Steps` | ❌ no control | ✅ **`Board.cs`, since 2026-08-11** — `StepVisibility.Never` means the steps never leave the server, so "off" is an absence rather than a filter applied in the browser |
+| `Celebration` · `Motion` · `Palette` · `TimeDisplay` · `StepTicking` · `BoardOrder` · `BoardCap` | ❌ **nothing** | ❌ **nothing** |
 
 `MemberPreferencesView.tsx` switches over a `GameSetting` union of exactly three.
 
@@ -56,6 +57,15 @@ them untouched. `MemberPreferencesView` already does this and there is a spec pi
 ⚠️ `Motion: Reduced` must compose with the OS setting rather than fight it. `tokens.css` already has
 a `prefers-reduced-motion` block that flattens every animation to 1 ms; a per-member preference is an
 *additional* reason to reduce, never a way to re-enable what the OS turned off.
+
+⚠️ **`Steps` gained a consumer before it gained a control**, which is the mirror of the failure this
+record is about and is not obviously better. A member for whom five lines are five demands still has
+no way to say so; what changed is that the machinery now sits behind the switch, so building the
+switch is a locale key and a row rather than a feature.
+
+⚠️ **`StepTicking` may belong in the removed column rather than the unbuilt one.** There is no tick
+command and no tick event, deliberately — that absence is what keeps steps from gating completion —
+so there is nothing for the preference to switch on, and there should not be.
 
 **Done when:** every dimension in `MemberPreferences` either has a control that reaches it and a
 consumer that honours it, or is removed from the read model with a note saying why. Twelve settings
