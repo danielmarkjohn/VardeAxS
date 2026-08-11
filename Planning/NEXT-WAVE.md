@@ -196,17 +196,25 @@ note is only worth what re-running it costs, and this one cost twenty seconds.
 
 ---
 
-## 2. Waiting on the owner — none of these is an agent's call
+## 2. Decided 2026-08-11 — these are rulings, not questions
 
-Three of them came out of the same design pass and are recorded where the work would start, in
-[`design/UX.md`](design/UX.md).
+Every one of these was parked as *"waiting on the owner"* and has now been settled. They are recorded
+here with their reasoning so the next pass implements them rather than re-opening them. **The largest
+of them has its own record:** [`Decisions/DECIDED-D18-helping-is-not-monitoring.md`](Decisions/DECIDED-D18-helping-is-not-monitoring.md).
 
-| | The question |
+| | Ruling |
 |---|---|
-| 2.1 | **What replaces the profile week strip?** D3 rules out `3/3  2/2  1/3` — a completion rate and a trend about a person — and supplies nothing. [`agent-reports/2026-08-10-what-the-past-week-should-say.md`](agent-reports/2026-08-10-what-the-past-week-should-say.md) recommends dropping the grid entirely for a count-capped list, on the structural argument that a fixed frame with variable fill renders a quiet week as drawn emptiness. Its own runner-up is *show nothing beyond today* |
-| 2.2 | **What does a levels-off member's tile show on the shared display?** D11 settles that her level must not be shown and not what goes there instead. `FamilyView` says *Turned off* on a signed-in screen; on an always-on kitchen display that is a new decision |
-| 2.3 | **May the signed-out ambient screen serve per-member progress at all?** `Profile.Everyone` is `[Roles(...)]`, not anonymous. This is a security decision wearing a layout costume |
-| 2.5 | ⚠️ **`design/NEURODIVERGENCE.md` contradicts itself.** §4.18 and §3.8 want completion numbers *"kept on the parent's view"*; §6.13 bans by name a compliance score *"proposed in good faith as 'just for me to keep an eye on things'"*. The research report argues §6.13 should win. The corpus cannot hold both |
+| 2.1 | **Drop the week grid entirely; replace it with a count-capped list of things that happened**, most recent first — «Du vasket bilen på tirsdag.» The structural argument is decisive: *a fixed frame with variable fill renders a quiet week as drawn emptiness*, and seven boxes with three filled is a 4/7 score whatever it is called. A list has no empty slots, so a quiet week is a **short list** rather than a **visibly incomplete grid** — and a short list implies no missing entry. Each row is an event that happened, never a slot that did not get filled |
+| 2.2 | **Her tile shows her name and her avatar, and nothing else.** Not *Turned off* — that broadcasts a private choice to the whole household on an always-on screen, which is worse than showing the level she declined. No placeholder, no empty slot where progress would be. ⚠️ **The absence must be structural rather than announced**, which is the same rule household periods are held to |
+| 2.3 | **No.** The signed-out ambient screen shows the clock, the date, the household's faces and what is for dinner. Per-member progress requires a session, and `Profile.Everyone` stays `[Roles(…)]`. The wall tablet stands in a kitchen that visitors walk through, and a child's earnings are not for guests — and the safe default costs nothing here, because the ambient screen's job is to be glanceable, not personal |
+| 2.5 | **§6.13 wins; §4.18 and §3.8 are the ones to correct.** A completion number *"kept on the parent's view"* **is** the compliance score §6.13 bans by name — the two sections describe the same artefact and disagree only about who is looking at it, and D3 does not turn on the audience. The allowed shape stays the one already carved out: a line in the **chore catalogue**, about the **chore** — «Denne har stått på tavla i fire uker uten å bli gjort.» ⚠️ Correcting a 1,910-line design document against itself is its own task; **the corpus rule is settled even though the file is not yet edited** |
+| 2.6 | **`ShowMoneyWaiting` does not reach the parent's household overview** — her preference governs her own screens only. The number is a **debt the parent owes her**, and hiding a debt from the person who has to pay it serves forgetting, not the child. That is the line between this and `ShowsLevels`/`ShowsStreak`, which govern *the game* |
+| 2.7 | **`Rewards/Showcase` keeps showing the balance**, and that is not an inconsistency with 2.6. An ambient figure on her board is a reminder she did not ask for; the same figure in the shop is the answer to the question she opened the shop to ask. Hiding it there would make the screen unusable |
+| 2.8 | **A member may change their own PIN**, and a parent may set a child's — the `session.Is(memberId) \|\| session.IsParent` shape used everywhere else. `SetPin` being Administrator-only means a child whose sibling learned her code must ask an administrator to fix it, which makes the credential's own purpose unserviceable. ⚠️ The PIN exists *"so a sibling cannot claim someone else's chores"*; a code you cannot change is not that |
+| 2.9 | **`Chores/Describe` stays Parent-only.** A chore description is a **shared object** — one child editing it changes it for her siblings — so this is authoring, which D1 puts with the parent. The gap it leaves is real but already answered: `Steps` lets her turn instructions she does not want **off**. Recorded so it is not re-litigated as an oversight |
+| 2.10 | **Back from an event returns to the screen it was opened from.** Predictability on a wall tablet beats a single learnable destination when the two conflict, and a child who taps an event on today's agenda and lands on the week grid has been moved somewhere she did not ask to go. Carry the origin; do not infer it from the date |
+| 2.11 | **A task's day may be moved.** Today `Planning/Tasks` bands a dated task overdue with a bell chip and **no command carries a `DueDate` except `Add`**, so the only exits are doing it or deleting it. That is a debt ledger with no escape — the exact shape the periods ruling refuses. `Calendar/Events/Reschedule` already exists as the model |
+| 2.12 | **Household periods and per-member absence are both real, and they are different concepts.** `design/PERIODS.md` refuses per-member absence while a backlog record proposes `Household/Members/Away`; ⚠️ **the two files reason well and have never cited each other.** A *period* is the household being away — it empties the day for everyone, structurally. A member being *away* empties **her** board. Neither may produce a catch-up list, and neither may require the absent person to declare it |
 
 ---
 
