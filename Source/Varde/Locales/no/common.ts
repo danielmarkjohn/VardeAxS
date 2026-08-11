@@ -82,13 +82,27 @@ const common = {
     weekdays: {
         groupLabel: 'Dagene oppgaven står på tavla',
         never: 'Aldri',
-        monday: { initial: 'M', abbreviation: 'man', full: 'Mandag' },
-        tuesday: { initial: 'T', abbreviation: 'tir', full: 'Tirsdag' },
-        wednesday: { initial: 'O', abbreviation: 'ons', full: 'Onsdag' },
-        thursday: { initial: 'T', abbreviation: 'tor', full: 'Torsdag' },
-        friday: { initial: 'F', abbreviation: 'fre', full: 'Fredag' },
-        saturday: { initial: 'L', abbreviation: 'lør', full: 'Lørdag' },
-        sunday: { initial: 'S', abbreviation: 'søn', full: 'Søndag' },
+        /**
+         * ⚠ **Ukedagsnavn skrives med liten forbokstav på norsk.** `full` sto med stor — «Mandag»,
+         * «Tirsdag» — mens `abbreviation` rett ved siden av alt sto med liten. Fila motsa seg selv,
+         * og det var den motsigelsen som til slutt avslørte den.
+         *
+         * Alle tre skjermene som leser `full` bruker den som `aria-label`, aldri som synlig tekst:
+         * bryteren i `WeekdayToggle`, «Sett opp noe — {weekday}» og «{weekday} — ingenting på» i
+         * ukestripa. Stor eller liten forbokstav er uhørlig for en skjermleser, så ingen av dem
+         * taper noe på dette. Den synlige ukedagen er alltid `abbreviation`, og den var riktig hele
+         * tiden.
+         *
+         * `initial` er en enkelt bokstav tegnet som et symbol i en knapp, ikke et ord, og står
+         * derfor med stor.
+         */
+        monday: { initial: 'M', abbreviation: 'man', full: 'mandag' },
+        tuesday: { initial: 'T', abbreviation: 'tir', full: 'tirsdag' },
+        wednesday: { initial: 'O', abbreviation: 'ons', full: 'onsdag' },
+        thursday: { initial: 'T', abbreviation: 'tor', full: 'torsdag' },
+        friday: { initial: 'F', abbreviation: 'fre', full: 'fredag' },
+        saturday: { initial: 'L', abbreviation: 'lør', full: 'lørdag' },
+        sunday: { initial: 'S', abbreviation: 'søn', full: 'søndag' },
         shortcuts: {
             everyDay: 'Hver dag',
             schoolDays: 'Skoledager',
@@ -107,24 +121,35 @@ const common = {
     allDay: 'Hele dagen',
 
     /**
-     * Månedene, slått opp på navn. Store forbokstaver som i `weekdays` over.
+     * Månedene, slått opp på navn. **Liten forbokstav**, som på norsk ellers.
+     *
+     * ⚠ Her sto det «Store forbokstaver som i `weekdays` over», og den setningen var både gal og
+     * grunnen til at feilen kom hit: den ble skrevet av fra en engelsk merknad som slo fast at
+     * månedene «bare er overskrifter». Det er de ikke. Den eneste kalleren er `monthText`, og den
+     * går rett inn i `calendar.day.heading` — `'{weekday}. {day}. {month}'` — der måneden alltid
+     * står *inni* strengen og aldri først. Skjermen viste «ons. 12. August».
+     *
+     * To ting i huset sa allerede fra. Ukedagsforkortelsen foran står med liten forbokstav, så
+     * overskriften blandet to regler i én linje. Og `Locales/dates.ts` skriver den samme dagen med
+     * `Intl.DateTimeFormat('nb-NO', …)` — som gir «ons. 12. aug.» — så Kjøkkenet, Belønninger,
+     * Planlegging og Varsler har hele tiden skrevet måneden riktig mens Kalenderen ikke gjorde det.
      *
      * ⚠ Navngitte nøkler og ikke en liste — se den engelske kommentaren: `strings` er en Proxy, og
      * en liste kommer fram til den som leser den uten `length` og uten `map`.
      */
     months: {
-        january: 'Januar',
-        february: 'Februar',
-        march: 'Mars',
-        april: 'April',
-        may: 'Mai',
-        june: 'Juni',
-        july: 'Juli',
-        august: 'August',
-        september: 'September',
-        october: 'Oktober',
-        november: 'November',
-        december: 'Desember',
+        january: 'januar',
+        february: 'februar',
+        march: 'mars',
+        april: 'april',
+        may: 'mai',
+        june: 'juni',
+        july: 'juli',
+        august: 'august',
+        september: 'september',
+        october: 'oktober',
+        november: 'november',
+        december: 'desember',
     },
 
     /** En hel time, slik den står nedover kanten av et dags- eller ukerutenett. `{hour}` er padda. */
