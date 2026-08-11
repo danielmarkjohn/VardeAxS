@@ -8,7 +8,7 @@ import strings from 'Strings';
 
 import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
-import { Everyone } from '../../Progression/Profile/Profile';
+import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useQueryReach } from '../../useQueryReach';
 import { ScheduleEventSheet } from '../Events/Schedule/ScheduleEventSheet';
 import { toIsoDate, type DateParts } from '../calendarState';
@@ -30,15 +30,17 @@ import { focusedDayOf } from './weekFocusState';
  * on, plus or minus seven" and the Monday arithmetic — `Balance.StartOfWeek`, shared with Kitchen so
  * the two weeks line up column for column — stays on the server where there is one copy of it.
  *
- * The member list comes from `Progression`'s `Everyone`, a plain snapshot query, rather than from
- * `Household`'s observable `AllMembers`. An empty list costs the owned entries their faces and
- * nothing else.
+ * The member list comes from `Household`'s `AllMembers`. An empty list costs the owned entries their
+ * faces and nothing else.
  *
- * ⚠ The reason this used to give — *"every observable query in the app currently resolves empty,
- * which is a live platform defect tracked elsewhere"* — has not been true since 2026-08-10 and was
- * already false when it was written. It is the sharper instance of the five, because it names
- * `AllMembers` as the example and `AllMembers` is the query painting the sign-in picker on every
- * boot: anybody who had opened the app would have seen it working. See `AgendaPage`.
+ * ⚠ The reason this used to give for reading `Progression`'s `Everyone` instead — *"every observable
+ * query in the app currently resolves empty, which is a live platform defect tracked elsewhere"* —
+ * has not been true since 2026-08-10 and was already false when it was written. It is the sharper
+ * instance of the five, because it names `AllMembers` as the example and `AllMembers` is the query
+ * painting the sign-in picker on every boot: anybody who had opened the app would have seen it
+ * working. A first pass retracted the sentence and left the query; this one moved the query, because
+ * `Everyone` ships every member's level, streak, earnings and outstanding balance to draw a face.
+ * See `AgendaPage` for the measurement and the ruling it does and does not rest on.
  */
 export const CalendarWeekPage = () => {
     const member = useSignedInMember();
@@ -62,7 +64,7 @@ export const CalendarWeekPage = () => {
     const [chosen, refreshChosen] = ForWeekOf.when(!!anchor).use(
         anchor ? { date: DateOnly.parse(toIsoDate(anchor)) } : undefined
     );
-    const [profiles] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
 
     const week = anchor ? chosen : current;
     const days = useMemo(() => buildWeek(week.data), [week.data]);
@@ -74,12 +76,12 @@ export const CalendarWeekPage = () => {
 
     const members = useMemo(
         () =>
-            (profiles.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
-                avatar: profile.avatar,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
+                avatar: member.avatar,
             })),
-        [profiles.data]
+        [householdMembers.data]
     );
 
     const page = (direction: 1 | -1) => {

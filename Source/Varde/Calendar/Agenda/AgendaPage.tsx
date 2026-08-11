@@ -5,9 +5,9 @@ import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
-import { Everyone } from '../../Progression/Profile/Profile';
 import { useQueryReach } from '../../useQueryReach';
 import { ForMember, ThisWeek } from './Agenda';
 import { AgendaView } from './AgendaView';
@@ -38,9 +38,9 @@ const personalAgendaDays = 7;
  * **It does not merge the three groups.** They arrive separate and are drawn separate. See the
  * header of `agendaState.ts`.
  *
- * The member list comes from `Progression`'s `Everyone` rather than from `Household`'s `AllMembers`.
- * `Everyone` is a plain snapshot query carrying the same `name` and `avatar`, and nothing depends on
- * it: an empty list degrades to no avatar at all, never to the wrong one.
+ * The member list comes from `Household`'s `AllMembers`, which carries an id, a name, an avatar and
+ * a role — the whole of what this screen draws. Nothing depends on it arriving: an empty list
+ * degrades to no avatar at all, never to the wrong one.
  *
  * ⚠ **The reason originally given for that choice was wrong, and it is worth reading before the next
  * screen repeats it.** It said *"every observable query in this application currently resolves to an
@@ -54,8 +54,29 @@ const personalAgendaDays = 7;
  *
  * The same sentence stood on **five** screens and four of them changed a query because of it. Nobody
  * re-ran it, because it was written down and it agreed with the last screen that had written it down.
- * The choice above is still fine on its own merits — `Everyone` answers this question and is already
- * loaded — so the code is unchanged and only the reason is corrected.
+ *
+ * ⚠ **The first correction of that sentence left `Everyone` in place, and this is the second pass,
+ * which moved it.** The reason given for keeping it was that *"`Everyone` answers this question and
+ * is already loaded"*. The first half is true and the second is not: nothing else on `/house/*`
+ * performs `Everyone`, so this line was the load, and "already loaded" made a free-looking choice
+ * out of a query nobody else was making. Removing a false reason is not the same as re-making the
+ * decision, and only the second was ever going to reach the payload.
+ *
+ * **What the payload actually is.** Measured on a running stack on 2026-08-11, signed in as Emily
+ * (Child), `GET /api/progression/profile/everyone` answered **200** carrying all three members'
+ * complete profiles — level, streak, total earned, total paid out and what each is still owed. Her
+ * father's outstanding 20 kr arrived in her browser so that this screen could put a face on a
+ * calendar entry. `Profile.Everyone` deliberately does not apply `Tally.AsSeenBy`, and that ruling
+ * is about **a parent's** overview — the debt is one the parent owes, so hiding it from the payer
+ * serves forgetting rather than the child. It says nothing about a **sibling's** browser, and
+ * `/house/*` is exactly a sibling's browser. `Profile.cs` states the principle that decides it:
+ * *"the hidden numbers are not merely hidden — they are not sent… and it is in the browser's memory
+ * on a shared kitchen tablet either way."*
+ *
+ * `Chores/Board/HelpingBoardPage` had already settled the identical question the identical way —
+ * **the surest way not to draw a figure is not to have it** — and `ChoresPage`, `RewardsPage`,
+ * `RoutineCatalogPage` and `HouseholdPage` all take names off `AllMembers` already. `Everyone` on
+ * these five calendar screens was the exception, and the retracted claim is the whole of why.
  */
 export const AgendaPage = () => {
     const member = useSignedInMember();
@@ -70,19 +91,19 @@ export const AgendaPage = () => {
         days: personalAgendaDays,
         memberId,
     });
-    const [profiles] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
 
     const agenda = mine ? personal : household;
     const days = useMemo(() => buildAgenda(agenda.data), [agenda.data]);
 
     const members = useMemo(
         () =>
-            (profiles.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
-                avatar: profile.avatar,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
+                avatar: member.avatar,
             })),
-        [profiles.data]
+        [householdMembers.data]
     );
 
     // A projection that has not caught up must look like "not yet", never like a crash — and never
