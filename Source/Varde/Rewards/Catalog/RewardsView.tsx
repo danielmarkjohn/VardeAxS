@@ -25,7 +25,7 @@ export interface RewardsViewProps {
     rewards: readonly RewardOffering[];
     /** Member names by id, for the "who" column. */
     membersById: ReadonlyMap<string, string>;
-    /** Which surface this is being drawn on. `kiosk` gets cards instead of the table. */
+    /** Which surface this is being drawn on. Only `desktop` gets the table; see {@link RewardCards}. */
     surface: SurfaceMode;
     /** The query has not answered yet. */
     isLoading: boolean;
@@ -60,7 +60,7 @@ interface DetailProps {
     children: ReactNode;
 }
 
-/** One label-and-value pair inside a kiosk reward card. */
+/** One label-and-value pair inside a reward card — the column name, and what stood under it. */
 const Detail = ({ label, children }: DetailProps) => (
     <div className='flex flex-col gap-1'>
         <dt className={fieldLabel}>{label}</dt>
@@ -81,15 +81,41 @@ interface RewardCardsProps {
 }
 
 /**
- * The catalogue as one card per reward — the wall tablet's shape.
+ * The catalogue as one card per reward — the shape for every surface that is not a desktop.
  *
- * Same decision, same measurements and the same rejected alternatives as the chore catalogue; the
- * reasoning is written out once, in `Chores/Catalog/ChoresView.tsx` on `ChoreCards`. In short: both
- * parent screens are drawn into a 38 rem content column, which at the kiosk root font size is
- * 760 px, and the table wants far more than that at kiosk type sizes — so the last columns, the
- * withdraw control among them, sat outside the box. Dropping columns hides what a parent came to
- * read and a sideways scroll is not an interaction anyone performs on a wall, so the row becomes a
- * card. The desktop keeps the table.
+ * ⚠ **This said "the wall tablet's shape", and it deferred its whole argument to `ChoreCards` in the
+ * chore catalogue. That argument was wrong in the same way both files were wrong, and the deferral
+ * is what carried it here.** The condition selecting these cards read `surface === 'kiosk'`, which
+ * asks *is this the wall tablet* when the thing the cards exist for is **narrowness** — and
+ * `getStoredSurfaceMode()` defaults to `'phone'`, so an unconfigured device, which is what a phone
+ * out of the box is, got the desktop table. Measured at 390 px, in Norwegian, signed in as a parent:
+ * the first row's **Trekk tilbake** sat at **x 572, right edge 734**, inside a scroller **356 px**
+ * wide holding a **733 px** table. The page itself did not overflow (`body.scrollWidth` 390), so the
+ * failure was contained and unusable rather than visibly broken.
+ *
+ * So the reasoning is written out here rather than borrowed, because a cross-reference to an
+ * explanation is a dependency on that explanation, and this file inherited the defect the moment the
+ * explanation it pointed at turned out to name a surface instead of a property. The argument, in
+ * full:
+ *
+ * ── Why the table is not simply narrower here ────────────────────────────────────────────────────
+ *
+ * Six columns — reward, kind, price, level, who, and the withdraw control — do not fit a phone at
+ * any type size, and they do not fit the wall tablet either: the kiosk draws into the same 38 rem
+ * content column, which is 760 px at the 20 px kiosk root, and the table wants more than that at
+ * kiosk type sizes. The two surfaces fail for different reasons and the failure is the same failure,
+ * which is the tell that the property is width and not identity.
+ *
+ * Two alternatives were considered and both lose. **Dropping columns** hides what a parent came to
+ * read — the price and the level are the whole reason to open this screen. **A sideways scroll**
+ * puts the withdraw control off the right edge of a box a person has to discover is scrollable; on a
+ * wall nobody performs that gesture at all, and on a phone the column that scrolls away first is the
+ * title, so what is left is five identical `Trekk tilbake` buttons with nothing naming what they
+ * withdraw.
+ *
+ * A future column diet would retire the *kiosk's* use of these cards and not the phone's: 733 px has
+ * never had anywhere to go in 356 px, and no diet closes that gap. The test is therefore "is this a
+ * desktop" — the table is the desktop's shape and nothing else's.
  */
 const RewardCards = ({
     rows,
@@ -191,7 +217,7 @@ const RewardCards = ({
  * Withdrawn rewards stay listed, dimmed, because somebody's history points at one and a claim that
  * refers to a row nobody can see is a hole in the record.
  *
- * The wall tablet gets cards rather than the table — see {@link RewardCards}.
+ * Only the desktop gets the table; every narrower surface gets cards — see {@link RewardCards}.
  */
 export const RewardsView = ({
     rewards,
@@ -208,7 +234,9 @@ export const RewardsView = ({
     const r = strings.parent.rewards;
     const counts = countRewards(rewards);
     const rows = orderedRewards(rewards, showWithdrawn);
-    const kiosk = surface === 'kiosk';
+    // The table is the desktop's shape and nothing else's — see `RewardCards` for the measurements
+    // behind that, on both of the surfaces this now covers.
+    const table = surface === 'desktop';
 
     return (
         <div className='flex flex-col gap-5'>
@@ -269,7 +297,7 @@ export const RewardsView = ({
                 />
             )}
 
-            {rows.length > 0 && kiosk && (
+            {rows.length > 0 && !table && (
                 <RewardCards
                     rows={rows}
                     membersById={membersById}
@@ -278,7 +306,7 @@ export const RewardsView = ({
                 />
             )}
 
-            {rows.length > 0 && !kiosk && (
+            {rows.length > 0 && table && (
                 <Card padding='none' className='overflow-hidden'>
                     <div className='overflow-x-auto'>
                         <table className='w-full border-collapse'>
