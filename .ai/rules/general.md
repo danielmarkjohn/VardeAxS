@@ -17,11 +17,27 @@ A wall tablet in the kitchen and a few phones. The primary user is seven years o
 - **Layout** — `Source/Varde/<Module>/<Feature>/<Slice>/`, and the namespace mirrors that path
   exactly. There is no `Features/` folder. Modules: `Household`, `Chores`, `Rewards`,
   `Progression`, `Identity`, `Kitchen`, `Planning`, `Calendar`, `Notifications`, `Routines`,
-  `Common`. ⚠️ This list named eight modules until 2026-08-11 and **`Calendar`, `Notifications` and
-  `Routines` were missing from it** — 161 `.cs` files between them, one of them the module that owns
-  the only reducers and the only reactor in the tree. Read it as the roster it is: an agent looking
-  for the worked example of a pattern reaches for the module list first, and three modules absent
-  from it are three worked examples that cannot be found.
+  `Upkeep`, `Common`. ⚠️ This list named eight modules until 2026-08-11 and **`Calendar`,
+  `Notifications` and `Routines` were missing from it** — 161 `.cs` files between them, one of them
+  the module that owns the only reducers and the only reactor in the tree. Read it as the roster it
+  is: an agent looking for the worked example of a pattern reaches for the module list first, and
+  three modules absent from it are three worked examples that cannot be found.
+
+  ⚠️ **And that correction was itself incomplete — `Upkeep` was still missing, and it was found the
+  same day by an agent that needed it.** Thirty `.cs` files and five slices: `Register`, `TakeOn`,
+  `SeeTo`, `LetGo`, `Rounds`. The agent was researching what the app owes a child who stops using it,
+  and `Upkeep` turned out to be **the model answer already in the tree** — a boolean rather than a
+  duration, ordered by name and never by staleness, so a thing nobody has seen to in a year is not
+  shamed for it. It reached that only after reading four modules the roster did name. **Read this as
+  the standing lesson rather than as one more fix: a roster corrected once is not a roster verified**,
+  and the way to settle it is `ls`, not a diff against the previous list. Both corrections were
+  found by an agent hunting a worked example, which is the roster's only real job.
+
+  ⚠️ **Do not "complete" this list from a folder listing either.** `Source/Varde/Development`,
+  `Health` and `Serialization` hold `.cs` and are **not** modules — they are flat infrastructure with
+  no slice folders, and adding them would make the roster wrong in the other direction. The test is
+  the layout rule itself: a module contains `<Feature>/<Slice>/` folders. `Common` is listed despite
+  being flat because it holds shared domain primitives — `Avatar`, `DisplayName` — that slices name.
 - **A slice's React surface lives in the slice folder**, beside its `.cs` and its generated `.ts`
   proxy.
 
