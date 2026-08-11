@@ -70,12 +70,25 @@ export interface PreferencesLike {
  * twelve as of this change:
  *
  *  - `showLevels`, `showStreak`, `showLockedWork` — switch here, honoured on the server.
+ *    ⚠ `showLockedWork` is the row this screen labels **`comingSoon`**, and that one alias has cost
+ *    more than it should: the standing defect record listed a `ShowComingSoon` beside it as a
+ *    twelfth, control-less dimension, which made the same field appear twice — once as done and once
+ *    as missing — and is why the record's prose said "nine of twelve" over a table that accounts for
+ *    twelve. There is no such field. `grep -rn 'showComingSoon'` over `Source/Varde` finds nothing
+ *    but this paragraph, and the same grep for `showLockedWork` finds twenty-five lines, so the
+ *    pattern can match the shape it is looking for.
  *  - `celebration`, `motion`, `palette` — switch in `memberPresentationState.ts` beside this file,
  *    honoured through `<html>` attributes and `tokens.css` section 7.
- *  - `steps` — honoured by `Chores/Board`, which stopped sending the steps at all for
+ *  - `steps`, `boardCap`, `boardOrder` — the board-shaping set, and not this module's to speak for.
+ *    `steps` is honoured by `Chores/Board`, which stops sending the steps at all for
  *    `StepVisibility.Never`, so "off" is an absence rather than a filter applied in the browser.
- *  - `boardCap`, `boardOrder`, `showComingSoon`, `tickSteps`, `showMoneyWaiting` — the board-shaping
- *    set, and not this module's to speak for.
+ *  - `showMoneyWaiting` and `tickSteps` — **still nothing at either end.** Not this module's to fix
+ *    quietly either: `showMoneyWaiting`'s honest consumer set is `Progression/Profile` plus the two
+ *    screens that draw a balance, and it carries an open question for the household's owner — whether
+ *    a member's own presentation choice may hide her balance from a parent's overview of the house.
+ *    `tickSteps` may belong in the removed column rather than the unbuilt one: there is no tick
+ *    command and no tick event for a chore's steps, deliberately, which is what keeps steps from
+ *    gating completion — so there is nothing for the preference to switch on.
  *  - `timeDisplay` — **has no consumer and deliberately gets no switch yet.** It is the one
  *    dimension whose consumer cannot be built rather than has not been: `AnchorWithClock` shows
  *    «Etter frokost · ca. 08:15», and no clock time exists for an anchor to carry. `Routines/Anchor`

@@ -161,12 +161,21 @@ export const MemberPresentationProvider = ({
     );
     useEffect(() => setCached(readCachedPresentation(memberId)), [memberId]);
 
+    // ⚠ Once a presentation has been painted it is never un-painted, only replaced. A query in
+    // flight, a refetch, a moment where the record is not yet resolved — none of those is a member
+    // saying "put the colour back", and treating them as one would strobe the screen of the person
+    // least able to take it. `applyPresentation(undefined)` is therefore reachable only before the
+    // first answer of the session, when there is nothing on the root to remove anyway.
+    const lastPainted = useRef<MemberPresentation | undefined>(undefined);
+    const wanted = presentation ?? lastPainted.current ?? cached;
+    lastPainted.current = wanted;
+
     // Layout effect rather than `useEffect`: this writes the attributes the very first paint reads,
     // and an ordinary effect runs after that paint. The difference is exactly the flash this cache
     // exists to remove.
     useLayoutEffect(() => {
-        applyPresentation(presentation ?? cached);
-    }, [presentation, cached]);
+        applyPresentation(wanted);
+    }, [wanted]);
 
     useEffect(() => {
         if (presentation === undefined) return;
@@ -178,9 +187,22 @@ export const MemberPresentationProvider = ({
     const refreshRef = useRef(refreshPreferences);
     refreshRef.current = refreshPreferences;
 
+    /*
+     * ⚠ **The arguments are passed again, and leaving them off is a silent, total failure.**
+     * `PerformQuery` hands whatever it is given straight to `queryInstance.perform(args)`, so a bare
+     * `refresh()` re-performs a query whose required `memberId` is now undefined. Measured in a
+     * browser: the POST returns 200, **no GET is issued at all**, the result falls back to the
+     * generated `defaultValue` of `{}`, `hasResolved` goes false, and the whole panel collapses to
+     * its "That did not save" empty state and never comes back — after a save that in fact
+     * succeeded. Every later tap is then swallowed by the `hasResolved` guard, so the settings
+     * screen accepts exactly one change per page load and lies about it.
+     *
+     * Nothing in the four gates can see this. The command spec passes, the query spec passes, the
+     * build passes, and the screen is wrong the moment a person touches it twice.
+     */
     const refresh = useCallback(async (): Promise<void> => {
-        await refreshRef.current();
-    }, []);
+        await refreshRef.current({ memberId });
+    }, [memberId]);
 
     const value = useMemo<MemberPresentationState>(
         () => ({ preferences: answered, isLoading: preferences.isPerforming, refresh }),
