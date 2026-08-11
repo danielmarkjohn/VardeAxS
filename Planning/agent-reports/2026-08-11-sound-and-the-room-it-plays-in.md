@@ -630,8 +630,19 @@ record must not become a licence to build the switch the record describes.
 2. **The utterance already exists** as the card's `aria-label` (`ChoreCard.tsx:377`–`392`, from
    `en/chores.ts:123`/`:129`/`:143` and their `no/` twins) and is *better* than the sketch — it is the
    declarative sentence `NEURODIVERGENCE.md` §3.1 specified, with the Plikt money-omission rule
-   already in it. Lift that composition into `boardState.ts` once and feed both the label and the
-   utterance from it, rather than composing a second sentence.
+   already in it. Lift that composition out once and feed both the label and the utterance from it,
+   rather than composing a second sentence.
+
+   ⚠️ **This said `boardState.ts`, and that is the wrong direction — corrected 2026-08-11 by the agent
+   that built it.** `Components/ChoreCard.tsx` cannot import a slice's state module, and
+   [`../../.ai/rules/react.md`](../../.ai/rules/react.md) forbids a state module taking a value from
+   the barrel; the only place *both* consumers can reach is `Components/`. It shipped as
+   `Source/Varde/Components/choreUtterance.ts`. ⚠️ **The paragraph below already said so** — it names
+   `Components/speech.ts` as the new file in the same breath — so this section contradicted itself
+   across twelve lines, and the wrong half was the one written as an instruction. That makes this a
+   **third** correction to the record, on top of the two it already carries. An instruction is read
+   and acted on; a file list is skimmed, so when they disagree the instruction wins by default and
+   the disagreement has to be found by building the thing.
 
 **Module / Feature / Slice:** `Chores` / `Board` — `Source/Varde/Chores/Board/`, plus
 `Source/Varde/Components/ChoreCard.tsx` and a new `Source/Varde/Components/speech.ts`. **No backend

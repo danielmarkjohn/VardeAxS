@@ -338,6 +338,23 @@ harness. Pick a port outside the blocked set in `.env`; the range this project u
 9333, so a second concurrent run attaches to the first agent's Chrome. It timed out rather than
 returning a wrong answer, which was luck. Set `CDP_PORT` when anything else may be running.
 
+⚠️ **A CDP tap aimed with `getBoundingClientRect()` can land on the wrong control, and it reports as
+a dead control rather than as a miss.** On the kiosk surface the work region is a ~165 px
+`overflow-y-auto` box, and the rect of an element scrolled out of it is still returned — so the tap
+goes to whatever paints at those coordinates, which on the board is the bottom controls row. Measured
+on 2026-08-11 while verifying a working speaker button: the first kiosk tap recorded nothing.
+**`scrollIntoView({block: 'center'})` before dispatching**, or a control that works perfectly is
+written up as broken. This is the positive-control rule again — the instrument silently reported the
+state it was looking for as absent.
+
+✅ **Headless Chrome on this machine has 199 speech voices, one of them `nb-NO`.** Worth recording
+because the obvious assumption is the opposite one, and a brief here asserted it: a run that expects
+*no* voices exercises only the degraded path and will describe that as the whole result. Speech can
+be **live-verified** headless — the real macOS engine answers `speechSynthesis.speaking === true`.
+⚠️ What still cannot be checked from here is **audibility**: whether the voice is intelligible, how it
+pronounces a household's own words, and whether it carries over a kitchen. *Speech requested* and
+*speech heard* are different claims and this project has only ever made the first.
+
 **`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.
