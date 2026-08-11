@@ -47,9 +47,35 @@ const notifications = {
             one: '{name} valgte seg noe',
             many: '{name} valgte seg {count} ting',
         },
+        /**
+         * Den ene typen som ikke kan sies i én setning.
+         *
+         * «{name} fikk betalt» sto her før og var usant hver gang pengene gikk rett i sparegrisen.
+         * De to måtene svarer på hvor pengene er nå, og det er to forskjellige fakta om barnets egne
+         * penger. Ordene er de samme som på utbetalingsskjermen, så en forelder kan peke på nettbrettet
+         * og vise at det står det samme begge steder.
+         *
+         * ⚠ Ingen av setningene skal navngi et sted. Sparegrisen, kontoen og konvolutten er alle
+         * `savings`, så «i sparegrisen» ville være skjermen som fant på den ene opplysningen ingen
+         * skrev ned. ⚠ Og ingen sum akkumuleres: appen får aldri vite når noe tas ut igjen.
+         */
         rewardSettled: {
-            one: '{name} fikk betalt',
-            many: '{name} fikk betalt {count} ganger',
+            cash: {
+                one: '{name} fikk penger i hånda',
+                many: '{name} fikk penger i hånda {count} ganger',
+            },
+            savings: {
+                one: '{name} fikk penger satt til side',
+                many: '{name} fikk penger satt til side {count} ganger',
+            },
+            /**
+             * `SettlementKind.none` — hvert oppgjør som ble skrevet ned før huset kunne si hvordan.
+             * Sier det som faktisk er kjent, og ikke mer. Ikke en feil, og aldri en gjetning.
+             */
+            unrecorded: {
+                one: 'Et oppgjør ble skrevet ned for {name}',
+                many: '{count} oppgjør ble skrevet ned for {name}',
+            },
         },
         memberJoined: {
             one: '{name} ble med i huset',
@@ -84,9 +110,15 @@ const notifications = {
                     label: 'Noen valgte seg noe',
                     description: 'Når noen bruker det de har tjent.',
                 },
+                /**
+                 * ⚠ Skrevet om da oppgjør fikk en type. «Når pengene faktisk skiftet hender på
+                 * kjøkkenet» beskrev bare halvparten av dem — et oppgjør som gikk i sparegrisen er
+                 * et oppgjør der ingenting skiftet hender. Én bryter dekker begge måtene med vilje.
+                 */
                 rewardSettled: {
-                    label: 'Noen fikk betalt',
-                    description: 'Når pengene faktisk skiftet hender på kjøkkenet.',
+                    label: 'Et oppgjør ble skrevet ned',
+                    description:
+                        'Når en voksen skriver ned et oppgjør — penger i hånda, eller penger satt til side i sparegrisen eller på konto.',
                 },
                 memberJoined: {
                     label: 'Noen ble med i huset',

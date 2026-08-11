@@ -1,3 +1,4 @@
+import { SettlementKind } from '../../../../Rewards/RewardId';
 import { NotificationKind } from '../../../NotificationKind';
 import type { DigestGroupLike, DigestLike, InboxLineLike } from '../../inboxState';
 
@@ -45,10 +46,34 @@ export const aGroup = (overrides: Partial<DigestGroupLike> = {}): DigestGroupLik
     aboutAvatar: 'fox',
     count: 1,
     total: 0,
+    settledAs: SettlementKind.none,
     newest: 1,
     entries: [aLine(1)],
     ...overrides,
 });
+
+/**
+ * One settlement, as the server groups it.
+ *
+ * Named `settledAs` first because it is the only thing any spec here varies — the amount and the
+ * missing title are true of every settlement and are backdrop.
+ *
+ * @param settledAs How the parent says they settled, `none` for a row written down before the
+ * household could say.
+ * @param overrides Anything else the spec is actually about.
+ * @returns The group.
+ */
+export const aSettlement = (
+    settledAs: SettlementKind,
+    overrides: Partial<DigestGroupLike> = {}
+): DigestGroupLike =>
+    aGroup({
+        kind: NotificationKind.rewardSettled,
+        total: 40,
+        settledAs,
+        entries: [aLine(1, { title: '', amount: 40 })],
+        ...overrides,
+    });
 
 /**
  * A whole Saturday morning of chores, said once.

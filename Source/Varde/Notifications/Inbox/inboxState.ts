@@ -1,5 +1,6 @@
 import { toDateParts, type DateOnlyLike } from 'Locales/dates';
 
+import { SettlementKind } from '../../Rewards/RewardId';
 import { NotificationKind } from '../NotificationKind';
 
 export type { DateOnlyLike, DateParts } from 'Locales/dates';
@@ -63,6 +64,14 @@ export interface DigestGroupLike {
     readonly count?: number;
     /** What the group came to in kroner, or nothing when the kind carries no amount. */
     readonly total?: number;
+    /**
+     * How the money moved, on a group of settlements.
+     *
+     * `none` on every other kind, and on settlements written down before the household could say
+     * how. The server groups by it as well as by day, so a group is never half coins and half put
+     * away.
+     */
+    readonly settledAs?: SettlementKind;
     /** The newest notice in the group, which is what the server sorts by. */
     readonly newest?: number;
     /** The individual lines, newest first. */
@@ -123,16 +132,25 @@ export const linesInGroup = (group: DigestGroupLike): number => {
 /**
  * A React key for a group that survives the group changing.
  *
- * Member, kind and day — the three things the server grouped by, and the only three that make a
- * group the same group. Deliberately NOT `newest`, which is the field that moves the moment the
- * group gains a line: keying on it would unmount and remount the card on every refresh that adds a
- * notice, throwing away whether the member had it expanded.
+ * Member, kind, how it was settled, and day — the four things the server grouped by, and the only
+ * four that make a group the same group. Deliberately NOT `newest`, which is the field that moves
+ * the moment the group gains a line: keying on it would unmount and remount the card on every
+ * refresh that adds a notice, throwing away whether the member had it expanded.
+ *
+ * `settledAs` has to be in here rather than only on the server. A Saturday settled partly in coins
+ * and partly put away is two groups the server can tell apart and this key could not, so both cards
+ * would carry the same key and React would render one of them.
  *
  * @param group The group.
  * @returns A stable key.
  */
 export const groupKey = (group: DigestGroupLike): string =>
-    `${String(group.about ?? '')}|${group.kind ?? NotificationKind.none}|${dayKey(group.on)}`;
+    [
+        String(group.about ?? ''),
+        group.kind ?? NotificationKind.none,
+        group.settledAs ?? SettlementKind.none,
+        dayKey(group.on),
+    ].join('|');
 
 /**
  * The notices a member puts behind them by clearing one group.
@@ -181,18 +199,58 @@ export const showsTotal = (group: DigestGroupLike): boolean =>
     typeof group.total === 'number' && Number.isFinite(group.total) && group.total > 0;
 
 /**
- * Whether the money a group shows has actually changed hands.
+ * Whether the money a group shows is money the household no longer owes.
  *
- * Only a settlement. A completion is a debt the household has taken on and a claim is earnings being
- * spent on something a parent still has to make happen — in both cases the coins are still in the
- * kitchen drawer. Varde never pretends money has moved, so the two are drawn as an amount that is
- * outstanding rather than as an amount somebody is holding, exactly as the payout queue does.
+ * Only a settlement, and every settlement whichever way it was made — the debt is discharged when a
+ * parent says it is, whether the coins went into a hand or the money went into the sparegris. A
+ * completion is a debt the household has just taken on and a claim is earnings being spent on
+ * something a parent still has to make happen, so both are drawn as an amount that is outstanding,
+ * exactly as the payout queue does.
+ *
+ * ⚠ Named for *settled*, not for *changed hands*, and that is not pedantry: this used to be
+ * `totalChangedHands`, which was still true when it was written and became false the day a
+ * settlement could be money put away. The sentence beside the amount is chosen by
+ * {@link settlementWordingOf}; this only decides whether the amount is drawn as owed or as done.
  *
  * @param group The group.
- * @returns True when the amount beside the group is money that arrived.
+ * @returns True when the amount beside the group is money that is no longer owed.
  */
-export const totalChangedHands = (group: DigestGroupLike): boolean =>
+export const totalWasSettled = (group: DigestGroupLike): boolean =>
     group.kind === NotificationKind.rewardSettled;
+
+/** Which of the three true things a settlement group can say. */
+export type SettlementWording = 'cash' | 'savings' | 'unrecorded';
+
+/**
+ * What a settlement group is allowed to claim about where the money went.
+ *
+ * Three cases, and the third is not an edge. `SettlementKind.none` reaches the browser for every
+ * settlement written down before the household could say how, deliberately: nobody asserted anything
+ * about those coins, and defaulting them to `cash` would have the app inventing a fact about a
+ * child's money — the exact thing `RewardSettled` is named to avoid. It reads as neither kind and as
+ * no kind of error; the sentence says a settlement was written down and stops there.
+ *
+ * The same answer covers a field that never arrived at all. A payload missing `settledAs` is
+ * indistinguishable from one nobody filled in, and both are honestly described by saying less.
+ *
+ * Only meaningful on a group whose kind is `rewardSettled`. Every other kind carries `none` and
+ * never asks.
+ *
+ * @param group The group.
+ * @returns Which of the three sentences is true of it.
+ */
+export const settlementWordingOf = (group: DigestGroupLike): SettlementWording => {
+    switch (group.settledAs) {
+        case SettlementKind.cash:
+            return 'cash';
+        case SettlementKind.savings:
+            return 'savings';
+        case SettlementKind.none:
+        case undefined:
+        default:
+            return 'unrecorded';
+    }
+};
 
 /**
  * What one line inside a group is called.
