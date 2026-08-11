@@ -318,6 +318,15 @@ public record MemberPreferences(
 /// Child asking for a parent's settings answered 200 with the document before this type existed, and
 /// a localized refusal after — see <see cref="MemberPreferencesForMemberValidator"/>.
 /// </para>
+/// <para>
+/// ⚠️ <b>And the unwiring was proved the same way, because "it would fail silently" is itself a claim
+/// worth measuring.</b> Renaming this record's one property from <c>MemberId</c> to <c>Member</c> —
+/// nothing else — put the hole straight back: the same Child asking for the same parent's settings
+/// answered <b>HTTP 200 with the whole document again</b>. The build stayed clean, no warning was
+/// emitted, and every other spec in the suite stayed green. The rename is a refactor an editor would
+/// offer and a reviewer would wave through. <c>for_MemberPreferencesForMemberParameters</c> is the
+/// one thing in this tree that goes red on it, and it did.
+/// </para>
 /// </remarks>
 public record MemberPreferencesForMemberParameters(MemberId MemberId);
 
