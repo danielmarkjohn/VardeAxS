@@ -276,6 +276,16 @@ wins.
   an unproven one is decoration, and citing it is worse than citing nothing.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
+- ⚠️ **A verification note in a planning document is a claim about the code, and it decays.** It is
+  worth exactly what re-running it costs, which is usually seconds. Three entries in
+  [`../../Planning/NEXT-WAVE.md`](../../Planning/NEXT-WAVE.md) §1 were dispatch-ready briefs for work
+  that had already shipped — `Chores/Describe` with its rationale field, settlement kinds end to end,
+  and two calendar commands *"verified by import path"* against a screen that had imported both all
+  along. The dated, methodful one is the instructive case: **naming a good method is not running it**,
+  and a note that names one reads as stronger evidence than a bare claim while being no fresher. So a
+  brief is checked against the tree at dispatch, not trusted because it is written down — and the
+  correction is recorded beside the entry rather than deleted, because the decay is the lesson.
+  Deleting it just resets the clock on believing the next one.
 - ⚠️ **A decision is not landed until a person can reach it.** The failure mode this project keeps
   producing is not a broken rule — it is a rule that works perfectly and has no way in. Found three
   times in one day:

@@ -231,7 +231,19 @@ fi
 
 # The tree was restructured out of Home/Features/<Feature>/ into Source/Varde/<Module>/<Feature>/.
 # A rule still naming the retired path sends an agent to create a folder nothing compiles.
-if rg -n 'Home/Features/' .ai/rules .ai/skills .ai/agents .ai/README.md; then
+#
+# Matched as a PRESCRIPTIVE form only — the path offered as a destination — never as prose saying it
+# is the retired one. `general.md`'s stale-worktree warning names the old layout deliberately: it is
+# the *symptom* an agent sees inside a worktree cut 185 commits back, and it is the only place that
+# says so, so flagging it would have deleted the description in order to satisfy the ban on the
+# instruction. Same failure and same fix as the MVVM check below, which learned it first.
+#
+# ⚠️ Left unfixed, this had already made the whole script fail on a clean `main`, which is worse than
+# not existing: **a gate that is always red is a gate nobody runs**, and the six other bans in here
+# were going unread behind it. A false positive does not merely cost a correction — it retires the
+# checker.
+if rg -n 'Home/Features/' .ai/rules .ai/skills .ai/agents .ai/README.md \
+    | rg -v '(?i)\b(old|older|retired|former|formerly|used to|no longer|stale|instead)\b'; then
     fail "retired Home/Features/ path found; slices live at Source/Varde/<Module>/<Feature>/<Slice>/"
 fi
 
