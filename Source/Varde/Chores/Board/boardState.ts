@@ -452,6 +452,47 @@ export const isDayComplete = (groups: BoardGroups): boolean =>
 export const isBoardBare = (groups: BoardGroups): boolean =>
     groups.due.length === 0 && groups.done.length === 0;
 
+/** What the board knows about its own emptiness, beyond the cards themselves. */
+export interface EmptyBoardClaim {
+    /** The board query has come back at least once for this member. */
+    readonly boardHasAnswered: boolean;
+    /** The house has stopped answering. */
+    readonly unreachable: boolean;
+    /** The household has already explained this empty board its own way. */
+    readonly hasPeriodBanner: boolean;
+}
+
+/**
+ * Whether the board is allowed to say that nothing is on it today.
+ *
+ * ⚠ **An unanswered query and an empty Saturday are the same array**, and this is the guard between
+ * them. `BoardEntry.ForMember`'s generated default value is `[]`, so a board query that has not
+ * answered — or that failed at the transport and therefore never will (`queryReachState.ts`) —
+ * hands the screen exactly what a genuinely quiet day hands it. Left alone, the screen reads that
+ * silence as a fact and tells a seven-year-old she has no chores today: not a spinner she can see is
+ * wrong, but a confident false statement she has no way to doubt.
+ *
+ * Measured in a browser before this existed: with the board query blocked and the other two
+ * answering, the tablet showed «Ingenting står på tavla i dag. Tavla fylles på igjen i morgen.»
+ * over a fully-drawn header. Nothing on screen suggested anything was wrong.
+ *
+ * It is the same refusal `Chores/Ceiling/weeklyCeilingState` makes about money — *"a figure that is
+ * not there must not be reported as a zero"* — applied to the count of a child's work.
+ *
+ * `hasPeriodBanner` is the older half of the rule and unrelated to the wire: when the household has
+ * declared itself away, the banner is the whole explanation, and two explanations for one empty
+ * screen is worse than either.
+ *
+ * @param groups The three bands, after capping.
+ * @param claim What the screen knows about where that emptiness came from.
+ * @returns Whether to draw the "nothing today" state.
+ */
+export const mayClaimNothingToday = (groups: BoardGroups, claim: EmptyBoardClaim): boolean =>
+    isBoardBare(groups) &&
+    claim.boardHasAnswered &&
+    !claim.unreachable &&
+    !claim.hasPeriodBanner;
+
 /**
  * The two per-member switches the board header has to consult before it draws anything.
  *

@@ -23,7 +23,13 @@ import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/Per
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups, ChoreGuidance } from './boardState';
-import { boardChrome, guidanceIsOpen, isBoardBare, isDayComplete, totalsFor } from './boardState';
+import {
+    boardChrome,
+    guidanceIsOpen,
+    isDayComplete,
+    mayClaimNothingToday,
+    totalsFor,
+} from './boardState';
 
 /** Props for {@link BoardView}. */
 export interface BoardViewProps {
@@ -87,6 +93,14 @@ export interface BoardViewProps {
      * `queryReachState.ts` for why the app cannot tell that apart from success without a clock.
      */
     unreachable?: boolean;
+    /**
+     * Whether the board query has come back at least once for this member.
+     *
+     * ⚠ Load-bearing, and it is not the same question as "are there any cards". An unanswered board
+     * query and an empty Saturday both arrive as `[]`; without this the screen states the second
+     * when it means the first. See `mayClaimNothingToday`.
+     */
+    boardHasAnswered?: boolean;
     /** Called when the member asks the board to try the house again. */
     onTryAgain?: () => void;
 }
@@ -120,13 +134,13 @@ export const BoardView = ({
     onSignOut,
     error,
     unreachable = false,
+    boardHasAnswered = true,
     onTryAgain,
 }: BoardViewProps) => {
     const kiosk = surface === 'kiosk';
     const progress = levelProgressOf(profile);
     const totals = totalsFor(groups.done);
     const dayComplete = isDayComplete(groups);
-    const bare = isBoardBare(groups);
     const chrome = boardChrome(profile);
 
     /*
@@ -313,15 +327,13 @@ export const BoardView = ({
                     ("nothing due today") would be the wrong half of the truth. */}
                 {period && <PeriodBanner banner={period} surface='board' size='lg' />}
 
-                {/* ⚠ Suppressed while the house is unreachable, and this is the sharpest half of
-                    the whole change. A board query that failed hands the screen its generated
-                    default — an empty array — which is byte-identical to a Saturday with nothing
-                    scheduled. Left alone, a dropped LAN tells a seven-year-old she has no chores
-                    today: not a spinner she can see is wrong, but a confident false statement she
-                    has no way to doubt. Same reasoning as `period` above — two explanations for one
-                    empty screen is worse than either — and the same reasoning as
-                    `weeklyCeilingState`'s refusal to report an unanswered query as a zero. */}
-                {bare && !period && !unreachable && (
+                {/* ⚠ The three conditions on this one are the sharpest part of the screen, and the
+                    rule is in `mayClaimNothingToday` where it is specced rather than inline here. */}
+                {mayClaimNothingToday(groups, {
+                    boardHasAnswered,
+                    unreachable,
+                    hasPeriodBanner: Boolean(period),
+                }) && (
                     <EmptyState
                         icon='calendar'
                         title={strings.chores.board.nothingToday}

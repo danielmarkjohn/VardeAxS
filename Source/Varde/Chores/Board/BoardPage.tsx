@@ -360,6 +360,24 @@ export const BoardPage = () => {
     const reach = useQueryReach(waitingOnTheHouse);
 
     /*
+     * Whether the board query has ever come back for THIS member.
+     *
+     * ⚠ Nothing else can answer that question. `BoardEntry.ForMember`'s default value is `[]`, and a
+     * query that has not answered, a query that failed, and a Saturday with nothing scheduled are
+     * the same empty array — so an emptiness the screen has not earned the right to describe is
+     * indistinguishable from one it has. `isPerforming` going false once is the only evidence that a
+     * real answer arrived; see `mayClaimNothingToday`.
+     *
+     * A ref keyed on the member rather than state, so a member switch un-earns it without an effect
+     * whose ordering against the query's own would decide whether the next child is told her board
+     * is empty. It only ever moves one way within a member, and it is derived entirely from this
+     * render's own values.
+     */
+    const answeredFor = useRef<string | undefined>(undefined);
+    if (!board.isPerforming) answeredFor.current = memberKey;
+    const boardHasAnswered = answeredFor.current === memberKey;
+
+    /*
      * The recovery is a person tapping, and deliberately not a retry loop. A board that re-queries
      * on a timer looks identical whether it is working or not, which is how this defect got here;
      * one control, in one place, that either fills the screen or does not is legible from across a
@@ -423,6 +441,7 @@ export const BoardPage = () => {
             levellingUp={levellingUp}
             error={error}
             unreachable={reach === 'unreachable'}
+            boardHasAnswered={boardHasAnswered}
             onTryAgain={onTryAgain}
             onComplete={card => void onComplete(card)}
             onDecline={card => void onDecline(card)}
