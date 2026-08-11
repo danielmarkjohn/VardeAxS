@@ -106,15 +106,22 @@ export const RoutineTodayView = ({
     return (
         <>
             {/*
-             * `md` on the wall tablet, and it is not inverted by mistake.
+             * `md` on the wall tablet, and it is still not inverted by mistake — but the reason is
+             * no longer the one that was written here.
              *
-             * `PageHeader size='kiosk'` sets the h1 in `--text-home-hero`, which the kiosk root
-             * font size renders at 90 px — exactly the size the card below was giving the
-             * instruction itself. Two things at 90 px is no hierarchy at all, and on the one
-             * surface where vertical room is the scarce resource the heading was spending it on
-             * the words "what happens next" rather than on the sentence a child has to act on.
-             * The heading is chrome; it gives way. `md` is still 45 px at the kiosk root, which is
-             * larger than the heading the phone draws.
+             * The old reason was that `PageHeader size='kiosk'` set the h1 in `--text-home-hero` at
+             * 90 px, the same size as the sentence below it. That stopped being true when `kiosk`
+             * became `display-l`. The live reason is the fold. Measured at 1280x800 with the
+             * sentence at 75 px, the household nav takes two rows and *Ferdig* — the only control
+             * on this screen — lands at y 679–789. Stepping this heading from `md` to `lg` costs
+             * 12 px and moves the button to y 691–801, cut by the bottom edge of the viewport.
+             * Losing the primary control to gain a larger word "next" is the wrong trade twice
+             * over.
+             *
+             * So the ordering stands on its own measurement: the heading is chrome and gives way to
+             * the sentence a child has to act on. `md` is 45 px at the kiosk root — still larger
+             * than the 36 px the phone draws, and the step name is the only thing about this that
+             * reads backwards.
              */}
             <PageHeader title={t.title} size={kiosk ? 'md' : 'lg'} />
 
@@ -296,33 +303,38 @@ const RoutineCardView = ({
                                  * alone has turned an implementation intention back into the bare
                                  * imperative the evidence is not about.
                                  *
-                                 * ── Why the wall tablet is NOT set in `--text-home-hero` ────────
+                                 * ── Why the wall tablet is `display-l` and NOT `hero` ───────────
                                  *
-                                 * It was, and that is what cut this sentence in half. `hero` is a
+                                 * `hero` was tried and it cut this sentence in half. It is a
                                  * numeral token — `tokens.css` scopes it by name to *"kiosk level
                                  * number, kiosk clock"* — and it carries `line-height: 1` with
                                  * `-0.03em` tracking, which is right for one glyph run and wrong
-                                 * for anything that wraps. Measured at the kiosk root it renders at
-                                 * 90 px, and the household shell caps the content column at 38 rem;
-                                 * at the kiosk root that is 760 px, leaving 688 px inside this
-                                 * card's padding. 90 px type in a 688 px measure is 7.6 em per
-                                 * line, so *"Når jeg våkner står jeg opp og trekker fra
-                                 * gardinene"* took four lines and 360 px — taller than the room
-                                 * below it — and each line's ink box was 106 px inside a 90 px line
-                                 * box, so consecutive lines physically overlapped.
+                                 * for anything that wraps: each line's ink box came to 106 px
+                                 * inside a 90 px line box, so consecutive lines physically
+                                 * overlapped. That is a property of the token, not of the column,
+                                 * and it has not changed.
                                  *
-                                 * `display` is the largest token in the scale that is meant for
-                                 * prose: 60 px at the kiosk root with `line-height: 1.1`. That is
-                                 * two lines and 132 px, and it is still two-thirds larger than the
-                                 * 36 px the phone shows, so nothing about reading this from across
-                                 * a kitchen has been given up. **The real constraint is the 38 rem
-                                 * column, not the type** — if the kiosk surface ever gets a content
-                                 * width of its own, this can go back up the scale.
+                                 * What has changed is the column. This sat at `display` because
+                                 * the household shell handed the wall tablet the phone's 38 rem —
+                                 * 760 px, leaving 688 px inside this card, which is 7.6 em per line
+                                 * at 90 px and four lines of sentence. `houseShellVariantFor` maps
+                                 * the kiosk surface to `'wall'` now and `PageShell` gives that
+                                 * 100 %, so the measure is 1180 px less the gutters. This comment
+                                 * named its own release condition — *"if the kiosk surface ever
+                                 * gets a content width of its own, this can go back up the
+                                 * scale"* — and this is it.
+                                 *
+                                 * `display-l` is 75 px at the kiosk root with `line-height: 1.2`,
+                                 * and `tokens.css` describes it in as many words as *"any sentence
+                                 * a wall tablet has to carry across the room"*. Measured at
+                                 * 1280x800 it is the same two lines the 60 px version took, 48 px
+                                 * taller in total, and a quarter larger to a child standing at the
+                                 * other end of the kitchen. The phone is untouched.
                                  */}
                                 <p
                                     className={cn(
                                         'font-semibold text-home-text-primary',
-                                        kiosk ? 'text-home-display' : 'text-home-title-l'
+                                        kiosk ? 'text-home-display-l' : 'text-home-title-l'
                                     )}
                                 >
                                     {next.plan}
