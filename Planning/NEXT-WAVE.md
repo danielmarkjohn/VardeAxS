@@ -94,7 +94,42 @@ slot is used.
 |---|---|---|
 | ⚠️ 1 | **A failed one-shot query never stops loading.** `@cratis/arc.react`'s executor swallows the rejection — `catch { // Ignore }` — so `setResult` is never called and the hook keeps `QueryResultWithState.initial`: `isSuccess: true`, `hasExceptions: false`, **`isPerforming: true`**, permanently. The `finally` notifies the *scope*, not the result | `BoardPage` gates a **child's board** on exactly those flags, and its author wrote a guard against this — *"a board that never arrives is not recoverable."* The escape hatch `!shapeIsLoading` works for a query that came back **refused** and is closed for one that **never came back**. A flaky access point gives a seven-year-old a spinner that never ends and no error, ever. **Exactly one screen in the app reads a query's error state; about twenty read `isPerforming`** |
 | 2 | **The kiosk board overflows its own no-scroll promise.** Measured A/B at 1280×800: **3069 px against a 713 px viewport** *before* the new door, which adds 130 px | `PageShell variant='kiosk'` promises no scrolling and has not been keeping it. Pre-existing, belongs to `Chores/Board`, and it is the wall tablet — the surface the product actually runs on |
-| 3 | **`ListDetailPage.tsx:195,233` use `navigate('..')`**, which in React Router v6 traverses the **route** hierarchy, not the URL — so "back" from a list may land on `/house/today` rather than `/house/lists` | Same family as the relative-`<Navigate>` defect fixed in `HouseShell` this wave, and as the one that once walked a URL into hundreds of segments. Suspected, **not verified** |
+| 3 | ~~**`ListDetailPage.tsx:195,233` use `navigate('..')`**~~ ✅ **Already closed when this row was written.** See below | Same family as the relative-`<Navigate>` defect fixed in `HouseShell` this wave, and as the one that once walked a URL into hundreds of segments. Was recorded as suspected, **not verified** — and the verification cost forty seconds |
+
+⚠️ **Two of these three rows had decayed before anyone read them, and row 3 had decayed before it was
+written.** Checked 2026-08-11, immediately after this section was cited in a dispatch brief:
+
+- **Row 3 is closed and was closed when the row was authored.**
+  [`backlog/DEFECT-PLATFORM-relative-navigation-resolves-against-the-route-tree.md`](backlog/DEFECT-PLATFORM-relative-navigation-resolves-against-the-route-tree.md)
+  opens with *"✅ Third bite found, confirmed in a browser and fixed 2026-08-11"*, and names this exact
+  file and these exact two lines as **bite three**. `ListDetailPage.tsx:39` carries the epitaph in the
+  code: *"⚠ Both exits **used to be** `navigate('..')`"*; both now go through `houseReturnFrom`. The
+  row's own honesty — *"suspected, not verified"* — is what makes it instructive rather than merely
+  stale: **an unverified row is an invitation to spend an agent's budget re-finding a fix that is
+  already in the tree**, and it reads as work because it is labelled as work.
+- **Row 1 is four passes closed, not open.**
+  [`backlog/DEFECT-PLATFORM-a-failed-query-never-stops-loading.md`](backlog/DEFECT-PLATFORM-a-failed-query-never-stops-loading.md)
+  records passes closing the board, the provider and seven screens, the sign-in screen and seven more,
+  and a fourth pass; `useQueryReach.ts` exists and **25 files import it**. **All five whole-page stalls
+  are closed** — including `BoardPage`, the child's board this row is entirely about. The row's
+  headline is therefore no longer true of the screen it cites.
+  ⚠️ **What is genuinely still open is narrower and is written down there, not here**: the two milder
+  shapes — `isLoading` passed to a view (`Progression/Profile/FamilyPage.tsx`,
+  `Household/Members/HouseholdPage.tsx`, `Rewards/Queue/PayoutQueuePage.tsx`,
+  `Kitchen/Usually/UsuallyPage.tsx`, `ParentHomePage.tsx`) and `isPerforming` guarding an empty state
+  (`Household/Periods/Register/PeriodsPanel.tsx`). An outage there spins a panel for ever inside
+  working chrome rather than trapping the whole screen. ⚠️ And that record's own table names
+  `Chores/Ceiling/WeeklyCeilingNote.tsx`, **which does not exist** — a filename that had never been
+  checked against the tree, in the same table.
+- **Row 2 is not re-verified here.** It is being measured in a browser this wave rather than argued
+  about, which is the only way this project has ever settled a layout claim.
+
+**The lesson is the one §1 already learned and this section did not inherit**: *a roadmap entry is a
+claim about the code, and it decays like any other.* Rows 1 and 3 were both discharged by work
+recorded in `backlog/` — the backlog was updated and the brief was not, which is exactly the failure
+§1 names. ⚠️ **Both were settled by opening the cited record and reading its first line.** Follow the
+citation before dispatching from a row, especially into this project's own backlog: a claim with a
+reference attached reads as one somebody else already checked.
 
 ⚠️ **F and G split one defect record between them, and the split is the risky part.** The rule the
 record exists to enforce is *control and consumer in the same change*; two agents each honouring it
