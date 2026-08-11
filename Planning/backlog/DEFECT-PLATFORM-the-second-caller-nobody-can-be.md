@@ -1,0 +1,335 @@
+# The second caller nobody can be
+
+🟠 **Reachability is per role and per shape, not per command.** A validator that admits two callers
+needs two screens. Fourteen validators in this tree admit more than one, seven of them have a screen
+for exactly one — and the missing one is the *helping* caller every time.
+
+Audited **2026-08-11** at commit **`5e9f8a3`**, against every `[Command]` and every static query
+method in `Source/Varde`. This is the sweep proposed as §8.3 of
+[`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md).
+
+⚠️ **Established by reading and grepping. Nothing here was verified by running the app** — no build,
+no `dotnet test`, no `yarn`, no browser, no stack. Six agents were building in worktrees off this
+checkout while it ran, and several were running the application, so a build here would have measured
+their trees rather than this one. Every claim below is *"the code says A"*, never *"the app does A"*.
+Anything those agents land afterwards changes the answer without changing this file — check the
+commit before trusting a ✅.
+
+## What this axis is, and why the standing audit cannot see it
+
+[`DEFECT-PLATFORM-commands-nobody-can-reach.md`](DEFECT-PLATFORM-commands-nobody-can-reach.md) asks
+one question of each command: **does a `.tsx` import this proxy?** That is answered *yes* the moment
+any caller exists. A command with two authorized callers and one wired screen is therefore recorded
+as closed, and the audit is correct by its own method.
+
+`Chores/Decline` is the worked example. Its validator (`Decline.cs:108-110`) accepts
+`session.Is(memberId) || session.IsParent`, and its own `<remarks>` at `:95-99` call the second
+branch the point of the feature:
+
+> Own board, or a parent's on a child's behalf — the same rule `Chores/Complete` uses, and
+> deliberately so. A parent clearing a child's board on a hard day is the app doing its job: it
+> removes the demand without the child having to pick up a tablet to do it, which is exactly the
+> help a low-capacity day needs.
+
+`BoardPage.tsx:108` reads `useSignedInMember()`, `:113` assigns `const memberId = member.memberId`,
+and `:245` and `:302` send that and nothing else. `Board.ForMember` has two callers in the tree —
+`BoardPage.tsx:114` and `ProfilePage.tsx:59` — and both read the signed-in member. **So the one path
+that asks nothing of the person who cannot act is the one path nobody can walk**, and
+`DEFECT-PLATFORM-commands-nobody-can-reach.md:162` lists `Decline` as ✅ reachable by any member.
+
+The general shape: **the second admitted caller is almost always the helping one.** A parent acting
+for a child who cannot, an adult completing on behalf of a seven-year-old. So the shape that
+reliably goes missing is the accessibility path, and it goes missing invisibly — the command is
+built, specced, proxied, authorized, documented as important, and closed in the audit.
+
+## How each instrument was proved before any absence was believed
+
+A grep that has not been shown to match is decoration. Every claim of the form *"nothing does X"*
+below rests on a pattern that found a known positive first.
+
+| Instrument | Known positive it had to find | Result |
+|---|---|---|
+| `grep -rn 'IsParent\|session\.Is('` over `.cs`, specs excluded | `Decline.cs:109`, the case this audit exists for | found it, and 13 others — the complete disjunction list below |
+| Import-path resolver (every relative import in every non-generated `.ts`/`.tsx` resolved to an absolute path and matched against the generated proxies) | `Chores/Decline` → `BoardPage.tsx:21` | found it, and callers for 47 of 49 commands |
+| The same resolver, as an *absence* claim | `Rewards/Claim`, the one documented deliberate absence | returned empty for `Claim` and for nothing else it should have found |
+| `grep -rn '\.memberId\s*=' --include='*.tsx'` | `PayoutQueuePage.tsx:69`, `payOut.memberId = Guid.parse(line.memberId)` — the one assignment in the tree that is genuinely somebody else's | found it, and nine others, all `useSignedInMember()` |
+| *"this query does not read the session"* | `Profile.ForMember` (`Profile.cs:155-159`) takes `IMemberSession` | flagged exactly that one across all 56 query methods, and no other |
+| *"this screen has no controls"* | `BoardView.tsx` — 19 hits for `onClick\|Button\|navigate` | 19 against `BoardView`, **0** against `FamilyView.tsx` on two independent patterns |
+
+⚠️ **Callers were matched by import path, never by type name.** Two slices are called `Set`, two
+`Complete`, two `Add`, two `Clear`, two `Retire`, two `Withdraw`, two `Register` and two `Define`.
+
+## Every validator that admits more than one caller
+
+Fourteen. The recurring form is `session.Is(memberId) || session.IsParent`; the Calendar four read
+the owner off the entry instead, and `Routines/Rehearsal` off the routine.
+
+| Command | Admitted caller 1 — screen · control · human | Admitted caller 2 — screen · control · human |
+|---|---|---|
+| `Chores/Complete` | ✅ `/` the board · *done* on a card (`BoardPage.tsx:245`) · **the member herself** | ❌ **none.** `Complete.cs:41-44` documents this case in as many words: *"a parent legitimately completes on behalf of a young child who is not holding the tablet"* |
+| `Chores/Decline` | ✅ `/` the board · «Ikke i dag» (`BoardPage.tsx:302`) · **the member herself** | ❌ **none.** The costliest one — see the quote above |
+| `Notifications/MarkRead` | ✅ `/house/inbox` · clear a group (`InboxPage.tsx:85`) · **the member herself** | ❌ none |
+| `Notifications/MarkAllRead` | ✅ `/house/inbox` · clear everything (`InboxPage.tsx:119`) · **the member herself** | ❌ none |
+| `Notifications/Preferences/Set` | ✅ `/house/inbox/settings` · a switch per kind (`NotificationSettingsPage.tsx:124`) · **the member herself** | ❌ none |
+| `Routines/CompleteStep` | ✅ `/house/routines` · tick a step (`RoutineTodayPage.tsx:110`) · **the member herself** | ❌ none |
+| `Routines/UndoStep` | ✅ `/house/routines` · untick (`RoutineTodayPage.tsx:142`) · **the member herself** | ❌ none |
+| `Household/Members/Preferences/Set` | ✅ `/progress` · the switches (`MemberPreferencesCard.tsx:102`, mounted from `ProfilePage.tsx:256`) · **the member herself** | ❌ none — **and deliberately**, see *The deliberate absences* |
+| `Rewards/Claim` | ❌ none — **deliberate**, D8 | ❌ none — the same deliberate decision covers both |
+| `Routines/Rehearsal` | ✅ `/house/routines` · *Walk through it out loud* (`RoutineTodayPage.tsx:236`) · **the plan's owner** | ✅ `/parent/routineplans` · *rehearse* on a routine row (`RoutineCatalogPage.tsx:108`, any routine in the catalogue) · **a Parent** |
+| `Calendar/Events/Reschedule` | ✅ `/house/calendar/:eventId` · *move* (`EventDetailView.tsx:226`) · **the entry's owner** | ✅ the same control, ungated in the view · **a Parent, on anybody's entry** |
+| `Calendar/Events/Recur` | ✅ the same screen · *repeat* (`:234`) · **the entry's owner** | ✅ the same control · **a Parent** |
+| `Calendar/Events/Cancel` | ✅ the same screen · confirm-then-cancel (`:196`) · **the entry's owner** | ✅ the same control · **a Parent** |
+| `Calendar/Events/Schedule` | ✅ `/house/calendar` · *plus* on a day → *"mine"* (`ScheduleEventSheet.tsx:164`) · **any member, for herself** | ⚠️ **partial.** *"the whole house"* is offered and works for a Parent. **A parent scheduling for a named child has no control**: `ownerOptions` at `:199-202` is exactly two values, `household` and `mine` |
+
+**Four of the fourteen have both shapes reachable, and they are worth reading as the pattern to
+copy.** The three Calendar edit commands work because the control lives on the *entry's* screen and
+is not gated in the browser at all — the server answers, and `EventDetailView` renders the refusal.
+`Routines/Rehearsal` works because the parent's own screen (`/parent/routineplans`) lists **every**
+routine and sends its id, so the second caller falls out of a screen that already exists. Neither
+needed a new surface; both needed the parent's existing screen to name somebody else.
+
+### The one case where a control can only ever fail, and it is deliberate
+
+`Calendar/Events/Schedule` offers *"the whole house"* to a child, and
+`ScheduleValidator` (`Schedule.cs:98-104`) refuses it — `session.IsParent ||
+(command.Owner is not null && session.Is(command.Owner))` is false for a child sending
+`Guid.empty`. That is written down on both sides. The validator:
+
+> The ownership rule, and the only place a child is told no. A parent may schedule for anybody,
+> including the household as a whole; a child may schedule only for herself.
+
+and the sheet (`ScheduleEventSheet.tsx:54-58`):
+
+> this form offers both choices and renders whatever the server says back. It does not decide who
+> may do what, and must not learn to.
+
+**Not a defect**, and the opposite of the *"two buttons that can only ever fail"* warning in the
+standing audit: this refusal is authored copy, localized, and arrives in the household's language.
+It is recorded here only because `DEFECT-PLATFORM-commands-nobody-can-reach.md:181` calls this
+command *"✅ any member"*, which is two-thirds of the truth.
+
+## Commands where the member named is a term rather than an actor
+
+These name a `MemberId` and correctly carry **no** ownership rule, so they admit one caller shape
+each and all of them are wired. `Chores/Amend` says why, at `Amend.cs:200-207`, and it is the
+sharpest statement of the distinction in the tree:
+
+> **There is no ownership rule here even though the command names a member**, and the absence is
+> deliberate rather than an oversight of the rule that pairs `[Roles]` with a `session.Is(...)`
+> check. That pairing is for a member acting *on* another member — a child completing a sibling's
+> chore. `Amend.AssignedTo` is not an actor: it is one of the terms being authored.
+
+| Command | Member property | Roles | Where somebody else's id is supplied |
+|---|---|---|---|
+| `Chores/Define` · `Chores/Amend` | `AssignedTo` | Parent, Admin | `/parent/chores` — `DefineChoreDialog`, `AmendChoreDialog` |
+| `Rewards/PayOut` | `MemberId` (the settler is `Provide(IMemberSession)`, `PayOut.cs:61`) | Parent, Admin | `/parent/payouts` — `PayoutQueuePage.tsx:69` |
+| `Rewards/Catalog/Offer` | `AvailableTo` | Parent, Admin | `/parent/rewards` — `OfferRewardDialog` |
+| `Planning/Tasks/Add` | `Owner` | Child, Parent, Admin | `/house/tasks` — `AddTaskSheet.tsx:129`, a member picker open to everyone |
+| `Planning/Tasks/Reassign` | `Owner` | Parent, Admin | `/parent/tasks` — `ReassignTaskSheet.tsx:57` |
+| `Routines/Define` | `BelongsTo` | Parent, Admin | `/parent/routineplans` — `RoutineEditor` |
+| `Household/Members/SetPin` | `MemberId` | Admin | `/parent/household` — `HouseholdView.tsx:167` → `SetPinSheet` |
+
+**This is the taxonomy the next run needs**, and it is why the sweep cannot be done by grepping for
+`MemberId` on a command: a member id in a payload is either an **actor** — two admitted shapes, and
+an ownership rule to prove it — or a **term** — one shape, no rule, and no second screen owed.
+
+## The deliberate absences, kept out of the defect list
+
+Losing a considered decision into a defect list is how it gets "fixed".
+
+**`Rewards/Claim` — no caller at all, on purpose.** `ShowcasePage.tsx:33-34`, re-read today:
+
+> Read-only by design. Claiming a reward is a conversation with a parent that happens in the
+> kitchen; this screen is the thing she brings to it.
+
+Consistent with [D8](../Decisions/DECIDED-D8-the-app-never-moves-money.md). This covers **both**
+admitted callers, not one: the decision is that no screen claims a reward, so a parent claiming on a
+child's behalf is absent for the same reason the child's own control is. Unchanged from the standing
+audit and still correct.
+
+**`Household/Members/Preferences/Set` — the parent's path is the child's screen.**
+`MemberPreferencesCard.tsx:47-59` argues the placement at length, and the last sentence is the one
+that matters here:
+
+> A parent can still change a child's, because the validator says so — but through the child's own
+> screen, in front of her, rather than out of a console she never sees.
+
+⚠️ **Read literally, that describes a session that is the child's** — so the `|| session.IsParent`
+branch never fires on that path, and the branch really is unreachable from any screen. The *help* is
+reachable and the *branch* is not. That is a considered answer rather than a gap, and the reason is
+better than the mechanism: an opt-out somebody has to ask a parent for is not an opt-out. **Do not
+build a parent-side preferences console to "close" this row.** If anything is owed here it is one
+sentence in the validator's `<remarks>` saying the second branch exists for the API and not for a
+screen.
+
+## The queries: a different mechanism, and one rule that is documented and not implemented
+
+56 static query methods. **Sixteen take a `MemberId` parameter**, so each admits "any signed-in
+member, asking about any member". And queries have no validator — `[Roles]` is the whole gate.
+
+**Exactly one query in the tree reads `IMemberSession`:** `Progression/Profile.ForMember`
+(`Profile.cs:155-159`), and its `<remarks>` state the rule precisely —
+
+> the parameter names whose profile is wanted, and only the session can say whose eyes are on it. A
+> parent opening a child's profile through this query still sees what the household owes her.
+
+— which is about *presentation*, not access. So for the other fifteen, **who is admitted is the
+`[Roles]` array and nothing else**. Three tiers fall out, and only the third is a defect:
+
+| Tier | Queries | Status |
+|---|---|---|
+| Says openly that anyone may read anyone | `Chores/Board.ForMember` (`Board.cs:113-117`, *"Anyone in the household can read anyone's board… a board carries no credential and no money balance"*), `Rewards/Showcase.ForMember` (`Showcase.cs:101`, *"as with the board"*, with the sibling-comparison argument spelled out) | ✅ deliberate, quoted, matches the code |
+| States a narrower rule with no mechanism behind it | `Household/Members/Preferences.ForMember` (`Preferences.cs:268`, *"Own settings, or a parent reading a child's"*) — no session parameter | 🟡 prose describing an intention. Milder: preferences carry no balance and no credential |
+| States a narrower rule **and claims it is enforced** | `Notifications/Inbox.ForMember` (`Inbox.cs:76-79`) | 🔴 see below |
+
+### 🔴 `Notifications/Inbox.ForMember` documents a session rule that its signature cannot implement
+
+`Inbox.cs:76-79`:
+
+> Own inbox, or a parent reading a child's — **enforced by the same session rule the commands use**,
+> rather than by the role gate alone, because one child must not read another's. The role gate here
+> only keeps the route off the public internet; `Notified.Reaches` is what actually decides what any
+> given reader can see.
+
+The method at `:82` is `ForMember(MemberId memberId, IReadModels readModels)`. There is no
+`IMemberSession`. `reader` at `:92` is looked up from the **parameter**, so
+`Notified.Reaches(kind, log.Id, memberId, reader.Role)` at `:117` computes *that member's* inbox
+correctly and hands it to whoever asked for it. `UnreadNotifications.CountForMember` (`:173`) and
+`Notifications/Digest.ForMember` (`Digest.cs:83`) both compose from it and inherit the same reach.
+
+This is invariant 3 in [`../../.ai/rules/general.md`](../../.ai/rules/general.md) — *a member id may
+arrive in a payload as the target, never as the authorization* — and a query parameter is a payload.
+The command half of the same slice is guarded and specced:
+`Notifications/MarkRead/when_marking_a_notification_read/and_it_belongs_to_another_childs_inbox.cs`
+exists and asserts the refusal. **There is no equivalent spec on the query**, and
+`for_MemberInbox/when_composing_an_inbox/and_a_sibling_hears_nothing_about_it.cs` is not it — that
+spec calls `MemberInbox.ForMember(_oskar, …)` directly and proves the *audience* rule, which is a
+different question.
+
+⚠️ **Not verified by running.** No request was made, nothing was mutated. What is established is
+that the method takes no session, that no parameter binder or endpoint filter supplying one exists
+anywhere in `Source/`, and that `Profile.ForMember` takes `IMemberSession` explicitly — which would
+be redundant if the framework injected identity into `MemberId` parameters. **Settle it by mutation
+before fixing it**: sign in as one child and request another member's inbox.
+
+## List one — absences fixable without a new decision
+
+Each of these needs a control on a screen that already exists, and none of them renders anything new
+about a child to an adult.
+
+| # | What | Where it goes | What the absence costs |
+|---|---|---|---|
+| 1 | `Notifications/Inbox.ForMember` takes no session | `Inbox.cs:82` — add `IMemberSession`, refuse unless `session.Is(memberId) \|\| session.IsParent`, and spec it the way `MarkRead` is specced | A child can read a sibling's inbox and badge over HTTP. The doc already says this is refused, so nobody will look |
+| 2 | `Household/Members/Preferences.ForMember` states a rule it does not enforce | `Preferences.cs:268` — either the same session rule, or reword the remark to match the code | A sentence that reads as a guarantee. Lower stakes than 1; the cost is that the *next* reader trusts it |
+| 3 | `Calendar/Events/Schedule` cannot name a child as owner | `ScheduleEventSheet.tsx:199-202` — a third owner option, drawn only when `isParent(member.role)`, filled from `AllMembers` | A parent writing down Emily's football training has to sign in as Emily. `Household/Members/Listing/MemberPicker.tsx` already exists and eight screens already read `AllMembers` |
+| 4 | `Routines/CompleteStep` · `UndoStep` have no on-behalf path | The same decision as row 3 of list two — a parent's routine screen already exists at `/parent/routineplans`, and `Rehearsal` already reaches the second caller from it | A parent walking a child through a morning cannot tick the steps on their own phone |
+| 5 | `/parent/family` has no controls of any kind | `FamilyView.tsx` takes `profiles` and `isLoading` and nothing else — **0 hits** for `onClick`, `Button`, `navigate`, `<button`, `href`, against 19 in `BoardView.tsx` | Not a defect on its own. It is the structural reason every row in list two has nowhere to go: the one screen where a parent sees every member is a display |
+
+Rows 3 and 4 are listed here rather than in list two because neither renders a child's *state* to an
+adult — one writes a calendar entry, the other ticks a step in a plan the parent authored.
+
+## List two — absences whose fix requires a decision from the owner
+
+These are requests for a ruling, not designs. Each needs a surface on which an adult looks at
+something belonging to a child, and that is the seam
+[`../NEXT-WAVE.md`](../NEXT-WAVE.md) §2.2–2.3 and
+[`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md)
+§7.1 have deliberately left open.
+
+**1. May a parent clear or complete a child's board?** — `Chores/Decline`, `Chores/Complete`.
+
+The backend has already answered *yes* twice: the validators admit it, and `Board.ForMember`'s
+`<remarks>` say *"Anyone in the household can read anyone's board"* — so **no authorization decision
+is outstanding, only a rendering one**. What is outstanding is whether Varde should have a place
+where an adult looks at a child's board at all. `NEXT-WAVE.md:235-236` refuses *"any parent-facing
+view of how a child is doing"* and predicts it will be proposed *"the day the parent home exists, in
+good faith, as 'just so I can keep an eye on things.'"* A screen showing six cards is one CSS change
+from showing which are done, and `BoardEntry.IsDone` is already on the wire.
+
+The two candidates are priced against each other in the illness report §7.1 and this audit does not
+pick between them: a parent-side board page shaped as an *action surface* (decline controls, no
+done/not-done colouring, no count, no history, one member on the page), or a single control on a
+member's row in `FamilyView` — *«Tøm tavla i dag»* — that fans out one `Decline` per due chore
+without ever rendering the board. The second is strictly less code and strictly less surface. It is
+also blunter, and it cannot express *complete*, which is the other half of this row.
+
+⚠️ **`Chores/Complete` is the harder half and should be decided separately.** A parent completing on
+a child's behalf writes experience, kroner and a level onto the child's stream. `Complete.cs:41-44`
+authorizes it in as many words, and nothing in the corpus rules on whether a completion a child did
+not tap should look identical to one she did — `ChoreCompleted` carries no notion of who tapped, by
+design, and adding one is a partial-credit surface arriving by the back door.
+
+**2. Does per-member absence exist?** Two files reason well and have never met:
+[`../design/PERIODS.md:125-127`](../design/PERIODS.md) refuses per-member periods —
+*"modelling it produces a per-member absence record — which is an excuse note, and an excuse note is
+a compliance surface with a kind face"* — while
+[`IDEA-CHORES-a-chore-belonging-to-somebody-who-is-away-is-offered-to-nobody.md`](IDEA-CHORES-a-chore-belonging-to-somebody-who-is-away-is-offered-to-nobody.md)
+proposes `Household/Members/Away`, two dates and no history. **They cannot both be built.** This
+audit adds one input the two files do not have: if the answer is *"the household needs a way to
+clear one person's demands for one day"* rather than *"a fact about where a person is"*, then row 1
+above is the entire feature and `Household/Members/Away` should be marked deferred with that
+reasoning attached, rather than left looking merely unbuilt.
+
+**3. May a parent operate a child's routine and inbox from their own device?** —
+`Routines/CompleteStep`, `UndoStep`, `Notifications/MarkRead`, `MarkAllRead`,
+`Notifications/Preferences/Set`.
+
+Weaker than row 1 and it needs the same ruling one level down, because each needs a screen showing a
+named child's morning, or her unread notices, to an adult. The routine pair is the one worth taking
+first — `Rehearsal` already reaches its second caller from `/parent/routineplans`, so the precedent
+and the screen both exist. The notification three are the ones to take last: an inbox is the closest
+thing in this app to a record of what somebody has been told, and a parent-side view of it is
+adjacent to the refusal in `NEXT-WAVE.md:235-236` in a way the routine steps are not.
+
+## A note on method, since that is half the point
+
+**The import-path audit and this one must both be run, and neither subsumes the other.**
+
+| | `commands-nobody-can-reach.md` | This file |
+|---|---|---|
+| Asks | does a `.tsx` import this proxy, and can a person reach that screen | for each caller the validator admits, is there a screen |
+| Unit | the command | the (command, admitted caller) pair |
+| Finds | commands with no way in, and routes narrower than a `roles` array | commands whose helping caller has no way in |
+| Blind to | a command with two admitted shapes and one wired screen — answers ✅ | a command with no caller at all — this file would call both shapes ❌ and never say the slice is unreachable |
+
+Three method notes for the next run:
+
+- **Run it by validator body, not by command name, and not by payload shape.** The disjunction is
+  the signal. `grep -rn 'IsParent\|session\.Is('` over `.cs` with the spec folders excluded returns
+  17 lines, of which 14 are validators, 2 are `MemberSession.cs` itself and 1 is the `<remarks>` in
+  `Amend.cs` explaining why there is no rule.
+- **Separate the actor from the term.** Eighteen commands name a member in their payload, and only
+  ten of them name an *actor* — the other eight owe no second screen, and `Amend.cs:200-207` is the
+  reference for telling them apart. Four more admit a second actor without naming a member at all:
+  `Calendar/Events/Cancel`, `Recur`, `Reschedule` and `Routines/Rehearsal` read the owner off an
+  injected read model, so a payload-shape search misses every one of them. 10 + 4 = the fourteen.
+- **Ask the query half separately.** Commands carry ownership rules; queries do not, and only one
+  query in 56 reads the session. So on the query side the question is not *"is the second caller
+  reachable"* but *"is the second caller intended, and does the code say what the remarks say"* —
+  which is what turned up the `Inbox.ForMember` row.
+
+## What I did not check
+
+- **Nothing was run.** No `dotnet build`, no `dotnet test`, no `yarn`, no `smoke.sh`, no
+  `production-reachability.sh`, no browser, no container. Six agents were building in worktrees off
+  this checkout and several were running the app; a build here would have measured their trees.
+- **Nothing was proved by mutation.** The `Inbox.ForMember` finding in particular is a reading of a
+  signature and a `<remarks>`, cross-checked against the one query that *does* take a session. It is
+  *not verified*, not *proven*. One signed-in request settles it.
+- **No browser confirmed a single ✅.** Every "reachable" row is a static claim about imports,
+  renders and route tables. This method establishes *absence* well and *presence* only weakly — a
+  control can be present, wired, routed and still invisible behind a fold or greyed by a form rule.
+  [D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md) was exactly that shape.
+- **The Calendar three were not checked for the inverse.** `EventDetailView` draws *move*, *repeat*
+  and *cancel* with no ownership gating, so a **child** looking at another member's entry sees three
+  controls the server will refuse. `ScheduleEventSheet` argues that shape is correct on purpose
+  (*"renders whatever the server says back"*); whether the same argument was made deliberately for
+  the detail screen, or inherited by accident, I could not tell from the code.
+- **The 40 queries that take no `MemberId`** were not read against their intent. They admit one
+  caller shape by construction, so they are outside this axis — but several are `[Roles(Child,
+  Parent, Administrator)]` on a parent-only screen, which is the *other* audit's open question.
+- **Whether the seven ❌ rows are wanted at all.** This file establishes that the code admits a
+  caller no screen supplies. It does not establish that the household wants that caller, and list
+  two exists because for five of the seven I do not think that question is mine.
+- **Whether other agents have landed callers since `5e9f8a3`.** Six were working while this ran.
+  Re-running the enumeration costs minutes; re-running the reasoning does not.

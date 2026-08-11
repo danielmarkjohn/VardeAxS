@@ -342,6 +342,41 @@ methods. The previous run asked only "does a `.tsx` import the proxy". That ques
 component that is imported, wired, rendered — and mounted inside a route the calling role never
 reaches.
 
+## ⚠️ The axis this file's own method cannot see
+
+Added 2026-08-11 at `5e9f8a3` by the sweep in
+[`DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`](DEFECT-PLATFORM-the-second-caller-nobody-can-be.md).
+It is a third question to add to the method above, not a correction of anything below.
+
+**This file asks *does a `.tsx` import this proxy*, which is answered "yes" the moment ANY caller
+exists.** So a command with two authorized callers and one wired screen is recorded as closed — and
+this file is right by its own method. `Chores/Decline` at `:162` above is the worked example:
+`DeclineValidator` (`Decline.cs:108-110`) accepts `session.Is(memberId) || session.IsParent`, its
+`<remarks>` at `:95-99` call the parent-on-behalf branch *"exactly the help a low-capacity day
+needs"*, and `BoardPage.tsx:113` sends `useSignedInMember()` and nothing else. **The row is ✅ and
+the helping caller has no screen.**
+
+**So reachability is per role and per shape, not per command.** Fourteen validators in the tree admit
+more than one caller; four have both shapes reachable, two are deliberate absences, one is partial,
+and **seven have a screen for the acting member and none for the parent acting on her behalf** —
+`Chores/Complete`, `Chores/Decline`, `Notifications/MarkRead`, `MarkAllRead`,
+`Notifications/Preferences/Set`, `Routines/CompleteStep` and `Routines/UndoStep`. The other file
+carries the full table, the quoted deliberate absences, and the split between absences fixable
+without a decision and absences that need one.
+
+Three things to add to *Verify by* when this file is next re-run:
+
+- **Run the ownership half by validator body**, not by command name and not by payload shape. Four of
+  the fourteen — `Calendar/Events/Cancel`, `Recur`, `Reschedule` and `Routines/Rehearsal` — read the
+  owner off an injected read model and name no member in their payload at all.
+- **Separate the actor from the term.** Eighteen commands name a `MemberId`; only ten name an actor.
+  `Chores/Amend:200-207` is the reference for telling them apart, and it is why `Define`, `Offer`,
+  `Reassign`, `SetPin` and `PayOut` owe no second screen.
+- **Ask the query half separately.** Queries have no validator, so `[Roles]` is the whole gate, and
+  exactly one query method in 56 reads `IMemberSession`. That is what turned up
+  `Notifications/Inbox.ForMember`, whose `<remarks>` claim a session rule its signature cannot
+  implement.
+
 ## Why no gate sees any of this
 
 - The **specs** prove the command works — they drive it directly.
