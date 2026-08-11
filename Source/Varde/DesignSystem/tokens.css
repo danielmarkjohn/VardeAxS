@@ -369,10 +369,30 @@
   --home-kiosk-header-height: 6rem;
   --home-content-max-width: 68rem;
 
-  /* ── Surfaces — cool "cloud" neutrals, so the vivid member hues pop ── */
-  --home-canvas: #F4F6FC;      /* page background */
+  /* ── Surfaces — warm paper under cool ink ─────────────────────────────────
+   * The ground is a warm off-white with a faint clay cast; everything drawn ON it — the text, the
+   * borders, the shadows, the accent — stays in the cool blue-black family. That opposition is what
+   * gives a page depth without a shadow, and it is why a printed book reads warmer than a screen
+   * showing the same grey.
+   *
+   * ⚠ It used to be #F4F6FC, and the whole light theme was blue-grey: canvas, subtle, muted, every
+   * border and every shadow were in one cool family, with not a single warm neutral anywhere. That
+   * is a competent, current, entirely generic product palette — nothing in it says kitchen, or
+   * household, or belongs to a family. The reference for this app is the things already on that
+   * wall: a paper calendar, a magnetic whiteboard, a wooden peg-board. All warm, all matte.
+   *
+   * `--home-muted` and `--home-xp-track` stay cool deliberately. Muted is ink-adjacent — dividers
+   * and disabled fills. And the XP track is what tells the "+15 xp" chip apart from the "105 kr"
+   * coin chip, which sits beside it on `ProfilePage` and is already warm cream: warm both and the
+   * two chips become the same object.
+   *
+   * Contrast moves in the safe direction here, but it is not free and it was measured rather than
+   * assumed: `--home-text-tertiary` (the floor) reads 5.08:1 on this canvas against 5.11:1 on the
+   * old one, and 4.78:1 on `--home-subtle` against 4.80:1. Both still clear AA with room. Warming
+   * further would start eating that margin, which is the limit on how much clay this can take. */
+  --home-canvas: #F8F5EF;      /* page background */
   --home-surface: #FFFFFF;     /* cards, sheets, inputs */
-  --home-subtle: #EBEFF9;      /* hover, alternating rows, quiet groupings */
+  --home-subtle: #F2EEE6;      /* hover, alternating rows, quiet groupings */
   --home-muted: #DCE2F1;       /* dividers, chip fills, disabled fills */
   --home-inverse: #1B2138;     /* high-emphasis inverted surfaces */
   --home-scrim: rgba(27, 33, 56, 0.42);
