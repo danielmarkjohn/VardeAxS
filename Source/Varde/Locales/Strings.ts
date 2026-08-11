@@ -102,11 +102,25 @@ const acceptLanguageByLocale: Record<Locale, string> = {
 };
 
 /**
+ * The BCP-47 tag a locale is spoken and negotiated under.
+ *
+ * One tag, three consumers: the `Accept-Language` header, `<html lang>`, and the voice a
+ * `SpeechSynthesisUtterance` is read in. They must agree — a page announced `nb-NO` and spoken by
+ * an English voice is the worst of both — so the map is stated once and read through here.
+ *
+ * @param locale The locale to translate.
+ * @returns The BCP-47 code.
+ */
+export function languageTagFor(locale: Locale): string {
+    return acceptLanguageByLocale[locale];
+}
+
+/**
  * The culture code to send as `Accept-Language`.
  * @returns The BCP-47 code for the current locale.
  */
 export function getAcceptLanguage(): string {
-    return acceptLanguageByLocale[currentLocale];
+    return languageTagFor(currentLocale);
 }
 
 /**
@@ -150,7 +164,7 @@ export function subscribeToLocale(listener: () => void): () => void {
  */
 function applyDocumentLanguage(locale: Locale): void {
     if (!canUseDom()) return;
-    document.documentElement.lang = acceptLanguageByLocale[locale];
+    document.documentElement.lang = languageTagFor(locale);
 }
 
 /**

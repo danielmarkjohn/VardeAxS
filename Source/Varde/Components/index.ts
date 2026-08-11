@@ -13,8 +13,10 @@ export * from './cn';
 export * from './formDrafts';
 export * from './homeTwMergeTokens';
 export * from './memberColors';
+export * from './speech';
 export * from './styles';
 export * from './useFormDraft';
+export * from './useSpeech';
 
 /* ── Primitives ── */
 export * from './Avatar';
