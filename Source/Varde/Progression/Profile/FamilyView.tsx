@@ -72,7 +72,17 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
 
     return (
         <Card padding='md' className='flex flex-col justify-between gap-4'>
-            <div className='flex items-center justify-between gap-4'>
+            {/*
+             * `min-h-16` is `LevelBadge size='md'` — `size-16` — stated again here so the identity
+             * row is the same height whether or not there is a badge in it. Both are rem, so the
+             * match holds at every surface scale; measured at kiosk, 80 px either way.
+             *
+             * Without it the avatar-and-name block is 70 px against the badge's 80, so a card with no
+             * badge centred the name **5 px higher than her siblings'**. Small, and a tell about
+             * exactly the thing that must not be told. Nothing is drawn in the reserved height — the
+             * row simply stops changing size according to whether somebody is playing.
+             */}
+            <div className='flex min-h-16 items-center justify-between gap-4'>
                 <div className='flex min-w-0 items-center gap-3'>
                     <Avatar
                         name={profile.name}
