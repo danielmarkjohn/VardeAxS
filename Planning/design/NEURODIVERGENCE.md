@@ -551,7 +551,7 @@ neutral one. The rule I would apply:
 | Locked teasers | **on for children, off for adults** | Information about the future for someone who wants it; clutter for someone running the house. |
 | Streak | **off** | The only mechanic in the app that gets harder every day you succeed. §4.11. |
 | Celebration animation | **quiet tier** | §3.6. The full tier stays available. |
-| Sound | **off** | Already correct. |
+| Sound | **off** | ⚠️ **Not "already correct" — there is nothing to be correct.** No audio exists anywhere in the tree: no `Audio`, no `AudioContext`, no `speechSynthesis`, and no `Sound` dimension on `MemberPreferences` beside `Celebration`, `Motion` and `Palette`. This row read *"already correct"* and described a setting that has never existed; **off by default is true only because nothing can be on.** See [D19](../Decisions/DECIDED-D19-the-app-is-silent-the-board-is-not.md). |
 | Capacity signal | **available, never prompted** | §3.9. |
 
 ---

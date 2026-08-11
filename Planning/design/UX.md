@@ -781,9 +781,14 @@ work.
    mark, not an event.
 4. **Escalation is earned.** A chore completion is small. A level-up is bigger. A
    perfect day is bigger still. If everything celebrates equally, nothing does.
-5. **Sound is opt-in and off by default.** A kitchen tablet that chimes every time
-   anyone does anything gets muted permanently within a week, taking the useful
-   sounds with it.
+5. **The app makes no sound at all**, and that is now a decision rather than a gap —
+   [D19](../Decisions/DECIDED-D19-the-app-is-silent-the-board-is-not.md). ⚠️ This line
+   read *"sound is opt-in and off by default"*, which described a setting that has
+   never existed: there is no audio anywhere in the tree and no `Sound` dimension on
+   `MemberPreferences`. The instinct underneath it was right and is why D19 goes
+   further — a kitchen tablet that chimes when anyone does anything gets muted
+   permanently within a week, taking any useful sound with it. **Reading the board
+   aloud on request is a separate machine** and is not governed by this rule.
 
 ### 6.2 Chore completed — the 480 ms sequence
 

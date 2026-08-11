@@ -319,6 +319,13 @@ wins.
   **So run the pattern against a known-positive case first.** If it cannot find the defect while the
   defect is still there, it cannot prove the defect is gone. A pattern proven to match is evidence;
   an unproven one is decoration, and citing it is worse than citing nothing.
+
+  ⚠️ **The cheapest way to earn a false zero here is quoting style.** This codebase writes JSX
+  attributes in **single quotes** (Prettier), so `grep 'role="status"'` returns **0 files** in a tree
+  with **11**. Measured on 2026-08-11 — and the same trap waits for `className="…"`, `aria-live="…"`
+  and every other attribute search. Search the attribute name alone, or match both quote styles, and
+  **treat any zero from an attribute-with-value pattern as unproven until a known positive says
+  otherwise.**
 - ⚠️ **A wrong instrument can be promoted into a platform defect, and then into code.** The sharpest
   case found here: `curl` cannot read an observable query — it answers 202 and streams separately —
   and that artifact became the belief that **every observable query in the app resolves to an empty
