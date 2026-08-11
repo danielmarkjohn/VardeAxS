@@ -410,27 +410,35 @@ This step is the only one on the list that cannot be redone in an evening afterw
 | What | Where | Why it matters | If you lose it |
 |---|---|---|---|
 | `backups/*.archive.gz` | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates. |
-| `caddy-data` | named volume | The local CA root `tls internal` issues from. | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time. |
-| `varde-data-protection` | named volume | The key ring the authentication cookie is encrypted with. | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop. |
+| `backups/caddy-data.tar.gz` | written by `backup` | The local CA root `tls internal` issues from. | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time — including a seven-year-old's. |
+| `backups/varde-data-protection.tar.gz` | written by `backup` | The key ring the authentication cookie is encrypted with. | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop. |
+| `backups/chronicle-data-protection.tar.gz` | written by `backup` | The Chronicle kernel's own key ring. | Signed out of the Workbench. Cheap; it is backed up because it costs one line, not because it matters. |
 | `.env` | `/opt/varde/.env` | Version, feed key, any host-local setting. | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy. |
 
 `mongo-data` deliberately is **not** on that list: the nightly dump is its copy, and it is the copy
 that can actually be restored into a different MongoDB version.
 
+⚠️ **This table used to list two named volumes and to say they had to be copied by hand. There are
+three, and the third was in no list anywhere** — `docker-compose.yml` declares **five** volumes
+(`mongo-data`, `chronicle-data-protection`, `varde-data-protection`, `caddy-data`, `caddy-config`),
+and `chronicle-data-protection` had been added underneath a table that was never updated. Count them
+with `docker volume ls` or by reading the `volumes:` block, not from prose.
+
 #### Getting the volumes out
 
-The two named volumes are small and change rarely, so a copy taken next to each deploy is enough:
+**The `backup` service now does this itself**, on the same schedule as the dump: the three volumes are
+mounted into it read-only and tarred into `/backups` beside the archives, each written to a `.part`
+file and renamed only on success. Nothing has to be remembered and nothing has to be typed.
 
-```bash
-ssh you@your-host 'cd /opt/varde && \
-    docker run --rm -v varde_caddy-data:/v -v /opt/varde/backups:/out alpine \
-        tar czf /out/caddy-data.tar.gz -C /v . && \
-    docker run --rm -v varde_varde-data-protection:/v -v /opt/varde/backups:/out alpine \
-        tar czf /out/varde-data-protection.tar.gz -C /v .'
-```
+They are deliberately **unable to fail the dump** — a missing or unreadable volume logs
+`volume backup FAILED <name>` and leaves `LAST-OK` alone, because the dump is the thing that cannot
+be rebuilt and these three can. And they overwrite rather than accumulate: they change rarely, and the
+newest is the only copy worth having.
 
-The `varde_` prefix is the compose project name, which comes from the stack directory — confirm with
-`docker volume ls` rather than assuming it.
+⚠️ **Verified in a throwaway container, not on a live stack**: the tar step was exercised against a
+directory that exists, a directory that does not, and a forced failure, and it behaved correctly in
+all three. It has **not** been watched running against real Docker named volumes, because the
+rehearsal never started Caddy. Check `ls /opt/varde/backups` after the first deploy that includes this.
 
 That puts everything in one directory. Now get that directory off the box:
 
@@ -520,8 +528,14 @@ four writes a handful of events a day and the archives are gzipped, so a full ye
 gigabytes. Prune off the box instead, where more than one copy exists — see *Backing up off the box*.
 Set a positive number of days only for a specific disk with a specific problem.
 
-**An untested backup is not a backup.** Run the restore once, now, into a scratch environment, so
-that the first time you run it is not at 2am with the household waiting.
+**An untested backup is not a backup.** ✅ **It has now been tested — 2026-08-11, twice, end to end,
+against this compose file.** What that rehearsal found is written into the three subsections below;
+the summary is that the restore works and the two commands are right, and that everything *around*
+them had a defect. Full account, including the exact commands and the measurements:
+[`../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`](../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md).
+
+Re-run it after any change to this file, to the Mongo version, or to an event shape. It costs about
+forty minutes.
 
 ### Restore — the two commands
 
@@ -541,6 +555,66 @@ Then bring it back up:
 ```bash
 ssh you@your-host 'cd /opt/varde && docker compose start chronicle home'
 ```
+
+⚠️ **DO NOT HAND THE TABLET BACK THE MOMENT IT ANSWERS. A restored store serves wrong answers for a
+window after it comes up, and they are the money-affecting kind.** Measured twice on 2026-08-11, on
+two independently restored stacks: `scripts/smoke.sh` run as soon as `/health/ready` answered 204
+failed the *already-done-today* assertions — the same chore was completed and **paid three times over**,
+and the run reported *"she is owed 10 kr more, once and only once"* as a failure. The identical suite
+on the identical store, after the app was restarted and given roughly half a minute, passed with zero
+failures. Before the backup, on the same data, it had passed 28 of 28.
+
+So the app comes up before its projections have caught up, and `Chores/Complete`'s refusal rule reads
+a read model that has not yet been rebuilt. Nothing is corrupted — the events are all there and the
+projection settles by itself — but a child tapping *done* in that window is paid for every tap.
+
+**Wait for it before letting the household in**, and check rather than counting seconds. The read
+models are consistent with the log when every observer's watermark has reached the log's highest
+sequence number:
+
+```bash
+ssh you@your-host 'cd /opt/varde && docker compose exec -T mongo mongosh --quiet --eval "
+  const log  = db.getSiblingDB(\"Varde+es+Default\").getCollection(\"event-log\");
+  const top  = log.find({}).sort({_id:-1}).limit(1).toArray()[0];
+  const rm   = db.getSiblingDB(\"Varde\");
+  const behind = rm.getCollectionNames()
+      .flatMap(c => rm.getCollection(c).find({__lastHandledEventSequenceNumber: {\$lt: top._id}}).toArray().map(d => c))
+      .filter((v,i,a) => a.indexOf(v) === i);
+  print(behind.length ? \"STILL CATCHING UP: \" + behind.join(\", \") : \"caught up to \" + top._id);
+"'
+```
+
+⚠️ **A read model can be legitimately behind, so read that output with judgement rather than waiting
+for it to be empty forever.** `MemberCompletionLog` does not observe `RewardSettled`, so its watermark
+sits below the log's highest sequence whenever the most recent events were payouts — that is correct
+and permanent, not lag. This trap cost real time during the rehearsal: a watermark of 132 against a
+log at 135 read exactly like a stalled projection and was fully correct. What you are waiting for is
+the number to **stop moving**, not to reach the top.
+
+#### Then prove the restore, rather than looking at it
+
+```bash
+CHRONICLE=varde-mongo-1 scripts/smoke.sh
+```
+
+⚠️ **`CHRONICLE` is the container holding MONGO, and in this stack that is not Chronicle.**
+`scripts/smoke.sh` defaults it to `<project>-chronicle-1`, which is right for the dev stack — there
+the `-development` image bundles its own Mongo. Here Mongo is its own service, so the default finds no
+`members` collection and the script reports *"has the seed run?"* against a perfectly restored
+database. Set it to `<project>-mongo-1`.
+
+⚠️ **And do not verify a restore with `curl`.** The member picker and the chores catalogue are
+observable queries: they answer **202** with an empty envelope and stream their rows over SSE, so
+`curl .../all-members` shows an empty household on a fully restored one. Use a browser —
+`node scripts/browser-check.mjs` is the harness, and during the rehearsal it was the instrument that
+could tell a restored household from a re-seeded one.
+
+**Plant something unguessable before you trust any of this.** A re-seed produces a household that
+looks entirely healthy: three members, nine chores, a plausible event log. During the rehearsal a
+wiped-and-re-seeded store measured **109 events and 618 documents** against the real store's **129 and
+650** — close enough that a count would have passed it. What separated them was a chore titled
+*"Polere trappegelenderet 7391"* and a balance of exactly **115 kr**, neither of which any seeder
+produces. Check for a specific fact, never for a plausible quantity.
 
 Notes worth having read before you need them:
 
@@ -777,24 +851,61 @@ because other work was building concurrently.
    workflow are unrun. The `!**/out/**/wwwroot` re-include is reproduced from a repository where it
    is proven, and its pattern semantics were reasoned through against Docker's matcher — but not
    executed here.
-2. **The stack has never been brought up.** `docker compose config` was not run; the YAML was
-   validated as YAML only. Service startup ordering, the `mongo` healthcheck command, and
-   `mongo-init`'s `rs.initiate()` are all unexecuted.
-3. **`Cratis__Chronicle__ConnectionString=chronicle://chronicle:35000/?skipTlsValidation=true`** is
-   the most likely line to be wrong. Chronicle 16 removed the older `disableTls` option in favour of
-   `skipTlsValidation`; that is recorded fact from the reference repository, but this exact string
-   against the plain (non-`-development`) `cratis/chronicle:16.17.0` image has not been tried. If the
-   app starts and cannot reach the event store, start here.
-4. **Whether the plain Chronicle image demands client credentials.** The reference deployment
-   configures `Cratis__Chronicle__Clients__0__*`; this stack connects anonymously. A commented block
-   in `docker-compose.yml` shows what to add if the kernel refuses.
-5. **`mongodump` in the `mongo:8.0.28` image, and `--oplog` against this replica set.** The official
-   image is expected to carry the database tools, but that was not confirmed by running it. If
-   `backup` crash-loops with `mongodump: not found`, swap it for `mongodb/mongodb-community-server`
-   or install the tools. `--oplog` additionally requires read access to the `local` database, which
-   an unauthenticated single-node `rs0` gives — expected, not executed. If the dump fails with an
-   oplog error, the archive is *not* written (the script deletes its own partial file), so the
-   symptom is `backup FAILED` and a stale `LAST-OK` rather than a bad archive.
+2. ✅ **Executed 2026-08-11 — the data plane comes up.** `docker compose config` parses, the `mongo`
+   healthcheck answers, `mongo-init`'s `rs.initiate()` runs and is idempotent across restarts, and
+   startup ordering behaves as declared. `caddy` and `home` were **not** started (no image was built
+   and publishing 80/443 on a shared machine was not acceptable), so this covers `mongo`,
+   `mongo-init`, `chronicle` and `backup` only.
+
+   ⚠️ **And it found one thing that stops the stack dead — see item 3.**
+3. ⚠️ **DISPROVED, AND THE REAL FAULT IS WORSE. `cratis/chronicle:16.17.0` REFUSES TO START AT ALL
+   WITH THIS COMPOSE FILE.** The connection string named here was suspected of being the weak line;
+   it is not. The client never gets the chance to be wrong, because the **kernel** exits on boot:
+
+   ```
+   fail: Cratis.Chronicle.Server.Kernel[714488696]
+         No TLS certificate is configured. The Chronicle port requires a certificate to serve
+         gRPC and HTTP on a single port
+   crit: Cratis.Chronicle.Server.Kernel[642275441]
+         Unhandled exception occurred (terminating: True)
+         System.InvalidOperationException: … Provide one through Tls:CertificatePath (and
+         Tls:CertificatePassword) in configuration.
+   ```
+
+   Nothing in `deploy/` sets `Tls:CertificatePath`. The `-development` image the dev stack uses ships
+   a self-signed certificate — which is exactly why `skipTlsValidation=true` is right on the *client*
+   and why this was never noticed; the release image ships none. Under `restart: unless-stopped` it
+   crash-loops, and **`chronicle` has no healthcheck**, so `docker compose ps` reports it `running`
+   between restarts. The app's own `/health/ready` does catch it (503, *"chronicle down, mongodb up"*)
+   and Caddy would answer 502.
+
+   **This deployment cannot work until Chronicle is given a certificate.** Deciding what to give it —
+   a mounted self-signed pair, or terminating at Caddy and re-encrypting — is a real choice and is not
+   made here. Everything below this line was rehearsed with the `-development` image substituted for
+   the kernel, with storage still pointed at the `mongo` service, so the backup and restore findings
+   are unaffected: the data lives in `mongo-data` either way and that is what `mongodump` reads.
+4. **Whether the plain Chronicle image demands client credentials.** Still unknown, and now known to
+   be unreachable behind item 3 — the kernel never got far enough to accept or refuse a connection.
+5. ✅ **Executed 2026-08-11 — `mongodump` is in the image and `--oplog` works against this replica
+   set.** The tools are present, `--oplog` reads `local` on an unauthenticated single-node `rs0`
+   without complaint, and a real archive was written, verified as gzip, and restored.
+
+   ⚠️ **But the predicted symptom happened for an unpredicted reason, and it happened on every fresh
+   stack.** The first automatic dump — the one that exists to prove the backup path works — **always
+   failed**, with `backup FAILED` and no `LAST-OK`, exactly as this item anticipated. The cause was
+   not permissions: `backup` depended only on `mongo` being *healthy*, and that healthcheck answers
+   before `rs.initiate()` has run, so the dump raced the replica-set initiation and lost with
+   `error getting oplog start: … no documents in result`. It then slept 86400 seconds, so a newly
+   deployed household had **no backup for 24 hours** while `deploy.sh` called the missing marker
+   *"expected on the very first deploy"*.
+
+   Fixed by adding `mongo-init: service_completed_successfully` to `backup`'s `depends_on`, and
+   verified by mutation: the identical `up` on an identical fresh stack went from `backup FAILED` to
+   `backup ok` with the archive and `LAST-OK` both written.
+
+   ⚠️ **`--quiet` was also hiding the reason.** A failing dump logged `backup FAILED <ts>` and nothing
+   else — measured, the captured stderr of a failing `mongodump --quiet` is the **empty string**. The
+   flag is gone; output is captured and echoed only on failure, so a healthy run is as quiet as before.
 6. **The image's frontend has never been built by CI.** `yarn install`, `yarn build` and the whole
    suite now run locally and pass, and `yarn.lock` *is* tracked (`.gitignore` line 303 re-includes it
    with `!/yarn.lock`), so the original blocker here is gone. What remains unproven is the same
