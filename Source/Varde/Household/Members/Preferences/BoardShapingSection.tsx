@@ -17,6 +17,15 @@ import { hasResolved, type PreferencesLike } from './memberPreferencesState';
 export interface BoardShapingSectionProps {
     /** The settings in force, or nothing while the query is in flight. */
     readonly preferences: PreferencesLike | undefined;
+    /**
+     * The settings query stopped answering, so no controls are coming.
+     *
+     * ⚠ Without this the panel sits on «Et øyeblikk …» for ever during an outage, because Arc never
+     * clears `isPerforming` on a transport failure (`queryReachState.ts`) and `hasResolved` is false
+     * the whole time. Measured on `/progress` at t+14 s before this prop existed, beside a switches
+     * panel that had already recovered its voice.
+     */
+    readonly isUnreachable: boolean;
     /** A change is in flight, so nothing here responds. */
     readonly isSaving: boolean;
     /**
@@ -66,6 +75,7 @@ export interface BoardShapingSectionProps {
  */
 export const BoardShapingSection = ({
     preferences,
+    isUnreachable,
     isSaving,
     problems,
     onChange,
@@ -106,8 +116,19 @@ export const BoardShapingSection = ({
             <Card padding='md' className='flex flex-col gap-4'>
                 <p className={helperText}>{copy.hint}</p>
 
+                {/* The switches panel above carries the *Try again* control for both — one tap
+                    re-reads the one query they share, and two identical buttons on one screen is a
+                    choice a reader has to make about controls that do the same thing. */}
                 {!hasResolved(preferences) && (
-                    <EmptyState icon='clock' size='sm' title={strings.app.loading} />
+                    <EmptyState
+                        icon={isUnreachable ? 'wifi-off' : 'clock'}
+                        size='sm'
+                        title={
+                            isUnreachable
+                                ? strings.common.noAnswer.child.line
+                                : strings.app.loading
+                        }
+                    />
                 )}
 
                 {hasResolved(preferences) && (

@@ -198,6 +198,7 @@ export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCa
                 unanswered record either. */}
             <BoardShapingSection
                 preferences={current}
+                isUnreachable={isUnreachable}
                 isSaving={isSaving}
                 problems={problems}
                 onChange={wanted => void save(wanted)}
