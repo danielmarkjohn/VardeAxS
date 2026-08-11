@@ -165,18 +165,25 @@ const FamilyCard = ({
             {/* The way in to helping with her day, and the only control this screen has ever had.
                 Deliberately at the bottom, under the four rows: a card that led with an action would
                 read as a thing to do about a person, and the standings above are the screen. */}
+            {/* ⚠ **The visible label carries her name, and that is a correction made by running the
+                app rather than a preference.** It read «Hjelp til i dag» on every card with the name
+                only in the `aria-label`, which is the ordinary shape — and then measurement showed
+                the name above it is not always there to read: at a 1280 px viewport the
+                `xl:grid-cols-3` below fires while `PageShell variant='phone'` still caps the column
+                at 38rem, so the cards are 192 px and every member's name truncates to **2 px wide**.
+                A control that cannot say whose day it opens is a control a parent taps by guessing
+                at an avatar. Saying it here also makes the visible and spoken names identical, which
+                is what voice control wants anyway. The grid defect itself is older than this control
+                and is recorded in
+                `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
             <Button
                 variant='secondary'
                 size='md'
                 iconLeft='list'
                 block
                 onClick={() => onHelp(profile)}
-                // The visible label is the same three words on every card, so the spoken one carries
-                // the person. It contains the visible text verbatim, so voice control still reaches
-                // it by what is written.
-                aria-label={format(strings.chores.helping.openAction, { name: profile.name })}
             >
-                {strings.chores.helping.open}
+                {format(strings.chores.helping.open, { name: profile.name })}
             </Button>
         </Card>
     );
@@ -223,8 +230,22 @@ export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => 
                 />
             )}
 
+            {/* ⚠ **Two columns at most, and the third one was removed rather than never written.**
+                `xl:` reads the VIEWPORT, while the grid below sits inside a container that
+                `PageShell variant='phone'` caps at 38rem — and `phone` is the default surface, so an
+                ordinary 1280 px laptop fired the `xl:` breakpoint and laid three cards out in 608 px.
+                Measured at 192 px per card: every member's name truncated to **two pixels wide**, on
+                the one screen whose job is to show you who lives here, and the helping control under
+                it overflowed its own card.
+
+                Two columns is the conservative correction rather than the ideal one: `desktop`
+                (72rem) and `wall` (100%) both have room for three and now draw two. The ideal fix is
+                a container query, which Tailwind v4 supports and this repository does not use
+                anywhere yet — introducing it is a design-system decision, and it is written up
+                beside the measurement in
+                `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
             {members.length > 0 && (
-                <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+                <div className='grid gap-4 sm:grid-cols-2'>
                     {members.map(profile => (
                         <FamilyCard
                             key={String(profile.memberId ?? profile.name)}

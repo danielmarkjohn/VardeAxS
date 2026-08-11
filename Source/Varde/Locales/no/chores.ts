@@ -244,10 +244,13 @@ const chores = {
      * handling skal hete én ting i huset — se den engelske kommentaren.
      */
     helping: {
-        /** Knappen på hvert kort på `/parent/family`, og den eneste veien inn. */
-        open: 'Hjelp til i dag',
-        /** Det knappen heter for en skjermleser. Den synlige teksten er lik på alle kortene. */
-        openAction: 'Hjelp {name} i dag',
+        /**
+         * Knappen på hvert kort på `/parent/family`, og den eneste veien inn.
+         *
+         * ⚠ Navnet står i den synlige teksten, ikke bare i `aria-label` — navnet over knappen
+         * klippes til to piksler på en vanlig skjerm. Se den engelske kommentaren.
+         */
+        open: 'Hjelp {name} i dag',
 
         /** Overskrifta. Tavla hennes, navngitt som hennes — se den engelske kommentaren. */
         title: 'Tavla til {name} i dag',

@@ -340,10 +340,14 @@ const chores = {
          * ⚠ "Help", never "Manage", "Review", "Check" or "Board". The first three name a thing done
          * *to* a person and the fourth names a place to look at one; this is a door to two controls
          * that remove work, and the label has to promise that and not more.
+         *
+         * ⚠ **The name is in the visible label rather than only in an `aria-label`**, which is a
+         * correction made by looking at the screen: the name printed above it truncates to two
+         * pixels at a 1280 px viewport, so on the most ordinary display in the house the cards were
+         * three identical buttons under three avatars. It also makes the visible and the spoken name
+         * the same string, which is what voice control wants.
          */
-        open: 'Help today',
-        /** Spoken name of that control. The visible label is identical on every card. */
-        openAction: 'Help {name} today',
+        open: 'Help {name} today',
 
         /**
          * The heading of the helping screen.
