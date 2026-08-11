@@ -65,10 +65,24 @@ public record PeriodToday(
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <returns>The period in force, or an ordinary day.</returns>
     /// <remarks>
-    /// Readable by everyone, and that is not a courtesy — it is what makes the banner possible. A
-    /// board that is empty because the household is away has to say so in the household's own word,
-    /// and the child standing in front of it is exactly the person who cannot tell an empty board from
-    /// a broken one.
+    /// Readable by every <i>member</i>, and that is not a courtesy — it is what makes the banner
+    /// possible. A board that is empty because the household is away has to say so in the household's
+    /// own word, and the child standing in front of it is exactly the person who cannot tell an empty
+    /// board from a broken one.
+    /// <para>
+    /// ⚠️ <b>Never <c>[AllowAnonymous]</c>, and this is the one query in the application where that
+    /// would be a physical-security failure rather than a privacy one.</b> A period saying the
+    /// household is away is a statement that the house is empty, on specific dates, published to
+    /// whoever asks. The sign-in picker is anonymous — <c>Member.AllMembers</c> has to be, or nobody
+    /// can sign in — so the temptation is real the first time somebody wants the resting screen to
+    /// carry a banner. It is the owner's call and nobody else's; the three roles here are what makes
+    /// it a decision rather than a diff.
+    /// </para>
+    /// <para>
+    /// The shape helps rather than relying on the gate alone: there is no <c>Kind</c> on the wire, so
+    /// the word that crosses it is «Hytta» — what the family calls it, and meaningless to a stranger —
+    /// rather than <i>Borte</i>, which is an announcement.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<PeriodToday> InForce(IReadModels readModels, IHouseholdClock clock)

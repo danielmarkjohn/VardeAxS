@@ -18,6 +18,7 @@ import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { isParent } from '../../appShellState';
+import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/PeriodBanner';
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups } from './boardState';
@@ -94,6 +95,21 @@ export const BoardView = ({
     const dayComplete = isDayComplete(groups);
     const bare = isBoardBare(groups);
     const chrome = boardChrome(profile);
+
+    /*
+     * ── Why the board is empty, when it is empty for a reason ────────────────────────────────────
+     *
+     * `BoardEntry.ForMember` returns nothing at all when the household has declared that it is away,
+     * and nothing on the wire says so — the emptiness is the whole of the message. An empty board
+     * with no explanation reads as a broken board, and the child standing in front of it has no way
+     * to tell the difference.
+     *
+     * ⚠ **Only `Borte` reaches here.** A holiday at home leaves this board completely untouched, so
+     * `bannerFor` returns nothing for it on this surface: the house is still here and so is the
+     * washing-up, and a banner over a full board would be explaining away work that is still on it.
+     * That decision is in `periodBannerState`, where it is specced, and not in the condition below.
+     */
+    const period = usePeriodBanner('board');
 
     /** Every control a child touches is `child` at the smallest, `kiosk` at arm's length. */
     const buttonSize = kiosk ? 'kiosk' : 'child';
@@ -273,7 +289,12 @@ export const BoardView = ({
             {/* On the kiosk the board should not scroll, but clipping a chore out of existence is
                 worse than a scrollbar nobody uses — so it degrades to scrolling rather than lying. */}
             <div className={cn('flex flex-col gap-4', kiosk && 'min-h-0 flex-1 overflow-y-auto')}>
-                {bare && (
+                {/* The banner stands in for the ordinary empty state rather than sitting above it.
+                    Two explanations for one empty screen is worse than either, and the generic one
+                    ("nothing due today") would be the wrong half of the truth. */}
+                {period && <PeriodBanner banner={period} surface='board' size='lg' />}
+
+                {bare && !period && (
                     <EmptyState
                         icon='calendar'
                         title={strings.chores.board.nothingToday}

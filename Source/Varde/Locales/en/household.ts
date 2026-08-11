@@ -108,6 +108,105 @@ const household = {
     },
 
     /**
+     * Holidays and time away — the household announcing that it is living a different life for a
+     * stretch of days.
+     *
+     * ⚠ **`name` is the household's own word and this tree never replaces it.** «Påske», «Hytta»,
+     * «Besteforeldrene» are what is written on the actual board, and the banner says them back
+     * verbatim in both languages — the same reason `Plikt` and `Oppdrag` are not translated. What
+     * *is* translated is everything around the word: what the period does, and to which screen.
+     *
+     * The kind labels below say what changes, never which holiday it is. An enum of the five
+     * Norwegian school holidays was the tempting design and it is refused in `PeriodKind` — every
+     * value in it would have changed exactly the same behaviour, which makes it a label wearing an
+     * enum's clothes.
+     */
+    periods: {
+        title: 'Holidays and time away',
+        /** States the consequence, because that is the whole reason a parent types one in. */
+        subtitle: 'The chore board and the routines follow these.',
+        declare: 'Declare a period',
+        loading: 'Getting the periods…',
+
+        empty: {
+            title: 'Nothing declared',
+            description:
+                'Declare a holiday or a trip, and every screen will say so on those days.',
+        },
+
+        /** Chip on a period covering today. */
+        now: 'On now',
+        /** Chip on a period that has not started. */
+        upcoming: 'Coming up',
+        /** Both days are included, which is why this is a range and not a duration. */
+        dates: '{from} – {until}',
+
+        /**
+         * ⚠ Withdrawal is a correction, not a deletion, and the word has to carry that. The trip was
+         * cancelled; the dates were typed wrong. Nothing counts how many a household took back, and
+         * "Delete" would invite a screen that did.
+         */
+        withdraw: 'Take it back',
+        withdrawFor: 'Take back {name}',
+        withdrawFailed: 'That did not save',
+
+        /** What a period *does*. Never which holiday it is. */
+        kinds: {
+            ferie: 'At home, no school',
+            away: 'Away from home',
+            /** Never valid on a declared period; here so a row can never render blank. */
+            none: 'Not set',
+        },
+        /**
+         * Each line names its own kind, so the two read as a choice rather than as two sentences
+         * whose order you have to trust. The form shows both at once: the difference between them
+         * *is* the decision, and a parent picking between two labels cannot make it from the labels.
+         */
+        kindHelp: {
+            ferie: 'At home, no school — the chore board is unchanged, and steps set for after school stand down.',
+            away: 'Away from home — the board and the routines are both empty, with the reason on them.',
+        },
+
+        form: {
+            title: 'Declare a period',
+            nameField: {
+                label: 'What do you call it?',
+                placeholder: 'Påske',
+                help: 'The household’s own word. This is what everyone reads on the banner.',
+            },
+            kindField: {
+                label: 'What changes?',
+            },
+            fromField: { label: 'First day' },
+            untilField: { label: 'Last day' },
+            /** Says the inclusive rule out loud, because a form cannot show it. */
+            help: 'Both days count. One day off school is that day twice.',
+        },
+
+        /**
+         * The banner, and the half of this feature that matters most.
+         *
+         * A board that is empty because the household is away **must say so**. An empty board with
+         * no explanation reads as a broken board, and the child standing in front of it has no way
+         * to tell the difference.
+         *
+         * ⚠ There is no board sentence for a holiday at home, and that is not an omission. A Ferie
+         * leaves the chore board completely alone — the house is still here and so is the
+         * washing-up — so a banner over a full board would be explaining away work that is still
+         * perfectly doable and still on it.
+         */
+        banner: {
+            away: {
+                board: 'Nothing is on the board while we are away.',
+                routines: 'The routines are resting while we are away.',
+            },
+            holiday: {
+                routines: 'Steps set for after school are resting.',
+            },
+        },
+    },
+
+    /**
      * The member's own switches for the levelling game, on their own progress screen.
      *
      * ⚠ Every label names **what the setting does**, never who is assumed to need it. There is no

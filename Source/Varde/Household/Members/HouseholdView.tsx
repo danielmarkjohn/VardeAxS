@@ -13,6 +13,7 @@ import {
 } from 'Components';
 import strings, { format } from 'Strings';
 
+import { PeriodsPanel } from '../Periods/Register/PeriodsPanel';
 import type { Member } from './Listing/Listing';
 import { orderedMembers, roleLabelKey } from './householdPageState';
 
@@ -179,6 +180,26 @@ export const HouseholdView = ({
             )}
 
             <p className={helperText}>{h.administratorNote}</p>
+
+            {/*
+             * Beside the members table, because a period is the other thing this screen is for: who
+             * lives here, and what sort of days the house is having. It owns its own query and its
+             * own commands — see `PeriodsPanel` — so nothing about periods has to be threaded
+             * through this file or `HouseholdPage`.
+             *
+             * ⚠ **This screen is administrator-only and the commands are not, so an ordinary parent
+             * currently has no way in.** `AppShell` gates `/parent/household` on `administrator`,
+             * while `Declare` and `Withdraw` both carry `[Roles(Parent, Administrator)]` and
+             * `PERIODS.md` names a parent as somebody who may announce one. So the rule works, the
+             * server would accept the call, and in a household whose second adult is a Parent rather
+             * than an Administrator nobody but one person can type in the påske dates.
+             *
+             * Two ways to close it and both are the owner's call, not a diff to make quietly:
+             * relax this route to `parent` — it is the members table that wants administrator, not
+             * the periods — or mount this panel a second time on a `parent` screen. Until then the
+             * gap is here, in the file where somebody looking for it would stand.
+             */}
+            <PeriodsPanel />
         </div>
     );
 };
