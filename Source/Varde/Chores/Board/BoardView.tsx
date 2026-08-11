@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode, type Ref } from 'react';
 
 import {
     Avatar,
@@ -26,7 +26,7 @@ import { isParent } from '../../appShellState';
 import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/PeriodBanner';
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
-import type { BoardCard, BoardGroups, ChoreGuidance } from './boardState';
+import type { BoardCard, BoardDensity, BoardGroups, ChoreGuidance } from './boardState';
 import {
     boardChrome,
     guidanceIsOpen,
@@ -60,6 +60,24 @@ export interface BoardViewProps {
     guidanceOpensByDefault: boolean;
     /** Which surface this is being drawn on. Only the sizes differ; the layout does not. */
     surface: SurfaceMode;
+    /**
+     * How large the reward half may draw itself, from `boardDensityFor` and the room the frame has.
+     *
+     * ⚠ **The surface does not answer this and must not be asked to.** `'kiosk'` says the device is
+     * on a kitchen wall and is read from a metre away — it says nothing about how many pixels that
+     * device has, and the two 10" wall tablets this app has been measured on differ by 200 px of
+     * height. Sizing the reward from the surface is how a board calibrated at 1280x800 came to put
+     * its own way out below the fold at 1024x600. Only meaningful on `'kiosk'`; the other surfaces
+     * scroll, so nothing there has to fit.
+     */
+    density: BoardDensity;
+    /**
+     * A ref the page puts on the board's frame so it can measure it.
+     *
+     * Handed straight to {@link PageShell}'s `contentRef`. The board does not read it — measuring is
+     * `BoardPage`'s job and deciding is `boardDensityFor`'s.
+     */
+    frameRef?: Ref<HTMLDivElement>;
     /** Play the level-badge pop and show the "Level 7!" line. */
     levellingUp: boolean;
     /** Called when a card is tapped. */
@@ -129,6 +147,8 @@ export const BoardView = ({
     onShowEverything,
     guidanceOpensByDefault,
     surface,
+    density,
+    frameRef,
     levellingUp,
     onComplete,
     onDecline,
@@ -142,6 +162,17 @@ export const BoardView = ({
     onTryAgain,
 }: BoardViewProps) => {
     const kiosk = surface === 'kiosk';
+    /*
+     * ── The one condition the whole vertical layout turns on ─────────────────────────────────────
+     *
+     * `tight` is *"this frame cannot seat the full-size furniture and a whole chore"*, and it is
+     * deliberately not *"this is the wall tablet"*. The two were the same question for as long as
+     * the only wall tablet anybody measured was 1280x800; they came apart the moment a 1024x600 one
+     * was, and the screen that had been calibrated on the first put its own controls below the fold
+     * on the second. `kiosk` is still in the condition because it is the only surface that cannot
+     * scroll — everywhere else a header too tall for the screen costs a gesture, not a chore.
+     */
+    const tight = kiosk && density === 'compact';
     const progress = levelProgressOf(profile);
     const totals = totalsFor(groups.done);
     const dayComplete = isDayComplete(groups);
@@ -179,9 +210,41 @@ export const BoardView = ({
      */
     const { canSpeak, speak } = useSpeech();
 
-    /** Every control a child touches is `child` at the smallest, `kiosk` at arm's length. */
+    /**
+     * Every control a child touches is `child` at the smallest, `kiosk` at arm's length.
+     *
+     * ⚠ **`tight` does not reach this line and must never reach it.** A tap target is a floor
+     * `react.md` and UX.md → Accessibility fix rather than a preference, so it is the one thing on
+     * this screen that does not get smaller when the screen does. Reclaiming the 30 px between
+     * `kiosk` and `child` on the way out is the cheapest pixels on the board and the only ones that
+     * cost a seven-year-old a missed tap.
+     */
     const buttonSize = kiosk ? 'kiosk' : 'child';
     const cardVariant = kiosk ? 'kiosk' : 'phone';
+
+    /*
+     * ── What gives on a tight board, and what does not ───────────────────────────────────────────
+     *
+     * The rule is one line: **the type scale and the tap targets are floors; the ornament gives.**
+     *
+     * Everything below shrinks a *drawn shape* — a disc, a face, the thickness of a bar — and none
+     * of it removes a thing the board says. Level, money, streak, name and progress are all still
+     * on the screen at `compact`; they are smaller. Nothing here touches `text-home-*`, because the
+     * kiosk type scale is the whole reason the surface exists: a board read from a metre away that
+     * has been shrunk to fit is a board nobody can read, which is a worse failure than the one being
+     * fixed and it looks like a success.
+     *
+     * ⚠ **The face is the exception that proves the rule, and it is why `Avatar` is not simply
+     * dropped a size.** It is a `<button>` — it opens her profile — so its own floor is `tap-kiosk`,
+     * not whatever looks right. The art goes from `xl` to `lg`; the button keeps the tap size
+     * explicitly, so the target a finger aims at is unchanged and only the drawing inside it is
+     * smaller.
+     */
+    const avatarSize = kiosk && !tight ? 'xl' : 'lg';
+    const levelBadgeSize = kiosk ? (tight ? 'lg' : 'kiosk') : 'md';
+    const xpBarSize = kiosk && !tight ? 'kiosk' : 'md';
+    const flameSize = kiosk && !tight ? 'kiosk' : 'md';
+    const coinSize = kiosk && !tight ? 'xl' : 'lg';
 
     const levelsToGo = (levels: number): string =>
         levels === 1
@@ -265,15 +328,34 @@ export const BoardView = ({
         <PageShell
             variant={surface}
             drift={kiosk}
-            contentClassName={kiosk ? 'gap-4' : 'gap-6'}
+            contentRef={frameRef}
+            // On a tight board the page padding is halved. `PageShell` already argues this for the
+            // kiosk variant — on the one surface that cannot scroll, page padding is not whitespace,
+            // it is content the room never sees — and a frame too short for its own furniture is
+            // where that argument bites hardest. `className` is merged last, so this wins the
+            // `py-6` the variant carries.
+            className={cn(tight && 'py-2')}
+            contentClassName={kiosk ? (tight ? 'gap-3' : 'gap-4') : 'gap-6'}
         >
             {/* `shrink-0` on the kiosk, with the same class on the controls at the bottom, so the
                 cards are the only thing that gives. Both are flex items in a frame that is now a
                 fixed height, and a flex item shrinks by default — without this, a day that also
                 carries a level-up line, a refusal and the house-is-not-answering notice would take
                 its room out of the reward and the way out, which are the two things this screen
-                promises never move. See the vertical budget on the card region below. */}
-            <header className={cn('flex flex-col gap-4', kiosk && 'shrink-0')}>
+                promises never move. See the vertical budget on the card region below.
+
+                ⚠ **`min-h-0 overflow-y-auto` here — letting the header yield on a tight board so it
+                can never push the controls off the bottom — was tried, measured, and is a worse
+                defect than the one it fixes.** At 1024x600 it resolved the header to **22 px**: the
+                face, the name, the money, the level and the experience bar all scrolled away inside
+                a sliver, leaving a chore card floating under a pair of coloured arcs. The whole
+                reward half of the board, gone, on the screen whose entire argument is *the header is
+                the reward*. It is the same shape as the `flex-1` that once resolved to 0 and hid
+                every chore — a box told it may shrink, in a frame with nothing to spare, shrinks to
+                nothing — and it is worth recording rather than quietly reverting, because it is the
+                obvious fix and it looks correct in the source. The way out is protected by the
+                furniture being small enough to fit, not by the reward being allowed to vanish. */}
+            <header className={cn('flex flex-col', tight ? 'gap-3' : 'gap-4', kiosk && 'shrink-0')}>
                 {/* Two groups, one wrap point: who she is, and how she is doing. On the kiosk they
                     sit on one line; on a narrow phone the standing drops below the greeting whole.
 
@@ -303,6 +385,9 @@ export const BoardView = ({
                             aria-label={strings.chores.board.openProfile}
                             className={cn(
                                 'shrink-0 rounded-home-pill',
+                                // The target keeps arm's-length size even where the face inside it
+                                // does not. See the floors note above `avatarSize`.
+                                kiosk && 'flex min-h-tap-kiosk min-w-tap-kiosk items-center justify-center',
                                 transitionBase,
                                 pressable,
                                 'home-focus-ring'
@@ -312,7 +397,7 @@ export const BoardView = ({
                                 name={profile.name}
                                 avatar={profile.avatar}
                                 seed={profile.memberId.toString()}
-                                size={kiosk ? 'xl' : 'lg'}
+                                size={avatarSize}
                             />
                         </button>
 
@@ -334,23 +419,19 @@ export const BoardView = ({
                             on the screen she cannot avoid. D11 makes the game declinable; a cold
                             flame is the decline rendered as a deficit. */}
                         {chrome.showsFlame && (
-                            <StreakFlame days={profile.streak} size={kiosk ? 'kiosk' : 'md'} />
+                            <StreakFlame days={profile.streak} size={flameSize} />
                         )}
 
                         {/* Only when there is something to wait for. A dashed zero is a reminder
                             that nothing has been earned, which is not a thing this app says. */}
                         {profile.owed > 0 && (
-                            <CoinAmount
-                                amount={profile.owed}
-                                tone='pending'
-                                size={kiosk ? 'xl' : 'lg'}
-                            />
+                            <CoinAmount amount={profile.owed} tone='pending' size={coinSize} />
                         )}
 
                         {chrome.showsLadder && (
                             <LevelBadge
                                 level={progress.level}
-                                size={kiosk ? 'kiosk' : 'md'}
+                                size={levelBadgeSize}
                                 celebrating={levellingUp}
                             />
                         )}
@@ -369,7 +450,7 @@ export const BoardView = ({
                         level={progress.level}
                         xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
                         atMaxLevel={progress.atMaxLevel}
-                        size={kiosk ? 'kiosk' : 'md'}
+                        size={xpBarSize}
                         animated={levellingUp}
                     />
                 )}
@@ -425,39 +506,56 @@ export const BoardView = ({
                 as `hasMore` does, and neither says how far. See `capBoard` and {@link
                 BoardViewProps.hasMore}.
 
-                ── The vertical budget, measured, and the decision it leaves open ─────────────────
+                ── The vertical budget, measured, and what the budget was measuring wrongly ───────
 
-                At 1280x800 — the wall tablet — every pixel is now accounted for, and there are not
-                quite enough of them:
+                ⚠ **This block used to end "at 1280x800 there are 165 px to give, so the floor never
+                binds and the board is unchanged", and every word of that is true and it is the
+                wrong quantity.** Whether the *floor binds* and whether *a child can use the screen*
+                are different questions, and the budget only ever asked the first. Measured on the
+                live board at 1280x800 on 2026-08-11: the floor did not bind, the work window was
+                165 px — and a chore card is **220 px**, so the number of whole chores visible on the
+                wall tablet was **zero**. The budget also carried the card at 196 px, which no
+                measurement supports; 220 is what the browser reports, and the 24 px it was out by is
+                most of what made 165 look survivable. A correct-sounding paragraph reasoning about
+                the wrong quantity is the reason this survived a whole pass whose job was to find it.
 
-                    130  the household door, drawn by `App.tsx` above this shell
-                     60  the shell's kiosk padding, 30 top and 30 bottom
-                    295  this header: 180 identity row, 20 gap, 95 experience bar and its line
-                     40  the two gaps between header, work and controls
-                    110  the controls at the bottom, at the kiosk tap size
-                    ---
-                    635  fixed, of 800 — leaving **165 px for the work**
+                The arithmetic, re-measured, at the two wall tablets this app has actually been run
+                on. The door is listed because it is on the screen and excluded from every rule here
+                because it is a *sibling* — see `boardFullDensityFloor`:
 
-                A whole board entry costs **350 px** here: a 196 px card, a 20 px gap and a 134 px
-                row of controls under it. The card alone is 196, so at 165 the next chore shows its
-                status disc, its title and its first move, and is cut through the reward chip — which
-                reads as one chore continuing, and is a scroll affordance rather than a defect.
+                                                    1280x800     1024x600
+                    the household door, `App.tsx`        130          130
+                    the shell's kiosk padding             60           60
+                    this header, at full density         295          295
+                    the two gaps                          40           40
+                    the way out, at the kiosk tap size   110          110
+                    ------------------------------------------------------
+                    fixed                                635          635
+                    left for the work                    165          -35
 
-                165 is what is left after reclaiming everything the two changed files own: 40 px off
-                the shell's vertical kiosk gutter and 20 px off these gaps. It was **105** before.
+                **At 1024x600 the fixed furniture is larger than the screen**, and that is the whole
+                defect. The work region cannot go below its floor, so the surplus came out of the
+                bottom of the viewport: the controls were laid out at y=605 and never seen. The
+                floor did not cause that — it made it visible, which is what a floor is for.
 
-                ⚠ **The shortfall is not what the containment created; it is what the containment
-                stopped hiding.** The arithmetic was identical before, and the document simply grew
-                to 3199 px and swallowed it.
+                What the file does about it is `boardDensityFor`: the ornament shrinks on a frame
+                that cannot seat the full-size furniture and a whole card. That reclaims about 105 px
+                of header and 30 px of padding and gaps, which is enough to bring the whole frame
+                back inside the viewport at 1024x600 and enough at 1280x800 to seat a whole card for
+                the first time.
 
-                The remaining 31 px would need one of three levers and **not one of them is this
-                file's to pull.** The door's height belongs to `App.tsx`. The kiosk `LevelBadge` is
-                `size-36` — 180 px, 90 % of a whole chore card, 22 % of the screen, and larger than
-                the 140 px face beside it; dropping it to `lg` would free exactly 40 px and let a
-                whole card land, but how large the reward may be is UX.md's ruling and D11's, not a
-                layout decision, and it is left alone deliberately. The kiosk tap size under each
-                card is a floor `react.md` fixes rather than a preference. Each is a question about
-                how much of the wall tablet the reward may take from the work.
+                ⚠ **It is not enough for a whole card at 1024x600, and no honest arrangement of this
+                file's own pixels is.** The floor, in kiosk rem: 4.75 for the door, 5.5 for the way
+                out, 5.5 for the face (its own tap floor, not a preference), 11 for one card, and
+                about 2 for padding and gaps — 28.75 rem against a 30 rem screen, with the experience
+                bar, the level badge and every gap beyond the minimum still to pay for. The three
+                levers that would close it all belong to somebody else and each is a product
+                question, not a layout one: the door's height (`App.tsx`); `--spacing-chore-card-
+                kiosk`, which renders 220 px where UX.md → Child board documents the kiosk card as
+                160; and `--spacing-tap-kiosk`, which renders 110 px where UX.md → Accessibility
+                documents the kiosk tap floor as 88, because the token is written in rem and only
+                ever used where the root is 20 px. Any one of them closes the gap. None is taken
+                here.
 
                 ⚠ **`min-h-tap-kiosk` is the floor, and without it this region reaches zero and takes
                 the whole board with it.** `flex-1` in a frame that is now a fixed height gives out
@@ -472,9 +570,11 @@ export const BoardView = ({
                 smaller than one tap is a work region nobody can work in. `react.md` fixes that
                 number, which is why it is this one and not a round guess.
 
-                It is deliberately inert where it matters: at 1280x800 there are 165 px to give, so
-                the floor never binds and the board is unchanged. It only speaks on a screen that was
-                already going to fail, and there it turns "no chores" into "one chore and a scroll".
+                ⚠ **It used to say here that the floor is "deliberately inert where it matters: at
+                1280x800 there are 165 px to give, so the floor never binds and the board is
+                unchanged."** That reads as reassurance and is not: a board drawing no whole chore is
+                not an unchanged board, it is the same defect one viewport up. The floor is inert at
+                1280x800 and the screen was broken there too. See the budget above.
 
                 ⚠ It also **replaces** the `min-h-0` that used to be here rather than joining it, and
                 writing both would have been a silent no-op: they are the same CSS property, so

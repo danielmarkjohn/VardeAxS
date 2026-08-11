@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { Ref, ReactNode } from 'react';
 
 import { cn } from './cn';
 
@@ -54,6 +54,17 @@ export interface PageShellProps {
     maxWidth?: string;
     /** Classes for the inner column — override the default `gap-5`. */
     contentClassName?: string;
+    /**
+     * A ref onto the inner column, for a page that has to know how much room it was given.
+     *
+     * ⚠ **This is the only honest way to ask that question, and the obvious alternatives are both
+     * wrong.** The viewport is not the answer — the household door is drawn above this shell, so a
+     * rule reading `innerHeight` has to subtract a number it does not own, which is the mistake a
+     * `max-height` here made before, off by exactly the door's height. And `'kiosk'` is not the
+     * answer either: the surface says which room the device is in, never how many pixels it has.
+     * The column measures itself, so nothing else has to be known or kept in step.
+     */
+    contentRef?: Ref<HTMLDivElement>;
     /**
      * Enable the slow burn-in drift. Only meaningful on `'kiosk'`, and only when
      * the board really is always-on. See UX.md → Kiosk mode.
@@ -156,6 +167,7 @@ export const PageShell = ({
     variant = 'phone',
     maxWidth,
     contentClassName,
+    contentRef,
     drift = false,
     children,
     className,
@@ -164,6 +176,7 @@ export const PageShell = ({
         className={cn('bg-home-canvas text-home-text-primary', variantClasses[variant], className)}
     >
         <div
+            ref={contentRef}
             className={cn(
                 'mx-auto flex w-full flex-col',
                 variant === 'kiosk' && 'min-h-0 flex-1',

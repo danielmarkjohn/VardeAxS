@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
@@ -21,6 +21,7 @@ import { Complete, type ChoreCompleted } from '../Complete/Complete';
 import { Decline, type ChoreSetAsideForToday } from '../Decline/Decline';
 import { ForMember as BoardForMember } from './Board';
 import {
+    boardDensityFor,
     boardGate,
     buildBoard,
     capBoard,
@@ -28,6 +29,54 @@ import {
     type BoardSignals,
 } from './boardState';
 import { BoardView } from './BoardView';
+
+/**
+ * Watches how much room the board's frame has, so `boardDensityFor` can decide what to draw in it.
+ *
+ * ⚠ **The measurement is here and the decision is not**, which is the split `react.md` asks for and
+ * the reason this is worth a hook rather than an inline effect: *"a frame under 725 px cannot seat
+ * the full furniture and a whole chore"* is a rule about the product, so it lives in `boardState`
+ * where it is specced without a DOM. What is left here is the part that genuinely needs a browser.
+ *
+ * ⚠ **`useLayoutEffect`, and the first read is synchronous.** A `ResizeObserver` alone delivers its
+ * first callback after paint, so the board would draw at the default density and correct itself a
+ * frame later — a visible jump in the reward half every time the wall tablet loads. Reading
+ * `clientHeight` once before paint costs one forced layout at mount and removes it.
+ *
+ * ⚠ **There is no feedback loop here, and it is worth knowing why rather than hoping.** What is
+ * measured is the frame, whose height comes from the viewport through `PageShell`'s size
+ * containment; what changes with density is only what is drawn *inside* it. A shorter header cannot
+ * make the frame shorter, so the observer cannot chase its own tail.
+ *
+ * ⚠ **A callback ref, not a `useRef` with an empty dependency list, and the difference was a live
+ * defect rather than a style preference.** This page renders the loading shell first and only
+ * mounts the board once `boardGate` says so, so an effect that runs once at mount runs while the
+ * frame does not exist yet: `current` is `null`, the measurement never happens, and the height stays
+ * `undefined` for ever. The board then draws at the unmeasured default at **every** size, which is
+ * `'compact'` — so the screen looks deliberately laid out, no gate fails, and the only symptom is a
+ * wall tablet with 700 px of room drawing the furniture for one with 400. It was found by the
+ * positive control: a 1024x1400 frame reported the compact header it can obviously afford not to.
+ * A callback ref fires when the node arrives, whenever that is.
+ */
+const useFrameHeight = (): [(node: HTMLDivElement | null) => void, number | undefined] => {
+    const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+    const [height, setHeight] = useState<number | undefined>(undefined);
+
+    useLayoutEffect(() => {
+        if (!frame) return undefined;
+
+        setHeight(frame.clientHeight);
+        const observer = new ResizeObserver(entries => {
+            const measured = entries[0]?.target.clientHeight;
+            if (measured !== undefined) setHeight(measured);
+        });
+        observer.observe(frame);
+
+        return () => observer.disconnect();
+    }, [frame]);
+
+    return [setFrame, height];
+};
 
 /*
  * ── The celebration clock ────────────────────────────────────────────────────────────────────────
@@ -108,6 +157,7 @@ export const BoardPage = () => {
     const member = useSignedInMember();
     const { signOut } = useIdentity();
     const { surface } = useSurfaceMode();
+    const [frameRef, frameHeight] = useFrameHeight();
     const navigate = useNavigate();
 
     const memberId = member.memberId;
@@ -455,6 +505,8 @@ export const BoardPage = () => {
             onShowEverything={() => setShowingEverything(true)}
             guidanceOpensByDefault={opensStepsByDefault(shape?.steps)}
             surface={surface}
+            density={boardDensityFor(frameHeight)}
+            frameRef={frameRef}
             levellingUp={levellingUp}
             error={error}
             unreachable={reach === 'unreachable'}
