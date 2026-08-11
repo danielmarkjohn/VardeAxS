@@ -30,6 +30,78 @@ const chores = {
         },
     },
 
+    /*
+     * ── Authoring a chore ────────────────────────────────────────────────────────────────────────
+     *
+     * ⚠ The definition form's field labels are NOT here — they live under `parent.chores.form`,
+     * with the rest of the parent screens' chrome. These two groups are deliberately separate from
+     * that, and the split is by what the words are rather than by which screen shows them: what a
+     * minute of work is worth, and what may and may not be changed after the fact, are statements
+     * about chores. A label reading "Whose is it?" is a statement about a form.
+     */
+
+    define: {
+        /**
+         * The calculator that turns *"what is emptying the dishwasher worth?"* into a question a
+         * person can answer.
+         *
+         * ⚠ **The minutes are never stored** — not on the command, not on the event, not on the read
+         * model. They exist for the length of one form and are then gone, and no word here may ever
+         * appear on a child's card. See `defineChoreState.ts` for the whole of why.
+         */
+        estimate: {
+            label: 'Roughly how long does it take?',
+            /** Suffix on the stepper. Shorthand, and the same shorthand in both languages. */
+            minutesSuffix: 'min',
+            /**
+             * ⚠ Addressed to the parent about the price, never to anybody about the work.
+             *
+             * "Roughly" and "a starting point" are both load-bearing. The number is a suggestion
+             * sitting in an editable field, and a household's sense of what a job is worth is
+             * allowed to disagree with a stopwatch — the dishwasher is five minutes and this house
+             * pays ten for it.
+             */
+            help: 'Only used to suggest a price, and only right now. It is not saved anywhere and nobody else ever sees it.',
+            /** The suggestion itself, drawn beside the reward field once there is one. */
+            suggestion: 'About {reward} kr',
+            /** The control that puts the suggestion into the reward field. */
+            useSuggestion: 'Use this',
+        },
+    },
+
+    /*
+     * ── Changing a chore that already exists ─────────────────────────────────────────────────────
+     *
+     * Authoring used to be one-way: re-pricing a chore meant retiring it and defining a new one,
+     * which severs it from every completion recorded against it. `Chores/Amend` is what closed that,
+     * and the wording here carries the one thing a parent has to understand about it — an amendment
+     * changes what tomorrow's board offers and changes nothing anybody has already earned.
+     */
+    amend: {
+        /** The control on each row of the catalogue. */
+        open: 'Change',
+        /** Its spoken name, which has to carry the chore or a screen reader hears "change" nine times. */
+        openLabel: 'Change {title}',
+        title: 'Change a chore',
+        /**
+         * ⚠ The sentence the whole form rests on, and it is stated as reassurance rather than as a
+         * warning. A parent hesitating to fix a price they got wrong is the failure mode; the thing
+         * they are afraid of — that Emily's ten kroner from last Tuesday will quietly become
+         * something else — is exactly what cannot happen.
+         */
+        subtitle: 'Changes apply from now on. Nothing anybody has already earned changes.',
+        /**
+         * Shown where the kind field would be, because the kind is the one term that cannot move.
+         *
+         * It says what to do instead rather than only refusing. A chore that crosses the
+         * plikt/oppdrag boundary is a different chore, so retire-and-redefine is the honest
+         * operation — and a parent who is told only "you cannot" will assume it is a missing feature.
+         */
+        kindIsSettled: 'A chore stays a {kind}. To change that, retire this one and make a new one.',
+        /** The empty-handed case: the row disappeared under the parent while the form was open. */
+        missing: 'That chore is no longer here.',
+    },
+
     card: {
         /**
          * The whole card is the tap target, so this is the accessible name for completing it.

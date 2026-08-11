@@ -7,6 +7,11 @@ import strings from 'Strings';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
+import {
+    AmendChoreDialog,
+    type AmendChoreDialogProps,
+} from '../Amend/AmendChoreDialog';
+import { canBeAmended } from '../Amend/amendChoreState';
 import { AllDescriptions } from '../Describe/Describe';
 import {
     DescribeChoreDialog,
@@ -65,6 +70,11 @@ export const ChoresPage = () => {
         DescribeChoreDialogProps
     >(DescribeChoreDialog);
 
+    const [AmendChoreDialogWrapper, showAmendChoreDialog] = useDialog<
+        object,
+        AmendChoreDialogProps
+    >(AmendChoreDialog);
+
     const members = membersResult.data;
 
     const descriptionsByChoreId = useMemo(
@@ -118,6 +128,29 @@ export const ChoresPage = () => {
         [members]
     );
 
+    /*
+     * ⚠ The chore's current terms are read here and handed down, never fetched inside the dialog.
+     * `Chores/Amend` replaces all seven terms at once, so a form that opened holding nothing would
+     * let a parent who typed fast enough save seven blanks over a chore that was correctly set up.
+     * Same hazard, same answer, and the same reasoning as `onDescribe` above.
+     */
+    const onAmend = useCallback(
+        (choreId: string) => {
+            const chore = choresResult.data.find(
+                candidate => candidate.id.toString() === choreId
+            );
+            if (!chore || !canBeAmended(chore)) return;
+
+            void showAmendChoreDialog({
+                choreId,
+                chore,
+                assignedTo: chore.assignedTo?.toString(),
+                members: assignees,
+            });
+        },
+        [assignees, choresResult.data, showAmendChoreDialog]
+    );
+
     const onRetire = useCallback(
         async (choreId: string) => {
             setRetiringChoreId(choreId);
@@ -156,6 +189,7 @@ export const ChoresPage = () => {
                 membersById={membersById}
                 describedChoreIds={describedChoreIds}
                 onDescribe={onDescribe}
+                onAmend={onAmend}
                 surface={surface}
                 isLoading={choresResult.isPerforming}
                 showRetired={showRetired}
@@ -177,6 +211,7 @@ export const ChoresPage = () => {
              */}
             <DefineChoreDialogWrapper {...({} as DefineChoreDialogProps)} />
             <DescribeChoreDialogWrapper {...({} as DescribeChoreDialogProps)} />
+            <AmendChoreDialogWrapper {...({} as AmendChoreDialogProps)} />
         </>
     );
 };

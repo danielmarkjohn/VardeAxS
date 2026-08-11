@@ -100,8 +100,18 @@ namespace Varde.Chores.Amend;
 /// which parent kept changing their mind, which is a thing this app has no business showing anybody.
 /// No per-field delta event either — the terms are authored on one screen and submitted as a set, so
 /// one event carrying all seven keeps the current terms a read rather than a fold, exactly as
-/// <c>ChoreDescribed</c> does with its four. And no duplicate command: see <c>ChoresPage</c>, where
-/// duplicating is an affordance over <c>Chores/Define</c> rather than a fact about the household.
+/// <c>ChoreDescribed</c> does with its four.
+/// </para>
+/// <para>
+/// <b>And no duplicate command, which was considered here and belongs on the other side of the
+/// wire.</b> Duplicating a chore appends nothing new: it is <c>Chores/Define</c> called with another
+/// chore's values already in the boxes, which is a fact about a form rather than a fact about the
+/// household. A command would also have to answer a question the household has no opinion on —
+/// whether the copy inherits the original's description, where copying it makes a later re-describe
+/// of the original silently diverge and not copying it makes the duplicate worse than useless on the
+/// one chore that needed explaining. ⚠ <i>The affordance is not built yet.</i> It is a prefill on the
+/// definition dialog when somebody wants it; nothing in the backend has to change for it, and that
+/// is the point of recording the decision here.
 /// </para>
 /// </remarks>
 /// <param name="ChoreId">The chore whose terms are being restated.</param>
