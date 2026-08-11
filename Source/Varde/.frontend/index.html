@@ -35,7 +35,7 @@
     <meta name="color-scheme" content="light dark" />
 
     <!-- Both values so the browser chrome matches whichever palette is painted. -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F6FC" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F5EF" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10131F" />
 
     <!-- Installable PWA: the wall tablet runs this full-screen with no browser UI. -->
@@ -44,6 +44,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Varde" />
+
+    <!--
+      The app's one typeface, fetched before the stylesheet that declares it so the first paint is
+      already in Lexend. Without this the browser only discovers the font once it has parsed the CSS
+      and laid out text in the fallback, and every heading shifts a frame later — the tracking on the
+      display sizes is tuned for Lexend, so the reflow is a visible jump, not a hairline.
+      The path is stable because the file is served from `public/` rather than fingerprinted by Vite;
+      `index.css` says why.
+    -->
+    <link rel="preload" href="/fonts/Lexend-Variable.woff2" as="font" type="font/woff2" crossorigin />
 
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />

@@ -36,30 +36,44 @@
 
 /*
  * ── Typeface ─────────────────────────────────────────────────────────────────
- * Lexend Variable (SIL OFL 1.1), self-hosted.
+ * Lexend Variable (SIL OFL 1.1), self-hosted. The binary is
+ * `Source/Varde/public/fonts/Lexend-Variable.woff2` — the Google Fonts `latin`
+ * subset of the variable face, 39 KB, weight axis 100–900, with the licence
+ * beside it as `OFL.txt`. The subset is `U+0000-00FF` plus punctuation, which
+ * covers every glyph this app can render: Norwegian æ ø å Æ Ø Å live in
+ * Latin-1, so nothing the household reads falls back.
  *
- * TO ADD THE BINARY (not committed by the design pass — fetch it yourself):
- *   1. Download the variable font from https://github.com/googlefonts/lexend
- *      (`fonts/variable/Lexend[wght].ttf`) or from Google Fonts.
- *   2. Convert it to woff2 (`fonttools ttLib.woff2 compress`, or `woff2_compress`).
- *   3. Save it as `Source/Varde/.frontend/fonts/Lexend-Variable.woff2`.
- *   4. Copy the OFL licence alongside it as `fonts/LICENSE.txt`.
+ * ⚠ IT USED NOT TO BE HERE, AND THE TYPE SCALE WAS TUNED FOR IT ANYWAY. The
+ * @font-face pointed at `./fonts/Lexend-Variable.woff2`, no such directory
+ * existed, Vite left the url unresolved with a build-log line nobody read, and
+ * every page load 404'd on `/assets/fonts/Lexend-Variable.woff2`. The fallback
+ * renders acceptably, which is why it survived — but the negative tracking on
+ * every display token (`tokens.css`) and the +0.005em on `body` below were both
+ * calibrated against Lexend's unusually wide default spacing, and they were
+ * being applied to Roboto and SF Pro, which were never loose. The alternative
+ * was to drop the tracking corrections instead; it loses, because `system-ui`
+ * is not one face — it is Roboto on the Android tablet and SF Pro on the
+ * phones, so there is no face to tune *to*, and whichever device you measured
+ * on would be the only one the scale was right for.
  *
  * Self-hosted rather than loaded from fonts.gstatic.com so the app renders
  * correctly with no internet at all — which is the normal condition for a
  * household server on a LAN — and so no family member's IP leaks to a CDN every
- * time the kitchen tablet wakes up. Vite fingerprints the url() and rewrites it
- * for the deploy base path.
+ * time the kitchen tablet wakes up.
  *
- * Until the binary is in place the stack falls through to `system-ui`, which is
- * legible everywhere; nothing else in the design depends on the typeface.
+ * ⚠ It lives in `public/` rather than beside this file on purpose. Vite
+ * fingerprints anything it resolves through `url()`, and a fingerprinted name
+ * cannot be named in a `<link rel="preload">` in `index.html` — which is what
+ * stops every heading reflowing when the face swaps in. `public/` is copied
+ * verbatim, so the path is stable and preloadable. The font never changes; if
+ * it ever does, rename the file.
  */
 @font-face {
   font-family: 'Lexend';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('./fonts/Lexend-Variable.woff2') format('woff2');
+  src: url('/fonts/Lexend-Variable.woff2') format('woff2');
 }
 
 /* ── Document ── */
