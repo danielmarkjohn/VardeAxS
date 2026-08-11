@@ -34,12 +34,18 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 @theme {
   /* ── Typeface ──────────────────────────────────────────────────────────────
-   * Lexend (SIL OFL 1.1) — a variable face designed specifically to raise
-   * reading proficiency in developing readers: open apertures, unambiguous
-   * `l`/`I`/`1`, wide default tracking. Playfulness in Varde comes from
-   * colour, radius, scale and motion — never from a decorative typeface that
-   * costs a seven-year-old reading speed.
-   * See `.frontend/index.css` for how to drop the woff2 in. */
+   * Lexend (SIL OFL 1.1), shipped with the app as a self-hosted variable woff2
+   * — see `.frontend/index.css`. Open apertures, unambiguous `l`/`I`/`1`, wide
+   * default tracking. Playfulness in Varde comes from colour, radius, scale and
+   * motion — never from a decorative typeface that costs a seven-year-old
+   * reading speed.
+   *
+   * ⚠ The claim that Lexend measurably raises reading proficiency is largely
+   * its designer's own and has not been independently replicated, so it is not
+   * the argument for keeping it. The argument is that the tracking corrections
+   * throughout this file are corrections *to a specific face*, and the only
+   * alternative — `system-ui` — is Roboto on one device and SF Pro on the next,
+   * which is not a face you can tune a scale to. */
   --font-home: 'Lexend', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
 
   /* ── Type scale ───────────────────────────────────────────────────────────
