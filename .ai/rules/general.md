@@ -317,6 +317,21 @@ wins.
   brief is checked against the tree at dispatch, not trusted because it is written down — and the
   correction is recorded beside the entry rather than deleted, because the decay is the lesson.
   Deleting it just resets the clock on believing the next one.
+- ⚠️ **A stale rule does not merely fail to prevent a defect — it manufactures one, and at scale.**
+  This is the sharper form of the rule above and the most expensive thing found on 2026-08-11.
+  A previous session swept **60** blanket `ShouldHaveValidationErrors()` assertions to **0** — the
+  false green that asserts a command was rejected without asserting *why*, so it passes when the wrong
+  rule fires. **The corpus was never corrected**, so [`specs.md`](specs.md) and the `add-slice`,
+  `write-specs` **and `review-code`** instructions went on prescribing the blanket form. Nine are back
+  in the tree, **seven of them written after the sweep**, by agents doing exactly as they were told.
+  ⚠️ And because the *reviewer's* checklist prescribed it too, review could not catch it: the
+  generator and the filter had the same defect.
+
+  So the cost of a wrong rule is not one mistake, it is one mistake **per agent that reads it, forever**
+  — and every instance looks correct in review, because it matches the documented pattern. **A rule
+  file is executable.** When you fix a defect that a rule taught, fix the rule in the same change and
+  say so; when you find a defect, ask what told the author to write it, because if something did, it is
+  still telling the next one.
 - ⚠️ **A decision is not landed until a person can reach it.** The failure mode this project keeps
   producing is not a broken rule — it is a rule that works perfectly and has no way in. Found three
   times in one day:
