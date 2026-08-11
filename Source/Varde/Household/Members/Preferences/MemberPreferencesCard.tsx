@@ -103,7 +103,14 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
                 );
             }
 
-            await refreshRef.current();
+            // ⚠ The parameters again, and they are not optional. `PerformQuery` does not remember
+            // the arguments the hook was mounted with — a bare `refreshRef.current()` re-performs
+            // the query with no `memberId`, which never reaches the network at all and leaves the
+            // result holding the query's `{}` default. The panels then read that as "no record" and
+            // both draw their own failure state — «That did not save» — over a save the server
+            // accepted, which is measurable in a browser: the board changes and the settings screen
+            // says it did not.
+            await refreshRef.current({ memberId });
         },
         [memberId, setPreferences]
     );
