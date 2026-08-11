@@ -8,6 +8,8 @@ import {
     houseRoot,
     housePathTo,
     housePaths,
+    inboxSettingsPath,
+    inboxSettingsRoute,
 } from '../houseShellState';
 import type { ShellMember } from '../appShellState';
 
@@ -114,5 +116,33 @@ describe('when finding the way back out of the household', () => {
         const everyPillPath: readonly string[] = Object.values(housePaths);
 
         expect(everyPillPath).not.toContain(boardPath);
+    });
+});
+
+describe('when finding the way to what the house tells you', () => {
+    it('should hang off the inbox', () => {
+        // `Notifications/Preferences/Set` and its `ForMember` query are both
+        // `[Roles(Child, Parent, Administrator)]`, and the only screen offering them was
+        // `/parent/settings` — gated on `parent`. A child could neither change what her own inbox
+        // told her nor read what it was set to. The screen already gated its one parent-only
+        // control with `mayChooseQuietHours`; only the route was wrong.
+        expect(inboxSettingsRoute.startsWith(`${housePaths.inbox}/`)).toBe(true);
+    });
+
+    it('should give a path from the root of the application', () => {
+        // ⚠ Absolute. It is navigated to from the inbox, which sits one level up in the same
+        // descendant `<Routes>` — the exact position where a relative target looks right and
+        // resolves against the current location instead.
+        expect(inboxSettingsPath).toEqual('/house/inbox/settings');
+        expect(inboxSettingsPath).toEqual(`${houseRoot}/${inboxSettingsRoute}`);
+    });
+
+    it('should not be one of the pills', () => {
+        // The whole reason it is a sub-route. Eight labelled pills already wrap on both surfaces,
+        // and `housePaths` is what `houseNavItems` is built from — so adding it there would draw a
+        // ninth for a screen somebody opens twice a year.
+        const everyPillPath: readonly string[] = Object.values(housePaths);
+
+        expect(everyPillPath).not.toContain(inboxSettingsRoute);
     });
 });

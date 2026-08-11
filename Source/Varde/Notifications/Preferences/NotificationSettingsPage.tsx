@@ -21,7 +21,21 @@ const unknownWindow: QuietWindow = { from: 0, until: 0 };
 /**
  * Who hears about what, and when the house is quiet.
  *
- * On `/parent/settings`: reading the inbox is everybody's, deciding what gets sent to whom is not.
+ * ⚠ **Mounted twice, on `/house/inbox/settings` and on `/parent/settings`, and the first of those is
+ * a defect being closed rather than a convenience.** This comment used to read *"On
+ * `/parent/settings`: reading the inbox is everybody's, deciding what gets sent to whom is not"* —
+ * which is true of quiet hours and false of everything else on the screen. `Set` and `ForMember` are
+ * both `[Roles(Child, Parent, Administrator)]`; choosing what lands in your own inbox is the same
+ * act as reading it. Behind the parent gate a child could neither change the setting nor see what it
+ * was, and the note further down this file said so at the time.
+ *
+ * The page needed no change to make that work, which is the tell that the route was always the
+ * mistake: `mayChooseQuietHours` already hides the one parent-only control, so a child opening this
+ * gets her four switches and a read-back of the household's quiet window. That is the shape Kitchen
+ * uses everywhere — gate the control, never the door.
+ *
+ * The parent route stays. Quiet hours is a household policy and a parent goes looking for it in the
+ * parent shell; the same screen answers two different people's questions.
  *
  * ⚠ `ForMember` is the query. There used to be a second thing in this proxy to avoid — `Unspoken`, a
  * reducer seed that Arc emitted as a query route because it was a public static returning a read
@@ -38,8 +52,11 @@ const unknownWindow: QuietWindow = { from: 0, until: 0 };
  *
  * The signed-in member's own. `SetValidator` allows a parent to change a child's, which is a real
  * thing a parent needs when the loop stops closing — but choosing the member needs a picker, and the
- * one in `Household/Members/Listing` is not this module's to mount here. Until it is, a child has no
- * route to their own preferences at all, because this screen is behind the parent gate.
+ * one in `Household/Members/Listing` is not this module's to mount here. That remains open.
+ *
+ * The sentence that followed it — *"Until it is, a child has no route to their own preferences at
+ * all, because this screen is behind the parent gate"* — is answered by the household route above.
+ * A child reaches her own settings; nobody yet reaches anybody else's.
  *
  * ── Why each save refetches ──────────────────────────────────────────────────────────────────────
  *

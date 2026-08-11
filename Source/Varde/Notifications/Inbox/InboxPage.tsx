@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { inboxSettingsPath } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { MarkAllRead } from '../MarkAllRead/MarkAllRead';
 import { MarkRead } from '../MarkRead/MarkRead';
@@ -39,6 +41,7 @@ import { groupKey, noticeIdsIn, type DigestGroupLike } from './inboxState';
 export const InboxPage = () => {
     const member = useSignedInMember();
     const { locale } = useLocale();
+    const navigate = useNavigate();
 
     const [result, refresh] = DigestForMember.use({ memberId: member.memberId });
     const [markRead] = MarkRead.use();
@@ -121,6 +124,7 @@ export const InboxPage = () => {
             problems={problems}
             onClearGroup={group => void clearGroup(group)}
             onClearAll={() => void clearEverything()}
+            onOpenSettings={() => navigate(inboxSettingsPath)}
         />
     );
 };

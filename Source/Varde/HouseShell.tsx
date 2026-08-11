@@ -16,6 +16,7 @@ import {
     housePaths,
     housePathTo,
     houseShellVariantFor,
+    inboxSettingsRoute,
     landingHouseScreenFor,
     resolveHouseAccess,
     type HouseNavItem,
@@ -26,6 +27,7 @@ import { MealWeekPage } from './Kitchen/Calendar/MealWeekPage';
 import { UsuallyPage } from './Kitchen/Usually/UsuallyPage';
 import { CountForMember } from './Notifications/Inbox/Inbox';
 import { InboxPage } from './Notifications/Inbox/InboxPage';
+import { NotificationSettingsPage } from './Notifications/Preferences/NotificationSettingsPage';
 import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
 import { ListsPage } from './Planning/Lists/Detail/ListsPage';
 import { RoutineTodayPage } from './Routines/Today/RoutineTodayPage';
@@ -404,6 +406,30 @@ export const HouseShell = () => {
                         element={
                             <Screen member={member} requires='member'>
                                 <InboxPage />
+                            </Screen>
+                        }
+                    />
+                    {/* What the house tells you, reached from the inbox itself.
+
+                        ⚠ `requires='member'`, and that is the fix rather than an oversight.
+                        `Notifications/Preferences/Set` and its `ForMember` query are both
+                        `[Roles(Child, Parent, Administrator)]`, and the only screen offering them was
+                        `/parent/settings` — so a child could neither choose what her own inbox told
+                        her nor read what it was currently set to. The page needed no change at all:
+                        `mayChooseQuietHours` already hides the one parent-only control on it, which
+                        is the Kitchen pattern. Gating the route was the mistake.
+
+                        The parent shell keeps its own route to the same page. Quiet hours is a
+                        household policy and a parent looking for it looks in the parent shell; this
+                        is the same screen answering a different person's question, not a copy.
+
+                        No back control: the pill row above is `NavLink` without `end`, so Inbox reads
+                        as active on this route and tapping it returns. */}
+                    <Route
+                        path={inboxSettingsRoute}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <NotificationSettingsPage />
                             </Screen>
                         }
                     />

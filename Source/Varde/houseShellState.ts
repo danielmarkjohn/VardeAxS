@@ -75,6 +75,45 @@ export const houseRoot = '/house';
 export const housePathTo = (screen: HouseScreen): string => `${houseRoot}/${screen}`;
 
 /**
+ * The notification-settings screen, as a route under the inbox.
+ *
+ * ── Why it is a sub-route rather than a ninth pill ───────────────────────────────────────────────
+ *
+ * `Notifications/Preferences/Set` is `[Roles(Child, Parent, Administrator)]` and its `ForMember`
+ * query is too, and both sat behind `/parent/settings`, which `AppShell` gates on `parent`. So a
+ * child could not choose what her own inbox told her, and could not read the setting either. The
+ * screen was already built for this: `notificationSettingsState.mayChooseQuietHours` gates the one
+ * genuinely parent-only control on the page, exactly the way Kitchen gates `canAuthor` / `canPlan`.
+ * Only the route was wrong.
+ *
+ * It hangs off the inbox rather than standing beside it because that is where a person goes looking
+ * for it — the question "why am I being told this" is asked while reading the thing being told —
+ * and because eight pills already wrap on both surfaces. `calendar/:eventId` and `lists/:listId` are
+ * the same shape: a screen inside a screen, reached by a control rather than by a pill.
+ *
+ * ⚠ **It is deliberately not a `HouseScreen`.** Adding it to {@link housePaths} would put it in
+ * {@link houseNavItems} — the spec asserting that the pills are exactly the household's screens sees
+ * to that — and a ninth pill is what this shape exists to avoid.
+ *
+ * Both forms are derived from one string. The route wants the segment relative to the shell's mount
+ * path and every navigation wants it absolute, and writing `'inbox/settings'` out twice is how the
+ * two silently stop agreeing.
+ */
+const inboxSettingsSegment = 'settings';
+
+/** The settings route, relative to the shell's mount path, as `HouseShell` declares it. */
+export const inboxSettingsRoute = `${housePaths.inbox}/${inboxSettingsSegment}`;
+
+/**
+ * The settings screen's path from the root of the application.
+ *
+ * ⚠ Absolute, for the reason on {@link housePathTo}. It is navigated to from the inbox, which is one
+ * level up in the same descendant `<Routes>` — the exact position where a relative target looks
+ * right and resolves against the current location instead.
+ */
+export const inboxSettingsPath = `${houseRoot}/${inboxSettingsRoute}`;
+
+/**
  * What a household screen requires of the member trying to open it.
  *
  * `'administrator'` is missing on purpose and must stay missing. Household setup — who lives here

@@ -50,6 +50,16 @@ export interface InboxViewProps {
     onClearGroup: (group: DigestGroupLike) => void;
     /** Puts everything waiting behind the member. */
     onClearAll: () => void;
+    /**
+     * Opens the screen that decides what lands here.
+     *
+     * ⚠ Drawn in the header rather than in the toolbar beside *clear everything*, and that is not a
+     * layout preference. The toolbar renders only when `groups.length > 0`, so a control placed
+     * there would be missing on exactly the inbox where somebody is most likely to be asking why it
+     * is quiet — and a door that is only sometimes there is the defect this whole change exists to
+     * close, one screen further down.
+     */
+    onOpenSettings: () => void;
 }
 
 /**
@@ -241,6 +251,7 @@ export const InboxView = ({
     problems,
     onClearGroup,
     onClearAll,
+    onOpenSettings,
 }: InboxViewProps) => {
     const copy = strings.notifications.inbox;
     const groups = groupsOf(digest);
@@ -248,7 +259,20 @@ export const InboxView = ({
 
     return (
         <div className='flex flex-col gap-5'>
-            <PageHeader title={copy.title} subtitle={copy.subtitle} />
+            <PageHeader
+                title={copy.title}
+                subtitle={copy.subtitle}
+                actions={
+                    <Button
+                        variant='ghost'
+                        size='child'
+                        iconLeft='settings'
+                        onClick={onOpenSettings}
+                    >
+                        {strings.notifications.settings.open}
+                    </Button>
+                }
+            />
 
             {groups.length > 0 && (
                 <Toolbar
