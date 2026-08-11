@@ -268,8 +268,22 @@ export const AppShell = () => {
  * {@link InboxBadge}.
  */
 const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: PageShellVariant }) => {
-    const [unread] = CountForMember.use({ memberId: member.memberId });
+    const [unread, refreshUnread] = CountForMember.use({ memberId: member.memberId });
+
+    /*
+     * ⚠ **`?? 0` on a query that has not answered is a claim, not a placeholder**, and this one is
+     * read by the parent home as *"no notices are waiting"*. `UnreadNotifications`'s generated
+     * default is `{}`, and Arc leaves a query that failed at the transport reporting
+     * `isPerforming: true` for ever (`queryReachState.ts`) — so a dropped LAN turns 42 waiting
+     * notices into a row that is simply not drawn, on a screen whose entire subject is what is still
+     * open. Measured in a browser with only this route blocked: the money row drew normally, the
+     * «Venter i innboksen» row and this badge both vanished, and nothing anywhere said why.
+     *
+     * The zero stays — the badge must not render `undefined` — but whether it was *answered* travels
+     * beside it, so the home can tell an empty inbox from an inbox nobody could ask about.
+     */
     const unreadCount = unread.data?.count ?? 0;
+    const unreadHasAnswered = !unread.isPerforming;
 
     const landing = landingScreenFor(member);
     const navItems = navItemsFor(member);
@@ -327,6 +341,10 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                                 <ParentHomePage
                                     memberId={member.memberId}
                                     unreadCount={unreadCount}
+                                    unreadHasAnswered={unreadHasAnswered}
+                                    onRefreshUnread={() =>
+                                        void refreshUnread({ memberId: member.memberId })
+                                    }
                                 />
                             </Screen>
                         }

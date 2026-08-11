@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -68,7 +68,20 @@ export const ShowcasePage = () => {
     const memberKey = member.memberId.toString();
     if (!showcase.isPerforming) answeredFor.current = memberKey;
     const hasAnswered = answeredFor.current === memberKey;
-    const reach = useQueryReach(showcase.isPerforming);
+
+    /*
+     * ⚠ The wait key is what lets the *Try again* below work during the outage it appears in. The tap
+     * re-performs a query that is still out, so `isPerforming` never goes false across it and the
+     * clock would otherwise still hold the first wait — redrawing the notice in the frame she cleared
+     * it. `memberKey` rides along for the switch-mid-flight case the ref above already guards.
+     */
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(showcase.isPerforming, undefined, `${memberKey}:${attempt}`);
+
+    const onTryAgain = useCallback(() => {
+        setAttempt(previous => previous + 1);
+        void refreshShowcase({ memberId: member.memberId });
+    }, [member.memberId, refreshShowcase]);
 
     const kiosk = surface === 'kiosk';
 
@@ -123,10 +136,7 @@ export const ShowcasePage = () => {
             />
 
             {!hasAnswered && reach === 'unreachable' && (
-                <NoAnswerScreen
-                    surface={surface}
-                    onTryAgain={() => void refreshShowcase({ memberId: member.memberId })}
-                />
+                <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />
             )}
 
             {nothingAtAll && !showcase.isPerforming && (

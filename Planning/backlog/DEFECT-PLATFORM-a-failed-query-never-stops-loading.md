@@ -17,6 +17,10 @@ browser, and closed the two evidence gaps the second pass left. See *What the th
 It also found that **the premise behind five source comments was false** — see
 *The observable-query claim was stale, and four screens had already been rewritten for it*.
 
+**A fourth pass on 2026-08-11 retrofitted `waitKey` to every surface that lacked one — there were
+ten, not eight — staged the wedged server for the first time, and found the parent home lying under
+a partial failure.** See *What the fourth pass closed*.
+
 ## The mechanism
 
 `node_modules/@cratis/arc.react/queries/useQuery.ts:73`–`87`:
@@ -273,6 +277,129 @@ the second pass and never run. Both staged here, signed in as Emily, Norwegian, 
 | `EventDetailPage` (`/house/calendar/<id>`) | «Sjekker …» | «Får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.» + *Prøv igjen* |
 | `ListDetailPage` (`/house/lists/<id>`) | «Henter lista …» | the same, and **never** "this list does not exist" |
 
+## What the fourth pass closed, 2026-08-11
+
+### The eight surfaces were ten, and the count was stale in two different ways
+
+⚠️ **"The eight surfaces closed by the first two passes" is a count of that pass's own table, and it
+was never a count of the tree.** Measured by reading every `useQueryReach` call site and checking its
+arity: **sixteen call sites, ten of them with no `waitKey`.**
+
+| Missing the key | Why it was not in the eight |
+|---|---|
+| `Chores/Board/BoardPage.tsx` | the **first** pass's screen. The "eight" is the second pass's table, and the board predates it |
+| `Chores/Board/HelpingBoardPage.tsx` | **did not exist when the record was last written.** It arrived with the accessibility caller sweep (`84c80ac`), and the word `HelpingBoard` appears nowhere in this file |
+
+The other eight are the second pass's table exactly: the provider, `RoutineTodayPage`, `AgendaPage`,
+`CalendarWeekPage`, `EventDetailPage`, `ListDetailPage`, `ListsPage`, `ShowcasePage`.
+
+**Both misses are the same shape and it is the one this record keeps recording: a number written
+down once, read afterwards as a fact about the tree.** The brief dispatching this pass said eight,
+citing this file; this file said eight, counting its own table. Nobody re-derived it, and the newest
+surface — a screen built for the *helping* caller, which is to say the accessibility path — was the
+one outside the count. ⚠️ **Settle "how many surfaces are there" by asking the tree, every time.**
+
+### What names each wait
+
+Each key is an attempt counter, plus the dimension that can swap one in-flight query for another
+while it is still out — the second documented way in, and the one that does not need a person to tap
+anything:
+
+| Surface | Wait key |
+|---|---|
+| `BoardPage`, `HelpingBoardPage`, `ShowcasePage`, `RoutineTodayPage` | member + attempt |
+| `AgendaPage` | scope (`mine` / the household's week) + attempt |
+| `CalendarWeekPage` | week anchor + attempt |
+| `EventDetailPage` | entry id + attempt |
+| `ListDetailPage` | list id + attempt |
+| `ListsPage` | attempt |
+| `MemberPresentationContext` | member + attempt, counted **inside `refresh`** — that is the one door every consumer's recovery control comes back through |
+
+### The parent home was lying, and one blocked route was enough
+
+`ParentHomePage` was recorded as *BLANK today, latent* — honest only because all three inputs fail
+together. **Staged, and the latent case is real and worse than the note predicted.**
+
+With **only** `/api/notifications/inbox/count-for-member` blocked, signed in as Pappa, Norwegian:
+the money row drew **75 kr** with both members and their oldest unsettled dates, exactly as on a
+healthy server; the **«Venter i innboksen — 42 varsler venter.» row and the badge on the Home pill
+both vanished**; and there was **no spinner, no notice and no error anywhere on the page**. Still
+that way at t+16 s. A parent reads it as an empty inbox. Forty-two notices were waiting.
+
+Two things had to be true at once, and each is defensible alone:
+
+- **The unread query lives in `AppShell`**, so the page received a number rather than a result, and
+  `unread.data?.count ?? 0` makes a dead query and an empty inbox the same number. `isLoading` was
+  `owed.isPerforming || tasks.isPerforming` and could not mention it.
+- ⚠️ **The screen's own rule — *a row with nothing in it is not drawn* — is correct and is what makes
+  the failure invisible.** Omitting empty rows is what stops the home being a demand with no off
+  switch; it also makes a query that never answered pixel-identical to a loop that is closed. **The
+  omit-empty design is what turns an outage into good news.** That is the sharpest form of this
+  record's own warning yet: not a dangerous default value, but a dangerous *layout rule*.
+
+`unreadHasAnswered` now travels beside the count, all three are watched through one `useQueryReach`,
+and the notice is drawn **beside** the rows rather than instead of them — a partial failure still has
+rows worth reading, and the honest sentence is "here is what I know, and one of these I could not ask
+about". The celebration is suppressed while `unreachable`: «Ingenting venter» / «Ingen penger å gi
+fra seg, ingen varsler, ingenting datert i dag eller før.» in the celebrate tone was reachable with
+**one** blocked route on a household that had nothing owed.
+
+### A spec was pinning it, exactly as one was on `MealWeekPage`
+
+`for_parentHomeState/when_building_the_home/and_nothing_at_all_is_waiting.ts` asserted:
+
+```ts
+describe('when building the home and no query has answered yet', () => {
+    const home = buildParentHome();
+    it('should be clear rather than throwing', () => expect(home.isClear).toBe(true));
+});
+```
+
+`isClear` is what `ParentHomeView` branches on to draw the celebration, so the spec said — in the one
+place a reviewer would look — that a home which has heard from nobody should be congratulated.
+
+⚠️ **The correction is not "assert the opposite", and that is what makes it worth recording.** The
+assertion is not false; it is **empty**. `isClear` is arithmetic about an array with nothing in it,
+not a verdict about the household, and `buildParentHome` is pure — it has no idea whether a query
+answered or defaulted, and **should not**. The distinction belongs one layer up, where the queries
+are. So the spec now pins the narrow true statement and names the dangerous reading rather than
+asserting it, and the refusal lives in the view.
+
+### The wedged server, staged for the first time
+
+Every outage staged by every previous pass made the fetch or the subscribe **reject**. A server that
+accepts the socket and never answers had never been produced, and it is the case the deadline is
+actually for.
+
+Produced with CDP `Fetch.requestPaused` and **no** matching `continueRequest` — the request is
+issued, the connection held, and no response, no error and no rejection ever arrives. It is a
+stronger failure than a rejection: `useQuery`'s `await performer(…)` never settles, so **not even its
+`catch` runs**, and `isPerforming` stays true because nothing ever writes the state again.
+
+Board queries wedged, signed in as Emily, Norwegian, kiosk:
+
+| t | What she saw |
+|---|---|
+| t+3 s | «Et øyeblikk …» |
+| t+9 s | «Tavla får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.» + *Prøv igjen* |
+| t+20 s | unchanged |
+| t+45 s | unchanged, three requests still held open, never answered, never failed |
+
+**The deadline is the only thing that ends it** — forty-five seconds in, nothing underneath had
+timed out, and zero exceptions were thrown. Behaviour is indistinguishable from the rejection case,
+which is the result worth having: the instrument does not care which shape the failure takes.
+
+### The 8-second deadline is still unmeasured, and now has one datum against it
+
+Healthy one-shot queries on this stack, `curl`, warm: **`board/for-member` 67 ms**,
+`rewards/queue/outstanding` **193 ms** — two orders of magnitude under the deadline.
+
+⚠️ **That is not grounds to change it and it is not the measurement that is missing.** It was taken
+over loopback on the development machine, not over the household's LAN from the wall tablet, and not
+under load. It bounds the false-alarm risk from below and says nothing about the upper tail, which is
+the half the number is defending against. **It stays 8 s, and it stays unmeasured**, now
+load-bearing on **eighteen** surfaces.
+
 ## The observable-query claim was stale, and four screens had already been rewritten for it
 
 ⚠️ **The second known issue turned out not to be "should these five become one decision". The premise
@@ -348,14 +475,24 @@ above and are the two cheapest left.
 
 **Four screens remain, and every one of them is a parent screen:**
 
-| Screen | Verdict from the third pass's survey |
-|---|---|
-| `Progression/Profile/FamilyPage.tsx` | **BLANK.** Every figure sits inside a `members.length > 0` gate, so the "Skyldig til sammen" total cannot be drawn as 0 kr. Permanent «Laster …» |
-| `Household/Members/HouseholdPage.tsx` | **BLANK.** The one field that would lie — a member's sign-in code as «Ingen kode» — is per row, and there are no rows |
-| `Rewards/Queue/PayoutQueuePage.tsx` | **BLANK.** Both dangerous renders, a 0 kr grand total and «Alt som er tjent, er gjort opp», are already gated the right way round |
-| `Kitchen/Usually/UsuallyPage.tsx` | **BLANK.** All four lists choose their own spinner over «Ingenting her ennå» |
-| `ParentHomePage.tsx` | **BLANK today, latent.** Honest *only because all three of its inputs fail together*. Its design is "a row with nothing in it is not drawn", so a **partial** failure renders "nothing owed" and "nothing due" as the absence of rows, with no loading state anywhere — indistinguishable from a clear home. Worth doing for that reason rather than for the spinner |
-| `Household/Periods/Register/PeriodsPanel.tsx` | **BLANK.** `data?.periods` plus the `isPerforming` gate keep «Ingenting meldt inn» off the screen during a påske the household really declared |
+| Screen | Verdict from the third pass's survey | ✅ Opened by the fourth pass |
+|---|---|---|
+| `Progression/Profile/FamilyPage.tsx` | **BLANK.** Every figure sits inside a `members.length > 0` gate, so the "Skyldig til sammen" total cannot be drawn as 0 kr. Permanent «Laster …» | **Confirmed.** «Familien» / «Hvor alle står, sortert på rolle og navn.» over «Laster …», permanent at t+14 s. No total, no false empty |
+| `Household/Members/HouseholdPage.tsx` | **BLANK.** The one field that would lie — a member's sign-in code as «Ingen kode» — is per row, and there are no rows | **Confirmed**, as Mamma, ⚠️ **with the SSE hub blocked** — `AllMembers` is observable and rode straight past a block on `/api/household/members/listing/*`, drawing all three members during what looked like an outage. «Laster …», permanent |
+| `Rewards/Queue/PayoutQueuePage.tsx` | **BLANK.** Both dangerous renders, a 0 kr grand total and «Alt som er tjent, er gjort opp», are already gated the right way round | **Confirmed.** «Laster …» at t+14 s; the celebration never appears |
+| `Kitchen/Usually/UsuallyPage.tsx` | **BLANK.** All four lists choose their own spinner over «Ingenting her ennå» | **Confirmed** — four «Henter kjøkkenboka», no «Ingenting her ennå». See the correction below about its heading |
+| `ParentHomePage.tsx` | **BLANK today, latent.** Honest *only because all three of its inputs fail together* | ⚠️ **LIE, and worse than latent — see *The parent home was lying*.** Closed |
+| `Household/Periods/Register/PeriodsPanel.tsx` | **BLANK.** `data?.periods` plus the `isPerforming` gate keep «Ingenting meldt inn» off the screen during a påske the household really declared | **Confirmed.** «Henter periodene …» under a live «Meld fra om en periode» button, permanent |
+
+⚠️ **One claim about `UsuallyPage` was checked and does not hold, and the checking is the point.** A
+survey of these six reported that during an outage `BalanceToday`'s `{}` default falls through to
+the browser clock and heads the card **«Det vi pleier å ha — Jul»** — Christmas, on 11 August — and
+offered it as an outage defect. The heading is real and was observed. **But it renders identically on
+a fully healthy server**, measured immediately afterwards on the same screen with nothing blocked. So
+it is not a query-default defect and nothing in this record's scope produces it; whatever
+`occasionInFocus` does on a summer date is a separate question for whoever owns `Kitchen/Usually`.
+**A wrong claim arrived attached to a correct and carefully-traced survey**, which is exactly the
+shape that gets believed — and it cost one baseline run to settle.
 
 ⚠️ **Do the four a child reaches first.** `InboxPage`, `NotificationSettingsPage` and `TaskBoardPage`
 are all `/house/*` and all `requires='member'`; `MemberPicker` is the sign-in screen, which is the
@@ -548,6 +685,32 @@ and `lang=en` in the same output are what gave it away. **A zero from a probe th
 application is the shape this record already warns about**, and it agreed with me, which is why it was
 nearly believed. Every count above was re-taken against a server confirmed by `/health/ready` first.
 
+## What the fourth pass verified, and how
+
+Its own stack and its own ports (`varde-a10a2af6`, app 5373, Chronicle 35373, Mongo 27373, OTLP
+4373, CDP 9373–9398 — ⚠️ **4417 was held again**, by the very block `.env.example`'s worked example
+prints, so that collision is not a one-off). Norwegian seeded into `localStorage` before the document
+runs; `document.documentElement.lang` read back **`nb-NO` on every observation below**.
+
+The instrument is the thing that was missing rather than the outage: a script that blocks the routes,
+waits for the notice, **taps *Prøv igjen* with the block still in place**, and then *times how long
+the notice takes to come back*. Presence was never the question — every previous pass saw the notice.
+The question is `0.0 s` against `~8 s`.
+
+| Claim | Evidence |
+|---|---|
+| **Positive control — the defect, on the unmodified build** | `BoardPage`, board+profile+preferences blocked: notice at **t+8.2 s**; tap; **the notice never cleared at all** (`cleared=false` 120 ms later) and was measured back at **t+0.0 s**. This is the defect observed rather than derived, and it was measured *by accident* — the bundle predated the edits by 94 seconds, which is what proves the harness was reading the old code |
+| **Positive control — on the fixed build, defect re-planted** | `waitKey` removed from `useQueryReach`'s dependency array and rebuilt: `RoutineTodayPage` and `HelpingBoardPage` both **`cleared=false`, notice back at t+0.0 s**. Edited back by hand; `git diff` on `useQueryReach.ts` **empty** afterwards |
+| All ten surfaces, tapped **during** the outage | every one: notice at t+8.1–8.2 s → tap → **`cleared=true`** → notice back at **t+7.9–8.1 s**. `BoardPage`, `HelpingBoardPage`, `ShowcasePage`, `RoutineTodayPage`, `AgendaPage`, `CalendarWeekPage`, `EventDetailPage`, `ListsPage`, `ListDetailPage`, the provider on `/progress` |
+| `HelpingBoardPage`, the tenth | `/parent/helping/<Emily>` as **Pappa**: «Tavla til Emily i dag» over «Får ikke kontakt med hjemmeserveren.» + *Prøv igjen*; tap during outage clears and returns at t+8.1 s |
+| **The parent home's partial failure** | **only** `count-for-member` blocked: money row 75 kr drawn normally, «42 varsler venter» row **and** the Home-pill badge both gone, **no spinner, no notice, no error**, permanent at t+16 s |
+| The parent home, fixed | same block: «Får ikke kontakt med hjemmeserveren.» + *Prøv igjen* **above** the money row, which still draws 75 kr. Tap during outage clears and returns at t+7.9 s |
+| **The wedged server** | `Fetch.requestPaused` with no `continueRequest`: «Et øyeblikk …» → notice at t+9 s → **unchanged at t+20 s and t+45 s**, three requests still held open. Nothing underneath ever timed out |
+| The five remaining screens, opened | see the table above — all five BLANK verdicts confirmed by running, none of them lies |
+| A claim from the survey that did not hold | `UsuallyPage`'s «— Jul» heading renders on a **healthy** server too. Not an outage defect |
+| No uncaught exceptions on any path | `Runtime.exceptionThrown` count **0** across every run above, control and fixed |
+| Gates | `yarn compile`, `yarn lint`, `yarn test`, `yarn build` — clean. **206 files / 1240 tests** |
+
 ## What is not verified
 
 - ~~**`Calendar/Events/Detail/EventDetailPage` and `Planning/Lists/Detail/ListDetailPage` were changed
@@ -587,15 +750,19 @@ nearly believed. Every count above was re-taken against a server confirmed by `/
   the notice comes back ~8 s later. That is a stronger signal than a stubbed hook would have been,
   and it is the only one there is.
 
-  ⚠️ **The eight surfaces closed by the first two passes were deliberately not retrofitted.** Each
-  needs its own answer to "what names this wait", and guessing on six screens I did not run would be
-  the drive-by this record already argues against. They are correct on the path that was verified —
-  tap after the outage lifts — and carry the defect on the path that was not.
+  ~~⚠️ **The eight surfaces closed by the first two passes were deliberately not retrofitted.**~~
+  ✅ **Closed by the fourth pass, and there were ten of them.** Each was given a key naming its own
+  wait and each was verified by tapping the control with the outage still on. The deferral was the
+  right call — every one needed its own answer, and three of the ten (`AgendaPage`'s scope,
+  `CalendarWeekPage`'s week anchor, the provider's `refresh`) would have been guessed wrong from
+  reading. ⚠️ The *count* was not right, and the note is kept because that is the lesson: it was a
+  count of a table in this file, and `HelpingBoardPage` had landed since.
 - **The stale-refresh path was observed on no screen.** `RoutineTodayView` draws
   `NoAnswerNotice stale` when a refresh dies with a day already on screen, and `routineDayGate` has a
   spec for it, but no browser run produced a failed refetch over live data.
-- **The wedged-server case was not produced.** Every run here made `fetch` *reject*; a server that
-  accepts the socket and never answers is the case the deadline is really for, and it was not staged.
+- ~~**The wedged-server case was not produced.**~~ ✅ **Staged by the fourth pass** — held open 45
+  seconds with no timeout anywhere underneath, and the screen behaves exactly as it does under a
+  rejection. See *The wedged server, staged for the first time*.
 - **Not tested on the real tablet, and not as an installed PWA.** The installed app has no address
   bar, which is exactly why the in-page *Try again* exists — and that control has only been tapped in
   headless Chrome at 1280×800.
@@ -624,15 +791,36 @@ The third pass adds:
   `reconnectQueries`, which is proven to work on the picker, but it was not clicked on the planner.
 - **`NotificationSettingsPage`'s recovery was not tapped either** — the notice and both `unanswered`
   lines were observed, the refetch was not.
-- **The wedged-server case is still not produced**, on any screen, by any pass. Every outage here made
-  `fetch` or the SSE subscribe *reject*. A server that accepts the socket and never answers is what
-  the deadline is really for and it has never been staged.
+- ~~**The wedged-server case is still not produced.**~~ ✅ **Closed by the fourth pass.**
 - **`useQueryReach`'s `waitKey` has no unit spec**, because the suite has no renderer. See above.
 - **Nothing was seen on a phone width, on a real tablet, as an installed PWA, or with a screen
   reader.** Every observation was headless Chrome at 1280×800, kiosk surface.
 - **Emily's PIN was cleared and restored through the real command** to stage the code-less case. The
   household is back as it was — `requiresPin: true` — but her lockout counter carries one deliberate
   wrong-PIN attempt from the regression check.
+
+The fourth pass adds:
+
+- **The stale-refresh path is still observed on no screen.** Unchanged from the third pass: every run
+  here reloaded into the outage, so what was measured is a first fetch failing, never a refetch dying
+  over data already on screen. `NoAnswerNotice stale` has still never been seen.
+- **`waitKey` still has no unit spec** — no renderer in the suite — and now covers eighteen surfaces.
+  It is verified by outage only, which is a stronger signal but a slower one, and nothing in the four
+  gates would catch a nineteenth surface built without one.
+- ⚠️ **The member-switch half of `waitKey` was still not staged**, on any surface, by any pass. Every
+  key added here carries a member/scope/anchor dimension *by argument*: the retry half was measured
+  and the switch half was reasoned. It is the same asymmetry that hid the retry defect for three
+  passes — the untested ordering — and it is now written into ten call sites.
+- **The five BLANK screens were opened but not retried.** None of them has a recovery control to tap;
+  that is what "still open" means for them. They stall honestly and remain unbounded.
+- **No `/parent/*` recovery was tapped except the parent home's.** `MealPlannerPage`'s and
+  `NotificationSettingsPage`'s remain untapped, as the third pass left them.
+- **Nothing was seen on a phone width, on a real tablet, as an installed PWA, or with a screen
+  reader.** Every observation was headless Chrome at 1280×800, kiosk surface. Unchanged from three
+  passes.
+- **`dotnet build` and `dotnet test` were not run** — nothing here touches a `.cs` file.
+- **The household is as it was found.** No command was executed against it by this pass; the only
+  writes were `POST /api/identity/sign-in` for Emily, Pappa and Mamma.
 
 **Done when:** every screen that can hold a person on a loading state has a bounded one — a named
 outcome and a control — and no screen reports an unanswered query as an empty result.

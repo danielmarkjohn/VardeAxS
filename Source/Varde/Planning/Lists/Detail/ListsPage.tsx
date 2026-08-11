@@ -41,14 +41,26 @@ export const ListsPage = () => {
      * (`queryReachState.ts`). This screen therefore looked better defended than every other one and
      * stalled exactly the same way. The deadline is the only instrument that reaches the case.
      */
-    const reach = useQueryReach(lists.isPerforming);
+    /*
+     * ⚠ The attempt counter is the wait key, and without it the *Try again* below is decorative
+     * during the only outage it is ever shown in: the tap re-performs a query that is still out, so
+     * `isPerforming` never goes false across it and the clock would still be holding the first
+     * wait — putting the notice back in the frame it was cleared.
+     */
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(lists.isPerforming, undefined, attempt);
+
+    const onTryAgain = () => {
+        setAttempt(previous => previous + 1);
+        void refresh();
+    };
 
     return (
         <ListsView
             summaries={summaries}
             loading={lists.isPerforming && summaries.length === 0}
             hasNoAnswer={reach === 'unreachable'}
-            onTryAgain={() => void refresh()}
+            onTryAgain={onTryAgain}
             problems={lists.exceptionMessages}
             onOpen={openList}
             onStartList={() => setStarting(true)}

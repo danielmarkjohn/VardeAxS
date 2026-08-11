@@ -355,9 +355,25 @@ export const BoardPage = () => {
      * with `isPerforming` stuck true, so the tablet shows a stale board that looks completely
      * current. That is the failure a child cannot see and would not think to doubt.
      */
+    /*
+     * ⚠ **The wait key, and why a *Try again* is useless without one.** Tapping the control below
+     * re-performs three queries that are still out, so `waitingOnTheHouse` never goes false across
+     * the tap — and without a key naming *which* wait this is, `useQueryReach` would still be
+     * holding the first wait's elapsed time and would redraw the notice in the frame it was cleared.
+     * The member belongs in the key for the same reason one layer along: the board's queries re-key
+     * on her, so a switch mid-flight would hand the incoming child the outgoing one's clock.
+     *
+     * Every *Try again* on this screen was verified by tapping it **after** the outage lifted, which
+     * is the one ordering in which the query answers and this path is never taken.
+     */
     const waitingOnTheHouse =
         board.isPerforming || !hasLoaded(profile.data) || !shapeSettled;
-    const reach = useQueryReach(waitingOnTheHouse);
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(
+        waitingOnTheHouse,
+        undefined,
+        `${memberKey}:${attempt}`
+    );
 
     /*
      * Whether the board query has ever come back for THIS member.
@@ -384,6 +400,7 @@ export const BoardPage = () => {
      * kitchen. All three go together, because a board without a profile is a header of `undefined`.
      */
     const onTryAgain = useCallback(() => {
+        setAttempt(previous => previous + 1);
         void Promise.all([
             refresh.current.board({ memberId }),
             refresh.current.profile({ memberId }),

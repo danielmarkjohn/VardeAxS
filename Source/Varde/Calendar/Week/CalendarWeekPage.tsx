@@ -87,7 +87,17 @@ export const CalendarWeekPage = () => {
         if (next) setAnchor(next);
     };
 
+    /*
+     * Which wait the deadline is measuring. A *Try again* tapped while the house is still down
+     * re-performs a query that is still out, so `waiting` never goes false across the tap and the
+     * clock would otherwise still hold the wait she was trying to end. The week anchor is in the key
+     * beside it because paging to another week swaps one in-flight query for another — the incoming
+     * week would inherit the outgoing week's elapsed time and be born past its own deadline.
+     */
+    const [attempt, setAttempt] = useState(0);
+
     const reload = async () => {
+        setAttempt(previous => previous + 1);
         // The snapshot query behind the grid does not refresh itself, so a newly scheduled entry
         // only appears if this asks for it. Whichever of the two is live is the one to ask.
         if (anchor) {
@@ -107,7 +117,11 @@ export const CalendarWeekPage = () => {
      * what it could not do is stop the screen promising an answer that is not coming.
      */
     const waiting = !hasArrived && week.isPerforming;
-    const reach = useQueryReach(waiting);
+    const reach = useQueryReach(
+        waiting,
+        undefined,
+        `${anchor ? toIsoDate(anchor) : 'this-week'}:${attempt}`
+    );
 
     if (reach === 'unreachable' && !hasArrived) {
         return <NoAnswerScreen surface={surface} onTryAgain={() => void reload()} />;

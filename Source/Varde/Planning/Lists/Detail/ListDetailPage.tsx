@@ -99,8 +99,17 @@ export const ListDetailPage = () => {
     const performRefresh = useRef(refresh);
     performRefresh.current = refresh;
 
+    /*
+     * Which wait this is, for `useQueryReach`. The list id alone is not enough: a *Try again* tapped
+     * while the house is still down re-performs a query that is still out, so `isPerforming` never
+     * goes false across the tap and the deadline would still be measuring the wait she was trying to
+     * end. Bumped by every reload, because each one begins a wait of its own.
+     */
+    const [attempt, setAttempt] = useState(0);
+
     const reload = useCallback(async () => {
         if (!isRealId) return;
+        setAttempt(previous => previous + 1);
         setOverrides({});
         await performRefresh.current({ listId: Guid.parse(listId!) });
     }, [isRealId, listId]);
@@ -218,7 +227,7 @@ export const ListDetailPage = () => {
      * So the deadline and the third sentence land together. Not-found is a server answer and stays
      * exactly where it was, said only when the server has actually answered.
      */
-    const reach = useQueryReach(list.isPerforming);
+    const reach = useQueryReach(list.isPerforming, undefined, `${listId ?? ''}:${attempt}`);
 
     if (!hasLoaded(list.data)) {
         if (reach === 'unreachable') {

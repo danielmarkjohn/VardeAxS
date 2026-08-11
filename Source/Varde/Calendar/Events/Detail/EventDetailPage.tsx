@@ -112,16 +112,27 @@ export const EventDetailPage = () => {
      * Falling through instead would draw the *entry does not exist* screen over an entry that does,
      * which is the worse of the two failures: it is checkable, wrong, and about the household's own
      * data. Only the server may say that, and only once it has said something.
+     *
+     * ⚠ **And the wait key is what makes the *Try again* below work while the house is still down.**
+     * The tap re-performs a query that is still out, so the expression never goes false across it and
+     * the deadline would still be measuring the wait she tapped to end — putting the notice back in
+     * the frame it was cleared. The entry id rides beside the attempt because moving from one entry
+     * to another swaps one in-flight query for another.
      */
-    const reach = useQueryReach(isReadable && !view.exists && detail.isPerforming);
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(
+        isReadable && !view.exists && detail.isPerforming,
+        undefined,
+        `${eventId ?? ''}:${attempt}`
+    );
+
+    const onTryAgain = () => {
+        setAttempt(previous => previous + 1);
+        void refresh.current({ calendarEvent });
+    };
 
     if (isReadable && !view.exists && reach === 'unreachable') {
-        return (
-            <NoAnswerScreen
-                surface={surface}
-                onTryAgain={() => void refresh.current({ calendarEvent })}
-            />
-        );
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
     }
 
     if (isReadable && !view.exists && detail.isPerforming) {

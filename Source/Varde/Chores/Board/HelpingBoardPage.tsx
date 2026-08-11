@@ -157,7 +157,15 @@ const HelpingBoardFor = ({
     if (!board.isPerforming) answeredFor.current = memberKey;
     const boardHasAnswered = answeredFor.current === memberKey;
 
-    const reach = useQueryReach(board.isPerforming);
+    /*
+     * ⚠ The wait key is what makes the *Try again* below work while the house is still down. The tap
+     * re-performs a query that is still out, so `board.isPerforming` never goes false across it, and
+     * without a key naming this wait the notice would redraw in the frame it was cleared. The member
+     * is in the key beside the attempt because this screen is switched from one child to another
+     * without unmounting — `memberKey` is the same value the answered-for ref keys on.
+     */
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(board.isPerforming, undefined, `${memberKey}:${attempt}`);
 
     /*
      * ── «Ikke i dag», on her behalf ──────────────────────────────────────────────────────────────
@@ -249,6 +257,7 @@ const HelpingBoardFor = ({
     );
 
     const onTryAgain = useCallback(() => {
+        setAttempt(previous => previous + 1);
         void refresh.current({ memberId });
     }, [memberId]);
 
