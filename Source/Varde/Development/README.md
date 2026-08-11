@@ -62,12 +62,18 @@ Two and a half weeks of completions, replayed one day at a time. Where she lands
 | | |
 |---|---|
 | Experience | 510 → **level 6** (level 6 starts at 400, level 7 at 528) |
-| Progress through the level | 110 of 128 xp, about 55 % of the bar |
+| Progress through the level | 110 of 128 xp, about **86 %** of the bar |
 | Streak | **15 days** — "Pusse tenner" runs unbroken from fifteen days ago to today |
 | Earned | 105 kr (7 × 10 + 3 × 5 + 2 × 10) |
 | Settled by Pappa | 25 kr |
 | Claimed — "Filmkveld med popcorn" | 25 kr |
 | **Still owed** | **55 kr**, with a populated payout queue |
+
+⚠️ The progress row read *"about 55 %"* until it was checked. 110 of 128 is 86 %, and 55 is the
+number in the **Still owed** row two lines below — the likeliest origin, and the reason it read as
+plausible for as long as it did. A row that states its own numerator and denominator can be settled
+with one division, which makes a wrong percentage beside them the cheapest error in this file to
+find and the easiest to keep believing.
 
 Two details that are easy to undo by accident and worth keeping:
 
@@ -94,9 +100,16 @@ matters.
 | Velge middag på lørdag | Experience | 20 kr | 3 | anyone |
 | LEGO-sett | SavingsGoal | 300 kr | 5 | Emily |
 
-The LEGO-sett sits at about 18 % of Emily's balance and that is the honest shape of it — it is meant
-to cost roughly three months of oppdrag, because the weeks of saving are the only part of this model
-that teaches anything about money.
+The LEGO-sett renders as a **35 %** bar — 300 kr against the 105 kr Emily has *earned* — and that is
+the honest shape of it, because it is meant to cost roughly three months of oppdrag and the weeks of
+saving are the only part of this model that teaches anything about money.
+
+⚠️ This said *"about 18 % of Emily's balance"*, which was the pre-D14 reading. The saving bar is
+drawn from `MemberStanding.TotalEarned`, not from `Owed()` — see `ShowcaseEntry.ProgressTowards`,
+which exists precisely so that a parent settling up cannot make a child's savings bar shrink. Her
+55 kr balance is still correct (105 earned − 25 settled − 25 claimed) and 55/300 really is 18 %, so
+the arithmetic was sound and the *quantity* was the wrong one. That is what let it survive being
+read: a stale number checks out against itself.
 
 ### Kitchen
 
@@ -142,7 +155,14 @@ worth of content on it without any of them knowing about each other.
 
 `Notifications/` was under active development when this was written, so nothing here drives its
 commands directly — notifications raised as reactions to the seeded chores and rewards will still
-appear. There is no `Routines/` module in the tree.
+appear. That is still true: `HouseholdSeeder.cs` names no notification command.
+
+⚠️ This paragraph also said *"There is no `Routines/` module in the tree."* **There is**, with ten
+slices, and this very file has described the two seeded routines under *Routines* above since before
+the claim was last read — `HouseholdSeeder.SeedRoutines` drives `Routines/Define` and
+`Routines/AddStep` directly. A document that contradicts itself two screens apart is the clearest
+possible case for the rule that an absence is the claim most likely to expire: the section describing
+the thing was added, and the sentence denying it was never revisited.
 
 ## How it works, and why it is shaped this way
 

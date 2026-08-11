@@ -343,9 +343,18 @@ public static class SeedContent
     /// three are here: a cash-out that the catalogue does not price, three experiences that cost
     /// roughly a week's oppdrag each, and a savings goal that costs about three months of them.
     /// <para>
-    /// The LEGO-sett is deliberately far out of reach and reserved for Emily. At 300 kr against her
-    /// 55 kr balance it renders as an eighteen-per-cent bar, which is the honest shape of the only
-    /// part of this model that teaches anything about money — the weeks of saving.
+    /// The LEGO-sett is deliberately far out of reach and reserved for Emily. At 300 kr against the
+    /// 105 kr she has earned it renders as a <b>thirty-five-per-cent</b> bar, which is the honest
+    /// shape of the only part of this model that teaches anything about money — the weeks of saving.
+    /// <para>
+    /// ⚠️ This paragraph said <i>"against her 55 kr balance … an eighteen-per-cent bar"</i>, and both
+    /// halves were pre-D14. The bar is drawn from <c>MemberStanding.TotalEarned</c>, not from
+    /// <c>Owed()</c> — see <c>ShowcaseEntry.ProgressTowards</c>, which exists so that a parent
+    /// settling up cannot make a child's savings bar shrink. 55 kr is still the right balance
+    /// (105 earned, 25 settled, 25 claimed), so the arithmetic was sound and the quantity was wrong;
+    /// that is what made it survive a rename and two readings. The correction is kept visible because
+    /// a number is the cheapest kind of claim to check and the easiest to keep believing.
+    /// </para>
     /// </para>
     /// </remarks>
     public static readonly IReadOnlyList<SeedReward> Rewards =

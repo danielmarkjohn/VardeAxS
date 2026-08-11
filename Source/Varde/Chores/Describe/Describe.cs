@@ -46,12 +46,25 @@ namespace Varde.Chores.Describe;
 /// rationale is a fourth sentence of the same kind, spoken to a reader, rather than a term of the
 /// contract like the price or the weekday mask.
 /// <para>
-/// The second argument settles it. <b>There is no command in this tree that edits a chore's
-/// definition</b> — no rename, no re-price, no reschedule. A field on <c>Define</c> can be answered
-/// once, at creation, and never again, so a parent who wants to add a reason to a chore that already
-/// exists would have to retire it and define a new one, losing the connection to everything already
-/// completed against it. A reason a household thinks of on the third argument about the dishwasher has
-/// to be addable on the third argument about the dishwasher.
+/// ⚠️ <b>The second argument used to settle it, and its premise has since expired.</b> It read:
+/// <i>there is no command in this tree that edits a chore's definition — no rename, no re-price, no
+/// reschedule</i>, so a field on <c>Define</c> could be answered once, at creation, and never again.
+/// <c>Chores/Amend</c> now does exactly that, restating the title, reward, experience, weekday mask,
+/// unlock level, assignee and shared-work flag. The expired premise is recorded rather than deleted,
+/// because the decay is the lesson: an absence is the claim most likely to go stale, since building
+/// the missing command is precisely what a later reader does.
+/// </para>
+/// <para>
+/// <b>The conclusion survives, on ground the premise never rested on.</b> <c>Amend</c> carries seven
+/// of <c>ChoreDefined</c>'s eight terms and deliberately carries no description — it says so in as
+/// many words, because two commands writing one read model is a merge conflict waiting for a slow
+/// network. A rationale on <c>Define</c> would therefore sit on <c>ChoreDefinition</c>, the very
+/// record <c>Amend</c> revises, and would still be the one field on it nobody could revise: reaching
+/// it would mean giving <c>Amend</c> a description property, which is the thing <c>Amend</c> refused.
+/// Retire-and-redefine would still be the only route, still severing the connection to everything
+/// already completed against the chore. A reason a household thinks of on the third argument about
+/// the dishwasher still has to be addable on the third argument about the dishwasher, and
+/// <c>Describe</c> is still the only command that can do it.
 /// </para>
 /// </para>
 /// <para>
