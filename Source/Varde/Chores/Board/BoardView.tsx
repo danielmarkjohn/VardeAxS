@@ -22,14 +22,31 @@ import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/Per
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
 import type { BoardCard, BoardGroups, ChoreGuidance } from './boardState';
-import { boardChrome, isBoardBare, isDayComplete, totalsFor } from './boardState';
+import { boardChrome, guidanceIsOpen, isBoardBare, isDayComplete, totalsFor } from './boardState';
 
 /** Props for {@link BoardView}. */
 export interface BoardViewProps {
     /** The member's standing — everything above the fold comes from here. */
     profile: MemberProfile;
-    /** Today's chores, already sorted into bands by `buildBoard`. */
+    /** Today's chores, already sorted into bands by `buildBoard` and cut to her cap by `capBoard`. */
     groups: BoardGroups;
+    /**
+     * Whether there is more of today's board than is being drawn.
+     *
+     * ⚠ A boolean, and it must stay one. The control it draws says that the board continues and
+     * never how far — a number there is «du har 4 igjen», which is a backlog, and this board has
+     * none. See `capBoard`.
+     */
+    hasMore: boolean;
+    /** Called when the member asks for the rest of today's board. */
+    onShowEverything: () => void;
+    /**
+     * Whether a card's disclosure starts open, from the member's own `StepVisibility`.
+     *
+     * Only `Always` sets this. `Never` never reaches the browser at all — the server sends no steps
+     * — and `OnTap` is the default a card has always had.
+     */
+    guidanceOpensByDefault: boolean;
     /** Which surface this is being drawn on. Only the sizes differ; the layout does not. */
     surface: SurfaceMode;
     /** Play the level-badge pop and show the "Level 7!" line. */
@@ -79,6 +96,9 @@ export interface BoardViewProps {
 export const BoardView = ({
     profile,
     groups,
+    hasMore,
+    onShowEverything,
+    guidanceOpensByDefault,
     surface,
     levellingUp,
     onComplete,
@@ -151,6 +171,7 @@ export const BoardView = ({
                 card={card}
                 kiosk={kiosk}
                 buttonSize={buttonSize}
+                opensByDefault={guidanceOpensByDefault}
                 onDecline={onDecline}
             >
                 {renderChore(card)}
@@ -298,6 +319,26 @@ export const BoardView = ({
 
                 {groups.due.map(renderCard)}
 
+                {/* The rest of today's board, for a member who capped it. Drawn under the work she
+                    asked for and above the done divider, so it reads as the board continuing rather
+                    than as a section of its own.
+
+                    ⚠ It says how, never how much. No count, no badge, no "4 more" in the label or in
+                    the accessible name — a number here is a backlog, and `Board.cs` computes the day
+                    fresh every morning precisely so that there is never one to report. Secondary
+                    rather than ghost: this is an ordinary way to see the board, not an apology. */}
+                {hasMore && (
+                    <Button
+                        variant='secondary'
+                        size={buttonSize}
+                        iconLeft='chevron-down'
+                        onClick={onShowEverything}
+                        className='self-center'
+                    >
+                        {strings.chores.boardSettings.showEverything}
+                    </Button>
+                )}
+
                 {groups.done.length > 0 && (
                     <>
                         <Divider label={strings.chores.board.doneToday} />
@@ -353,6 +394,8 @@ interface CardWithAnswersProps {
     kiosk: boolean;
     /** The tap size every control on this surface uses. */
     buttonSize: 'child' | 'kiosk';
+    /** Whether the disclosure starts open, from the member's own `StepVisibility`. */
+    opensByDefault: boolean;
     /** Called when the member says «Ikke i dag» about this chore. */
     onDecline: (card: BoardCard) => void;
     /** The `ChoreCard` itself. */
@@ -396,7 +439,14 @@ interface CardWithAnswersProps {
  * Cheapest mistake nearest the mistake. It is the same argument the decline's own placement is
  * made from, carried one step further, rather than a competing one.
  */
-const CardWithAnswers = ({ card, kiosk, buttonSize, onDecline, children }: CardWithAnswersProps) => {
+const CardWithAnswers = ({
+    card,
+    kiosk,
+    buttonSize,
+    opensByDefault,
+    onDecline,
+    children,
+}: CardWithAnswersProps) => {
     /*
      * Open state lives here, and nowhere else. It is deliberately NOT hoisted into `BoardPage`
      * beside the completion signals and it is deliberately not stored: §3.2 asks for hidden by
@@ -404,8 +454,14 @@ const CardWithAnswers = ({ card, kiosk, buttonSize, onDecline, children }: CardW
      * belongs to one card for the length of one visit is exactly what a local `useState` is, and
      * anything with a longer life would have to be deliberately reset — which is the version that
      * eventually is not.
+     *
+     * ⚠ It holds "what she did to this card", not "whether it is open" — `undefined` until she taps
+     * — and the difference is what lets `StepVisibility.Always` work. Seeding the state with the
+     * preference instead would read it on the first render, which is before the query answers, and
+     * every card would stay shut for the one member who asked for them open. See `guidanceIsOpen`.
      */
-    const [open, setOpen] = useState(false);
+    const [toggled, setToggled] = useState<boolean | undefined>(undefined);
+    const open = guidanceIsOpen(toggled, opensByDefault);
     const panelId = useId();
 
     return (
@@ -428,7 +484,7 @@ const CardWithAnswers = ({ card, kiosk, buttonSize, onDecline, children }: CardW
                             // the only two chevrons the icon set has. `aria-expanded` is what
                             // actually carries it; the chevron is for everybody else.
                             iconLeft={open ? 'chevron-down' : 'chevron-right'}
-                            onClick={() => setOpen(wasOpen => !wasOpen)}
+                            onClick={() => setToggled(!open)}
                             aria-expanded={open}
                             aria-controls={panelId}
                             aria-label={format(strings.chores.board.guidance.openAction, {

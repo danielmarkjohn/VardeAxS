@@ -154,6 +154,76 @@ const chores = {
             doneHeading: 'Ferdig når',
         },
     },
+
+    /*
+     * ── Hvordan tavla hennes ser ut ──────────────────────────────────────────────────────────────
+     *
+     * Hele begrunnelsen står i `en/chores.ts`. Kort: to innstillinger som bestemmer hvor mye av
+     * dagen som står på skjermen og hvor mye et kort sier, pluss den ene knappen på tavla som følger
+     * av dem.
+     *
+     * ⚠ Ingenting her sier hvor mye arbeid det er. Ingen «4 igjen», ingen «du har» — tavla har ingen
+     * restanse å telle, for morgendagens regnes ut på nytt fra ukedagsmasken.
+     */
+    boardSettings: {
+        /** Over panelet, i førsteperson — det er hennes tavle. Se den engelske kommentaren. */
+        heading: 'Tavla mi',
+        /**
+         * Under overskriften, og den andre setninga er den som bærer.
+         *
+         * ⚠ «gir deg», ikke «du får». Alt i panelet er utseende, og det må stå tydelig: den som
+         * mistenker at færre kort koster henne noe, lar det stå nettopp den dagen hun trengte det.
+         */
+        hint: 'Dette endrer hvordan tavla ser ut. Ingenting her endrer hva en oppgave gir deg.',
+
+        steps: {
+            /** Ledeteksten, som også er navnet skjermleseren sier. Se den engelske kommentaren. */
+            label: 'Når kortet viser meg mer',
+            /** Panelet ligger allerede nede på hvert kort. */
+            always: 'Alltid åpent',
+            /** Standardvalget: skjult til hun trykker, og lukket igjen til neste gang. */
+            onTap: 'Når jeg spør',
+            /**
+             * Stegene sendes ikke i det hele tatt — `Board.cs` dropper dem på serveren.
+             *
+             * ⚠ «Ikke i det hele tatt», ikke «Av». Dette er svaret til den som opplever fem linjer
+             * som fem krav der det var ett, og det skal leses som et vanlig «nei takk».
+             */
+            never: 'Ikke i det hele tatt',
+            /**
+             * ⚠ Siste setning er ikke til å stryke — se den engelske kommentaren. «Kan» og ikke
+             * «skal»: modalverbet er der dette avgjøres på norsk, akkurat som i `stepsHeading`.
+             */
+            description:
+                'Stegene kan ligge åpne, vente til du spør, eller være helt av. Oppgaven er ett trykk fra ferdig uansett hva du velger.',
+        },
+
+        cap: {
+            /** Ledeteksten, som også er navnet skjermleseren sier. */
+            label: 'Hvor mange kort om gangen',
+            /** Ett kort. Svaret for en dag da selve tavla er kravet. */
+            one: '1',
+            /** Tre. */
+            three: '3',
+            /** Seks — det alle starter med, og det `BoardCap.Default` lagrer. */
+            six: '6',
+            /** Så mange som står for tur, altså `BoardCap.All`. */
+            all: 'Alle',
+            /**
+             * ⚠ Sier hva grensa *ikke* gjør — se den engelske kommentaren. Den som velger «1» må
+             * kunne se at hun ikke nettopp kastet fem oppgaver.
+             */
+            description: 'Resten av dagen er der fortsatt. Ett trykk viser den.',
+        },
+
+        /**
+         * Knappen nederst på en tavle med grense.
+         *
+         * ⚠ Aldri et tall — se den engelske kommentaren. «Resten», ikke «resten av oppgavene dine»:
+         * det er tavla som fortsetter, ikke en liste over noe hun skylder.
+         */
+        showEverything: 'Vis resten',
+    },
 } as const;
 
 export default chores;

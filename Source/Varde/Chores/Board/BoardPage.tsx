@@ -7,13 +7,19 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import {
+    capInForce,
+    opensStepsByDefault,
+} from '../../Household/Members/Preferences/boardShapingState';
+import { hasResolved } from '../../Household/Members/Preferences/memberPreferencesState';
+import { ForMember as PreferencesForMember } from '../../Household/Members/Preferences/Preferences';
 import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
 import { hasLoaded } from '../../Progression/Profile/profileState';
 import { Complete, type ChoreCompleted } from '../Complete/Complete';
 import { Decline, type ChoreSetAsideForToday } from '../Decline/Decline';
 import { ForMember as BoardForMember } from './Board';
-import { buildBoard, type BoardCard, type BoardSignals } from './boardState';
+import { buildBoard, capBoard, type BoardCard, type BoardSignals } from './boardState';
 import { BoardView } from './BoardView';
 
 /*
@@ -100,6 +106,19 @@ export const BoardPage = () => {
     const memberId = member.memberId;
     const [board, refreshBoard] = BoardForMember.use({ memberId });
     const [profile, refreshProfile] = ProfileForMember.use({ memberId });
+
+    /*
+     * ⚠ The one call to this query on this screen, and it has to stay the one. Two components
+     * calling a generated query class on the same page leave one of them holding the default value,
+     * and the default here is `{}` — a board that would then draw six cards to somebody who asked
+     * for one. `MemberPreferencesCard` calls it too, but on the profile screen, not this one.
+     *
+     * `Steps` is already half-answered before it arrives: `Board.cs` never sends the steps at all
+     * for `StepVisibility.Never`, so what is left for this screen is whether a card starts open.
+     * `BoardCap` is answered entirely here — see `capBoard` for why that one has to be in the
+     * browser when its neighbours are on the server.
+     */
+    const [preferences] = PreferencesForMember.use({ memberId });
     const [complete] = Complete.use();
 
     /*
@@ -115,6 +134,16 @@ export const BoardPage = () => {
     const [signals, setSignals] = useState<BoardSignals>({});
     const [levellingUp, setLevellingUp] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
+
+    /*
+     * Whether she has asked for the rest of the board on this visit.
+     *
+     * Screen state and nothing longer, exactly like a card's disclosure: a cap is a decision taken
+     * in advance about how much of the day to look at, so the board she comes back to is the one she
+     * asked for rather than the one she happened to unfold last time. Nothing is lost by it — the
+     * control that unfolds it is always in the same place.
+     */
+    const [showingEverything, setShowingEverything] = useState(false);
 
     /*
      * `useQuery` hands back a fresh `perform` closure on every render, so it is held in a ref rather
@@ -151,6 +180,7 @@ export const BoardPage = () => {
         setSignals({});
         setError(undefined);
         setLevellingUp(false);
+        setShowingEverything(false);
         shownLevel.current = undefined;
     }, [memberKey]);
 
@@ -279,7 +309,23 @@ export const BoardPage = () => {
 
     const groups = useMemo(() => buildBoard(board.data, signals), [board.data, signals]);
 
-    if (!hasLoaded(profile.data)) {
+    const shape = preferences.data;
+    const drawn = useMemo(
+        () => capBoard(groups, capInForce(shape.boardCap), showingEverything),
+        [groups, shape.boardCap, showingEverything]
+    );
+
+    /*
+     * ⚠ Drawn only once her own answers are in hand, and the condition is deliberately not
+     * `hasResolved` alone. Waiting for a real record means a member who asked for one card never
+     * sees six of them flash past first — which is the one member for whom that is expensive. But a
+     * preferences query that came back refused would then hold the child's board on a loading state
+     * for good, so a query that has stopped performing lets the board through on the defaults. A
+     * board that is briefly wrong is recoverable; a board that never arrives is not.
+     */
+    const shapeSettled = hasResolved(shape) || !preferences.isPerforming;
+
+    if (!hasLoaded(profile.data) || !shapeSettled) {
         return (
             <PageShell variant={surface}>
                 <EmptyState
@@ -295,7 +341,10 @@ export const BoardPage = () => {
     return (
         <BoardView
             profile={profile.data}
-            groups={groups}
+            groups={drawn.groups}
+            hasMore={drawn.hasMore}
+            onShowEverything={() => setShowingEverything(true)}
+            guidanceOpensByDefault={opensStepsByDefault(shape.steps)}
             surface={surface}
             levellingUp={levellingUp}
             error={error}
