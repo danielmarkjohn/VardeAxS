@@ -25,6 +25,18 @@ namespace Varde.Progression.Profile;
 /// setting back on restores the exact figures.
 /// </para>
 /// <para>
+/// ⚠️ <b><see cref="ShowsMoneyWaiting"/> is honoured differently from those two, and the difference
+/// is an open household question rather than an inconsistency.</b> Levels and the streak govern
+/// <i>the game</i>, and a member who leaves the game leaves it on every screen in the house — a
+/// parent's overview included, where <c>FamilyView</c> reads her as opted out. <see cref="Owed"/> is
+/// not the game: it is money a parent still owes a child, and whether a member's own presentation
+/// choice may hide a debt from the person who owes it is a decision for the household rather than a
+/// composition detail. So the silence is applied by <see cref="Tally.AsSeenBy"/> and scoped to
+/// <b>the member reading her own profile</b>, while <see cref="Everyone"/> reports exactly what it
+/// reported before. The flag rides on every profile either way, so the day that question is
+/// answered it is one branch in one view.
+/// </para>
+/// <para>
 /// Note what is deliberately absent, and must stay absent: a completion rate, a percentage, an
 /// average per day, a history of streak lengths, and any trend at all about a person. A trend creates
 /// a baseline, a baseline creates a deviation, and a deviation gets used in an argument. It is also
@@ -50,6 +62,9 @@ namespace Varde.Progression.Profile;
 /// <param name="ShowsLevels">Whether this member is in the levelling game. False means the level and
 /// experience above are silences rather than figures.</param>
 /// <param name="ShowsStreak">Whether this member has taken the streak on. Off unless they did.</param>
+/// <param name="ShowsMoneyWaiting">Whether this member wants the money still owed to her on her own
+/// screens. Always the member's own answer, never a statement about who else may read the
+/// figure.</param>
 [ReadModel]
 public record MemberProfile(
     MemberId MemberId,
@@ -67,7 +82,8 @@ public record MemberProfile(
     RewardAmount TotalPaidOut,
     RewardAmount Owed,
     bool ShowsLevels,
-    bool ShowsStreak)
+    bool ShowsStreak,
+    bool ShowsMoneyWaiting)
 {
     /// <summary>
     /// Every member's standing, for the household overview.
@@ -75,6 +91,16 @@ public record MemberProfile(
     /// <param name="readModels">Reads members and their standings.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <returns>One profile per member.</returns>
+    /// <remarks>
+    /// ⚠️ <b>This query does not apply <see cref="Tally.AsSeenBy"/>, and that is a decision left
+    /// deliberately open rather than one taken here.</b> It composes the household's standings for
+    /// whoever is running the house, so it is the one place where <see cref="ShowsMoneyWaiting"/>
+    /// would stop being a member's answer about her own screen and start being a member's answer
+    /// about what a parent may see. <c>FamilyView</c> therefore keeps drawing every balance, and the
+    /// flag arrives beside it unread. Turning that around is a product decision — see the standing
+    /// record, <c>Planning/backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md</c> — and it
+    /// is one branch in <c>FamilyView</c> once somebody takes it.
+    /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<MemberProfile>> Everyone(IReadModels readModels, IHouseholdClock clock)
     {
@@ -115,12 +141,22 @@ public record MemberProfile(
     /// <param name="memberId">The member to look up.</param>
     /// <param name="readModels">Reads the member and their standing.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
+    /// <param name="session">Who is asking, which decides whether this is somebody's own screen.</param>
     /// <returns>The member's profile, or null when no such member exists.</returns>
+    /// <remarks>
+    /// The one query that composes a profile <i>for the person it is about</i> — the board header and
+    /// the progress screen both read it with the signed-in member's own id — so it is where
+    /// <see cref="Tally.AsSeenBy"/> belongs. Reading the viewer from <see cref="IMemberSession"/> and
+    /// not from <paramref name="memberId"/> is what keeps the rule honest: the parameter names whose
+    /// profile is wanted, and only the session can say whose eyes are on it. A parent opening a
+    /// child's profile through this query still sees what the household owes her.
+    /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<MemberProfile?> ForMember(
         MemberId memberId,
         IReadModels readModels,
-        IHouseholdClock clock)
+        IHouseholdClock clock,
+        IMemberSession session)
     {
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         if (member is null)
@@ -131,7 +167,8 @@ public record MemberProfile(
         var standing = await readModels.GetInstanceById<MemberStanding>(memberId.Value.ToString());
         var completionLog = await readModels.GetInstanceById<MemberCompletionLog>(memberId.Value.ToString());
         var preferences = await MemberPreferences.ForMember(memberId, readModels);
-        return Tally.For(member, standing, completionLog, preferences, clock.Today());
+        var profile = Tally.For(member, standing, completionLog, preferences, clock.Today());
+        return Tally.AsSeenBy(profile, session.MemberId);
     }
 }
 
@@ -207,6 +244,12 @@ public static class Tally
     /// the flag and prints the number shows a starting level, which is the harmless failure of the
     /// two available.
     /// </para>
+    /// <para>
+    /// <c>ShowMoneyWaiting</c> is carried through and <b>not</b> acted on here, which is the one place
+    /// this method departs from its own pattern. <see cref="AsSeenBy"/> owns that, because the answer
+    /// depends on who is reading rather than on who the profile is about, and that is not something a
+    /// composition of stored totals knows.
+    /// </para>
     /// </remarks>
     public static MemberProfile For(
         Member member,
@@ -240,6 +283,45 @@ public static class Tally
             standing?.TotalPaidOut ?? RewardAmount.Nothing,
             standing?.Owed() ?? RewardAmount.Nothing,
             preferences.ShowLevels,
-            preferences.ShowStreak);
+            preferences.ShowStreak,
+            preferences.ShowMoneyWaiting);
     }
+
+    /// <summary>
+    /// One member's profile as a particular person is allowed to see it.
+    /// </summary>
+    /// <param name="profile">The profile as composed, with every figure in it.</param>
+    /// <param name="viewer">The member doing the looking.</param>
+    /// <returns>The profile, with the money still owed silenced when its owner asked for that and is
+    /// the one reading it.</returns>
+    /// <remarks>
+    /// <b>A member's presentation choice governs her own screens.</b> That is the whole rule, and
+    /// splitting it out here rather than folding it into <see cref="For"/> is what makes it a thing a
+    /// spec can hold: <see cref="For"/> answers "what is true of this member", and this answers "what
+    /// of that may be drawn to this reader".
+    /// <para>
+    /// ⚠️ <b>What it deliberately does not decide.</b> A member's balance is not hidden from anybody
+    /// else by this — not from a parent, not from <c>Everyone</c>, not from the payout queue, which
+    /// reads <c>MemberStanding</c> directly and is untouched. Hiding a debt from the person who owes
+    /// it is a different setting from turning the app down, and the household has not been asked. So
+    /// the narrow rule ships and the wide one stays a question.
+    /// </para>
+    /// <para>
+    /// The figure is <b>zeroed rather than omitted</b>, for the reason <see cref="For"/> zeroes the
+    /// level: the shape has to be the same for every profile. <c>ShowsMoneyWaiting</c> is what tells
+    /// a reader the zero is a silence — a screen drawing the number without consulting the flag shows
+    /// nothing owed, which is the harmless failure of the two available, and the reason no caller may
+    /// read "she is owed nothing" off this without the flag beside it.
+    /// </para>
+    /// <para>
+    /// It cannot be used to compute a second balance: <c>Owed</c> is <i>earned − paid out −
+    /// claimed</i> on <c>MemberStanding</c> and nowhere else, and this drops a figure rather than
+    /// deriving one. <c>TotalEarned</c> and <c>TotalPaidOut</c> stay as they are — they are history,
+    /// settled and handed over, while the dashed figure is the one still pending.
+    /// </para>
+    /// </remarks>
+    public static MemberProfile AsSeenBy(MemberProfile profile, MemberId viewer) =>
+        profile.ShowsMoneyWaiting || profile.MemberId != viewer
+            ? profile
+            : profile with { Owed = RewardAmount.Nothing };
 }

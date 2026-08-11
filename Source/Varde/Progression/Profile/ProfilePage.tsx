@@ -26,7 +26,19 @@ import { buildBoard, totalsFor, type BoardCard } from '../../Chores/Board/boardS
 import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from './Profile';
-import { hasLoaded, levelProgressOf } from './profileState';
+import { figureTiles, hasLoaded, levelProgressOf } from './profileState';
+
+/**
+ * The row of figures, laid out for exactly the tiles this member asked for.
+ *
+ * Three literals rather than one interpolation: Tailwind scans source with a regex at build time, so
+ * a class name built at runtime is never emitted — while the element inspector shows it applied.
+ */
+const tileColumnsFor = (count: number): string => {
+    if (count === 4) return 'lg:grid-cols-4';
+    if (count === 3) return 'lg:grid-cols-3';
+    return 'lg:grid-cols-2';
+};
 
 /**
  * The child's progress screen — "look how far I have come".
@@ -43,7 +55,7 @@ export const ProfilePage = () => {
     const navigate = useNavigate();
 
     const memberId = member.memberId;
-    const [profile] = ProfileForMember.use({ memberId });
+    const [profile, refreshProfile] = ProfileForMember.use({ memberId });
     const [board] = BoardForMember.use({ memberId });
 
     const kiosk = surface === 'kiosk';
@@ -71,6 +83,7 @@ export const ProfilePage = () => {
     const progress = levelProgressOf(standing);
     const done = buildBoard(board.data).done;
     const totals = totalsFor(done);
+    const tiles = figureTiles(standing);
 
     return (
         <PageShell variant={shellVariant} contentClassName='gap-6'>
@@ -150,24 +163,31 @@ export const ProfilePage = () => {
              * never emitted while the inspector shows it applied — and it is branched at all
              * because three tiles in a four-column track leaves a hole where the streak would be,
              * which reads as something missing rather than something switched off.
+             *
+             * ⚠ Both optional tiles are gated on the member's own answer, never on the number. The
+             * server zeroes the streak and, for the member reading her own profile, the money she
+             * asked not to see — so a tile drawn from the value alone shows a cold flame and a
+             * dashed `0 kr`, which is the choice rendered as a deficit. `figureTiles` is the one
+             * place that decides, and it is specced.
              */}
-            <div
-                className={cn(
-                    'grid grid-cols-1 gap-4 sm:grid-cols-2',
-                    standing.showsStreak ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-                )}
-            >
-                {standing.showsStreak && (
+            <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2', tileColumnsFor(tiles.count))}>
+                {tiles.showsStreak && (
                     <StatTile label={strings.progression.profile.streak}>
                         <StreakFlame days={standing.streak} size={kiosk ? 'kiosk' : 'lg'} />
                     </StatTile>
                 )}
 
-                <StatTile label={strings.progression.profile.waiting}>
-                    {/* Dashed outline, always. The money has not moved and the screen must not
-                        suggest it has. */}
-                    <CoinAmount amount={standing.owed} tone='pending' size={kiosk ? 'kiosk' : 'xl'} />
-                </StatTile>
+                {tiles.showsWaiting && (
+                    <StatTile label={strings.progression.profile.waiting}>
+                        {/* Dashed outline, always. The money has not moved and the screen must not
+                            suggest it has. */}
+                        <CoinAmount
+                            amount={standing.owed}
+                            tone='pending'
+                            size={kiosk ? 'kiosk' : 'xl'}
+                        />
+                    </StatTile>
+                )}
 
                 <StatTile label={strings.progression.profile.earned}>
                     <CoinAmount amount={standing.totalEarned} tone='coin' size={kiosk ? 'xl' : 'lg'} />
@@ -218,7 +238,25 @@ export const ProfilePage = () => {
                  * progress finds it first, and the switches for the game sit beside it rather than
                  * in front of it.
                  */}
-                <MemberPreferencesCard memberId={memberId} />
+                {/*
+                 * ⚠ `onSaved` re-reads THIS page's profile, and the arguments are passed again.
+                 * `PerformQuery` hands whatever it is given straight to `queryInstance.perform`, so
+                 * a bare `refreshProfile()` re-performs a query whose required `memberId` is
+                 * undefined — no GET is issued, the result falls back to the generated `{}` default,
+                 * `hasLoaded` goes false and the whole screen drops to its loading state after a
+                 * save that succeeded. That exact shape cost this panel a day already; see the
+                 * remarks on `MemberPresentationContext.refresh`.
+                 *
+                 * Why it is needed at all: the switches govern figures composed by `MemberProfile`,
+                 * which is a different query from the preferences the card refreshes for itself. Off
+                 * this callback, the tile a member just switched off holds its value until she
+                 * navigates away and back — measured in a browser, the switch moved inside a second
+                 * while the coin above it stayed for five.
+                 */}
+                <MemberPreferencesCard
+                    memberId={memberId}
+                    onSaved={() => void refreshProfile({ memberId })}
+                />
             </div>
         </PageShell>
     );

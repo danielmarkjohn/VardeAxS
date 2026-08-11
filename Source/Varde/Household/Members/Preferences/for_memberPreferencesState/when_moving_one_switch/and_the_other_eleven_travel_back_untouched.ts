@@ -4,10 +4,11 @@ import { withGameSetting } from '../../memberPreferencesState';
 import { preferences } from '../given/preferences';
 
 /*
- * `Set` replaces the whole record rather than applying a delta, so a screen offering three switches
- * still posts all twelve dimensions. The nine it does not show have to arrive back exactly as they
+ * `Set` replaces the whole record rather than applying a delta, so a screen offering four switches
+ * still posts all twelve dimensions. The eight it does not show have to arrive back exactly as they
  * left, or a member's celebration tier, board cap and board order are silently reset the first time
- * she touches the streak — and nothing would tell her, because none of the nine is drawn anywhere.
+ * she touches the streak — and nothing would tell her, because most of them are drawn nowhere near
+ * this panel.
  */
 describe('when moving one switch and the other eleven travel back untouched', () => {
     const current = preferences({ showLevels: true, showStreak: false, showLockedWork: true });

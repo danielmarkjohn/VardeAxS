@@ -121,7 +121,20 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                         {f.waiting}
                     </dt>
                     <dd className='m-0'>
-                        {/* Dashed gold: earned, not yet handed over. Never "balance". */}
+                        {/*
+                         * Dashed gold: earned, not yet handed over. Never "balance".
+                         *
+                         * ⚠ `profile.showsMoneyWaiting` arrives here and is deliberately NOT read,
+                         * which is the one place on this card where a member's own answer is
+                         * ignored — the two rows above honour `showsLevels` and `showsStreak`. The
+                         * difference is that those govern the game, while this is money a parent
+                         * still owes a child, and whether her presentation choice may hide a debt
+                         * from the person who owes it is a household decision nobody has taken.
+                         * `MemberProfile.Everyone` does not silence the figure either, so this view
+                         * shows exactly what it showed before the setting gained a control. If that
+                         * decision is ever taken the other way, this is the branch that takes it —
+                         * and `waitingTotal` below has to follow, or the row and the total disagree.
+                         */}
                         <CoinAmount amount={profile.owed} tone='pending' size='sm' />
                     </dd>
                 </div>

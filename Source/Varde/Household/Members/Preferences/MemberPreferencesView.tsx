@@ -67,6 +67,8 @@ export const MemberPreferencesView = ({
                 return copy.streak;
             case 'comingSoon':
                 return copy.comingSoon;
+            case 'money':
+                return copy.money;
         }
     };
 

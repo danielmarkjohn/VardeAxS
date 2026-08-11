@@ -8,10 +8,10 @@ Found 2026-08-11 by the accessibility pass —
 [`../agent-reports/2026-08-11-can-everyone-actually-use-it.md`](../agent-reports/2026-08-11-can-everyone-actually-use-it.md).
 ⚠️ Established by reading and grepping; nothing here was verified by running the app.
 
-**Largely closed 2026-08-11 by two agents in one wave.** Nine of the twelve now have a control and a
-consumer. Three rows remain open and each is open for a different reason — see *Where this stands*.
-The original text is kept below, corrected in place rather than rewritten, because two of the things
-it got wrong are the interesting part.
+**Largely closed 2026-08-11 by three agents in one wave.** Ten of the twelve now have a control and a
+consumer. Three rows remain without one, and each is that way for a different reason — see *Where
+this stands*. The original text is kept below, corrected in place rather than rewritten, because
+three of the things it got wrong are the interesting part.
 
 ## Where this stands
 
@@ -21,10 +21,20 @@ it got wrong are the interesting part.
 | `Celebration` | ✅ `MemberPreferencesView`, *Finishing something* | ✅ `ChoreCard`, `LevelBadge`, `XpBar` via `data-celebration` |
 | `Motion` | ✅ `MemberPreferencesView`, *Movement* | ✅ everything, via `data-motion` and `tokens.css` §7 |
 | `Palette` | ✅ `MemberPreferencesView`, *Colours* | ✅ every `--home-*` chromatic token, via `data-palette` |
-| `Steps` · `BoardCap` · `BoardOrder` | ✅ the board-shaping section | ✅ `Board.cs` |
+| `Steps` · `BoardCap` | ✅ the board-shaping section | ✅ `Board.cs` |
+| `ShowMoneyWaiting` | ✅ **2026-08-11**, `MemberPreferencesView`, fourth row | ✅ `Tally.AsSeenBy` and `ProfilePage`, and the board header follows — see below, and read the question it leaves open |
+| `BoardOrder` | ❌ **and should not be built** — see below | ❌ |
 | `TimeDisplay` | ❌ **and deliberately so** | ❌ **cannot be built today** — see below |
-| `ShowMoneyWaiting` | ❌ | ❌ — the one genuinely open row |
 | `TickSteps` | ❌ | ❌ — probably belongs in the removed column |
+
+⚠️ **The `BoardOrder` row above used to read `Steps · BoardCap · BoardOrder | ✅ the board-shaping
+section | ✅ Board.cs`, and it was wrong on both halves.** `BoardShapingSection.tsx` says in as many
+words that `BoardOrder` is deliberately absent from it, and `git grep BoardOrder -- Chores/Board/`
+returns nothing at all — the only hits anywhere are the three lines in `boardShapingState.ts`
+explaining why there is no control. So the table claimed a control and a consumer for a dimension
+that has neither, in the very row that was meant to be the record of what shipped. It was written by
+grouping three names that happened to be adjacent in the model, which is how a table of this shape
+goes wrong: the row is a sentence about three things and only two of them were checked.
 
 ### `TimeDisplay` — blocked, not skipped, and not a candidate for removal
 
@@ -46,16 +56,64 @@ have to plan a week against a plumber. The dimension is right; the data undernea
 yet. A stored dimension with no control and a paragraph saying why is the correct state, and it is
 recorded where a reader will hit it — `memberPreferencesState.ts`.
 
-### `ShowMoneyWaiting` — open, and it carries a question for the owner
+### `ShowMoneyWaiting` — built for her own screens, 2026-08-11, and the question is still a question
 
-No control, no consumer. Its honest consumer set is `Progression/Profile/Profile.cs`, where `Owed` is
-composed and where `ShowsLevels` and `ShowsStreak` are already honoured server-side, plus
-`ProfilePage.tsx` and `FamilyView.tsx`. Gating only one of the three would be this defect again.
+**Shipped.** Control and consumer in the same change, which is this record's own rule.
 
-❓ **The question, which is the owner's and not an agent's: may a member's own presentation
-preference hide her balance from a *parent's* household overview?** Every other dimension here is
-about the member's own screen. This one reaches a screen somebody else is looking at, which is a
-different kind of setting, and answering it by building something would be answering it.
+| | |
+|---|---|
+| **The screen** | `/progress` — her own progress screen, the one she reaches by tapping her face on the board |
+| **The control** | the fourth row of *What I want to see*, labelled **Money waiting** — a `Toggle` beside *Levels and experience*, *Streak* and *Coming soon* |
+| **Who taps it** | the **`Child`** whose money it is. `SetValidator` allows a member her own (`session.Is(memberId) || session.IsParent`), and the panel is on her screen rather than behind a parent gate |
+| **What obeys it** | `Tally.AsSeenBy` zeroes `Owed` for the member reading her own profile; `figureTiles` drops the *Waiting* tile from the progress screen and lays the row out for what is left |
+| **And the board** | the header draws the dashed coin only when the figure is above zero, so the server's zero removes it there too — with **no edit to `Chores/`** |
+
+⚠️ **The board is covered by consequence rather than by a flag, and that is worth a follow-up.**
+`boardChrome` exists precisely because the board once drew the streak and the ladder from the numbers
+instead of the preferences — and the money coin is now the one thing on that header still decided by
+its own value. It renders correctly today, because a suppressed zero and a suppressed preference look
+the same and the header already suppressed zero for its own reasons. The tidy version is a
+`showsMoney` on `BoardChrome`, and it was not written because `Source/Varde/Chores/` was another
+agent's territory in this wave.
+
+❓ **The question, unchanged and still the owner's: may a member's own presentation preference hide
+her balance from a *parent's* household overview?**
+
+What shipped answers only the half that needed nobody's permission — *her* screens honour *her*
+choice. The rest is deliberately untouched and the code says so out loud in three places:
+
+- `MemberProfile.Everyone` does not call `AsSeenBy`, and its `<remarks>` say why.
+- `FamilyView.tsx` receives `showsMoneyWaiting` and deliberately does not read it, with the reasoning
+  written at the exact line where a future branch goes. It is the only field on that card whose
+  member answer is ignored — the two rows above it honour `showsLevels` and `showsStreak`.
+- `and_a_parent_opened_it_instead.cs` is a spec whose entire job is to go red if somebody widens the
+  rule without meaning to.
+
+**The argument for keeping them apart**, for whoever takes the decision: `ShowsLevels` and
+`ShowsStreak` govern the game, and D11 rules the game declinable — a member who leaves it leaves it
+everywhere, and a parent seeing "opted out" is the correct reading. `Owed` is not the game. It is a
+debt, and the person it is hidden from would be the person who has to pay it. That is a different
+kind of setting, and building it would have been answering the question rather than asking it.
+
+**Two boundaries the shipped rule deliberately does not cross**, both worth confirming rather than
+inheriting:
+
+- **`Rewards/Showcase` still shows `Spendable`**, which is the same krone figure under another name.
+  The reading taken here is that this setting governs the *ambient* pending figure that follows her
+  around — the board header and the progress tile — and not the number she goes looking for when she
+  opens the shop to choose a treat. Turning off a reminder is not asking to be locked out of
+  spending. If the owner disagrees, `Showcase.cs` is the third consumer.
+- **`TotalEarned` and `TotalPaidOut` stay on the progress screen.** They are history — work done and
+  money already handed over — while the dashed figure is the one still pending, and pending is what
+  the setting is named for. They also do not reconstruct it: `Owed` is *earned − paid out − claimed*,
+  and claims are not on that screen.
+
+### `BoardOrder` — should not be built, and that is a stronger claim than "not yet"
+
+`BoardOrder.Mine` is «an order the member arranged for themselves», and **nothing in the model can
+hold one** — there is no arrangement event and no slice that appends one. Offering the control would
+be the broken promise one layer in: she would arrange her board and watch it ignore her.
+`boardShapingState.ts` carries the full reasoning at the place a future implementer will hit it.
 
 ### `TickSteps` — probably the removed column
 
@@ -93,10 +151,12 @@ the others.
 | ~~`ShowComingSoon`~~ | — | — *no such field; it is `ShowLockedWork` under its UI name* |
 | `Steps` | ✅ **since 2026-08-11** | ✅ **`Board.cs`, since 2026-08-11** — `StepVisibility.Never` means the steps never leave the server, so "off" is an absence rather than a filter applied in the browser |
 | `Celebration` · `Motion` · `Palette` | ✅ **since 2026-08-11** | ✅ **since 2026-08-11** |
-| `BoardOrder` · `BoardCap` | ✅ **since 2026-08-11** | ✅ **since 2026-08-11** |
-| `TimeDisplay` · `TickSteps` · `ShowMoneyWaiting` | ❌ **nothing** | ❌ **nothing** |
+| `BoardCap` | ✅ **since 2026-08-11** | ✅ **since 2026-08-11** |
+| `ShowMoneyWaiting` | ✅ **since 2026-08-11** | ✅ **since 2026-08-11** — `Tally.AsSeenBy`, `figureTiles`, and the board header follows |
+| `BoardOrder` | ❌ **nothing, and correctly so** — this row used to be joined to `BoardCap` and claimed both | ❌ **nothing** |
+| `TimeDisplay` · `TickSteps` | ❌ **nothing** | ❌ **nothing** |
 
-`MemberPreferencesView.tsx` switches over a `GameSetting` union of exactly three.
+`MemberPreferencesView.tsx` switches over a `GameSetting` union of exactly four.
 
 ## Why this one is worse than the others in the audit
 
@@ -160,6 +220,15 @@ so there is nothing for the preference to switch on, and there should not be. *(
 consumer that honours it, or is removed from the read model with a note saying why. Twelve settings
 where three work is worse than three settings.
 
+**What is left, as of the close of 2026-08-11.** Ten of twelve are done. The remaining two are both
+*"there is nothing to switch on"* rather than *"nobody got to it"*, and neither is a small job:
+
+| Dimension | What it would take |
+|---|---|
+| `TimeDisplay` | a household anchor-time table — a slice, an event and a product decision. **Keep the dimension**; §3.4 of `NEURODIVERGENCE.md` calls the routine anchor the document's strongest endorsement of an existing Varde decision, and this is the escape hatch that keeps it usable for adults planning a week |
+| `TickSteps` | nothing, and that is the point. No tick command, no tick event, deliberately. **Removing it from the read model is the honest close** — and it is a real change: `Set` replaces the whole record, so it touches the command, the event and every spec that constructs one |
+| `BoardOrder` | an arrangement event and the slice that appends it. **Do not build the control first** |
+
 **Verify by:** for each dimension, name the control and the consuming component, and change the value
 in a browser to watch the surface change. ⚠️ **Not by grep** — the three that work and the nine that
 do not are indistinguishable in the C#, which is the whole reason this went unnoticed.
@@ -180,6 +249,10 @@ repository's live event store.
 | `Celebration` reaches a real completion | a chore actually completed on Emily's board. **Full**: `home-pop 0.42s`, `home-check 0.32s`, the `+10 xp` float `display: block`. **Still**: pop `animation-name: none`, tick `none`, float `display: none` — and the card still turns done, still shows the tick, still books the experience |
 | The settings survive a reload | after a reload the three attributes are correct **at 300 ms**, before the query can have answered, from the per-member `localStorage` cache. No flash |
 | The control is reachable | `/progress` → *How this looks and moves*, three segmented rows at 64 px (phone) and 80 px (kiosk), tapped by the signed-in **child** — `SetValidator` allows a member her own |
+| `ShowMoneyWaiting` reaches her progress screen | `/progress` as Emily. Before: `55 kr` under *Waiting*, switch `aria-checked=true`. Tapped *Money waiting*; the tile is gone within the same read and the switch reads `false`. Toggled back and the tile returns. The row of figures re-lays itself rather than leaving a hole |
+| …and her board | header before `Hi, Emily! \| 15 day streak \| 55 kr \| 6 \| 18 xp to level 7`, after `Hi, Emily! \| 15 day streak \| 6 \| 18 xp to level 7`. **With no edit to `Chores/`** — the header draws the coin only above zero and the server now sends zero to her |
+| …and reaches nobody else | `/parent/family` as **Pappa**, with Emily's switched off: her card still reads *WAITING TO BE PAID 55 kr* and the household total still `75 kr`. That is the half nobody has decided, left exactly as it was |
+| `Owed` is not merely hidden | the figure is zeroed in `Tally.AsSeenBy` before it is sent, so it is not in the browser's memory on a shared kitchen tablet. `TotalEarned` `105 kr` and `TotalPaidOut` `25 kr` are untouched on the same screen — they are history, and they do not reconstruct `Owed`, which also nets off claims |
 
 ⚠️ **The run found a live defect no gate could see, and it was in the shipped D11 screen.**
 `MemberPreferencesCard` called `refreshRef.current()` **with no arguments**. `PerformQuery` hands
@@ -195,11 +268,49 @@ Nothing in the four gates can see this; it took a second tap in a browser. `Noti
 has the identical shape and was **not** run — it is a different module and a different agent's
 territory this wave.
 
+⚠️ **The `ShowMoneyWaiting` run found a second one of the same family, and it is the more general
+bug.** The panel refreshes the *preferences* query, which is what repaints the switch — and it knows
+nothing about the other queries on the page. `MemberProfile` is a separate query, and it composes the
+very figures these switches decide. So a member tapped *Money waiting* off, watched the switch move
+inside a second, and the dashed coin two inches above it **held its 55 kr for the full five seconds
+that were measured**, and would have held it until she navigated away and back.
+
+This is not new with this dimension: `ShowLevels` and `ShowStreak` govern the level badge, the
+experience bar and the streak tile on the same screen and had the same lag since D11. It just had
+nothing pointing at it. Fixed by an `onSaved` callback on `MemberPreferencesCard` that `ProfilePage`
+wires to its own profile refetch — **with the `memberId` passed again**, which is the same trap
+recorded above and one line away from being repeated.
+
+**Both of these were found by tapping a control twice.** A gate that reads "the command succeeded" is
+blind to a screen that then shows the old answer, and a screen that shows the old answer is
+indistinguishable, to the person holding the tablet, from a switch that does not work.
+
 ## What is not verified
 
 - ~~Nobody has run the app to confirm the nine are inert~~ — superseded: nine of the twelve were run
-  in a browser, tapped, and watched. What has *not* been run is `ShowMoneyWaiting`, `TickSteps` and
-  `TimeDisplay`, which is unsurprising, as there is nothing to tap.
+  in a browser, tapped, and watched. ~~What has *not* been run is `ShowMoneyWaiting`, `TickSteps` and
+  `TimeDisplay`~~ — `ShowMoneyWaiting` has now been run too, both directions, on her progress screen,
+  her board and a parent's overview. `TickSteps` and `TimeDisplay` remain unrun, which is unsurprising
+  as there is nothing to tap.
+- **The `Rewards/Showcase` boundary was reasoned, not asked.** `Spendable` is the same krone figure
+  and it is still drawn on `/rewards`. The argument — ambient reminder versus a number she opened the
+  shop to look at — is written up above and is a judgement, not a measurement. It is the most likely
+  thing about this change for the owner to disagree with.
+- **The board header is honoured by consequence, not by a flag.** Verified in a browser that the coin
+  disappears, and verified that it does so because the server sends zero and the header suppresses
+  zero. It is the one figure on that header still decided by its own value rather than by a
+  preference, which is the shape `boardChrome` exists to prevent. `Chores/` was held this wave.
+- **`ProfilePage` was measured; `BoardPage` was not re-measured after the `onSaved` fix.** The board
+  reads its profile through its own `refreshProfile` after a completion, and the coin was correct on
+  every navigation observed — but nobody tapped a preference and then watched the board without a
+  navigation, because the switch is not on that screen.
+- ⚠️ **One reading in this run was wrong and could not be reproduced, and it is recorded rather than
+  quietly dropped.** The first browser pass reported that the *switch itself* did not repaint after a
+  tap, which would have been a much worse defect than the one that was real. Two follow-up runs
+  showed the switch flipping inside a second — for `Streak` and for `Money waiting` alike — and the
+  original reading never came back. The tile lag was real and is fixed; the switch lag was an
+  artefact of the harness and was believed for about ten minutes. Re-running is what settled it, and
+  it is the reason the fix is aimed at the query rather than at the component.
 - ~~Whether `NEURODIVERGENCE.md` §3.12 still wants all twelve.~~ Read. It does, and D11 does not
   overlap it: §3.12's configurable table lists exactly these twelve and D11 ruled only on the three
   game switches. The one entry that does not survive contact with the code is `TimeDisplay`, and it
@@ -216,4 +327,21 @@ territory this wave.
   built stylesheet; **not** verified on a browser that actually lacks the feature.
 
 **Size by:** no slices, no events, no commands. The model is already complete. This is a settings
-screen and nine consumers, and the consumers are the work.
+screen and nine consumers, and the consumers are the work. *(Held up: the whole of it landed without
+a new slice, a new event or a new command. The last dimension cost one read-model field, one pure
+function and one row.)*
+
+## One claim about this code that was reported and is false
+
+A research pass reported that `memberPreferencesState.ts:123` *"tests the wrong condition for
+'nothing is locked'"*. **It does not, and the report should not be acted on.**
+
+- Line 123 is the `hasResolved` JSDoc. There is no locked-work test on it.
+- The actual rule is `inEffect: preferences.showLevels` on the `comingSoon` row, and it is right:
+  `UnlockLadder.IsUnlocked` short-circuits on `!levelsInPlay`, so with levels off the whole catalogue
+  is open and `Board.cs`'s locked list is empty whatever `ShowLockedWork` says. Drawing the row as
+  live would be a lie about what the tap does.
+- **Settled by mutation rather than by reading**, which is the only way this is worth settling:
+  changing the condition to `preferences.showLockedWork` turns
+  `and_levels_are_off_so_nothing_is_locked.ts > should say the teaser switch would change nothing
+  today` red, and only that one — 1 failed, 1117 passed. Edited back by hand.

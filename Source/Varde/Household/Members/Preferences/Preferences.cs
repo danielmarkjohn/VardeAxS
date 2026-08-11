@@ -245,11 +245,25 @@ public record MemberPreferences(
     /// <param name="readModels">Reads the member and their stored preferences.</param>
     /// <returns>The stored preferences, or the defaults for the member's role.</returns>
     /// <remarks>
-    /// The single resolver every composition goes through, so "what is in force" has exactly one
-    /// implementation. <c>Chores/Board</c>, <c>Progression/Profile</c> and <c>Rewards/Showcase</c>
-    /// all call it rather than each deciding for themselves what an absent document means — a rule
-    /// enforced in one place per caller is a rule that is one new caller away from being wrong, and
-    /// this one decides what work a person is allowed to be paid for.
+    /// The resolver a composition should go through, so "what is in force" has one implementation
+    /// rather than one per caller. It decides what work a person is allowed to be paid for, and a
+    /// rule enforced once per caller is a rule that is one new caller away from being wrong.
+    /// <para>
+    /// ⚠️ <b>This paragraph used to name <c>Chores/Board</c>, <c>Progression/Profile</c> and
+    /// <c>Rewards/Showcase</c> as the callers, and it was wrong in both directions.</b> It is worth
+    /// leaving the correction visible, because the sentence that went stale is the one arguing that
+    /// this exact drift is the danger: it was right about the risk and then became an instance of it.
+    /// The callers today, established by grep with <c>Rewards/Showcase</c> as the known-positive
+    /// control: <c>Progression/Profile</c>, <c>Rewards/Showcase</c>, <c>Rewards/Claim</c> and
+    /// <c>Chores/Ceiling</c>. Four, not three, and <c>Chores/Board</c> is not among them.
+    /// </para>
+    /// <para>
+    /// <b><c>Chores/Board</c> resolves it inline instead</b>, with a <c>GetInstanceById</c> and a
+    /// <c>?? Presentation.Default(…)</c> that are byte-for-byte this method's body — so there is no
+    /// behavioural difference today, and that is exactly what makes it the dangerous kind of
+    /// duplicate. The recommendation is to route it back through here; it was not done in the change
+    /// that found it because <c>Chores/</c> belonged to another agent at the time.
+    /// </para>
     /// <para>
     /// Own settings, or a parent reading a child's. They say nothing about anybody else and carry no
     /// balance, but they are still a personal choice rather than a household noticeboard.
