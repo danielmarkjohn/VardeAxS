@@ -20,10 +20,16 @@ public abstract class a_household_that_publishes_work : Specification
     protected readonly MemberId Emily = MemberId.New();
     protected readonly MemberId Oliver = MemberId.New();
 
-    protected void LivingHere(params (MemberId Member, int Level)[] members)
+    // Everybody a child unless a spec says otherwise. Role only ever changes which defaults apply,
+    // and the two that differ by role are about what a member is shown rather than what they may
+    // earn — so a spec states a role only when the role is what it is about.
+    protected void LivingHere(params (MemberId Member, int Level)[] members) =>
+        LivingHere([.. members.Select(entry => (entry.Member, entry.Level, MemberRole.Child))]);
+
+    protected void LivingHere(params (MemberId Member, int Level, MemberRole Role)[] members)
     {
         var roster = members
-            .Select(entry => new Member(entry.Member, "Someone", "fox", MemberRole.Child))
+            .Select(entry => new Member(entry.Member, "Someone", "fox", entry.Role))
             .ToList();
 
         ReadModels.GetInstances<Member>().Returns(Task.FromResult<IEnumerable<Member>>(roster));

@@ -61,6 +61,14 @@ public record Taker(MemberId Member, Level Level, bool LevelsInPlay);
 /// committed to; showing only the second reports a number nobody can earn this week.
 /// </para>
 /// <para>
+/// ⚠️ <b>There is deliberately no way to break this figure down by member, and there must not be
+/// one.</b> The arithmetic knows how many people can take each chore, so a per-member column is one
+/// short step away and would be a parent-facing view of how much each child could earn — a baseline,
+/// and a baseline is what a deviation is measured from. Varde refuses that shape everywhere else and
+/// refuses it here. <see cref="Taker"/> is the only place a member enters, nothing that leaves this
+/// slice carries one, and the household total is the whole answer.
+/// </para>
+/// <para>
 /// <b>What is deliberately not counted.</b> Not a Plikt, ever — the reward goes through
 /// <see cref="UnlockLadder.RewardFor"/>, so the plikt boundary has exactly one implementation here as
 /// everywhere else. Not a retired chore. Not a declared away period: <c>Periods</c> can empty a
@@ -213,6 +221,15 @@ public static class Reckoning
     /// ⚠️ <c>AssignedTo</c> being unset answers "whose job is this", which is a different question
     /// from "how many of these jobs are there" — that one is <c>IsSharedWork</c> and nothing else.
     /// Reading either off the other is wrong in both directions; see <c>ChoreDefined</c>.
+    /// </para>
+    /// <para>
+    /// <b>Every member counts, adults included, and that is a decision rather than an oversight.</b>
+    /// Parents do chores too — it is what makes it a family board — and <c>Complete</c> names all
+    /// three roles, so an open chore really is on a parent's board and really would pay them. Counting
+    /// only the children would produce a smaller, more comfortable-looking number that the household
+    /// can exceed by one adult tapping one card, and a bound may not be wrong in that direction. A
+    /// household that wants a chore counted for one person already has the instrument for it, and it
+    /// is the same one that puts the card on one board: assign it.
     /// </para>
     /// </remarks>
     public static int TakersFor(ChoreDefinition chore, IEnumerable<Taker> takers, bool ladderApplies)
