@@ -9,6 +9,8 @@ import strings from 'Strings';
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { Everyone } from '../../../Progression/Profile/Profile';
 import { Cancel } from '../Cancel/Cancel';
+import { RecurEventSheet } from '../Recur/RecurEventSheet';
+import { RescheduleEventSheet } from '../Reschedule/RescheduleEventSheet';
 import { ChangesTo } from './ChangeLog';
 import { EventById } from './Detail';
 import { EventDetailScreen } from './EventDetailView';
@@ -48,6 +50,8 @@ export const EventDetailPage = () => {
     const [cancel] = Cancel.use();
 
     const [confirmingCancel, setConfirmingCancel] = useState(false);
+    const [moving, setMoving] = useState(false);
+    const [recurring, setRecurring] = useState(false);
     const [busy, setBusy] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
 
@@ -96,18 +100,49 @@ export const EventDetailPage = () => {
         );
     }
 
+    /*
+     * Both sheets close before the refresh rather than after it. Each re-reads the entry on every
+     * opening, so a sheet still open while the query answers would re-seed its form mid-flight and
+     * discard whatever had been typed since. Closing first makes the next opening the one that reads
+     * the new values, which is also the only opening that wants them.
+     */
+    const settleAndRefresh = async (close: (open: boolean) => void) => {
+        close(false);
+        await refresh.current({ calendarEvent });
+    };
+
     return (
-        <EventDetailScreen
-            detail={view}
-            moves={moves}
-            members={members}
-            surface={surface}
-            confirmingCancel={confirmingCancel}
-            busy={busy}
-            problems={problems}
-            onBack={() => navigate('/house/calendar')}
-            onConfirmCancel={setConfirmingCancel}
-            onCancel={() => void callOff()}
-        />
+        <>
+            <EventDetailScreen
+                detail={view}
+                moves={moves}
+                members={members}
+                surface={surface}
+                confirmingCancel={confirmingCancel}
+                busy={busy}
+                problems={problems}
+                onBack={() => navigate('/house/calendar')}
+                onConfirmCancel={setConfirmingCancel}
+                onCancel={() => void callOff()}
+                onMove={() => setMoving(true)}
+                onRecur={() => setRecurring(true)}
+            />
+
+            <RescheduleEventSheet
+                open={moving}
+                calendarEvent={calendarEvent}
+                entry={view}
+                onClose={() => setMoving(false)}
+                onMoved={() => void settleAndRefresh(setMoving)}
+            />
+
+            <RecurEventSheet
+                open={recurring}
+                calendarEvent={calendarEvent}
+                entry={view}
+                onClose={() => setRecurring(false)}
+                onRecurred={() => void settleAndRefresh(setRecurring)}
+            />
+        </>
     );
 };

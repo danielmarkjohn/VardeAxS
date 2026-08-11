@@ -106,6 +106,32 @@ export const isForever = (value: DateOnlyLike): boolean => {
     return !parts || parts.year >= foreverYear;
 };
 
+/**
+ * The day a recurrence with no end carries.
+ *
+ * `RecurrenceUntil.Forever` is `DateOnly.MaxValue`, chosen over a null so no event property is ever
+ * nullable — see `Recurrence.cs`. Sending it explicitly rather than omitting the field says what is
+ * meant on the wire instead of relying on the server's null handling to mean the same thing.
+ *
+ * Lives at the module root rather than in one slice because three commands now state a recurrence —
+ * `Schedule` sets it, `Recur` replaces it, and the entry screen reads it back — and a sentinel two
+ * of them agreed on separately is a sentinel that can come to disagree.
+ */
+export const foreverDate = '9999-12-31';
+
+/**
+ * The time an entry with no clock time carries.
+ *
+ * `TimeOfDay.NotSet` is `TimeOnly.MinValue` — midnight — rather than a null, so no event property is
+ * ever nullable (`TimeOfDay.cs`). The backend derives `isAllDay` from both times being this, which
+ * is what a state module returning `undefined` for a time means: the caller sends the sentinel.
+ *
+ * The cost is stated openly in `CALENDAR.md` §1: an entry that genuinely starts at midnight cannot
+ * be expressed, and both alternatives — a nullable on an event, or a second boolean beside the time
+ * that can disagree with it — are worse.
+ */
+export const unsetTime = '00:00:00';
+
 /*
  * `guidKey` and `isUnsetGuid` are `guids.ts` and are re-exported at the top of this file, so every
  * Calendar screen still reads an id through its own module.

@@ -31,7 +31,7 @@
 // and several state modules use one; a value import is not. The two declarations carry identical
 // numbers because both mirror `Varde.Chores.Weekdays`, which is the wire format.
 import { Weekdays } from '../../../Chores/Weekdays';
-import { eventKindValueFor, type EventKindKey } from '../../calendarState';
+import { eventKindValueFor, foreverDate, type EventKindKey } from '../../calendarState';
 
 /** The longest title the server accepts. Put it on the input, so the client rule cannot fire. */
 export const titleMaxLength = 80;
@@ -42,27 +42,20 @@ export const locationMaxLength = 200;
 /** The longest note the server accepts. */
 export const notesMaxLength = 1000;
 
-/**
- * The day a recurrence with no end carries.
- *
- * `RecurrenceUntil.Forever` is `DateOnly.MaxValue`, chosen over a null so no event property is ever
- * nullable — see `Recurrence.cs`. Sending it explicitly rather than omitting the field says what is
- * meant on the wire instead of relying on the server's null handling to mean the same thing.
+/*
+ * The two wire sentinels — the forever date and the unset time — moved to `calendarState` when
+ * `Reschedule` and `Recur` grew forms of their own and needed the same two values. They are
+ * re-exported here rather than merely relocated, because this module is where the schedule form
+ * reaches for them and a second import path for one constant is cheaper than three slices each
+ * spelling `'9999-12-31'` out again.
  */
-export const foreverDate = '9999-12-31';
+export { foreverDate, unsetTime } from '../../calendarState';
 
-/**
- * The time an entry with no clock time carries.
- *
- * `TimeOfDay.NotSet` is `TimeOnly.MinValue` — midnight — rather than a null, so no event property is
- * ever nullable (`TimeOfDay.cs`). The backend derives `isAllDay` from both times being this, which
- * is what {@link toScheduleValues} returning `undefined` means: the caller sends the sentinel.
- *
- * The cost is stated openly in `CALENDAR.md` §1 and inherited here: an entry that genuinely starts
- * at midnight cannot be expressed, and both alternatives — a nullable on an event, or a second
- * boolean beside the time that can disagree with it — are worse.
+/*
+ * `foreverDate` is imported above as well as re-exported: a bare `export … from` creates no local
+ * binding, so `toScheduleValues` below would read an undefined name and quietly post a blank end
+ * date. TypeScript catches it; the note is here because the two lines look redundant and are not.
  */
-export const unsetTime = '00:00:00';
 
 /** How often an entry comes back. */
 export type RepeatChoice =

@@ -126,6 +126,35 @@ const calendar = {
         refused: 'Den ble ikke tatt ut. Prøv igjen.',
     },
 
+    move: {
+        open: 'Den er på en annen dag',
+        title: 'Når er den nå',
+        hint: 'Den beholder navnet, stedet og hvem sin den er.',
+        day: 'Hvilken dag',
+        startsAt: 'Starter',
+        endsAt: 'Slutter',
+        noTime: 'Ingen klokkeslett — hele dagen',
+        unchanged: 'Den står fortsatt på samme dag, til samme tid.',
+        save: 'Flytt den',
+        saving: 'Flytter den',
+        refused: 'Den ble ikke flyttet. Prøv igjen.',
+    },
+
+    recur: {
+        open: 'Endre når den kommer igjen',
+        start: 'La den komme igjen',
+        title: 'Når kommer den igjen',
+        hint: 'Dette setter hele mønsteret på én gang.',
+        offHint: 'Den blir stående på sin egen dag.',
+        repeat: 'Kommer den igjen',
+        repeatDays: 'Hvilke dager',
+        until: 'Til',
+        unchanged: 'Den kommer allerede igjen slik.',
+        save: 'Lagre det',
+        saving: 'Lagrer det',
+        refused: 'Mønsteret ble ikke endret. Prøv igjen.',
+    },
+
     upcoming: {
         title: 'Snart',
         empty: 'Ingenting på vei.',
