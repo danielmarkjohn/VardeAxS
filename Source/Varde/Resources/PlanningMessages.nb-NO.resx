@@ -98,6 +98,14 @@
     <value>Den ble lagt bort — åpne den igjen før den gis videre</value>
     <comment>ReassignValidator — Planning/Tasks/Reassign/Reassign.cs.</comment>
   </data>
+  <data name="Reschedule_MustNotBeDone" xml:space="preserve">
+    <value>Den er gjort — det er ingen dag igjen å flytte</value>
+    <comment>RescheduleValidator — Planning/Tasks/Reschedule/Reschedule.cs. Sier hva som er sant om oppgaven, ikke hva leseren gjorde galt; se den engelske kommentaren.</comment>
+  </data>
+  <data name="Reschedule_MustNotBeDropped" xml:space="preserve">
+    <value>Den ble lagt bort — åpne den igjen før den får en ny dag</value>
+    <comment>RescheduleValidator — Planning/Tasks/Reschedule/Reschedule.cs. Med vilje samme setningsform som Reassign_MustNotBeDropped og Complete_MustNotBeDropped; se den engelske kommentaren.</comment>
+  </data>
   <data name="ItemTitle_MustBeSet" xml:space="preserve">
     <value>Skriv hva som skal handles</value>
     <comment>ItemTitleValidator — Planning/ItemId.cs.</comment>

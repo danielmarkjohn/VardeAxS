@@ -4,6 +4,7 @@ using Varde.Planning.Tasks.Complete;
 using Varde.Planning.Tasks.Drop;
 using Varde.Planning.Tasks.Reassign;
 using Varde.Planning.Tasks.Reopen;
+using Varde.Planning.Tasks.Reschedule;
 
 namespace Varde.Planning.Tasks.Register;
 
@@ -16,6 +17,15 @@ namespace Varde.Planning.Tasks.Register;
 /// <see cref="Due"/> is the date somebody typed; whether that date has passed is worked out by
 /// <see cref="Board.TaskBoardEntry"/> at query time, because a stored overdue flag would be wrong
 /// from the next local midnight onwards with no event ever arriving to fix it.
+/// <para>
+/// ⚠ <b>One day, overwritten — never a day and the day before it.</b> <c>Tasks/Reschedule</c> writes
+/// through <c>SetFrom</c> onto <see cref="Due"/>, so the previous date is gone from the
+/// register the moment a new one arrives. That is deliberate: two dates side by side is a record of
+/// having not managed something, and a count of how often they changed is a debt ledger with a
+/// gentler name. Both are <i>unrepresentable</i> here rather than merely absent, which is the shape
+/// this project prefers its refusals to take. <see cref="Reschedule.TaskRescheduled"/> carries the
+/// full reasoning and the contrast with the calendar, which does keep both on purpose.
+/// </para>
 /// <para>
 /// Done and dropped are separate flags rather than one status. They are different facts: a done task
 /// was dealt with, a dropped one turned out not to need doing, and flattening them would lose the
@@ -35,6 +45,7 @@ public record HouseholdTask(
     HouseholdTaskId Id,
     TaskTitle Title,
     Note Note,
+    [property: SetFrom<TaskRescheduled>(nameof(TaskRescheduled.Due))]
     DueDate Due,
     [property: SetFrom<TaskReassigned>(nameof(TaskReassigned.Owner))]
     MemberId Owner,

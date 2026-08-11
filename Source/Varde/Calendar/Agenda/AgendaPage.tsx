@@ -138,6 +138,13 @@ export const AgendaPage = () => {
         );
     }
 
+    /*
+     * ⚠ `'today'` is passed, and this screen is the reason the origin exists at all. An entry
+     * tapped on today's agenda used to return to the WEEK GRID, because the entry screen had one
+     * destination for everybody — so a child who asked for one thing on today's list was moved to a
+     * screen she had not opened. On a wall tablet there is no address bar and no browser chrome to
+     * reason her way back with.
+     */
     return (
         <AgendaView
             days={days}
@@ -145,7 +152,7 @@ export const AgendaPage = () => {
             surface={surface}
             mine={mine}
             onToggleScope={() => setMine(current => !current)}
-            onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
+            onOpenEvent={eventId => navigate(eventDetailPathTo(eventId, 'today'))}
         />
     );
 };

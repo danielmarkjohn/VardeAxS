@@ -21,6 +21,7 @@ import strings from 'Strings';
 // because the log had no query at all — which is why it could only ever be headed "Done today" and
 // why the section reset to an empty circle every midnight. The board is no longer read here.
 import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
+import { MyCodeCard } from '../../Household/Members/SetPin/MyCodeCard';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { DoneList } from '../Done/DoneList';
 import { Mine as MyRecentWork } from '../Done/Done';
@@ -240,10 +241,27 @@ export const ProfilePage = () => {
                  * navigates away and back — measured in a browser, the switch moved inside a second
                  * while the coin above it stayed for five.
                  */}
-                <MemberPreferencesCard
-                    memberId={memberId}
-                    onSaved={() => void refreshProfile({ memberId })}
-                />
+                {/*
+                 * A column, so the code card stacks under the switches rather than being
+                 * auto-placed onto a second grid row in column one — the exact trap
+                 * `MemberPreferencesCard`'s own wrapper comment records, one level up.
+                 */}
+                <div className='flex flex-col gap-6'>
+                    <MemberPreferencesCard
+                        memberId={memberId}
+                        onSaved={() => void refreshProfile({ memberId })}
+                    />
+
+                    {/*
+                     * ⚠ Her own sign-in code, and this is the whole reachability of the ruling that
+                     * a member may change it. `SetPin` was `[Roles(Administrator)]`, so the answer
+                     * to "my sister has watched me type mine" was *find an administrator* — which
+                     * makes the credential's own purpose unserviceable, because the threat the PIN
+                     * answers is a sibling. The command is open to every member now and
+                     * `SetPinValidator` decides whose is whose; this is the way in.
+                     */}
+                    <MyCodeCard />
+                </div>
             </div>
         </PageShell>
     );

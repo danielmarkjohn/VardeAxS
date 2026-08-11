@@ -63,6 +63,51 @@ const progression = {
          */
         nothingYet: 'Nothing here yet',
         nothingYetHint: 'The first chore that gets finished shows up here.',
+
+        /**
+         * Her own sign-in code, on her own screen.
+         *
+         * ⚠ **Second person throughout, and that is why this is not the parent tree's copy reused.**
+         * `parent.household.code` is written about somebody — "Change the sign-in code for {name}",
+         * "They will sign in by tapping their own picture" — because an administrator reading it is
+         * looking at a table of other people. The reader here is the member whose code it is, and on
+         * this screen she is seven. The sheet is the same sheet and the command is the same command;
+         * only the voice differs, which is what the `copy` prop on `SetPinSheet` exists for.
+         *
+         * ⚠ Nothing here reports whether she currently has one. `MemberCredential` has no query
+         * method at all — that absence is the whole mechanism keeping the verifier off the wire —
+         * and the state is not worth a second query to say, because both answers lead to the same
+         * button.
+         */
+        code: {
+            title: 'My sign-in code',
+            description: 'The digits you type after tapping your own picture.',
+            change: 'Change my code',
+
+            sheet: {
+                title: 'My sign-in code',
+                field: {
+                    label: 'Four-digit code',
+                    placeholder: '••••',
+                    help: 'Four digits, typed on the big keypad at sign-in.',
+                },
+                save: 'Save my code',
+                /**
+                 * A first-class action rather than "clear the box and save", for the reason the
+                 * parent tree gives: D12 rules that a member may have no credential at all, and a
+                 * removal only reachable by guessing that an empty field means something is not
+                 * reachable.
+                 */
+                remove: 'Remove my code',
+                removeHelp: 'You will sign in by tapping your own picture, with no code at all.',
+                /**
+                 * The fallback when the server refuses without saying why. It usually does say —
+                 * a parent removing her own code is told a parent needs one, in Norwegian — and
+                 * that sentence is rendered untouched.
+                 */
+                failed: 'That did not save',
+            },
+        },
     },
 } as const;
 

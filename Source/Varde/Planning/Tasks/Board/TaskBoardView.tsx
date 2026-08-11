@@ -64,6 +64,14 @@ export interface TaskBoardViewProps {
     readonly onNewTask: () => void;
     /** Marks one task done. */
     readonly onComplete: (card: TaskCard) => void;
+    /**
+     * Opens the sheet that gives one task a different day, or no day at all.
+     *
+     * ⚠ Offered to everybody, not gated on {@link TaskBoardViewProps.canManage}. `Drop` is the
+     * parent's way off the board, so without this a child who wrote something down and did not get
+     * to it had no exit at all — the row went red and stayed red.
+     */
+    readonly onMove: (card: TaskCard) => void;
     /** Sets one task aside. */
     readonly onDrop: (card: TaskCard) => void;
     /** Opens the sheet that hands one task on. */
@@ -136,6 +144,7 @@ const TaskCardView = ({
     canManage,
     ownerName,
     onComplete,
+    onMove,
     onDrop,
     onReassign,
 }: {
@@ -144,6 +153,7 @@ const TaskCardView = ({
     canManage: boolean;
     ownerName: string;
     onComplete: (card: TaskCard) => void;
+    onMove: (card: TaskCard) => void;
     onDrop: (card: TaskCard) => void;
     onReassign: (card: TaskCard) => void;
 }) => {
@@ -185,6 +195,20 @@ const TaskCardView = ({
                         onClick={() => onComplete(card)}
                     >
                         {strings.planning.tasks.done}
+                    </Button>
+
+                    {/* ⚠ Outside the `canManage` fence below, on purpose. Moving a day is the
+                        household saying when it now expects to get to something; dropping and
+                        handing on are work changing hands, which is what D1 puts with the parent.
+                        Fenced in with those two, this would leave a child with no exit from an
+                        overdue row that is not lying that the thing was done. */}
+                    <Button
+                        size='child'
+                        iconLeft='calendar'
+                        disabled={card.busy}
+                        onClick={() => onMove(card)}
+                    >
+                        {strings.planning.tasks.move}
                     </Button>
 
                     {canManage && (
@@ -239,6 +263,7 @@ export const TaskBoardView = ({
     onScopeChange,
     onNewTask,
     onComplete,
+    onMove,
     onDrop,
     onReassign,
     onReopen,
@@ -352,6 +377,7 @@ export const TaskBoardView = ({
                             canManage={canManage}
                             ownerName={ownerNames[card.id] ?? strings.planning.tasks.nobody}
                             onComplete={onComplete}
+                            onMove={onMove}
                             onDrop={onDrop}
                             onReassign={onReassign}
                         />

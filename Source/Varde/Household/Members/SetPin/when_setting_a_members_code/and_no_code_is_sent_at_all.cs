@@ -27,11 +27,16 @@ namespace Varde.Household.Members.SetPin.when_setting_a_members_code;
 /// same reason.
 /// </para>
 /// </remarks>
-public class and_no_code_is_sent_at_all : given.an_administrator_changing_a_code
+public class and_no_code_is_sent_at_all : given.a_household_changing_a_code
 {
+    readonly MemberId _administrator = MemberId.New();
     readonly MemberId _mum = MemberId.New();
 
-    void Establish() => GivenMember(_mum, MemberRole.Parent);
+    void Establish()
+    {
+        Acting(_administrator, MemberRole.Administrator);
+        GivenMember(_mum, MemberRole.Parent);
+    }
 
     async Task Because() => Result = await Scenario.Validate(new SetMemberPin(_mum, null));
 

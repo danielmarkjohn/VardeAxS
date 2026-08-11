@@ -38,6 +38,32 @@ const progression = {
         /** Det et helt nytt medlem ser — se den engelske kommentaren. */
         nothingYet: 'Ingenting her ennå',
         nothingYetHint: 'Det første som blir gjort, dukker opp her.',
+
+        /**
+         * Hennes egen innloggingskode, på hennes egen skjerm — se den engelske kommentaren.
+         *
+         * ⚠ Andre person hele veien. `parent.household.code` snakker *om* noen; her snakker vi *til*
+         * den koden hører til, og hun er sju.
+         */
+        code: {
+            title: 'Koden min',
+            description: 'Sifrene du taster etter at du har trykket på ditt eget bilde.',
+            change: 'Endre koden min',
+
+            sheet: {
+                title: 'Koden min',
+                field: {
+                    label: 'Firesifret kode',
+                    placeholder: '••••',
+                    help: 'Fire sifre, tastet inn på det store tastaturet ved innlogging.',
+                },
+                save: 'Lagre koden min',
+                /** En egen handling, ikke «tøm feltet og lagre» — se den engelske kommentaren. */
+                remove: 'Fjern koden min',
+                removeHelp: 'Du logger inn ved å trykke på ditt eget bilde, helt uten kode.',
+                failed: 'Det ble ikke lagret',
+            },
+        },
     },
 } as const;
 

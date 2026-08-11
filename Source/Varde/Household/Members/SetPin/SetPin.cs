@@ -18,9 +18,21 @@ namespace Varde.Household.Members.SetPin;
 /// two-tap change rather than a migration, and it is why <c>RequiresPin</c> was modelled per member
 /// instead of being inferred from <see cref="MemberRole"/>.
 /// <para>
-/// Administrator only, matching <see cref="MemberRole.Administrator"/>'s own definition. Setting
-/// somebody else's credential is the single most powerful thing the household screen can do; a
-/// parent can settle money, but changing a code is how one member becomes another.
+/// ⚠ <b>Open to every member, with ownership decided by <see cref="SetPinValidator"/> rather than by
+/// the role gate.</b> This was <c>Administrator</c> only, on the argument that setting somebody
+/// else's credential is the most powerful thing the household screen can do — a parent can settle
+/// money, but changing a code is how one member becomes another. That argument is about
+/// <i>somebody else's</i> code and it was applied to <i>everybody's</i>, which made the credential's
+/// own purpose unserviceable: the PIN exists so a sibling cannot claim someone else's chores, and a
+/// child whose sibling has learned her code had no way to change it without finding an
+/// administrator. <b>A code you cannot change is not that.</b>
+/// </para>
+/// <para>
+/// So the shape is the one the rest of the app uses —
+/// <c>session.Is(command.MemberId) || session.IsParent</c> — and the guard that matters is the one
+/// that did <i>not</i> widen: a sibling still cannot set another member's code. That is a validator
+/// rule rather than a role, because <c>[Roles]</c> answers "may a child do this at all" and can
+/// never answer "to whom".
 /// </para>
 /// <para>
 /// Clearing a code is a real, supported outcome and not a degenerate case — see <c>D12</c> for the
@@ -44,7 +56,7 @@ namespace Varde.Household.Members.SetPin;
 /// </para>
 /// </remarks>
 [Command]
-[Roles(nameof(MemberRole.Administrator))]
+[Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
 public record SetPin(MemberId MemberId, Pin? Pin)
 {
     /// <summary>
@@ -72,7 +84,8 @@ public record SetPin(MemberId MemberId, Pin? Pin)
 }
 
 /// <summary>
-/// Validates that this member is allowed to be left without a code.
+/// Validates that this member may change this code, and that the member is allowed to be left
+/// without one.
 /// </summary>
 public class SetPinValidator : CommandValidator<SetPin>
 {
@@ -80,17 +93,41 @@ public class SetPinValidator : CommandValidator<SetPin>
     /// Initializes a new instance of the <see cref="SetPinValidator"/> class.
     /// </summary>
     /// <param name="member">The member whose code is being changed, injected by event source id.</param>
+    /// <param name="session">Who is making the request.</param>
     /// <remarks>
-    /// The member's own role decides, not the caller's — this is the same floor
+    /// Two rules about two different people, and keeping them apart is what makes either readable.
+    /// The first is about the <b>caller</b>: whose code may this person change. The second is about
+    /// the <b>member</b>: may this person be left without one at all.
+    /// <para>
+    /// ⚠ <b>The ownership rule is the one carrying the widening, so it is the one that has to be
+    /// hard to get wrong.</b> The threat the PIN exists to answer is a sibling claiming someone
+    /// else's chores, and a sibling who could reset the code would be that threat wearing a
+    /// different hat. <see cref="IMemberSession"/> is the only thing consulted — the member id in
+    /// the payload is the <i>target</i> of the change and never the authorization for it, so a
+    /// request naming somebody else's id is exactly the request this refuses.
+    /// </para>
+    /// <para>
+    /// The second rule turns on the member's own role, not the caller's — the same floor
     /// <c>Household/Members/Add</c> applies at joining time, and it has to be applied here too or
     /// the rule is one command away from being bypassed: add a parent with a code, then clear it.
+    /// It therefore also refuses a parent clearing <i>her own</i> code, which is correct and is the
+    /// only case the widening newly makes reachable.
+    /// </para>
     /// <para>
     /// The role is read off the read model rather than off the payload. A role in a request body is
     /// a claim by the caller; the projection is the household's own record of who this person is.
     /// </para>
     /// </remarks>
-    public SetPinValidator(Member member)
+    public SetPinValidator(Member member, IMemberSession session)
     {
+        // Selects the whole command rather than command.MemberId so the two rules read the same way,
+        // and because a payload that omits the id leaves the concept null — session.Is compares
+        // records and answers false, where a selector reaching through the concept would throw out
+        // of the validator before any rule ran. See analyzer ARC0013.
+        RuleFor(command => command)
+            .Must(command => session.Is(command.MemberId) || session.IsParent)
+            .WithMessage(_ => HouseholdMessages.SetPin_MustBeOwnCode);
+
         // Selects the whole command and null-checks inside Must, rather than the more readable
         // RuleFor(c => c.Pin.Value). A payload that omits the field leaves the concept null and the
         // selector would dereference it before any rule runs, throwing out of the validator instead
