@@ -125,3 +125,45 @@ why `smoke.sh` asserts it.
 
 `Claim` and `SetPin` remain **static reading only** and are not covered by the smoke check. Both
 inject scalar-only read models, as `PayOut` does, and `PayOut` is now known good on that path.
+
+## ⚠️ Reopened 2026-08-11 — reproducible after a restore, and the closure above is not wrong
+
+**The same chore was completed and paid three times.** Reproduced twice, on two independent restores,
+by the agent that ran this project's first-ever backup restore
+([`../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`](../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md)).
+
+**The mechanism is not the one this file closed.** Nothing is corrupted, no rule is wrong, and every
+event is present. The app answers **`/health/ready` before its read models have caught up**, and
+`Chores/Complete`'s refusal rule reads one that has not. The projection settles by itself; the
+identical suite on the identical store passed **28 of 28** before the backup and **0 failures**
+~30 seconds after restart. **The window is the whole defect, and readiness does not cover it.**
+
+⚠️ **So the ✅ above stands and is still misleading, which is the useful part.** *"Not reproducible on
+current code"* was true of the condition it was tested in — a warm, settled store — and the code has
+not changed. What changed is that somebody entered a state nobody had entered before: **the first
+thirty seconds of a cold store.** A closure is a claim about a *condition* as much as about a code
+path, and this one never said which condition it held in. **Neither does most of this backlog.**
+
+⚠️ And note which instrument said "healthy": `/health/ready` — the same signal
+[`DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md`](DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md)
+is about, and the same **204** that the corpus records as answering happily while the app is
+connected to an entirely different project's database. **This is the third distinct defect where
+readiness answered `ready` for something it does not measure.** The pattern is not a bug in any one
+caller; it is that `ready` is being read as *"the application is correct"* when it means
+*"the process is listening."*
+
+⚠️ **The first measurement of this was taken while four other agent stacks were running**, and the
+agent re-ran it on a quiet machine with a properly controlled comparison — restoring a *freshly
+seeded* store so the board state matched the passing baseline exactly. It reproduced. **Not
+contention**, and the discipline of re-running it is why that can be said.
+
+### What this needs, and what it must not become
+
+The fix is a readiness signal that covers projection catch-up, **not** a sleep and **not** a retry in
+`Chores/Complete`. ⚠️ A guard added inside the command would put a rule about *infrastructure timing*
+into a slice about *a child finishing a job* — and the visible failure mode would move from "paid
+three times" to "refused for no reason she can see", which on this product is the worse of the two.
+
+⚠️ **`scripts/smoke.sh` is the standing guard for this behaviour and it passed** — it runs against a
+warm stack. A guard that cannot enter the failing condition is not a guard for that condition, which
+is this file's original lesson arriving one layer down.
