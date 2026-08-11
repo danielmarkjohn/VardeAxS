@@ -12,8 +12,14 @@ import { preferences } from '../given/preferences';
 describe('when drawing the switches and levels are off so nothing is locked', () => {
     const rows = gameSettingRows(preferences({ showLevels: false, showLockedWork: true }));
 
-    it('should still offer all three, in the same order as always', () => {
-        expect(rows.map(row => row.setting)).toEqual(['levels', 'streak', 'comingSoon']);
+    it('should still offer all four, in the same order as always', () => {
+        expect(rows.map(row => row.setting)).toEqual(['levels', 'streak', 'comingSoon', 'money']);
+    });
+
+    // The teaser row is the only one levels can make inert. Money waiting has nothing to do with the
+    // ladder, and a row that went quiet because of an unrelated switch would read as a fault.
+    it('should leave the money switch live', () => {
+        expect(rows.find(row => row.setting === 'money')?.inEffect).toBe(true);
     });
 
     it('should say the teaser switch would change nothing today', () => {

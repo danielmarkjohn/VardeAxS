@@ -163,6 +163,16 @@ const household = {
             description: 'Et glimt av oppgaver som åpner seg senere.',
             nothingLocked: 'Ingenting er låst når nivåer er av.',
         },
+        money: {
+            /** Samme ord som står under den stipla mynten på framgangsskjermen, så de to navngir én ting. */
+            label: 'Penger som venter',
+            /**
+             * To setninger der de andre radene har én, og den andre bærer vekt: den som skrur dette
+             * av, skal ikke tro at beløpet er skjult for den som skylder det — se den engelske
+             * kommentaren.
+             */
+            description: 'Det jeg har tjent og ikke fått ennå. Av skjuler det bare på mine skjermer.',
+        },
 
         /**
          * Sansedelen av panelet. Ordene handler om appen, aldri om personen — se den engelske

@@ -32,5 +32,11 @@ export const aProfile = (overrides: Partial<MemberProfile> = {}): MemberProfile 
      */
     showsLevels: true,
     showsStreak: false,
+    /*
+     * On, like the streak is off: both are what `Presentation.Default` hands a member who has never
+     * changed anything, and a backdrop that did not match the app's own defaults would make every
+     * spec here an argument about a member nobody is.
+     */
+    showsMoneyWaiting: true,
     ...overrides,
 });

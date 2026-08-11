@@ -50,11 +50,15 @@ export interface PreferencesLike {
 }
 
 /**
- * The three switches for the levelling game, in the order they are drawn.
+ * The four switches under "what I want to see", in the order they are drawn.
  *
- * These three are read, and by name: `showLevels` by `Chores/Board`, `Rewards/Showcase`,
+ * All four are read, and by name: `showLevels` by `Chores/Board`, `Rewards/Showcase`,
  * `Rewards/Claim` and `Progression/Profile`; `showStreak` by `Progression/Profile`; `showLockedWork`
- * by `Chores/Board`.
+ * by `Chores/Board`; `showMoneyWaiting` by `Progression/Profile` through `Tally.AsSeenBy`.
+ *
+ * `money` is last because the first three are one thought — how much of the levelling game a member
+ * wants — and it is not part of that game at all. It sits in this card rather than beside the
+ * sensory rows because the card asks "what do I want to see", which is exactly what it answers.
  *
  * ── What used to be written here, and what was wrong with it ─────────────────────────────────────
  *
@@ -82,13 +86,17 @@ export interface PreferencesLike {
  *  - `steps`, `boardCap`, `boardOrder` — the board-shaping set, and not this module's to speak for.
  *    `steps` is honoured by `Chores/Board`, which stops sending the steps at all for
  *    `StepVisibility.Never`, so "off" is an absence rather than a filter applied in the browser.
- *  - `showMoneyWaiting` and `tickSteps` — **still nothing at either end.** Not this module's to fix
- *    quietly either: `showMoneyWaiting`'s honest consumer set is `Progression/Profile` plus the two
- *    screens that draw a balance, and it carries an open question for the household's owner — whether
- *    a member's own presentation choice may hide her balance from a parent's overview of the house.
- *    `tickSteps` may belong in the removed column rather than the unbuilt one: there is no tick
- *    command and no tick event for a chore's steps, deliberately, which is what keeps steps from
- *    gating completion — so there is nothing for the preference to switch on.
+ *  - `showMoneyWaiting` — switch here, honoured by `Progression/Profile`. ⚠ **Honoured on her own
+ *    screens and nowhere else**, and the narrowness is the point rather than an oversight.
+ *    `Tally.AsSeenBy` zeroes `Owed` for the member reading her own profile, which covers the progress
+ *    screen and the board header at once — the header draws the coin only when the figure is above
+ *    zero. `MemberProfile.Everyone` does not apply it, so a parent's household overview is exactly
+ *    what it was. Whether a member may hide a debt from the person who owes it is a household
+ *    decision nobody has taken, and building it would have taken it.
+ *  - `tickSteps` — **still nothing at either end**, and may belong in the removed column rather than
+ *    the unbuilt one: there is no tick command and no tick event for a chore's steps, deliberately,
+ *    which is what keeps steps from gating completion — so there is nothing for the preference to
+ *    switch on.
  *  - `timeDisplay` — **has no consumer and deliberately gets no switch yet.** It is the one
  *    dimension whose consumer cannot be built rather than has not been: `AnchorWithClock` shows
  *    «Etter frokost · ca. 08:15», and no clock time exists for an anchor to carry. `Routines/Anchor`
@@ -102,7 +110,7 @@ export interface PreferencesLike {
  * The standing record is
  * `Planning/backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`.
  */
-export type GameSetting = 'levels' | 'streak' | 'comingSoon';
+export type GameSetting = 'levels' | 'streak' | 'comingSoon' | 'money';
 
 /** One switch, as the view draws it. */
 export interface GameSettingRow {
@@ -160,6 +168,10 @@ export const gameSettingRows = (
             on: preferences.showLockedWork,
             inEffect: preferences.showLevels,
         },
+        // Always live. Unlike the teaser switch there is no state of the household in which this one
+        // changes nothing: a member who is owed nothing today will be owed something eventually, and
+        // a row that went inert on a quiet week would read as broken rather than as considerate.
+        { setting: 'money', on: preferences.showMoneyWaiting, inEffect: true },
     ];
 };
 
@@ -192,4 +204,5 @@ export const withGameSetting = (
     showLevels: setting === 'levels' ? on : current.showLevels,
     showStreak: setting === 'streak' ? on : current.showStreak,
     showLockedWork: setting === 'comingSoon' ? on : current.showLockedWork,
+    showMoneyWaiting: setting === 'money' ? on : current.showMoneyWaiting,
 });

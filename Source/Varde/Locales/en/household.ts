@@ -247,6 +247,21 @@ const household = {
             /** Shown instead while levels are off, when the switch would change nothing. */
             nothingLocked: 'Nothing is locked while levels are off.',
         },
+        money: {
+            /**
+             * The same word the progress screen puts under the dashed coin, so the switch and the
+             * figure it governs name one thing — the rule `comingSoon` follows for the board.
+             */
+            label: 'Money waiting',
+            /**
+             * Two sentences where every other row has one, and the second is load-bearing. A member
+             * turning this off must not walk away believing she has hidden the figure from the parent
+             * who owes it: she has not, and the honest place to say so is the row she is tapping,
+             * not a paragraph she will find out about from somebody else.
+             */
+            description:
+                'What I have earned and not been handed yet. Off hides it on my screens only.',
+        },
 
         /**
          * The sensory half of the panel — how much the app moves and how saturated it is.

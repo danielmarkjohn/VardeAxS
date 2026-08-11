@@ -56,6 +56,47 @@ export const levelProgressOf = (profile: MemberProfile): LevelProgress => ({
     atMaxLevel: isAtMaxLevel(profile),
 });
 
+/** Which of the four figures on the progress screen this member has asked to see. */
+export interface FigureTiles {
+    /** Whether to draw the streak flame. */
+    readonly showsStreak: boolean;
+    /** Whether to draw the dashed coin for money not yet handed over. */
+    readonly showsWaiting: boolean;
+    /** How many tiles that leaves, which is what the row has to be laid out for. */
+    readonly count: number;
+}
+
+/**
+ * Decides the row of figures from the member's own answers — **never from the numbers beside them.**
+ *
+ * The same rule the board header follows, and it exists for the same reason: the server zeroes what a
+ * member has switched off, so a tile drawn from the value alone shows a cold flame or a dashed `0 kr`
+ * — the two things she asked not to look at, rendered as a deficit rather than as a choice.
+ * `showsStreak` and `showsMoneyWaiting` are what tell a reader the zero is a silence.
+ *
+ * The count comes out of here rather than out of the page because a hole in the row is the failure
+ * this guards against: three tiles laid out for four leaves a gap where the flame would be, which
+ * reads as something broken rather than as something switched off. The page turns the count into one
+ * of three literal class names — Tailwind scans source with a regex, so a built class name is never
+ * emitted while the inspector shows it applied.
+ *
+ * @param profile The member's standing, carrying her own two answers.
+ * @returns Which figures to draw, and how many that is.
+ */
+export const figureTiles = (profile: MemberProfile): FigureTiles => {
+    // Earned and handed over are always drawn. They are history — work she did and money already in
+    // her hand — while the dashed figure is the one still pending, and pending is what the setting is
+    // named for. Dropping all three together would be a wider answer than she was asked for.
+    const showsStreak = profile.showsStreak;
+    const showsWaiting = profile.showsMoneyWaiting;
+
+    return {
+        showsStreak,
+        showsWaiting,
+        count: 2 + (showsStreak ? 1 : 0) + (showsWaiting ? 1 : 0),
+    };
+};
+
 /**
  * Whether a profile has actually loaded.
  *
