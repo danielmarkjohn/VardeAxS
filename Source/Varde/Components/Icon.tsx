@@ -58,7 +58,8 @@ export type IconName =
     | 'hammer'
     | 'box'
     | 'anchor'
-    | 'wifi-off';
+    | 'wifi-off'
+    | 'speaker';
 
 /**
  * Path geometry per icon, drawn on a 24×24 grid with a 2 px stroke so it stays
@@ -286,6 +287,16 @@ const paths: Record<IconName, ReactNode> = {
             <path d='M9 16.1a5.5 5.5 0 0 1 6 0' />
             <path d='M12 19.6h.01' />
             <path d='M3.5 3.5 20.5 20.5' />
+        </>
+    ),
+    /* A cone and two arcs. The arcs are what make it read as sound rather than as a megaphone or a
+       volume slider — this is the one control on the board addressed to somebody who cannot read the
+       word beside it, so the shape has to carry the whole meaning on its own. */
+    'speaker': (
+        <>
+            <path d='M11 4.5 6 9H3v6h3l5 4.5V4.5Z' />
+            <path d='M15.2 9.4a3.6 3.6 0 0 1 0 5.2' />
+            <path d='M18.2 6.6a7.6 7.6 0 0 1 0 10.8' />
         </>
     ),
 };

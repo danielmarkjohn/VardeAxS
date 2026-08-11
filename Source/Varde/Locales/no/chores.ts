@@ -176,6 +176,27 @@ const chores = {
         notToday: 'Ikke i dag',
         /** Det skjermleseren sier. Må ha med oppgaven, ellers høres alle kortene like ut. */
         notTodayAction: '{title}. Ikke i dag.',
+
+        /* ── Å høre kortet ───────────────────────────────────────────────────────────────────
+         *
+         * Hele begrunnelsen står i `en/chores.ts`. Kort: D19 sier at appen aldri lager en lyd av
+         * seg selv, men at den som vil, kan be om å få høre ett kort. Forskjellen er hvem som
+         * trykket.
+         */
+
+        /**
+         * Navnet på høyttalerknappen under kortet — det skjermleseren sier, og det som står i
+         * verktøytipset.
+         *
+         * ⚠ Bare et ikon, med vilje — se den engelske kommentaren. Kort: knappen finnes fordi hun
+         * ikke leser ennå, så et ord på den ville vært vitsen denne funksjonen ikke skal være.
+         * Førsteperson, som `guidance.open`: det er barnet som spør. Oppgaven må være med, ellers
+         * høres alle knappene på tavla like ut.
+         *
+         * ⚠ Dette er ikke det som blir lest opp. Det som leses opp er kortets eget navn, satt
+         * sammen ett sted i `Components/choreUtterance.ts` — se den engelske kommentaren.
+         */
+        readAloud: 'Les {title} for meg',
         /**
          * Når serveren ikke svarte. Ingen regel kan avvise et «ikke i dag», så dette er nettet.
          *

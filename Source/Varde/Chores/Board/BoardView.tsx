@@ -4,15 +4,19 @@ import {
     Avatar,
     Button,
     ChoreCard,
+    choreUtterance,
+    choreUtteranceApplies,
     CoinAmount,
     cn,
     EmptyState,
+    IconButton,
     LevelBadge,
     NoAnswerNotice,
     PageShell,
     pressable,
     StreakFlame,
     transitionBase,
+    useSpeech,
     XpBar,
 } from 'Components';
 import type { SurfaceMode } from 'DesignSystem';
@@ -158,6 +162,23 @@ export const BoardView = ({
      */
     const period = usePeriodBanner('board');
 
+    /*
+     * ── Hearing a card ───────────────────────────────────────────────────────────────────────────
+     *
+     * `DECIDED-D19` — the app never makes a sound of its own, and a member may ask to hear what one
+     * card says. `speak` is reached from a tap handler and from nowhere else on this screen; there
+     * is no effect, no timer and no completion hook that calls it, and adding one would be the app
+     * having taken the floor in a kitchen.
+     *
+     * ⚠ Asked ONCE, here, rather than per card. `canSpeak` decides whether a card gets a footer at
+     * all (see `renderCard`), so it is a layout input, and a screen cannot lay itself out around an
+     * answer each row fetched separately. It is also false until the browser's voice list arrives —
+     * `speechSynthesis.getVoices()` is asynchronous on its first call in Chrome — so the control
+     * appears a frame or two after the board does, which is correct and is the alternative to
+     * hiding it forever.
+     */
+    const { canSpeak, speak } = useSpeech();
+
     /** Every control a child touches is `child` at the smallest, `kiosk` at arm's length. */
     const buttonSize = kiosk ? 'kiosk' : 'child';
     const cardVariant = kiosk ? 'kiosk' : 'phone';
@@ -190,9 +211,32 @@ export const BoardView = ({
         />
     );
 
+    /*
+     * What this card would say out loud, or `undefined` when nothing may say it.
+     *
+     * ⚠ The very sentence `ChoreCard` puts in its `aria-label`, read from the same function. Not a
+     * second one written for the voice: two sentences obliged to agree forever is how they come to
+     * disagree, and the one that drifts is the one nobody can see drifting, because hearing it and
+     * reading it are different senses on different days. See `Components/choreUtterance.ts`.
+     *
+     * `choreUtteranceApplies` is what keeps a struck-through card from being read out as work still
+     * waiting — the sentence says «Ikke gjort ennå», which stops being true the moment she taps.
+     */
+    const utteranceFor = (card: BoardCard): string | undefined =>
+        canSpeak && choreUtteranceApplies(card.status)
+            ? choreUtterance({
+                  title: card.entry.title,
+                  experience: card.entry.experience,
+                  reward: card.reward,
+                  firstMove: card.firstMove,
+              })
+            : undefined;
+
     /* A card that offers an answer or an explanation gets a footer; see {@link CardWithAnswers}. */
-    const renderCard = (card: BoardCard) =>
-        card.canDecline || card.guidance ? (
+    const renderCard = (card: BoardCard) => {
+        const utterance = utteranceFor(card);
+
+        return card.canDecline || card.guidance || utterance ? (
             <CardWithAnswers
                 key={card.id}
                 card={card}
@@ -200,12 +244,17 @@ export const BoardView = ({
                 buttonSize={buttonSize}
                 opensByDefault={guidanceOpensByDefault}
                 onDecline={onDecline}
+                // Bound here rather than handed `speak` and the card, so the footer stays a view
+                // that renders what it is given. A card with no voice for it gets `undefined` and
+                // draws no control at all — see {@link CardWithAnswersProps.onReadAloud}.
+                onReadAloud={utterance ? () => speak(utterance) : undefined}
             >
                 {renderChore(card)}
             </CardWithAnswers>
         ) : (
             <Fragment key={card.id}>{renderChore(card)}</Fragment>
         );
+    };
 
     /*
      * The gap between the three blocks is TIGHTER on the kiosk than on the phone, which is the
@@ -555,6 +604,16 @@ interface CardWithAnswersProps {
     opensByDefault: boolean;
     /** Called when the member says «Ikke i dag» about this chore. */
     onDecline: (card: BoardCard) => void;
+    /**
+     * Called when the member asks to hear this card, or `undefined` when nothing can say it.
+     *
+     * ⚠ `undefined` draws no control, and that is the whole of the degraded path. Norwegian voice
+     * availability differs by platform and by browser, so on a device with no `nb-NO` voice the
+     * speaker is **absent** rather than present-and-silent. A control that does nothing when tapped
+     * is the single worst outcome for a seven-year-old's trust in a screen — worse than never
+     * having offered.
+     */
+    onReadAloud?: () => void;
     /** The `ChoreCard` itself. */
     children: ReactNode;
 }
@@ -595,6 +654,28 @@ interface CardWithAnswersProps {
  * nothing; a mis-tap that sets a chore aside takes the card off the board for the rest of the day.
  * Cheapest mistake nearest the mistake. It is the same argument the decline's own placement is
  * made from, carried one step further, rather than a competing one.
+ *
+ * ── Why the speaker is here rather than on the card, and why it is leftmost ────────────────────
+ *
+ * [D19](../../../Planning/Decisions/DECIDED-D19-the-app-is-silent-the-board-is-not.md) allows a
+ * member to tap and hear what a card says. `IDEA-CHORES-the-board-cannot-be-heard` originally put
+ * that control on `ChoreCard` — **it cannot go there.** The whole card is a `<button>`, so a
+ * speaker inside it is a nested button: invalid markup that swallows its own taps, which is the
+ * same fact the card's own `firstMove` documentation records. This row is the only legal place for
+ * a second control, and it already exists.
+ *
+ * Leftmost, by the mis-tap argument above carried one step further. Speaking a card changes
+ * nothing at all — no state, no board, no day — so it is the cheapest mistake of the three and
+ * sits nearest the disc, where a mis-aimed completion lands. Cheapest thing under the most-missed
+ * spot.
+ *
+ * ⚠ **It is icon-only, and that is the point rather than a saving.** Every other control here
+ * carries its word; this one is addressed to somebody who is not reading the words, so a written
+ * label on the button that exists *because* she cannot read would be the joke this feature must
+ * not be. `IconButton`'s mandatory `label` carries the name for everybody who is reading.
+ *
+ * ⚠ **And it is drawn only where a voice exists for the current language.** `undefined` here means
+ * absent, not disabled — see {@link CardWithAnswersProps.onReadAloud}.
  */
 const CardWithAnswers = ({
     card,
@@ -602,6 +683,7 @@ const CardWithAnswers = ({
     buttonSize,
     opensByDefault,
     onDecline,
+    onReadAloud,
     children,
 }: CardWithAnswersProps) => {
     /*
@@ -633,6 +715,21 @@ const CardWithAnswers = ({
                 deliberately full-sized, so a finger aimed at the card and landing low finds card. */}
             <div className='flex flex-col gap-2'>
                 <span className='flex flex-wrap items-center gap-3'>
+                    {onReadAloud && (
+                        <IconButton
+                            icon='speaker'
+                            variant='ghost'
+                            size={buttonSize}
+                            onClick={onReadAloud}
+                            // The only name it has, and it carries the chore — a board of nine
+                            // speakers would otherwise announce the same three words nine times
+                            // with nothing to tell them apart. Same rule as the decline's.
+                            label={format(strings.chores.board.readAloud, {
+                                title: card.entry.title,
+                            })}
+                        />
+                    )}
+
                     {card.guidance && (
                         <Button
                             variant='ghost'
