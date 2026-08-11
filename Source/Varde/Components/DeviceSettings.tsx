@@ -25,7 +25,14 @@
 
 import { useState } from 'react';
 
-import { useSurfaceMode, useTheme, type SurfaceMode, type Theme } from 'DesignSystem';
+import {
+    useDeviceLook,
+    useSurfaceMode,
+    useTheme,
+    type LookName,
+    type SurfaceMode,
+    type Theme,
+} from 'DesignSystem';
 import strings from 'Strings';
 
 import { IconButton } from './Button';
@@ -61,6 +68,7 @@ export interface DeviceSettingsPanelProps {
 export const DeviceSettingsPanel = ({ className }: DeviceSettingsPanelProps) => {
     const { theme, setPreference } = useTheme();
     const { surface, setSurface } = useSurfaceMode();
+    const { look, setLook } = useDeviceLook();
 
     const themeOptions: readonly SegmentedOption<Theme>[] = [
         { value: 'light', label: strings.app.theme.light },
@@ -73,6 +81,13 @@ export const DeviceSettingsPanel = ({ className }: DeviceSettingsPanelProps) => 
         { value: 'desktop', label: strings.app.surface.desktop },
     ];
 
+    const lookOptions: readonly SegmentedOption<LookName>[] = [
+        { value: 'blueberry', label: strings.household.preferences.look.blueberry },
+        { value: 'rose', label: strings.household.preferences.look.rose },
+        { value: 'fjord', label: strings.household.preferences.look.fjord },
+        { value: 'sand', label: strings.household.preferences.look.sand },
+    ];
+
     return (
         <div className={cn('flex flex-col gap-6', className)}>
             <LanguageToggle size='child' />
@@ -82,6 +97,29 @@ export const DeviceSettingsPanel = ({ className }: DeviceSettingsPanelProps) => 
                 value={theme}
                 options={themeOptions}
                 onChange={setPreference}
+                size='child'
+            />
+
+            {/*
+                The device's own look, and the reason it is here rather than only on a member's
+                settings screen: the kiosk idles out after 90 seconds, so the surface actually on the
+                kitchen wall for about sixteen hours a day is the member picker, SIGNED OUT.
+                `MemberPresentationProvider` mounts inside `SignedIn`, so no per-member look can ever
+                reach it. Without this control the screen the household looks at most would be the
+                one screen nobody can make theirs.
+
+                Last of the four deliberately. Language stays first because it is the only one a
+                seven-year-old ever urgently needs; this is the one she will most enjoy, which is not
+                the same thing and does not outrank it.
+
+                ⚠ Not the shared-speaker problem D19 refused: a look is visible, instantly
+                reversible, addressed to whoever is standing in front of it, and carries no
+                comparison — exactly like the theme and size already above it. */}
+            <SegmentedControl
+                label={strings.app.settings.look}
+                value={look}
+                options={lookOptions}
+                onChange={setLook}
                 size='child'
             />
 

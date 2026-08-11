@@ -62,7 +62,12 @@ import {
 } from 'react';
 
 import type { Guid } from '@cratis/fundamentals';
-import { applyCelebrationTier, applyMotionPreference, applyPalette } from 'DesignSystem';
+import {
+    applyCelebrationTier,
+    applyLook,
+    applyMotionPreference,
+    applyPalette,
+} from 'DesignSystem';
 
 import { useQueryReach } from '../../../useQueryReach';
 import { ForMember } from './Preferences';
@@ -145,6 +150,11 @@ const applyPresentation = (presentation: MemberPresentation | undefined): void =
     applyMotionPreference(presentation?.reduceMotion ?? false);
     applyCelebrationTier(presentation?.celebration);
     applyPalette(presentation?.lowStimulus ?? false);
+
+    // ⚠ `applyLook` resolves `undefined` to the DEVICE's look rather than to nothing, so this line is
+    // also what hands the wall back on sign-out — see its remarks. That is why the look is passed
+    // through even when there is no presentation, where the three above pass a flat default.
+    applyLook(presentation?.look);
 };
 
 /** Props for {@link MemberPresentationProvider}. */
@@ -192,6 +202,24 @@ export const MemberPresentationProvider = ({
     useLayoutEffect(() => {
         applyPresentation(wanted);
     }, [wanted]);
+
+    /*
+     * ⚠ **The look is handed back on sign-out, and nothing else in the app would have done it.**
+     * This provider mounts inside `SignedIn`, so unmounting IS signing out. Without this the wall
+     * keeps whoever last used it — and because the kiosk idles out after 90 seconds, "last used it"
+     * means the tablet wears one member's colours for the sixteen hours a day it is showing the
+     * member picker to everybody else. There is no gate anywhere that can see that.
+     *
+     * An empty dependency array on purpose: the cleanup has to run on unmount and NOT between
+     * presentations, which is why it cannot live in the effect above. `applyLook(undefined)` resolves
+     * to the device's own look rather than removing the attribute — signing out returns the wall to
+     * the household, it does not strip it.
+     *
+     * ⚠ The other three axes are deliberately not reset here. Motion, celebration and palette are
+     * accessibility settings rather than decoration, and leaving a wall tablet mid-reduction is the
+     * safe direction to fail; a look is the only one of the four that is purely taste.
+     */
+    useLayoutEffect(() => () => applyLook(undefined), []);
 
     useEffect(() => {
         if (presentation === undefined) return;

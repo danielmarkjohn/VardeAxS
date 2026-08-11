@@ -990,7 +990,7 @@ html[data-celebration='still'] .home-celebrate-fill {
  * the widgets Varde draws itself are the ones a child sees.
  */
 @supports (color: oklch(from white l c h)) {
-  html[data-palette='lowStimulus'] {
+  [data-palette='lowStimulus'] {
     /* One number for the whole palette. Low enough that a saturated fill stops
      * shouting, high enough that the four status tones and the eight member
      * hues stay tellable apart — they are still redundant with an icon and a
@@ -1080,15 +1080,33 @@ html[data-celebration='still'] .home-celebrate-fill {
  *
  * ── ⚠ EVERY LOOK SELECTOR NAMES `data-theme`, AND THIS IS STRUCTURAL ────────
  *
- * `html[data-look='rose']` alone is (0,1,1). `[data-theme='dark']` is (0,1,0). So a look block that
- * omits the theme OUTRANKS the entire dark theme and paints its light canvas underneath dark's light
- * text. Measured before this section existed: `--home-text-primary` on `--home-canvas` came out at
- * 1.03:1, against 16.85:1 for the same pair with no look.
+ * A look block naming only `data-look` is (0,1,0) — the same weight as `[data-theme='dark']` — and
+ * wins on document order, because it is later in the file. So it OUTRANKS the entire dark theme and
+ * paints its light canvas underneath dark's light text. Measured with a deliberately broken block:
+ * 47 gated contrast pairs collapse, and `--home-text-primary` on `--home-canvas` comes out at
+ * 1.00:1 against 16.85:1 for the same pair with no look.
  *
  * Naming both attributes makes a missing dark block fail SAFE — the selector simply does not match
  * and the base dark palette answers. The rule is not "remember to write a dark block"; it is "a look
  * selector that omits `data-theme` matches nothing you wanted". `scripts/measure-contrast.mjs` fails
  * the build on any selector here that omits it, so this is enforced rather than remembered.
+ *
+ * ── WHY THESE SELECTORS DO NOT SAY `html` ───────────────────────────────────
+ *
+ * They did, and dropping it is what lets `LookPicker` paint each swatch in the look it offers. The
+ * tokens a look defines exist only inside its own block, so a swatch has no way to reach them from
+ * outside — and the alternative was a second, hand-copied set of preview colours, which is a second
+ * thing to keep in contrast-check and the first pair of values anybody would let drift. Now the
+ * swatch simply carries `data-look`, `data-theme` and `data-palette` itself, and is painted by the
+ * same tokens that will paint the app when it is tapped. A swatch cannot disagree with what choosing
+ * it does.
+ *
+ * Section 7's palette block lost its `html` for the same reason and needs it for the same case: the
+ * `-lowered` values are derived from the raw tokens by the block that declares them, so a swatch
+ * showing a low-stimulus member her options has to derive its own rather than inherit the root's.
+ *
+ * The specificity story is unchanged where it matters: (0,2,0) still beats both `:root` and
+ * `[data-theme='dark']` at (0,1,0). Nothing else in the app carries `data-look`.
  *
  * ── WHAT A LOOK MAY REDEFINE: FOURTEEN TOKENS, AND NOTHING ELSE ─────────────
  *
@@ -1139,7 +1157,7 @@ html[data-celebration='still'] .home-celebrate-fill {
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Rose ── H ≈ 6. The pink. Sits in the widest free arc in the hue map, 346°→38°. */
-html[data-look='rose'][data-theme='light'] {
+[data-look='rose'][data-theme='light'] {
   --home-primary-50: #FEECEF;
   --home-primary-100: #FCD9DF;
   --home-primary-200: #F7B2BF;
@@ -1157,7 +1175,7 @@ html[data-look='rose'][data-theme='light'] {
   --home-subtle: #FFE8EC;
 }
 
-html[data-look='rose'][data-theme='dark'] {
+[data-look='rose'][data-theme='dark'] {
   --home-primary-50: rgba(227, 77, 122, 0.10);
   --home-primary-100: rgba(227, 77, 122, 0.16);
   --home-primary-200: rgba(227, 77, 122, 0.26);
@@ -1176,7 +1194,7 @@ html[data-look='rose'][data-theme='dark'] {
 }
 
 /* ── Fjord ── H ≈ 200. The widest genuinely free gap in the hue map, 165°→236°. */
-html[data-look='fjord'][data-theme='light'] {
+[data-look='fjord'][data-theme='light'] {
   --home-primary-50: #E2F6F6;
   --home-primary-100: #C6ECED;
   --home-primary-200: #84D8DD;
@@ -1194,7 +1212,7 @@ html[data-look='fjord'][data-theme='light'] {
   --home-subtle: #DDF4F5;
 }
 
-html[data-look='fjord'][data-theme='dark'] {
+[data-look='fjord'][data-theme='dark'] {
   --home-primary-50: rgba(0, 159, 165, 0.10);
   --home-primary-100: rgba(0, 159, 165, 0.16);
   --home-primary-200: rgba(0, 159, 165, 0.26);
@@ -1215,7 +1233,7 @@ html[data-look='fjord'][data-theme='dark'] {
 /* ── Sand ── H ≈ 62 at 38% chroma. A warm near-neutral: it needs no hue room, because separation is
  * a function of chroma too. The `locked` tone is the precedent — 11° from the accent, and nobody has
  * ever confused them. */
-html[data-look='sand'][data-theme='light'] {
+[data-look='sand'][data-theme='light'] {
   --home-primary-50: #F5F0EC;
   --home-primary-100: #EBE1D9;
   --home-primary-200: #D7C4B4;
@@ -1233,7 +1251,7 @@ html[data-look='sand'][data-theme='light'] {
   --home-subtle: #F9ECE1;
 }
 
-html[data-look='sand'][data-theme='dark'] {
+[data-look='sand'][data-theme='dark'] {
   --home-primary-50: rgba(171, 130, 94, 0.10);
   --home-primary-100: rgba(171, 130, 94, 0.16);
   --home-primary-200: rgba(171, 130, 94, 0.26);
