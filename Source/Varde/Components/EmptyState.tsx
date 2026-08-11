@@ -9,6 +9,9 @@ export type EmptyStateSize = 'sm' | 'md' | 'lg';
 /** The mood an empty state is in. */
 export type EmptyStateTone = 'neutral' | 'celebrate' | 'locked';
 
+/** What the title is, in the document outline. */
+export type EmptyStateHeading = 'h1' | 'h2' | 'h3' | 'p';
+
 /** Props for {@link EmptyState}. */
 export interface EmptyStateProps {
     /** The mark at the top. */
@@ -23,6 +26,12 @@ export interface EmptyStateProps {
     tone?: EmptyStateTone;
     /** Density. Defaults to `'md'`. */
     size?: EmptyStateSize;
+    /**
+     * What the title is in the outline. Defaults to `'h2'` — see the note on the component.
+     * Pass `'h1'` where the empty state *is* the whole page, and `'p'` where the surrounding
+     * markup already names this region and a second heading would only add noise.
+     */
+    headingLevel?: EmptyStateHeading;
     className?: string;
 }
 
@@ -57,6 +66,21 @@ const toneClasses: Record<EmptyStateTone, string> = {
  * at 17:00 means the child has finished everything, which is the single best
  * outcome the app has. Rendering that as a grey "no items" would throw away the
  * best moment of the day.
+ *
+ * **The title is a heading, and `'h2'` is the default because that is what is
+ * right most often.** This component is used two ways. Most of the time — 45 of
+ * the 51 call sites — it is a panel inside a page that already carries an `h1`
+ * through `<PageHeader>`, and there `h2` is both correct and never a skip,
+ * whether the section around it is titled or not. The other six are the whole
+ * page: the two shells' refusal states, their "checking…" states, the app's
+ * first paint, and a list that does not exist. Those want `headingLevel='h1'`,
+ * because the empty state is the only thing on the screen and a page with no
+ * `h1` gives a screen-reader user nothing to land on.
+ *
+ * It was a `<p>` until 2026-08-11, which is how three of those six came to have
+ * no `h1` at all. Tying the level to `size` instead was considered and dropped:
+ * it happens to sort the current call sites correctly, and it would silently
+ * restructure the outline the first time somebody made an inline panel roomier.
  */
 export const EmptyState = ({
     icon,
@@ -65,21 +89,36 @@ export const EmptyState = ({
     action,
     tone = 'neutral',
     size = 'md',
+    headingLevel = 'h2',
     className,
-}: EmptyStateProps) => (
-    <div className={cn('flex flex-col items-center px-6 text-center', sizeClasses[size], className)}>
-        {icon && (
-            <Icon
-                name={icon}
-                size={iconSizes[size]}
-                strokeWidth={2.2}
-                className={toneClasses[tone]}
-            />
-        )}
-        <p className={cn('font-bold text-home-text-primary', titleSizes[size])}>{title}</p>
-        {description && (
-            <p className='max-w-[34rem] text-home-body text-home-text-secondary'>{description}</p>
-        )}
-        {action && <div className='mt-2'>{action}</div>}
-    </div>
-);
+}: EmptyStateProps) => {
+    const Title = headingLevel;
+
+    return (
+        <div
+            className={cn(
+                'flex flex-col items-center px-6 text-center',
+                sizeClasses[size],
+                className
+            )}
+        >
+            {icon && (
+                <Icon
+                    name={icon}
+                    size={iconSizes[size]}
+                    strokeWidth={2.2}
+                    className={toneClasses[tone]}
+                />
+            )}
+            <Title className={cn('font-bold text-home-text-primary', titleSizes[size])}>
+                {title}
+            </Title>
+            {description && (
+                <p className='max-w-[34rem] text-home-body text-home-text-secondary'>
+                    {description}
+                </p>
+            )}
+            {action && <div className='mt-2'>{action}</div>}
+        </div>
+    );
+};
