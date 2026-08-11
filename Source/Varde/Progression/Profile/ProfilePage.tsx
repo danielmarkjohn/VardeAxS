@@ -48,9 +48,20 @@ export const ProfilePage = () => {
 
     const kiosk = surface === 'kiosk';
 
+    /*
+     * `'wall'`, never `variant={surface}`. `SurfaceMode` and `PageShellVariant` share three of four
+     * member names, so passing the surface straight through type-checks and quietly asks for
+     * `'kiosk'` — the board variant, which is `overflow-hidden` because nobody standing at a fridge
+     * discovers content below the fold. This page is the other kind: it grows with the household's
+     * history, so it must own a scroll rather than a clip. Today the clip does not bite, because
+     * `#root` is `min-height: 100dvh` and the document grows past it; it would bite the moment any
+     * ancestor bounds the height, and the variant is wrong either way.
+     */
+    const shellVariant = kiosk ? 'wall' : surface;
+
     if (!hasLoaded(profile.data)) {
         return (
-            <PageShell variant={surface}>
+            <PageShell variant={shellVariant}>
                 <EmptyState icon='clock' title={strings.app.loading} size='lg' />
             </PageShell>
         );
@@ -62,7 +73,7 @@ export const ProfilePage = () => {
     const totals = totalsFor(done);
 
     return (
-        <PageShell variant={surface} contentClassName='gap-6'>
+        <PageShell variant={shellVariant} contentClassName='gap-6'>
             <PageHeader
                 title={strings.progression.profile.title}
                 size={kiosk ? 'kiosk' : 'md'}
@@ -70,6 +81,19 @@ export const ProfilePage = () => {
             />
 
             {/*
+             * ── One band for who she is, rather than a centred stack ─────────────────────────────
+             *
+             * The stack was written for the phone and inherited by the wall tablet, where it cost
+             * 620 px of the first screen to say a name and a level: avatar, name, badge and bar
+             * each on a line of their own, centred in a column 1180 px wide. Measured at
+             * 1280x800 the day's completions and the preference switches both started below the
+             * fold, and the fold is where a child stops looking.
+             *
+             * Side by side they are the same four things in 250 px, and the reading is better —
+             * face, name and level are one thought, and the bar belongs under the name it is
+             * measuring rather than under the badge. The phone keeps the stack: `sm:` is 640 px,
+             * which no phone this household owns reaches in portrait.
+             *
              * ⚠ `showsLevels` and `showsStreak` are honoured here, not just on the server. The
              * server already zeroes the numbers a member switched off — but a zeroed level still
              * draws as "Level 1" with an empty bar under it, and a member who has just turned the
@@ -78,30 +102,61 @@ export const ProfilePage = () => {
              * rather than a score. Drawing the badge from the number alone is the bug the flags
              * exist to prevent.
              */}
-            <div className='flex flex-col items-center gap-4'>
+            <Card
+                padding='lg'
+                className='flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7'
+            >
                 <Avatar
                     name={standing.name}
                     avatar={standing.avatar}
                     seed={standing.memberId.toString()}
                     size='xl'
                 />
-                <p className='text-home-title-m font-bold text-home-text-primary'>{standing.name}</p>
+
+                {/*
+                 * `w-full` is load-bearing on the phone: the card centres its children, which makes
+                 * this column shrink to the width of the name, and `XpBar`'s own `w-full` then
+                 * resolves against that — a progress bar the width of the word "Emily". In the row
+                 * layout `flex-1` wins on the main axis, so it costs nothing there.
+                 */}
+                <div className='flex w-full min-w-0 flex-1 flex-col items-center gap-4 sm:items-start'>
+                    <p
+                        className={cn(
+                            'font-bold text-home-text-primary',
+                            kiosk ? 'text-home-display' : 'text-home-title-m'
+                        )}
+                    >
+                        {standing.name}
+                    </p>
+                    {standing.showsLevels && (
+                        <XpBar
+                            progress={progress.progress}
+                            level={progress.level}
+                            xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                            atMaxLevel={progress.atMaxLevel}
+                            size={kiosk ? 'kiosk' : 'lg'}
+                        />
+                    )}
+                </div>
+
                 {standing.showsLevels && (
                     <LevelBadge level={progress.level} size={kiosk ? 'kiosk' : 'lg'} />
                 )}
-            </div>
+            </Card>
 
-            {standing.showsLevels && (
-                <XpBar
-                    progress={progress.progress}
-                    level={progress.level}
-                    xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
-                    atMaxLevel={progress.atMaxLevel}
-                    size={kiosk ? 'kiosk' : 'lg'}
-                />
-            )}
-
-            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+            {/*
+             * One row of figures on any surface wide enough for it. The count is branched rather
+             * than interpolated — Tailwind scans source with a regex, so a built class name is
+             * never emitted while the inspector shows it applied — and it is branched at all
+             * because three tiles in a four-column track leaves a hole where the streak would be,
+             * which reads as something missing rather than something switched off.
+             */}
+            <div
+                className={cn(
+                    'grid grid-cols-1 gap-4 sm:grid-cols-2',
+                    standing.showsStreak ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                )}
+            >
                 {standing.showsStreak && (
                     <StatTile label={strings.progression.profile.streak}>
                         <StreakFlame days={standing.streak} size={kiosk ? 'kiosk' : 'lg'} />
@@ -123,62 +178,100 @@ export const ProfilePage = () => {
                 </StatTile>
             </div>
 
-            <section className='flex flex-col gap-3'>
-                <h2 className='text-home-title-s font-bold text-home-text-primary'>
-                    {strings.progression.profile.doneToday}
-                </h2>
-
-                {done.length === 0 ? (
-                    <EmptyState icon='circle' title={strings.progression.profile.nothingToday} />
-                ) : (
-                    <>
-                        {done.map(card => (
-                            <CompletionRow key={card.id} card={card} />
-                        ))}
-                        <p className='text-right text-home-body font-bold text-home-text-secondary home-tnum'>
-                            {totals.experience} {strings.chores.card.experienceSuffix}
-                        </p>
-                    </>
-                )}
-            </section>
-
             {/*
-             * Decision D11's way in, and it is on this screen for a reason — see the remarks on
-             * `MemberPreferencesCard`. Last, and always in the same place: a member looking for her
-             * own progress finds it first, and the switches for the game are underneath it rather
-             * than in front of it.
+             * The day beside the switches, two thirds to one, and the ratio is the point: what she
+             * did today is the reason she opened this screen, and the switches are furniture. They
+             * were stacked, which put D11's way in a full screen below the last completion on the
+             * wall tablet — a control that works perfectly and that nobody scrolls to.
+             *
+             * `items-start` so the shorter of the two does not stretch to match the taller; a
+             * preferences card padded out to the height of a busy day looks like a bug.
              */}
-            <MemberPreferencesCard memberId={memberId} />
+            <div className='grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start'>
+                <section className='flex flex-col gap-3 lg:col-span-2'>
+                    <h2
+                        className={cn(
+                            'font-bold text-home-text-primary',
+                            kiosk ? 'text-home-title-m' : 'text-home-title-s'
+                        )}
+                    >
+                        {strings.progression.profile.doneToday}
+                    </h2>
+
+                    {done.length === 0 ? (
+                        <EmptyState icon='circle' title={strings.progression.profile.nothingToday} />
+                    ) : (
+                        <>
+                            {done.map(card => (
+                                <CompletionRow key={card.id} card={card} kiosk={kiosk} />
+                            ))}
+                            <p className='text-right text-home-body font-bold text-home-text-secondary home-tnum'>
+                                {totals.experience} {strings.chores.card.experienceSuffix}
+                            </p>
+                        </>
+                    )}
+                </section>
+
+                {/*
+                 * Decision D11's way in, and it is on this screen for a reason — see the remarks on
+                 * `MemberPreferencesCard`. Always in the same place: a member looking for her own
+                 * progress finds it first, and the switches for the game sit beside it rather than
+                 * in front of it.
+                 */}
+                <MemberPreferencesCard memberId={memberId} />
+            </div>
         </PageShell>
     );
 };
 
-/** One labelled figure. The label is under the value, because the value is what she is looking for. */
+/**
+ * One labelled figure. The label is under the value, because the value is what she is looking for.
+ *
+ * `justify-center` rather than `justify-start`: in a row of four the tiles hold values of different
+ * heights — a flame, a dashed coin, two plain ones — and a top-aligned row of them reads as four
+ * unrelated cards rather than one set of figures.
+ */
 const StatTile = ({ label, children }: { label: string; children: ReactNode }) => (
-    <Card padding='md' className='flex flex-col items-center gap-2 text-center'>
+    <Card padding='md' className='flex flex-col items-center justify-center gap-2 text-center'>
         {children}
         <span className='text-home-body-s font-semibold text-home-text-tertiary'>{label}</span>
     </Card>
 );
 
-/** One chore she finished today, with what it was worth. */
-const CompletionRow = ({ card }: { card: BoardCard }) => (
+/**
+ * One chore she finished today, with what it was worth.
+ *
+ * The title steps up on the wall tablet. Everything else on this screen is sized for the room and
+ * this row was not, which left the one line naming actual work she did as the smallest thing on it.
+ */
+const CompletionRow = ({ card, kiosk }: { card: BoardCard; kiosk: boolean }) => (
     <Card padding='sm' elevated={false} className='flex items-center gap-3'>
-        <Icon name='check-circle' size={28} strokeWidth={2.4} className='text-home-done-fill' />
-        <span className='min-w-0 flex-1 truncate text-home-body-l font-semibold text-home-text-primary'>
+        <Icon
+            name='check-circle'
+            size={kiosk ? 36 : 28}
+            strokeWidth={2.4}
+            className='shrink-0 text-home-done-fill'
+        />
+        <span
+            className={cn(
+                'min-w-0 flex-1 truncate font-semibold text-home-text-primary',
+                kiosk ? 'text-home-title-s' : 'text-home-body-l'
+            )}
+        >
             {card.entry.title}
         </span>
         <span
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold home-tnum',
-                'bg-home-xp-track text-home-xp-ink text-home-body-s'
+                'bg-home-xp-track text-home-xp-ink',
+                kiosk ? 'text-home-body' : 'text-home-body-s'
             )}
         >
             +{card.entry.experience} {strings.chores.card.experienceSuffix}
         </span>
         {/* A plikt shows nothing here either — the absence of money IS the statement. */}
         {card.reward !== undefined && card.reward > 0 && (
-            <CoinAmount amount={card.reward} tone='coin' size='sm' signed />
+            <CoinAmount amount={card.reward} tone='coin' size={kiosk ? 'md' : 'sm'} signed />
         )}
     </Card>
 );

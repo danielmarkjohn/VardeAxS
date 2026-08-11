@@ -42,6 +42,19 @@ export const ShowcasePage = () => {
     const [showcase] = ShowcaseForMember.use({ memberId: member.memberId });
 
     const kiosk = surface === 'kiosk';
+
+    /*
+     * `'wall'`, never `variant={surface}`. `SurfaceMode` and `PageShellVariant` share three of four
+     * member names, so passing the surface straight through type-checks and quietly asks for
+     * `'kiosk'` — the board variant, which is `overflow-hidden` because the always-on board must
+     * never hide anything below a fold nobody will scroll past. The catalogue is the opposite kind
+     * of page: it is three bands that grow every time a parent adds a prize, so it must own a
+     * scroll rather than a clip. Today the clip does not bite — `#root` is `min-height: 100dvh`, so
+     * the document grows past the viewport instead — but it would the moment an ancestor bounds the
+     * height, and asking for the board's layout on a page that is not the board is wrong anyway.
+     */
+    const shellVariant = kiosk ? 'wall' : surface;
+
     const data = showcase.data;
     const affordable = data.affordable ?? [];
     const savingUpFor = data.savingUpFor ?? [];
@@ -54,7 +67,7 @@ export const ShowcasePage = () => {
             : format(strings.rewards.showcase.levelsToGo, { levels });
 
     return (
-        <PageShell variant={surface} contentClassName='gap-6'>
+        <PageShell variant={shellVariant} contentClassName='gap-6'>
             <PageHeader
                 title={strings.rewards.showcase.title}
                 size={kiosk ? 'kiosk' : 'md'}
@@ -128,11 +141,22 @@ export const ShowcasePage = () => {
     );
 };
 
-/** One of the three bands, with its heading. */
+/**
+ * One of the three bands, with its heading.
+ *
+ * The rewards tile rather than stack, and the reason is the wall tablet. One reward per row put a
+ * ten-character title and a price at opposite ends of a 1180 px card with nothing in between, and
+ * five prizes came to 1458 px — so the saving goal she is working towards, and every locked prize
+ * behind it, sat below the fold of the one screen whose entire job is to show her what is coming.
+ * Three across is the same information in a third of the height, and the band headings survive as
+ * the thing that makes the order — now, saving for, later — readable at a glance.
+ *
+ * The phone keeps one per row: `sm:` is 640 px and no phone here reaches it in portrait.
+ */
 const Band = ({ title, children }: { title: string; children: ReactNode }) => (
     <section className='flex flex-col gap-3'>
         <h2 className='text-home-title-s font-bold text-home-text-primary'>{title}</h2>
-        {children}
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
     </section>
 );
 
@@ -158,16 +182,27 @@ const RewardRow = ({
     <Card
         padding='md'
         bordered={false}
-        className={cn('flex flex-col gap-3 border-2', toneClasses[tone])}
+        className={cn('flex h-full flex-col gap-3 border-2', toneClasses[tone])}
     >
+        {/*
+         * The title owns a line of its own, and the price sits with the kind under it. Sharing the
+         * top line cost the title half the tile — "Filmkveld med popcorn" came out as three words
+         * on three lines beside a price with room to spare — and the title is the thing she is
+         * choosing between. What it costs and what sort of thing it is are one thought and read
+         * well together.
+         */}
+        <span
+            className={cn(
+                'text-home-title-s font-bold',
+                tone === 'locked' ? 'text-home-locked-ink' : 'text-home-text-primary'
+            )}
+        >
+            {entry.title}
+        </span>
+
         <div className='flex flex-wrap items-center gap-3'>
-            <span
-                className={cn(
-                    'min-w-0 flex-1 text-home-title-s font-bold',
-                    tone === 'locked' ? 'text-home-locked-ink' : 'text-home-text-primary'
-                )}
-            >
-                {entry.title}
+            <span className='min-w-0 flex-1 text-home-body-s font-semibold text-home-text-tertiary'>
+                {kindName(entry.kind)}
             </span>
 
             {/* A cash-out is priced at nothing on purpose — it asks for the balance rather than
@@ -181,11 +216,12 @@ const RewardRow = ({
             )}
         </div>
 
-        <span className='text-home-body-s font-semibold text-home-text-tertiary'>
-            {kindName(entry.kind)}
-        </span>
-
-        {children}
+        {/*
+         * `mt-auto` so the tick, the saving bar and the lock line all sit on the tile's bottom edge
+         * however tall its title ran. In a row of three, one two-line title otherwise steps its
+         * neighbours' footers up by a line each and the row stops reading as a row.
+         */}
+        {children && <div className='mt-auto flex flex-col gap-2'>{children}</div>}
     </Card>
 );
 
