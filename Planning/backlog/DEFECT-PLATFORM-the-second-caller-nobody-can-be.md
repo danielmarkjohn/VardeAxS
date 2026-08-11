@@ -796,3 +796,49 @@ something to invent quietly.
 - **The `Notifications` four were not re-measured** after this change, and not converted.
 - **Whether `[Roles]` still matters on the query.** It does for the anonymous case, but nothing here
   tested the interaction between the role gate and the new validator.
+
+## Settled 2026-08-11 — the `Notifications` four converted, and the helping shape confirmed unreachable
+
+The row above says *"the `Notifications` four were not re-measured after this change, and not
+converted."* **They are now converted**, and the conversion turned up two things the audit had not
+recorded, both worse than the 500 it was tracking.
+
+| Route | Before | After |
+|---|---|---|
+| `notifications/inbox/for-member` | 500, English, **+ leaked `exceptionStackTrace`** | **400**, Norwegian, `isValid: false` |
+| `notifications/inbox/count-for-member` | 500, English, + stack trace | **400**, Norwegian |
+| `notifications/digest/for-member` | 500, English, + stack trace | **400**, Norwegian |
+| `notifications/preferences/for-member` | 500, English, + stack trace | **400**, Norwegian |
+
+Measured on a live stack as **Emily (Child) asking for Pappa (Parent)**, `Accept-Language: no`, with a
+positive control returning 200 and three real notices — so the instrument was shown to report the
+state being looked for, not merely to produce output. ⚠️ All four are **one-shot queries, not
+observables**, so `curl` was the correct client here; that is the exception rather than the rule.
+
+⚠️ **Two defects nobody had recorded, and both were invisible to every gate.** Every 500 leaked an
+`exceptionStackTrace` naming the method. And all four sent **`Content-Language: nb-NO` while
+answering in English** — the response *advertised* the household's language and delivered the other
+one, which is the failure mode a `Content-Language` header exists to prevent.
+
+### The helping shape is admitted and still unreachable — this file's own thesis, again
+
+**All four validators admit a parent acting on a child's behalf. No screen sends anything but the
+caller's own id.** Traced by import path: `InboxPage:47`, `NotificationSettingsPage:71`,
+`AppShell:271`, `HouseShell:309`, `HouseDoor:104` — every one passes `useSignedInMember()`.
+
+So converting the refusal fixed the *status code and the language* and changed **nothing** about
+reachability. This is `Chores/Decline` exactly: the admitted second caller is the *helping* one, and
+it is the one path nobody can walk. ⚠️ **Note what that means for the standing audit's method** — its
+question is *does a `.tsx` import this proxy*, which is answered "yes" here five times over. **A
+conversion is not a reachability fix, and a guarded route reads as a closed row.**
+
+### What this section did not check
+
+- **`scripts/smoke.sh` and `browser-check.mjs` were not run** — the machine allows one stack at a
+  time and another agent held it. `production-reachability.sh` passed, 25/0.
+- **The refusal was never seen by a browser.** `InboxPage` reads only `isPerforming` through
+  `useQueryReach`, not `hasExceptions`/`isValid`, so the shape change should be invisible to it —
+  **read from source, not observed.**
+- **The message on a failed `Set` changed.** `Preferences_MustBeOwnPreferences` said *"change"*, which
+  is wrong for a read; it was reworded. The write-side spec asserts the key rather than the text, so
+  it stayed green — meaning **no gate can see a reworded refusal**, which is worth knowing separately.
