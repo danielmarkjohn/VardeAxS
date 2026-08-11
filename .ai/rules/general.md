@@ -132,6 +132,9 @@ byte-identical `.globalconfig` files. Roslyn **unsets** any key present in more 
 analyzer config at the same precedence, so the two copies cancel the whole severity configuration
 and every finding reports at its default severity. Measured in this repository: **13,010 warnings
 with, 0 without** — same commit, same command, differing only by `-t:Rebuild` reaching the analyzers.
+Two agents re-measured it independently on 2026-08-11 at **15,740** and **15,752**; the figure tracks
+the size of the tree and is not a constant. What is constant is the *shape* — thousands against zero,
+and the zero is the broken reading.
 
 The failure is inverted and therefore dangerous in both directions: it looks like the agent broke
 the codebase, and a *clean* run under it proves nothing either, because real findings are equally
@@ -143,10 +146,24 @@ in the worktree's own copy also works — it wins the tie instead of cancelling 
 files, because the removal runs at `CoreCompile` and `-getItem` is evaluation-only. It detects the
 *problem*; only a mutation confirms the *fix*.
 
+✅ **The collision announces itself, and this is the cheapest detector there is.** It emits its own
+named diagnostic — `warning MultipleGlobalAnalyzerKeys: … It has been unset`, naming **both** files.
+Look for that string before reaching for any of the machinery below: it is a positive signal in a
+situation whose defining danger is that every other signal reads as clean.
+
 **Probe by planting `static readonly int _probe = 1;` in any type and rebuilding.** Measured here,
-that yields `CS0414`, `IDE0051`, `RCS1187` and `SA1202` together — several of them analyzer rules
-`.globalconfig` raises, so seeing them proves the severity configuration is in force rather than
-cancelled. Remove the field by hand afterwards.
+that yields **seven** diagnostics together — `CS0414`, `RCS1187`, `RCS1213`, `SA1201`, `CA1802`,
+`IDE0051` and `CA1823` — several of them analyzer rules `.globalconfig` raises, so seeing them proves
+the severity configuration is in force rather than cancelled. Remove the field by hand afterwards.
+
+⚠️ This list previously read *"`CS0414`, `IDE0051`, `RCS1187` and `SA1202`"*, and **`SA1202` is not
+among them — the rule that fires is `SA1201`.** An agent measuring the probe found seven where the
+corpus promised four. The correction is worth more than the arithmetic: an agent checking for exactly
+the four named rules, and looking specifically for `SA1202`, would have found a rule missing from a
+tree where enforcement was working perfectly — and the honest conclusion from *"a documented rule did
+not fire"* is that the configuration is cancelled, which is this trap's false positive rather than
+its false negative. **Treat the list as "several of these, including at least one analyzer rule",
+not as a checklist.** The count is evidence; the exact membership is not.
 ⚠️ Do not reason about which rule *should* fire from reading the config: `.editorconfig:228` sets
 `IDE0051` to `none` and it fires anyway, because `.globalconfig` outranks it. An agent read that line,
 concluded the probe was a false negative, and reported it as fact; the mutation says otherwise. This
