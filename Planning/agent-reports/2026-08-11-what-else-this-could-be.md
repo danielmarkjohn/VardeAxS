@@ -35,12 +35,15 @@ few months — dekkskift, EU-kontroll, pipefeiing, the smoke-alarm battery, the 
 expressible nowhere. `HOUSEHOLD.md:325` names this gap and declares it blocked; §1 below argues the
 blocker dissolves under a shape neither of the two candidate designs considered.
 
-**The app knows what the household *does* and almost nothing about what it *is*.** Eight modules, and
-every one of them models an activity: chores, meals, lists, tasks, appointments, routines, notices,
-money. Nothing models the house, the things in it, the people outside it, or the year. The one
-exception is brand new — `Household/Periods` (`PERIODS.md`) — and it is the module that most clearly
-belongs to the durable half [D7](../Decisions/DECIDED-D7-the-whole-household-not-a-kids-chore-app.md)
-argues for.
+**The app knows what the household *does* and almost nothing about what it *is*.** Ten domain modules
+— `Calendar`, `Chores`, `Household`, `Identity`, `Kitchen`, `Notifications`, `Planning`,
+`Progression`, `Rewards`, `Routines` — and every one of them models an *activity*: chores, meals,
+lists, tasks, appointments, routines, notices, money. Nothing models the house, the things in it, the
+people outside it, or the year. The nearest exception is a fortnight old and is a feature rather than
+a module — `Household/Periods` (`PERIODS.md`), which models *days* — and it is the clearest example
+in the tree of what the durable half
+[D7](../Decisions/DECIDED-D7-the-whole-household-not-a-kids-chore-app.md) argues for actually looks
+like.
 
 **[D15](../Decisions/DECIDED-D15-notifications-are-pull-only.md) forecloses an entire class of ideas,
 and it is worth stating once so the next pass does not spend a paragraph each on them.** Every idea
@@ -67,7 +70,7 @@ Strength is my read of *how likely this is to still look right in a year*, not o
 | 1 | **Vedlikehold** — the things in this house that need doing again, and when they were last done | strong |
 | 2 | **«I morgen»** — tomorrow, told tonight | strong |
 | 3 | **A picture of what finished looks like**, taken in this house, stored on this box | strong |
-| 4 | **The inbox learns the household** — four of eight modules put nothing in the one surface D15 left | strong |
+| 4 | **The inbox learns the household** — the durable half puts nothing in the one surface D15 left | strong |
 | 5 | **She writes her own Plikt** — a member may put work on her own board | strong |
 | 6 | **The ambient board shows the household's day, not the members' scores** | strong — **already answered**, same day, by another report |
 | 7 | **Matpakke** — the meal Kitchen does not know exists | medium |

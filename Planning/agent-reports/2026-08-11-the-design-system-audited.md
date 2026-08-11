@@ -9,14 +9,28 @@ screen that consumes them, against `.ai/rules/frontend.md`, `Planning/design/UX.
 > against a known-positive case (the method is described in §2.1). Where I am reasoning rather than
 > citing, the paragraph says so.
 
-**Every line number here is against commit `16c6a6d`**, which is the tree I read. Two files acquired
-uncommitted edits from a concurrent agent while this audit was running: `PinKeypad.tsx`, and
-`tokens.css`, where `--home-text-tertiary` moved from `#6B7492` to `#5F6884` with a thirteen-line
-comment inserted at what was line 376. **Every `tokens.css` citation below line 376 is exact; every
-one above it is thirteen lines low against the current working tree.** No token was added or removed,
-so §2's census still holds; the ΔE table in §3.2.4 reads status and member fills whose values that
-edit did not touch. That change is a contrast fix and a good one, and it is orthogonal to everything
-recommended here.
+**Every line number here is against commit `16c6a6d`**, which is the tree I read. Other agents were
+writing to this repository throughout, and four of the files cited below have moved since. To
+re-locate a citation, add the offset:
+
+| File | Insertion point | Offset after it |
+|---|---|---|
+| `DesignSystem/tokens.css` | 376 | +13 |
+| `Components/PinKeypad.tsx` | 106 | +7 |
+| `Household/Members/Listing/MemberPicker.tsx` | 125 | +3 |
+| `Calendar/Events/Detail/EventDetailView.tsx` | 34 / 67 / 202 | +4 / +6 / +36 |
+
+None of it changes a finding. The `tokens.css` edit moves `--home-text-tertiary` from `#6B7492` to
+`#5F6884` — a contrast fix, and a good one, orthogonal to everything recommended here. **No token was
+added or removed, so §2's census still holds**, and the ΔE table in §3.2.4 reads status and member
+fills that edit did not touch.
+
+Two process notes, since they cost verification time and are the exact hazards `CLAUDE.md` documents.
+This report was **committed by another agent while I was still writing it** (`e99f8ea`, which swept
+in all four of the day's agent reports) — the "`git commit` commits the whole index" trap. And the
+concurrent `tokens.css` edit landed between my reading the file and my citing it, so the first
+version of this preamble described it as uncommitted; by the time I checked again it was `c206ae7`.
+Both are recorded rather than tidied away.
 
 ---
 
@@ -24,8 +38,8 @@ recommended here.
 
 **It is a token system and a component library, and about six-sevenths of a design system.**
 
-The two-thirds that are excellent are genuinely excellent, and I want to be precise about that
-before taking anything apart. The token layer is disciplined: 106 `--home-*` values, 95 inline
+The six-sevenths that work are genuinely good, and I want to be precise about that before taking
+anything apart. The token layer is disciplined: 106 `--home-*` values, 95 inline
 aliases so a theme flip re-points a variable rather than regenerating a class, 54 static scale
 tokens, and — measured, not assumed — **zero hard-coded hex colours anywhere in application code**.
 The reasoning is written down where a reader will hit the trap rather than in a design document
@@ -304,7 +318,7 @@ Direct violations:
 | file:line | what it is |
 |---|---|
 | `Kitchen/Calendar/MealWeekView.tsx:165` | the date in every day column |
-| `Kitchen/Calendar/MealWeekView.tsx:181`, `:204` | "Planned" / "Made" — 14 px **and uppercase**, breaking both halves of §5.1 |
+| `Kitchen/Calendar/MealWeekView.tsx:181`, `:204` | "Planned" / "Made" — 14 px **and uppercase**, breaking both halves of `UX.md` §5.1 |
 | `Kitchen/Tonight/TonightView.tsx:42` | "how long since" under every shortlist dish |
 | `Kitchen/Usually/UsuallyView.tsx:59`, `:71` | "never made" / "made N times" |
 | `Notifications/Inbox/InboxView.tsx:181` | a timestamp on the child's own inbox |
@@ -938,7 +952,7 @@ Ordered by (character delta + defect removed) per unit of work. My honest rankin
 | 2 | Warm the canvas (§3.2.1) and install the font (§3.2.5) | Three lines and one binary. The largest character change available, and both are already argued for in the corpus. |
 | 3 | Let components read `useSurfaceMode` themselves; delete the 49 ternaries (§5.3) | Removes the mechanism by which every future screen drifts. Also fixes the five `h1` sizes as a side effect. |
 | 4 | Move the four colliding app tones (§3.2.4) | Measured, small, and it repairs the one identity channel the app claims to have. |
-| 5 | Extract `ExperienceAmount`, `Meter`, `WeekStrip`; delete the caption-sized `Chip` (§1.4, §1.7) | Four components' worth of duplication, and one of them is silently breaking §5.1 on every child surface. |
+| 5 | Extract `ExperienceAmount`, `Meter`, `WeekStrip`; delete the caption-sized `Chip` (§1.4, §1.7) | Four components' worth of duplication, and one of them is silently breaking `UX.md` §5.1 on every child surface. |
 | 6 | The motion grammar: one clock, three curves, an exit, amplitude escalation (§4.2) | Cheap in tokens, and it is what turns nine animations into a language. |
 | 7 | Drop `UnlockMeter`'s bars; add the "new work opened" arrival (§3.3B) | The unlock ladder's payoff has never been rendered. |
 | 8 | Make the status disc the app's signature form (§3.2.3) | The one that makes a Varde screen recognisable. Slowest, and worth doing last so it lands on a warm ground rather than a cool one. |
