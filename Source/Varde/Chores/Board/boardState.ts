@@ -587,3 +587,52 @@ export const boardGate = (signals: BoardGateSignals): BoardGate => {
 
     return signals.profileHasLoaded ? 'board' : 'noAnswer';
 };
+
+/**
+ * How large the board may draw the reward half, decided from the room the board actually has.
+ *
+ * `'full'` is the sizing UX.md → Child board describes: a 180 px level badge, a 140 px face and a
+ * 50 px experience bar. `'compact'` is the same screen with the ornament reduced and nothing
+ * removed.
+ */
+export type BoardDensity = 'full' | 'compact';
+
+/**
+ * The frame height, in CSS pixels, at or above which the board draws at `'full'` density.
+ *
+ * ⚠ **This is a measurement, not a preference, and it is not a breakpoint.** It is the sum of what
+ * the full-size furniture costs plus one whole chore card, all measured in a browser on the kiosk
+ * surface at 2026-08-11:
+ *
+ *     60   the shell's vertical kiosk padding
+ *     295  the full-size header — 180 identity row, 20 gap, 95 experience bar and its line
+ *     40   the two gaps between header, work and controls
+ *     110  the way out, at the kiosk tap size
+ *     220  one whole chore card
+ *     ---
+ *     725
+ *
+ * Below that the full-size furniture cannot leave a whole card on the screen, so drawing it is
+ * spending the work's pixels on ornament. ⚠ Note what this excludes and why: the household door is
+ * **not** in the sum, because it is not inside this frame — it is a sibling above the shell, and a
+ * rule that had to know its height would be wrong the day the door changed. That is the exact
+ * mistake a `max-height` on the shell made before, off by precisely the door's 130 px. The frame
+ * measures itself.
+ */
+export const boardFullDensityFloor = 725;
+
+/**
+ * Picks the density for a board frame of the given height.
+ *
+ * @param frameHeight The height in CSS pixels of the box the board is drawn into, or `undefined`
+ * before anything has been measured.
+ *
+ * ⚠ **An unmeasured frame draws `'compact'`, and the direction of that default is the decision.**
+ * The compact furniture is legible and usable at every size this app runs at; the full furniture is
+ * not — at 1024x600 it puts the way out below the fold entirely. So the honest failure of the
+ * measurement is a header slightly smaller than it needed to be, never a screen a child cannot use.
+ * Defaulting the other way makes a missing measurement indistinguishable from the defect this
+ * function exists to end.
+ */
+export const boardDensityFor = (frameHeight: number | undefined): BoardDensity =>
+    frameHeight !== undefined && frameHeight >= boardFullDensityFloor ? 'full' : 'compact';
