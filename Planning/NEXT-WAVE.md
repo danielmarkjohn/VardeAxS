@@ -49,6 +49,29 @@ Dispatched 2026-08-11, wave two — all five in worktrees off `53b2be3`, with di
 | M | ✅ **landed** — research: what breaks when she is ten | [`agent-reports/2026-08-11-what-breaks-when-she-is-ten.md`](agent-reports/2026-08-11-what-breaks-when-she-is-ten.md) |
 | N | ✅ **landed** — research: when the LAN goes down | [`agent-reports/2026-08-11-when-the-lan-goes-down.md`](agent-reports/2026-08-11-when-the-lan-goes-down.md) |
 
+### What driving the product found, that no gate could
+
+A pass ran the app as **Emily**, in **Norwegian**, at kiosk and phone, light and dark — the first time
+any of those was checked together. ⚠️ **Norwegian is the app's true default** (`resolveLocale()` falls
+through to `'no'`); headless Chrome reports `en-US`, which is why every previous run was English and
+why nobody had seen these.
+
+| | What | Evidence |
+|---|---|---|
+| ⚠️ 4 | **The board greeting truncates to `H…` at 390 px, both themes.** Emily's name is gone from her own board | `BoardView.tsx:207` — `min-w-0 flex-1 truncate` lets the `h1` absorb all shrink: **a 46 px box for 165 px of text**. ⚠️ The comment directly above it says *"Wraps rather than shrinks… nothing in the header is ever squeezed to unreadable."* Mutation-tested: dropping `min-w-0 truncate` restores «Hei, Emily!» |
+| 5 | **The weekly ceiling goes stale on the very screen where the edit is made** | `Catalog.AllChores` is `ISubject` and pushes; `Ceiling.AsPublished` is one-shot. Measured: amend a chore and **the row updates in front of you while the note still reads 125/250**. Needs the query to become observable |
+| 6 | **At phone width the catalogue draws the desktop table**, and `getStoredSurfaceMode()` defaults to `'phone'` | The **Endre** control sits at x≈865 in a 356 px scroller; swiping right reveals nine identical `Endre / Beskriv / Legg bort` rows **with no chore names**. Exactly the sideways-scroll failure `ChoreCards`' own comment rejects for kiosk |
+| 7 | **One real AA contrast failure** — the level badge caption at the `lg` step | `opacity-80` at 16 px needs 4.5:1, not 3:1: **light 4.05, dark 3.69, low-stimulus light 3.89 — all fail.** It passes at kiosk, where 25 px counts as large text. Threshold swept: needs opacity **≥ 0.871 light and ≥ 0.946 dark**, so only full opacity clears both (4.77 / 5.37, mutation-confirmed) |
+
+**What the same pass confirmed is right**, so nobody re-checks it: the low-stimulus palette reaches
+every pixel — **12 paints at chroma ≥ 0.11 with it off, 0 with it on** — and its contrast argument
+holds, with worst readings moving ±0.2 against standard **in both directions**. Save on the amend
+dialog works end to end, including the `Guid.parse` round-trip nobody had ever exercised. The
+`nothing` line renders. And a **latent** one: under `data-palette=lowStimulus` the PrimeReact bridge
+variables do not follow the palette, because `useTheme.ts` points them at raw tokens — but nothing
+paints from them on today's screens, so it bites the first time a raw Cratis or PrimeReact widget
+slot is used.
+
 ### The three open items this wave created, in priority order
 
 | | What | Why it is here |
@@ -134,6 +157,14 @@ brief, is the behaviour this project wants.
 
 Found by [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md),
 sent to the agent mid-build, and corrected back by it. **Shipped** in `Chores/Ceiling`.
+
+⚠️ **The figures above are not constants and must not be quoted as a regression test.** A later pass
+drove the real app and read **125/250**, not the 160/250 recorded here — because the multiplier
+depends on where each member stands on the ladder, and the earlier reading was taken when a second
+member had reached level 2 while Pappa sits at 35 experience. Both readings are correct about
+different households. **The multiplier itself is live-verified**: predicting 237/292 from `TakersFor`
+before saving an amendment produced exactly 237/292, where the un-multiplied arithmetic gives
+139/194.
 
 ## 1b. Landed, and this file said otherwise
 
