@@ -124,8 +124,31 @@ public class SetPinValidator : CommandValidator<SetPin>
         // and because a payload that omits the id leaves the concept null — session.Is compares
         // records and answers false, where a selector reaching through the concept would throw out
         // of the validator before any rule ran. See analyzer ARC0013.
+        // ⚠️ Deliberately NOT the house `session.Is(memberId) || session.IsParent` shape, and this is
+        // the one place in the tree that departs from it. That disjunction would let a Parent set the
+        // *Administrator's* code — measured on 2026-08-11, `isSuccess: true` — and this command's own
+        // remarks say why that matters: changing a code is how one member becomes another. A Parent
+        // who can rewrite the Administrator's credential can sign in as them, so the wider shape is a
+        // privilege escalation wearing a convenience.
+        //
+        // The ruling that opened this command up says "a member may change their own PIN, and a
+        // parent may set a *child's*". The prose was right and the shape named beside it was wider
+        // than the prose; the prose wins. Three admitted callers, each for its own reason:
+        //
+        //   own            — the whole point of the change: a code you cannot change is not a
+        //                    credential, it is a fact about you somebody else owns.
+        //   Administrator  — "who lives here" is theirs, and recovering a household nobody can sign
+        //                    in to has to be possible.
+        //   Parent → Child — the help a young child actually needs, and the only widening that does
+        //                    not cross a role upwards.
+        //
+        // A Parent aiming at another Parent or at the Administrator is refused, which is exactly the
+        // guarantee that existed before this command was opened up at all.
         RuleFor(command => command)
-            .Must(command => session.Is(command.MemberId) || session.IsParent)
+            .Must(command =>
+                session.Is(command.MemberId)
+                || session.Role == MemberRole.Administrator
+                || (session.IsParent && member.Role == MemberRole.Child))
             .WithMessage(_ => HouseholdMessages.SetPin_MustBeOwnCode);
 
         // Selects the whole command and null-checks inside Must, rather than the more readable
