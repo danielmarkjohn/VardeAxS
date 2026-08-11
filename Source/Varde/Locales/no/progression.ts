@@ -29,8 +29,15 @@ const progression = {
         waiting: 'Venter',
         earned: 'Tjent til nå',
         handedOver: 'Utbetalt',
-        doneToday: 'Gjort i dag',
-        nothingToday: 'Ingenting gjort i dag ennå',
+        /**
+         * Overskriften over lista med det hun har gjort — se den engelske kommentaren.
+         *
+         * ⚠ Ett ord, og ordet som ikke står der er «i dag». Ingen tall, ingen tidsrom, ingen datoer.
+         */
+        done: 'Gjort',
+        /** Det et helt nytt medlem ser — se den engelske kommentaren. */
+        nothingYet: 'Ingenting her ennå',
+        nothingYetHint: 'Det første som blir gjort, dukker opp her.',
     },
 } as const;
 
