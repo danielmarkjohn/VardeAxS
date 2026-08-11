@@ -274,6 +274,27 @@ own, so a clean machine needs no setup.
 separate project's live database. Shift this project's ports in `.env`, never theirs. `dev.sh ports`
 names the owning compose project for exactly this reason.
 
+⛔ **At most one Varde stack runs on this machine at a time.** Ruled by the owner on 2026-08-11, after
+a wave dispatched five agents each with its own isolated compose project and **four came up at once**
+— `varde-b`, `varde-d`, `varde-e`, `varde-h`, alongside the owner's own `varde` and another project's
+`ada`. Port isolation makes concurrent stacks *possible*, and that is exactly the trap: nothing fails,
+nothing collides, and the machine simply degrades. **A distinct `COMPOSE_PROJECT_NAME` is a
+correctness device, not a licence to run in parallel.**
+
+So a stack is a **mutex, and the lock is `docker compose ls`**. Before `dev.sh up`, look for any
+`varde-*` project other than the owner's own `varde`; if one exists it is not your turn. Do the work
+that needs no stack — the whole backend chain (`dotnet build -c Debug`, `-c Release`, `dotnet test`),
+every frontend gate, `production-reachability.sh`, and any headless measurement against `tokens.css`
+— then re-check. **Release the slot the moment the measuring is done, not at the end of the task**,
+and write up with nothing running.
+
+⚠️ **Never bring down a stack that is not yours**, and that now has a second reason beyond the live
+database next door: a coordinator tearing down an agent's stack mid-run gives that agent a phantom
+outage, which reads as an application defect and is chased as one. The agent brings its own down.
+⚠️ And when a queue makes a measurement impossible, **say which observation you could not take** —
+a queued measurement never taken is not a measurement that passed, and substituting reasoning for it
+is how a validator's source once got reported as an observed wire response.
+
 ⚠️ **`curl` cannot read an observable query, and the status code says so.** A query returning
 `ISubject` answers **202** with an empty envelope and streams its rows separately, so
 `curl .../all-members` shows zero members on a fully populated household. Reading that as "the
