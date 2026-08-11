@@ -8,6 +8,7 @@ import {
     cn,
     EmptyState,
     LevelBadge,
+    NoAnswerNotice,
     PageShell,
     pressable,
     StreakFlame,
@@ -78,6 +79,16 @@ export interface BoardViewProps {
     onSignOut: () => void;
     /** A completion that came back rejected, in words. */
     error?: string;
+    /**
+     * The house has stopped answering, so what is drawn below may be old or missing.
+     *
+     * Distinct from {@link error}, and the two can be true at once. `error` is a verdict the server
+     * gave about one tap; this is the absence of any verdict at all, about the whole screen. See
+     * `queryReachState.ts` for why the app cannot tell that apart from success without a clock.
+     */
+    unreachable?: boolean;
+    /** Called when the member asks the board to try the house again. */
+    onTryAgain?: () => void;
 }
 
 /**
@@ -108,6 +119,8 @@ export const BoardView = ({
     onOpenParentScreens,
     onSignOut,
     error,
+    unreachable = false,
+    onTryAgain,
 }: BoardViewProps) => {
     const kiosk = surface === 'kiosk';
     const progress = levelProgressOf(profile);
@@ -279,6 +292,17 @@ export const BoardView = ({
                         {error}
                     </p>
                 )}
+
+                {/* Under the failure line rather than over it: a message about the tap she just
+                    made comes before a message about the house, and the order is fixed so the
+                    board never rearranges itself around which of the two happens to be showing. */}
+                {unreachable && (
+                    <NoAnswerNotice
+                        message={strings.chores.board.noAnswer.title}
+                        onTryAgain={onTryAgain}
+                        size={buttonSize}
+                    />
+                )}
             </header>
 
             {/* On the kiosk the board should not scroll, but clipping a chore out of existence is
@@ -289,7 +313,15 @@ export const BoardView = ({
                     ("nothing due today") would be the wrong half of the truth. */}
                 {period && <PeriodBanner banner={period} surface='board' size='lg' />}
 
-                {bare && !period && (
+                {/* ⚠ Suppressed while the house is unreachable, and this is the sharpest half of
+                    the whole change. A board query that failed hands the screen its generated
+                    default — an empty array — which is byte-identical to a Saturday with nothing
+                    scheduled. Left alone, a dropped LAN tells a seven-year-old she has no chores
+                    today: not a spinner she can see is wrong, but a confident false statement she
+                    has no way to doubt. Same reasoning as `period` above — two explanations for one
+                    empty screen is worse than either — and the same reasoning as
+                    `weeklyCeilingState`'s refusal to report an unanswered query as a zero. */}
+                {bare && !period && !unreachable && (
                     <EmptyState
                         icon='calendar'
                         title={strings.chores.board.nothingToday}

@@ -191,6 +191,27 @@ const chores = {
          * server, and the child is not the person who can fix it.
          */
         completionFailed: 'That did not work. Try again.',
+
+        /* ── When the board never arrives ─────────────────────────────────────────────────────
+         *
+         * A separate voice from `common.noAnswer`, which says "Cannot reach the house server." —
+         * true, and three words of it are not a seven-year-old's. She does not know what a server
+         * is and cannot be told at the moment she needs the sentence.
+         *
+         * Both halves are load-bearing. The first names what is wrong somewhere that is not her:
+         * the board cannot reach the house. The second is the only part she can act on, and it
+         * offers two exits rather than one, because "try again" alone on a tablet whose network is
+         * gone is a button that will keep not working.
+         *
+         * ⚠ Never "loading", never "just a moment", never a spinner with a longer wait behind it.
+         * The whole point of these two lines is that the app has stopped claiming an answer is
+         * coming. See `Chores/Board/BoardPage.tsx` and `queryReachState.ts`.
+         */
+        noAnswer: {
+            title: 'The board cannot reach the house.',
+            hint: 'Try again, or ask a grown-up.',
+        },
+
         /** The single gold line under the header after a level-up. Gone again in 1.4 seconds. */
         levelUp: 'Level {level}!',
         /** Label on the money a parent still owes. Never "balance" — it has not moved yet. */

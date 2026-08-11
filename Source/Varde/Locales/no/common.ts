@@ -21,6 +21,22 @@ const common = {
         startOver: 'Begynn på nytt',
     },
 
+    /**
+     * Det en skjerm sier når et spørsmål aldri fikk svar.
+     *
+     * ⚠ Handler om ledningen, aldri om en regel — se den engelske kommentaren. En server som avviste
+     * noe sier det selv, allerede oversatt, og den setningen vises ordrett gjennom `commandProblems`.
+     * Dette er for tilfellet der serveren ikke sa noe i det hele tatt.
+     *
+     * `line` er med vilje nøyaktig samme setning som `identity.signIn.unavailable`. Har husstanden
+     * lest den én gang på innloggingsskjermen, skal de møte de samme ordene overalt ellers.
+     */
+    noAnswer: {
+        line: 'Får ikke kontakt med hjemmeserveren.',
+        /** Legges under `line` når skjermen alt viser tall — se den engelske kommentaren. */
+        stale: 'Det som står på skjermen kan være gammelt.',
+    },
+
     language: {
         label: 'Språk',
         /** Språknavnene står på sitt eget språk i begge trærne — se den engelske kommentaren. */

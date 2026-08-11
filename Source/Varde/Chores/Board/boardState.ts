@@ -52,6 +52,7 @@
 import type { ChoreStatus } from 'Components';
 
 import { ChoreKind } from '../ChoreKind';
+import type { QueryReach } from '../../queryReachState';
 import type { BoardEntry } from './Board';
 
 /**
@@ -490,3 +491,58 @@ export const boardChrome = (preferences: ChromePreferences): BoardChrome => ({
     showsFlame: preferences.showsStreak,
     showsLadder: preferences.showsLevels,
 });
+
+/** What the board draws instead of the board, when it cannot draw the board yet. */
+export type BoardGate =
+    /** Her answers are in hand. Draw it. */
+    | 'board'
+    /** Something is still on its way, and recently enough to be worth waiting for. */
+    | 'waiting'
+    /** Nothing is coming. Say so, and offer the way back. */
+    | 'noAnswer';
+
+/** What the page knows at the moment it decides. */
+export interface BoardGateSignals {
+    /** Her standing has arrived. The header cannot be drawn at all without it. */
+    readonly profileHasLoaded: boolean;
+    /** Her own settings have either arrived or stopped coming. */
+    readonly shapeSettled: boolean;
+    /** Whether everything the screen is short of is still plausibly on its way. */
+    readonly reach: QueryReach;
+}
+
+/**
+ * Whether to draw the board, keep waiting, or say the house is not answering.
+ *
+ * ── The ruling this encodes ──────────────────────────────────────────────────────────────────────
+ *
+ * *A board that is briefly wrong is recoverable; a board that never arrives is not.* That sentence
+ * was already written on `BoardPage`, above a guard that let the board through on default
+ * preferences as soon as the preferences query stopped performing. The guard is right and it was
+ * defeated one layer down: Arc swallows a query's transport failure and leaves `isPerforming` true
+ * for ever (`queryReachState.ts`), so a preferences query that **never came back** never stopped
+ * performing, and the escape hatch written for exactly this case was closed for the case that
+ * matters most. `reach` is what re-opens it.
+ *
+ * ── Why the profile is treated differently from the preferences ──────────────────────────────────
+ *
+ * Falling through on defaults is only honest where a default is a real answer. It is for the
+ * preferences: every one of the twelve has a household default, and a member who asked for one card
+ * seeing six is the recoverable wrongness the ruling licenses. It is not for the profile —
+ * `MemberProfile`'s `defaultValue` is `{}`, so there is no level, no experience and no balance to
+ * draw, and `BoardView` would render a header made of `undefined`. A wrong board is recoverable; an
+ * invented one is not, so a missing profile gets the honest screen instead.
+ *
+ * ⚠ **`'waiting'` must never be reachable for ever.** That is the whole defect this closes, and the
+ * only thing standing between it and a permanent spinner is that `reach` eventually stops being
+ * `'waiting'` on its own. Any future condition added here has to be one that a deadline can end.
+ *
+ * @param signals What the page knows.
+ * @returns Which of the three screens to draw.
+ */
+export const boardGate = (signals: BoardGateSignals): BoardGate => {
+    if (signals.profileHasLoaded && signals.shapeSettled) return 'board';
+    if (signals.reach !== 'unreachable') return 'waiting';
+
+    return signals.profileHasLoaded ? 'board' : 'noAnswer';
+};
