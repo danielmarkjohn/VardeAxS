@@ -39,10 +39,10 @@ Dispatched 2026-08-11, wave two — all five in worktrees off `53b2be3`, with di
 
 | | What | Files it holds |
 |---|---|---|
-| F | **The sensory preferences** — `Celebration`, `Motion`, `Palette`, `TimeDisplay`: control *and* consumer in one change | `Household/Members/Preferences/`, `DesignSystem/`, `Components/`, `Locales/*/household.ts` |
-| G | **The board-shaping preferences** — `BoardCap`, `BoardOrder`, `Steps`, `ShowComingSoon` | `Chores/Board/`, `Preferences/BoardShaping*`, `Locales/*/chores.ts` (appended at the end) |
-| H | **Chore authoring** — §1.3 and §1.4 together: a `Chores/Amend` slice, and estimated minutes as a calculator that stores nothing | `Chores/Amend/`, `Chores/Define/`, `Chores/Catalog/`, `Locales/*/chores.ts` (after `define`) |
-| I | **The weekly board ceiling** — §1.5 | a new `Chores/` slice, `Locales/*/parent.ts` |
+| F | ✅ **landed** — the sensory preferences: `Celebration`, `Motion`, `Palette` shipped with a consumer each; `TimeDisplay` deliberately has no control and **cannot have one** — `AnchorWithClock` wants a clock time beside an anchor and no such time exists in the model, which `Routines/Anchor.cs` forbids adding | merged `09fdea8` |
+| G | ✅ **landed** — `BoardCap` and `Steps`; `BoardOrder` deliberately not built (`Mine` means an order she arranged, and there is no arrangement event — a control would be this defect one layer deeper); `ShowComingSoon` **never existed** | merged |
+| H | ✅ **landed** — `Chores/Amend` (§1.3) and the minutes calculator (§1.4) | merged |
+| I | ✅ **landed** — the weekly board ceiling (§1.5), with the member multiplier | merged |
 | J | ✅ **landed** — research: what a second child does to every screen | [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md) |
 | K | ✅ **landed** — the reachability audit, re-run from scratch at `c92b4e0` | [`backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md`](backlog/DEFECT-PLATFORM-commands-nobody-can-reach.md) |
 | L | **§1.0 and the five role/route mismatches** — a child's way into the household shell, then `Notifications/Preferences/Set`, `Planning/Tasks` ×3, `Routines/Rehearsal`, `Household/Periods` | the two shells, `ParentHomePage`, `Locales/*/app.ts`, and the four mismatched modules |
@@ -107,14 +107,24 @@ comment names the failure exactly: *"a household of two children paid half what 
 is worse than no ceiling: it is a number a parent trusts while authoring, and it fails in the
 direction of *"you can afford more than you can"* — the one direction a bound must never be wrong in.
 
-⚠️ **And no gate here can catch it.** `Development/SeedContent.cs:241-244` seeds Mamma, Pappa and
-Emily — **one child** — so the two formulas are numerically identical in every browser check,
-screenshot and smoke run this project has ever done. Verifying live against the seeded household
-returns the right number for the wrong reason. The real verification is a state-module spec with two
-child members, which is pure and needs no server.
+⚠️ **The multiplier counts every member, not every child** — and the correction to that is worth more
+than the original finding. This file first said the seeded household hides the bug because it holds
+one child, so *"the two formulas are numerically identical in every browser check this project has
+ever done."* **That was wrong**, and the agent building the slice said so with a measurement:
+**parents do chores** — it is what makes it a family board, `Complete` names all three roles, and an
+adult tapping one card would exceed a children-only bound. So the three-member seed does exercise
+multipliers of 2 and 3. Measured: dropping the `IsSharedWork` handling moves the seeded figures from
+**160/250 to 125/180**, which a browser check *would* have caught.
 
-Found by [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md)
-and sent to the agent mid-build.
+The error is instructive rather than embarrassing: it is the same shape as the six false claims in
+[`SESSION_HANDOVER.md`](SESSION_HANDOVER.md) §2d — **plausible, specific, and reasoned from a
+document that was correct about a different case.** "The primary user is seven" is true and
+everywhere in the corpus, and it quietly recruited "child" as the unit of a rule whose actual unit is
+"member". A correction arriving from the agent holding the code, against the coordinator who sent the
+brief, is the behaviour this project wants.
+
+Found by [`agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md),
+sent to the agent mid-build, and corrected back by it. **Shipped** in `Chores/Ceiling`.
 
 ## 1b. Landed, and this file said otherwise
 
