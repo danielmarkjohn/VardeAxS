@@ -43,6 +43,7 @@ export const parentPaths = {
     tasks: 'tasks',
     kitchen: 'kitchen',
     routineplans: 'routineplans',
+    upkeep: 'upkeep',
     settings: 'settings',
 } as const;
 
@@ -109,6 +110,7 @@ export interface ParentNavItem {
         | 'tasks'
         | 'kitchen'
         | 'routineplans'
+        | 'upkeep'
         | 'settings';
     /** The `Icon` name drawn beside the label. */
     readonly icon:
@@ -121,6 +123,7 @@ export interface ParentNavItem {
         | 'calendar'
         | 'utensils'
         | 'repeat'
+        | 'wrench'
         | 'settings';
     /** What the screen requires. */
     readonly requires: ScreenRequirement;
@@ -175,6 +178,7 @@ export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'parent' },
     { path: parentPaths.kitchen, labelKey: 'kitchen', icon: 'utensils', requires: 'parent' },
     { path: parentPaths.routineplans, labelKey: 'routineplans', icon: 'repeat', requires: 'parent' },
+    { path: parentPaths.upkeep, labelKey: 'upkeep', icon: 'wrench', requires: 'parent' },
     { path: parentPaths.settings, labelKey: 'settings', icon: 'settings', requires: 'parent' },
 ] as const;
 
