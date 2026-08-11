@@ -215,6 +215,103 @@ const chores = {
             doneHeading: 'Finished when',
         },
     },
+
+    /*
+     * ── The member's own board shape ─────────────────────────────────────────────────────────────
+     *
+     * The two settings that decide how much of the day is on screen and how much a card says, and
+     * the one control on the board that follows from them. They live under `chores` rather than
+     * under `household.preferences` because every word here is about the chore board — what it draws
+     * and how much of it — and a string is looked for where its feature lives.
+     *
+     * ⚠ Nothing in this group states a quantity of work. There is no "4 more", no "you have", no
+     * count of anything: the board has no backlog to count, because tomorrow's is computed fresh
+     * from a weekday mask and nothing carries over. A number here would invent the debt relationship
+     * `BoardEntry`'s remarks refuse.
+     */
+    boardSettings: {
+        /**
+         * Over the panel, and first person for the same reason `openProfile` is.
+         *
+         * It is her board and these are her answers about it; a heading reading "Board settings"
+         * would make it a configuration screen belonging to the app.
+         */
+        heading: 'My board',
+        /**
+         * Under the heading, and the second sentence is the load-bearing one.
+         *
+         * Everything in this panel is presentation. Saying so plainly is what makes it safe to turn
+         * down on a bad day — a member who suspects that showing fewer cards might cost her
+         * something will leave it alone on precisely the day she needed it.
+         */
+        hint: 'These change how the board looks. Nothing here changes what a chore gives you.',
+
+        steps: {
+            /**
+             * The control's caption, which is also its accessible name.
+             *
+             * Named for what the member sees — the same words as the disclosure it governs — rather
+             * than for the field. "Step visibility" describes the model; "when a card shows me more"
+             * describes the tap she is choosing about.
+             */
+            label: 'When a card shows me more',
+            /** Every card opens with the panel already down. */
+            always: 'Always open',
+            /** The default: hidden until she taps, and shut again by the next visit. */
+            onTap: 'When I ask',
+            /**
+             * The steps stop being sent at all — `Board.cs` drops them server-side.
+             *
+             * ⚠ "Not at all", not "Off" and not "Hidden". This is the answer for somebody to whom
+             * five lines are five demands where there was one, and it should read as a plain
+             * "no thank you" rather than as switching a feature off.
+             */
+            never: 'Not at all',
+            /**
+             * The sentence under the control, and the last clause is the one that must not be cut.
+             *
+             * Steps never gate completion — there is no tick command and no tick event — so a member
+             * choosing "always open" is not choosing more to get through. Saying it here is the only
+             * place the promise is made to the person the steps are shown to.
+             */
+            description:
+                'The steps can be open already, wait until you ask, or stay off. A chore is one tap from done whichever you pick.',
+        },
+
+        cap: {
+            /** The control's caption, and its accessible name. */
+            label: 'How many cards at a time',
+            /** One card. The answer for a day when the board itself is the demand. */
+            one: '1',
+            /** Three. */
+            three: '3',
+            /** Six — what everybody starts on, and what `BoardCap.Default` stores. */
+            six: '6',
+            /** However many are due, which is `BoardCap.All`. */
+            all: 'All',
+            /**
+             * The sentence under the control, and it exists to say what the cap does *not* do.
+             *
+             * ⚠ A cap holds cards back; it never takes work off the day. Somebody choosing "1" has
+             * to be able to tell that she has not just thrown five chores away — the app would
+             * otherwise be asking her to gamble her afternoon's earnings on what a number means.
+             */
+            description: 'The rest of the day is still there. One tap shows it.',
+        },
+
+        /**
+         * The control at the bottom of a capped board.
+         *
+         * ⚠ **No count, ever.** Not "Show 4 more", not a badge, not a number in the accessible name.
+         * The whole of the message is that there is more of today's board; how much more is
+         * arithmetic about the person reading it, and this app does not do that. See
+         * `.ai/rules/domain.md`, the deliberate absences.
+         *
+         * "The rest", not "the rest of your chores" — it is the board that continues, not a list of
+         * things owed by her.
+         */
+        showEverything: 'Show the rest',
+    },
 } as const;
 
 export default chores;
