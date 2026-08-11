@@ -37,6 +37,7 @@ import { FamilyPage } from './Progression/Profile/FamilyPage';
 import { RewardsPage } from './Rewards/Catalog/RewardsPage';
 import { PayoutQueuePage } from './Rewards/Queue/PayoutQueuePage';
 import { RoutineCatalogPage } from './Routines/Catalog/RoutineCatalogPage';
+import { UpkeepPage } from './Upkeep/Rounds/UpkeepPage';
 
 export * from './appShellState';
 
@@ -66,6 +67,7 @@ const navLinkClasses = (isActive: boolean): string =>
 const labelFor = (labelKey: ParentNavItem['labelKey']): string => {
     if (labelKey === 'home') return strings.household.home.nav;
     if (labelKey === 'periods') return strings.household.periods.title;
+    if (labelKey === 'upkeep') return strings.upkeep.nav.upkeep;
     return strings.parent.nav[labelKey];
 };
 
@@ -405,6 +407,18 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                         element={
                             <Screen member={member} requires='parent'>
                                 <RoutineCatalogPage />
+                            </Screen>
+                        }
+                    />
+                    {/* Upkeep has no member-facing counterpart, and that is deliberate rather than
+                        pending: it is on nobody's board, pays nothing and gives no experience, so a
+                        child tick would be a worse offer than no offer. Every command in the module
+                        is parent-and-administrator to match. */}
+                    <Route
+                        path={parentPaths.upkeep}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <UpkeepPage />
                             </Screen>
                         }
                     />

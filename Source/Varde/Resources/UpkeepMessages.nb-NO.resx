@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UpkeepTitle_MustBeSet" xml:space="preserve">
+    <value>Gi den et navn</value>
+    <comment>UpkeepTitleValidator — Upkeep/UpkeepId.cs.</comment>
+  </data>
+  <data name="UpkeepTitle_TooLong" xml:space="preserve">
+    <value>Navnet må være {0} tegn eller kortere</value>
+    <comment>UpkeepTitleValidator — Upkeep/UpkeepId.cs. The limit is a value, so it goes through LocalizedMessage.With and is formatted invariantly.</comment>
+  </data>
+  <data name="Cadence_OutOfRange" xml:space="preserve">
+    <value>Velg hvor ofte, et sted mellom {0} og {1} måneder</value>
+    <comment>CadenceValidator — Upkeep/Cadence.cs. Says "et sted mellom" rather than naming a rule, because the number is an estimate and the message should not imply otherwise.</comment>
+  </data>
+  <data name="TakeOn_CadenceMustBeChosen" xml:space="preserve">
+    <value>Velg omtrent hvor ofte dette bør gjøres</value>
+    <comment>TakeOnValidator — Upkeep/TakeOn/TakeOn.cs. Fires when the field is missing entirely; the concept validator never runs on a null.</comment>
+  </data>
+  <data name="TakeOn_LastSeenOnCannotBeInTheFuture" xml:space="preserve">
+    <value>Sist det ble gjort kan ikke være fram i tid</value>
+    <comment>TakeOnValidator — Upkeep/TakeOn/TakeOn.cs. The one door through which a future date could enter this module, and a future date is a deadline however it arrives.</comment>
+  </data>
+  <data name="SeeTo_HasBeenLetGo" xml:space="preserve">
+    <value>Husholdningen holder ikke lenger øye med denne</value>
+    <comment>SeeToValidator — Upkeep/SeeTo/SeeTo.cs.</comment>
+  </data>
+  <data name="LetGo_AlreadyLetGo" xml:space="preserve">
+    <value>Husholdningen har allerede sluttet å holde øye med denne</value>
+    <comment>LetGoValidator — Upkeep/LetGo/LetGo.cs.</comment>
+  </data>
+</root>
