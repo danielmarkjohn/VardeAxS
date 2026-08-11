@@ -201,7 +201,7 @@ right. A member with no PIN never reaches this screen — the tile signs her in:
 │              ├──────┼──────┼──────┤                          │
 │              │  ‹   │  0   │  ⌫   │                          │
 │              └──────┴──────┴──────┘                          │
-│                88 px keys · 16 px gaps                       │
+│               110 px keys · 16 px gaps                       │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -259,9 +259,19 @@ The board she sees at the kitchen wall. It never scrolls.
 
 - **Header is the reward, body is the work.** Level, XP and money are above the
   fold and always visible; the cards are below.
-- **Cards are 160 px tall** (`min-h-chore-card-kiosk`) and the **whole card** is
-  the tap target, not the disc on it. A 88 px disc next to a card that also works
+- **Cards are 200 px tall** (`min-h-chore-card-kiosk`, `10rem`) and the **whole card** is
+  the tap target, not the disc on it. A 110 px disc next to a card that also works
   is a trap for imprecise aim.
+  ⚠️ **This said 160 px and 88 px, and every kiosk pixel figure in this document was
+  1.25× low for the same reason** — corrected 2026-08-11 from the source, not from a
+  measurement. The tokens are written in `rem`, and `tokens.css:748` sets
+  `html[data-surface='kiosk'] { font-size: 20px }`; these figures were all computed at a
+  16 px root. `10rem × 20px = 200`, not 160. An agent measured the rendered card at
+  **220 px** including its padding. **The error is not cosmetic**: the 60 px the card is
+  over is most of what makes a 1024×600 wall tablet unable to show a single whole chore.
+  A document that states a `rem` token in pixels has to say *at which root*, and this one
+  never did — so it was quietly correct for `desktop` and `phone` and wrong for the one
+  surface the product actually runs on.
 - **Done chores sink**, they do not disappear. Seeing what she has already done
   is most of the reward, and a vanishing card reads as "that did not count".
 - **At most 6 cards.** More than that and the board scrolls, which on a wall
@@ -693,7 +703,21 @@ uppercase field labels on parent surfaces, which a child never reads.
 |---|---|---|
 | `tap` | **44 px** | WCAG 2.2 AA floor. Adult chrome, admin tables. Nothing in Varde is smaller. |
 | `tap-child` | **64 px** | A seven-year-old's index fingertip plus aiming error. Every control on a child surface. |
-| `tap-kiosk` | **88 px** | Arm's length, standing, possibly with wet hands. Keypad keys, kiosk buttons. |
+| `tap-kiosk` | **110 px** | Arm's length, standing, possibly with wet hands. Keypad keys, kiosk buttons. |
+
+⚠️ **The first two are `rem` at a 16 px root and are correct as written; `tap-kiosk` is the same
+`5.5rem` at the kiosk's 20 px root, so it renders 110 px and this table said 88.** Same error as the
+card figure above, same cause. **When a token is `rem`, state the root** — `tap` and `tap-child` only
+happen to be right because `desktop` and `phone` both set 16 px.
+
+⚠️ **The gap figures in this section are *not* corrected, and the reason is worth recording.** The
+keypad's spacing is a Tailwind `gap-*` utility rather than a `--spacing-tap*` token, so the
+rem-at-the-wrong-root arithmetic that settles the key size **does not transfer to it**. The
+coordinator making this correction changed "16 px gaps" to "20 px" by scaling it alongside the keys,
+then reverted it on finding no evidence — the two numbers sit in the same sentence and come from
+different mechanisms. **A correction that generalises from one verified figure to its neighbour is
+the same unverified claim it was sent to fix.** The gaps remain **unmeasured**, which is the honest
+label; they are not thereby confirmed.
 
 Spacing between adjacent targets is at least 8 px, 16 px on the keypad. The
 `Button` primitive has no size below 44 px — density is bought with layout, never
