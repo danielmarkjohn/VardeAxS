@@ -127,15 +127,20 @@ export const msUntilNextMinute = (now: Date): number =>
  *
  *   picker  11.5 rem tile + 1.5 rem gap  →  230 px + 30 px  →  4 across
  *   xl       9   rem tile + 1.25 rem gap →  180 px + 25 px  →  5 across
- *   lg       6.5 rem tile + 1   rem gap  →  130 px + 20 px  →  7 across
- *   md       4.5 rem tile + 1   rem gap  →   90 px + 20 px  → 10 across
+ *   lg       7   rem tile + 1   rem gap  →  140 px + 20 px  →  7 across
+ *   md       7   rem tile + 1   rem gap  →  140 px + 20 px  →  7 across
  *
- * Every step below keeps the faces on **one** row, and the thresholds are the first count at which
- * the step above runs out of it. One row is worth protecting for its own sake: two rows of faces
- * plus a clock is 700 px of content in a 700 px box even before a name wraps, and the thing that
- * gets cut is always the bottom row of people.
+ * The first three steps each keep the faces on **one** row, and their thresholds are the count at
+ * which the step above runs out of it. One row is worth protecting for its own sake: the thing a
+ * screen that cannot scroll cuts off is always the bottom row of people.
+ *
+ * ⚠ **`md` is not there for width — it is the same seven across as `lg`, and the same tile.** Below
+ * `xl` a tile is as wide as the *name* rather than as the picture, so shrinking the picture buys no
+ * columns at all. What it buys is height, and height is what a second row needs: `md` is a third
+ * shorter than `lg`, which is the only reason eight or more people fit on this screen.
+ * `MemberPicker` carries the browser measurement that settled it.
  */
-const facesPerRow = { picker: 4, xl: 5, lg: 7, md: 10 } as const;
+const facesPerRow = { picker: 4, xl: 5, lg: 7 } as const;
 
 /**
  * Decides the resting screen's arrangement.

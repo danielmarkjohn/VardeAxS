@@ -20,22 +20,33 @@ import { AllMembers, type Member } from './Listing';
 import { restingLayoutFor } from './restingState';
 
 /**
- * A member tile at each face size: fixed width, padding, and the gap under the picture.
+ * A member tile at each face size: fixed width, radius, padding, and the gap under the picture.
  *
- * **The width is exactly the avatar plus its two paddings**, which is what makes the row arithmetic
- * in `restingState.ts` true rather than hopeful: a long name wraps inside a tile whose width never
- * moves, instead of widening it and pushing the last face onto a row the kiosk cannot scroll to.
- * The two files are one decision written twice — change a width here and the count there.
+ * **The width is fixed per step**, which is what makes the row arithmetic in `restingState.ts` true
+ * rather than hopeful: a long name wraps inside a tile whose width never moves, instead of widening
+ * it and pushing the last face onto a row the kiosk cannot scroll to. The two files are one decision
+ * written twice — change a width here and the count there.
+ *
+ * ⚠ **Below `xl` the width is set by the name, not by the picture**, and that is not an oversight.
+ * Measured in the browser at nine members: an `md` tile sized to `4.5rem` of avatar plus padding
+ * left 70 px for the word under it, and `Mamma` at the 20 px child floor is about 72 — so the names
+ * hung over both edges of their tiles and ran into the neighbours. A single word cannot be broken by
+ * `break-words`, so no wrapping rule saves it; only a wider tile does. `lg` and `md` are therefore
+ * the **same** 7 rem width and differ only in height — which is the point of `md`: it is a third
+ * shorter, and that is what buys a second row of faces the room to exist.
  *
  * `picker` reproduces the intrinsic size the tile had before the width was pinned (9 rem of avatar
  * inside 1.25 rem of padding), so the phone, which always draws this step, is unchanged.
+ *
+ * The radius steps down too. `rounded-home-2xl` is 2.25 rem, which on a small tile is most of its
+ * half-height and turns a card into a lozenge.
  */
 const tileClasses: Record<AvatarSize, string> = {
-    sm: 'w-14 gap-2 p-2',
-    md: 'w-[4.5rem] gap-2 p-2',
-    lg: 'w-[6.5rem] gap-2 p-3',
-    xl: 'w-36 gap-3 p-4',
-    picker: 'w-[11.5rem] gap-4 p-5',
+    sm: 'w-28 gap-2 rounded-home-lg p-2',
+    md: 'w-28 gap-2 rounded-home-xl p-2',
+    lg: 'w-28 gap-2 rounded-home-xl p-3',
+    xl: 'w-36 gap-3 rounded-home-2xl p-4',
+    picker: 'w-[11.5rem] gap-4 rounded-home-2xl p-5',
 };
 
 /** The member's name under the picture. Steps down with the face, never below the child floor. */
@@ -239,7 +250,7 @@ export const MemberPicker = () => {
                         composition sits in the middle of the panel rather than piling up under the
                         top gutter. `min-h-0` is load-bearing: the kiosk variant does not scroll and
                         clips in silence, and the thing at the bottom of this column is people. */}
-                    <div className='flex min-h-0 flex-1 flex-col items-center justify-center gap-10'>
+                    <div className='flex min-h-0 flex-1 flex-col items-center justify-center gap-12'>
                         {layout.showsClock && (
                             <AmbientClock scale={layout.clock} showsDate={layout.showsDate} />
                         )}
@@ -275,7 +286,7 @@ export const MemberPicker = () => {
                                         className={cn(
                                             'flex min-h-tap-kiosk flex-col items-center',
                                             tileClasses[layout.face],
-                                            'rounded-home-2xl border-2 border-home-border-subtle bg-home-surface shadow-home-card',
+                                            'border-2 border-home-border-subtle bg-home-surface shadow-home-card',
                                             transitionBase,
                                             pressable,
                                             'home-focus-ring',
