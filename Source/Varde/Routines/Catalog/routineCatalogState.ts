@@ -243,6 +243,43 @@ export const buildCatalog = (
 export const isCatalogBare = (groups: readonly MemberRoutines[]): boolean =>
     groups.every(group => group.routines.length === 0);
 
+/** What {@link catalogGate} tells the screen to draw. */
+export type RoutineCatalogGate = 'catalogue' | 'waiting' | 'noAnswer';
+
+/** What {@link catalogGate} needs to decide. */
+export interface RoutineCatalogGateSignals {
+    /** Whether every query behind the catalogue has come back at least once. */
+    hasAnswered: boolean;
+    /** Whether anything at all was grouped — a member row counts, even an empty one. */
+    hasGroups: boolean;
+    /** Whether the wait has gone on long enough to stop expecting an answer. */
+    unreachable: boolean;
+}
+
+/**
+ * Whether the catalogue may be drawn at all, and what stands in for it when it may not.
+ *
+ * ⚠ **`buildCatalog` returns `[]` from an unanswered query and from a household with nobody in it,
+ * and the screen drew the same sentence for both.** Measured in a browser on `/parent/routineplans`
+ * with the query transport blocked: the whole screen collapsed to «Ingen rutiner ennå.» over a
+ * household holding Emily's *Morgenrutine* (6 steg) and *Leggerutine* (5 steg), with the three
+ * member sections gone entirely. Nothing rendered a wrong number — the screen rendered *fewer true
+ * things* and then explained the absence as a fact about the household.
+ *
+ * This is `routineDayGate`'s rule for the authoring half of the module. The split is deliberate:
+ * {@link isCatalogBare} stays a pure statement about the groups it was handed and is right to know
+ * nothing about transports, so the refusal lives here where the screen's own knowledge of whether
+ * anything answered is available.
+ *
+ * @param signals What the screen knows.
+ * @returns Whether to draw the catalogue, a wait, or the house-is-not-answering screen.
+ */
+export const catalogGate = (signals: RoutineCatalogGateSignals): RoutineCatalogGate => {
+    if (signals.hasAnswered || signals.hasGroups) return 'catalogue';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};
+
 /** Whether another step may still be written into a plan. */
 export const canAddStep = (steps: readonly RoutinePlanStep[]): boolean =>
     steps.length < maximumSteps;

@@ -114,6 +114,42 @@ export const groupUpkeep = (rounds: readonly UpkeepRoundLike[]): UpkeepGroups =>
 export const hasNothingWrittenDown = (rounds: readonly UpkeepRoundLike[]): boolean =>
     rounds.length === 0;
 
+/** What {@link upkeepGate} tells the screen to draw. */
+export type UpkeepGate = 'register' | 'waiting' | 'noAnswer';
+
+/** What {@link upkeepGate} needs to decide. */
+export interface UpkeepGateSignals {
+    /** Whether the register query has come back at least once. */
+    hasAnswered: boolean;
+    /** Whether anything at all is in hand to draw. */
+    hasRounds: boolean;
+    /** Whether the wait has gone on long enough to stop expecting an answer. */
+    unreachable: boolean;
+}
+
+/**
+ * Whether the register may be drawn at all, and what stands in for it when it may not.
+ *
+ * ⚠ **`Everything`'s default value is `[]`, so a query in flight, a query that failed at the
+ * transport, and a household that has written nothing down are the same empty array** — and
+ * {@link hasNothingWrittenDown} reports all three as an empty register. Measured in a browser on
+ * `/parent/upkeep` with that one route blocked: «Ingenting skrevet opp ennå» over a household that
+ * really holds *Bytte batteri i røykvarsleren*, offered underneath it as the example of the sort of
+ * thing one might write down. The screen suggested the entry it was failing to show.
+ *
+ * {@link hasNothingWrittenDown} stays a pure statement about the rows it was handed and is right to
+ * know nothing about transports; the refusal lives here, where the screen's own knowledge of
+ * whether anything answered is available. Same split as `Routines/Catalog`'s `catalogGate`.
+ *
+ * @param signals What the screen knows.
+ * @returns Whether to draw the register, a wait, or the house-is-not-answering screen.
+ */
+export const upkeepGate = (signals: UpkeepGateSignals): UpkeepGate => {
+    if (signals.hasAnswered || signals.hasRounds) return 'register';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};
+
 /**
  * The day something nobody remembers doing carries on the wire.
  *

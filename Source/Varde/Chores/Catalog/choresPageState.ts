@@ -103,3 +103,40 @@ export const countChores = (chores: readonly ChoreRowLike[]): ChoreCounts => ({
     active: chores.filter(chore => !chore.isRetired).length,
     retired: chores.filter(chore => chore.isRetired).length,
 });
+
+/** What {@link choresCatalogGate} tells the screen to draw. */
+export type ChoresCatalogGate = 'catalogue' | 'waiting' | 'noAnswer';
+
+/** What {@link choresCatalogGate} needs to decide. */
+export interface ChoresCatalogGateSignals {
+    /** Whether the catalogue query has come back at least once. */
+    hasAnswered: boolean;
+    /** Whether any chore is in hand to draw. */
+    hasChores: boolean;
+    /** Whether the wait has gone on long enough to stop expecting an answer. */
+    unreachable: boolean;
+}
+
+/**
+ * Whether the catalogue may be drawn, and what stands in for it when it may not.
+ *
+ * ⚠ **This screen's failure is a spinner that never ends, not a wrong sentence** — which is the
+ * gentler half of the family and still needs an exit. `ChoresPage` handed the view
+ * `isLoading={choresResult.isPerforming}` and nothing else, and Arc's observable leaves a stream that
+ * never delivers its first message reporting `isPerforming: true` for ever. Measured on
+ * `/parent/chores` with the SSE hub blocked: **«Laster …» still on screen at 45 seconds**, with no
+ * error, no notice and no control — the same permanent wait `RoutineTodayPage` was caught in.
+ *
+ * A spinner is honest about not knowing; it is not honest about still trying. The deadline is the
+ * only instrument that can tell those apart, and a person needs something to tap once it passes.
+ *
+ * @param signals What the screen knows.
+ * @returns Whether to draw the catalogue, a wait, or the house-is-not-answering screen.
+ */
+export const choresCatalogGate = (
+    signals: ChoresCatalogGateSignals
+): ChoresCatalogGate => {
+    if (signals.hasAnswered || signals.hasChores) return 'catalogue';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};
