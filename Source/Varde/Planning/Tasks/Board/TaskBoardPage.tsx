@@ -8,8 +8,8 @@ import strings from 'Strings';
 import { isParent } from '../../../appShellState';
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { useQueryReach } from '../../../useQueryReach';
+import { AllMembers } from '../../../Household/Members/Listing/Listing';
 import { useSignedInMember } from '../../../Identity/IdentityContext';
-import { Everyone } from '../../../Progression/Profile/Profile';
 import { AddTaskSheet } from '../Add/AddTaskSheet';
 import { ownerNameFor, type MemberLike } from '../Add/addTaskState';
 import { Complete } from '../Complete/Complete';
@@ -48,9 +48,17 @@ const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonl
 /**
  * The household task board.
  *
- * On `/parent/tasks` rather than in the household shell: a household task is work somebody hands
- * out, which is the same register as the chore catalogue beside it. Lists, which the family keeps
- * together, are on `/house/lists`.
+ * **Mounted in both shells** — `/parent/tasks` for authoring, and `/house/tasks`, where
+ * `requires='member'` admits a child. A household task is work somebody hands out, which is the
+ * same register as the chore catalogue beside it; lists, which the family keeps together, are on
+ * `/house/lists`.
+ *
+ * ⚠ This paragraph read *"on `/parent/tasks` rather than in the household shell"* until it was
+ * checked against the routes, and `HouseShell` has mounted it since gating the route was recognised
+ * as the mistake — `canManage` already wraps Drop and Reassign, the two commands that really are
+ * Parent-only. **A screen's audience is a fact about the shells that mount it**, not about the
+ * sentence at the top of its own file, and the sentence is what an agent reasoning about who sees
+ * this data will reach for first.
  *
  * Two queries, one shape. `ForMember` answers what concerns this person — their tasks plus the ones
  * nobody has — and `ForHousehold` answers everything still open; the scope toggle picks between
@@ -58,9 +66,15 @@ const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonl
  * `ForHousehold`'s case it is *not* a filter: it is what makes `isMine` mean anything.
  *
  * ⚠ Both are snapshots, so every command is followed by a re-perform. The observable `AllTasks` on
- * `Tasks/Register` is the live alternative the design doc asks for, and it is not used here: every
- * `Observe()` query in this application currently settles on an empty set, and the board's derived
- * flags — overdue, due today, mine — only exist on `TaskBoardEntry` anyway.
+ * `Tasks/Register` is the live alternative the design doc asks for, and it is not used here because
+ * the board's derived flags — overdue, due today, mine — only exist on `TaskBoardEntry`.
+ *
+ * ⚠ The reason this used to give alongside that one — *"every `Observe()` query in this application
+ * currently settles on an empty set"* — has not been true since 2026-08-10 and was already false
+ * when it was written. See `AgendaPage` for the measurement and for how far the wrong reason
+ * travelled. The derived-flags argument stands on its own; the platform claim beside it was
+ * borrowed from a defect that had already been closed, and lent this file's other query choice a
+ * justification it did not have.
  *
  * `Reopen` reverses both `Complete` and `Drop`, and it needs a handle: a closed task leaves the
  * board entirely, because both queries return open tasks only. So the task that just left stays in
@@ -76,7 +90,7 @@ export const TaskBoardPage = () => {
 
     const [mine, refreshMine] = ForMember.when(scope === 'mine').use({ memberId });
     const [household, refreshHousehold] = ForHousehold.when(scope === 'household').use({ memberId });
-    const [everyone] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
 
     const [complete] = Complete.use();
     const [drop] = Drop.use();
@@ -107,19 +121,42 @@ export const TaskBoardPage = () => {
 
     const members = useMemo<readonly MemberLike[]>(
         () =>
-            (everyone.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
             })),
-        [everyone.data]
+        [householdMembers.data]
     );
 
     /*
-     * Names are read off `Profile.Everyone` rather than `Members/Listing/AllMembers`, and the reason
-     * is mechanical rather than semantic: `AllMembers` is an observable query, and every observable
-     * query in this application currently settles on an empty set. Only the id and the name are
-     * taken — nothing on this board shows a level, a streak or a balance, and it must not, because
-     * "ring rørleggeren" is not allowed to earn anybody a point.
+     * Names are read off `Members/Listing/AllMembers` rather than `Progression/Profile.Everyone`,
+     * and the reason is what the two payloads contain. This board needs an id and a name.
+     * `AllMembers` carries an id, a name, an avatar and a role. `Everyone` carries a level, a
+     * streak, every krone earned, every krone paid out, and what each member is still owed —
+     * nothing this board draws, and nothing it may draw, because "ring rørleggeren" is not allowed
+     * to earn anybody a point. `Chores/Board/HelpingBoardPage` settles the identical question the
+     * identical way, in the phrase worth keeping: **the surest way not to draw a figure is not to
+     * have it.**
+     *
+     * ⚠ This read `Everyone` until 2026-08-11, and the only reason given was *"mechanical rather
+     * than semantic: `AllMembers` is an observable query, and every observable query in this
+     * application currently settles on an empty set"*. That claim is retracted — see the header —
+     * and it was the whole justification, so the choice was re-made rather than re-worded.
+     * **Measured** on a running stack, signed in as Emily (Child), `GET
+     * /api/progression/profile/everyone` answered **200** carrying all three members' full
+     * profiles: her own 55 kr owed, and **her father's 20 kr**, to render three names.
+     * `Profile.Everyone` deliberately does not apply `Tally.AsSeenBy`, and that is a ruling about
+     * *a parent's* overview — the debt is one the parent owes, so hiding it from the payer serves
+     * forgetting. It says nothing about a **sibling's** browser, which is where `/house/tasks` puts
+     * this, and which neither that ruling nor `Profile.cs` addresses.
+     *
+     * ⚠ Two things the swap does **not** fix, recorded so neither is mistaken for settled.
+     * `Everyone`'s server-side role-then-name order is gone; the picker now follows the household
+     * listing, unsorted, exactly as `ChoresPage`, `RewardsPage` and `RoutineCatalogPage` already
+     * take it. And an empty list still renders an *owned* task as "Nobody yet" rather than as
+     * unknown — `ownerNameFor` cannot tell a missing list from an unassigned task, and `AllMembers`
+     * fails that way precisely as `Everyone` did. That is a guard this board still owes its reader;
+     * it is not something this change introduced, and it is not something this change repaired.
      */
     const ownerNames = useMemo(() => {
         const names: Record<string, string> = {};
