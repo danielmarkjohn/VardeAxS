@@ -56,12 +56,28 @@ any of those was checked together. ⚠️ **Norwegian is the app's true default*
 through to `'no'`); headless Chrome reports `en-US`, which is why every previous run was English and
 why nobody had seen these.
 
-| | What | Evidence |
-|---|---|---|
-| ⚠️ 4 | **The board greeting truncates to `H…` at 390 px, both themes.** Emily's name is gone from her own board | `BoardView.tsx:207` — `min-w-0 flex-1 truncate` lets the `h1` absorb all shrink: **a 46 px box for 165 px of text**. ⚠️ The comment directly above it says *"Wraps rather than shrinks… nothing in the header is ever squeezed to unreadable."* Mutation-tested: dropping `min-w-0 truncate` restores «Hei, Emily!» |
-| 5 | **The weekly ceiling goes stale on the very screen where the edit is made** | `Catalog.AllChores` is `ISubject` and pushes; `Ceiling.AsPublished` is one-shot. Measured: amend a chore and **the row updates in front of you while the note still reads 125/250**. Needs the query to become observable |
-| 6 | **At phone width the catalogue draws the desktop table**, and `getStoredSurfaceMode()` defaults to `'phone'` | The **Endre** control sits at x≈865 in a 356 px scroller; swiping right reveals nine identical `Endre / Beskriv / Legg bort` rows **with no chore names**. Exactly the sideways-scroll failure `ChoreCards`' own comment rejects for kiosk |
-| 7 | **One real AA contrast failure** — the level badge caption at the `lg` step | `opacity-80` at 16 px needs 4.5:1, not 3:1: **light 4.05, dark 3.69, low-stimulus light 3.89 — all fail.** It passes at kiosk, where 25 px counts as large text. Threshold swept: needs opacity **≥ 0.871 light and ≥ 0.946 dark**, so only full opacity clears both (4.77 / 5.37, mutation-confirmed) |
+**All four are closed.** What each turned out to be, since three of the four were not quite what the
+finding said:
+
+| | What it was, and what it actually turned out to be |
+|---|---|
+| ✅ 4 | **The greeting collapsed to «He» at 390 px** — a 46.3 px box for 165 px of text. ⚠️ Fixed **not** by the finder's mutation: dropping `min-w-0 truncate` leaves the wrap point *incidental*, because `flex-wrap` decides **that** it breaks and never **where**, so with four loose children the answer depended on the name's length and on whether the flame and coins happened to be drawn. Grouped into two flex items instead, so there is exactly one wrap point **for every name** |
+| ✅ 5 | **The ceiling went stale on the screen the edit is made on** — measured at 504 ms for the row against 15 s of a wrong note. Fixed by moving the read up to where the catalogue's push already lives, keyed on its data **wholesale rather than on a digest** of the terms the arithmetic consumes: a digest is a second list obliged to agree with the server forever, and the day it drifted the symptom would be this defect again, silently |
+| ✅ 6 | **The condition was the defect — not the default and not a breakpoint**, and both alternatives were ruled out with evidence. It asked *"is this the wall tablet?"* where the argument behind card layout is about **narrowness**: it named the surface it had been measured on rather than the property it cared about. `/parent/rewards` carried it byte-identically and was broken at phone width; `grep '<table'` returns exactly three files, so the class is now bounded rather than sampled |
+| ✅ 7 | **Four failing pairs, not three** — dark low-stimulus is **3.86** and was missing from the finding. The caption's background is always the badge's own `--home-level-fill`, never the page, **so those four are the whole matrix**, which is what makes the correction complete rather than one more reading. Fixed by dropping the opacity: 16 px counts as large text only at 18.66 px *when bold*, and it is semibold, so raising the type step would need 24 px |
+
+⚠️ **And my own diagnosis of the kiosk board was half wrong.** The figure was right — 3199 px against
+an 800 px viewport — but **nothing was ever clipped**. The card region was 2504 px holding 2504 px of
+cards and never scrolled once; the failure was the **reward half** — level, money, the XP bar —
+scrolling away together with the work. A `max-height` measures almost right and is wrong by *exactly*
+the door's 130 px, because the door is a sibling.
+
+Bounding it then exposed arithmetic the document scroll had been hiding: **635 fixed pixels of 800**,
+leaving a 165 px work window against a 350 px entry. 60 px were reclaimed from files that change
+owns; the residual is written out as a **budget** rather than taken from somewhere it does not belong.
+⚠️ Two failures the fix itself introduced were found by measuring and closed — `overflow-hidden`
+clipped the controls at 1024×600 once the box could no longer grow, and `flex-1` with nothing left
+resolved to **0**, hiding every chore permanently.
 
 **What the same pass confirmed is right**, so nobody re-checks it: the low-stimulus palette reaches
 every pixel — **12 paints at chroma ≥ 0.11 with it off, 0 with it on** — and its contrast argument
