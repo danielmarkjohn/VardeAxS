@@ -111,6 +111,27 @@ public record MemberProfile(
     /// hurry; it is not one, and adding the branch would be a product change rather than a
     /// consistency fix.
     /// </para>
+    /// <para>
+    /// ⚠️ <b>This query is the parent's overview, and that is the whole of who it is for. A screen
+    /// that needs a name or a face takes <c>Household.Members.Listing.AllMembers</c> instead.</b>
+    /// The ruling above reasons about two readers — the member herself, and the parent who owes her
+    /// — and there is a third it does not cover: <b>a sibling</b>. Six screens once read this query
+    /// to render owner names, five of them mounted under <c>/house/*</c>, where a child is admitted.
+    /// Measured signed in as a child on 2026-08-11, <c>/api/progression/profile/everyone</c> answered
+    /// <b>200</b> with every member's level, streak, earnings, payouts and outstanding balance —
+    /// including her father's — so that a calendar entry could be given a face. That is the shared
+    /// kitchen tablet this type's own opening paragraph is about.
+    /// <para>
+    /// The rule that decides it is stated at the top of this file and is not about hiding: <i>the
+    /// hidden numbers are not merely hidden — they are not sent.</i> <c>AllMembers</c> carries an id,
+    /// a name, an avatar and a role and nothing else, which is why
+    /// <c>Chores/Board/HelpingBoardPage</c> already reaches for it in as many words — <b>the surest
+    /// way not to draw a figure is not to have it.</b> Those six callers existed because a retracted
+    /// platform claim said the observable query could not be used, and the claim outlived every copy
+    /// of the sentence stating it. <b>Before adding a caller here, ask whether it wants a profile or
+    /// a name</b>; if it wants a name, this is the wrong query however convenient it is.
+    /// </para>
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<MemberProfile>> Everyone(IReadModels readModels, IHouseholdClock clock)
