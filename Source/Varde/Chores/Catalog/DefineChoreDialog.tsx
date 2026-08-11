@@ -1,15 +1,18 @@
+import { useCommandFormContext } from '@cratis/arc.react/commands';
 import { DialogResult, useDialogContext } from '@cratis/arc.react/dialogs';
 import { CommandDialog } from '@cratis/components/CommandDialog';
 import { Guid } from '@cratis/fundamentals';
 import { useRef, useState } from 'react';
 
 import {
+    Button,
     CommandDraftNotice,
     HomeNumberField,
     HomeSelectField,
     HomeTextField,
     HomeWeekdaysField,
     Icon,
+    NumberInput,
     Select,
     cn,
     draftLaidOver,
@@ -22,6 +25,7 @@ import strings, { format } from 'Strings';
 import { ChoreKind } from '../ChoreKind';
 import { Weekdays } from '../Weekdays';
 import { Define } from '../Define/Define';
+import { longestChoreInMinutes, suggestedReward } from '../Define/defineChoreState';
 import { canPay, unsetMemberId } from './choresPageState';
 
 /**
@@ -35,6 +39,83 @@ const maximumReward = 500;
 
 /** The level cap, mirroring `Levelling.MaxLevel`. Bounds the stepper, nothing more. */
 const maximumLevel = 50;
+
+/** Props for {@link RewardEstimate}. */
+interface RewardEstimateProps {
+    /** Called with the accepted suggestion, so the draft can be told what happened. */
+    onAccepted: (reward: number) => void;
+}
+
+/**
+ * The minutes-to-kroner calculator, sitting above the reward field.
+ *
+ * ── Why this exists ──────────────────────────────────────────────────────────────────────────────
+ *
+ * A parent hand-authors the entire reward ladder, so every chore they define makes them adjudicate
+ * *"what is emptying the dishwasher worth?"* from nothing. That is the single most expensive thing
+ * this form asks of anybody, and parent effort is the thing that kills apps in this category. This
+ * turns it into a question a person can answer — *roughly how long does it take?*
+ *
+ * ⚠ **The minutes are local state and reach nothing else.** Not the command, not the event, not the
+ * read model, not the proxy, and deliberately **not the form draft either** — the draft survives the
+ * ninety-second sign-out into `localStorage`, and a number describing how long a chore ought to take
+ * has no business outliving the form it was typed into. Re-entering it after an interruption costs
+ * one gesture. See `defineChoreState.ts` for why a stored estimate is a line this must not cross.
+ *
+ * The suggestion is a **suggestion**: it is offered beside the field, put there by a tap, and freely
+ * overwritten. It is never written silently, because a price that appears in a box the parent did
+ * not touch is a price they will not notice is wrong.
+ *
+ * `setCommandValues` rather than assignment to the instance: it writes through the same path a field
+ * change does, so the reward field repaints and its validation runs. `CommandDraftNotice` does the
+ * same thing for the same reason.
+ */
+const RewardEstimate = ({ onAccepted }: RewardEstimateProps) => {
+    const { setCommandValues } = useCommandFormContext<Record<string, unknown>>();
+    const [minutes, setMinutes] = useState<number | undefined>(undefined);
+    const e = strings.chores.define.estimate;
+
+    // Oppdrag, because this only ever renders where a price is being asked for. Passing the kind
+    // through would offer the caller a way to render it on a Plikt, which is the one place it must
+    // never appear.
+    const suggestion = suggestedReward(ChoreKind.oppdrag, minutes ?? Number.NaN);
+
+    const accept = () => {
+        if (suggestion === undefined) return;
+        setCommandValues({ reward: suggestion });
+        onAccepted(suggestion);
+    };
+
+    return (
+        <div className='flex flex-col gap-2 rounded-home-md bg-home-subtle p-4'>
+            <span className={fieldLabel}>{e.label}</span>
+            <div className='flex flex-wrap items-center gap-3'>
+                <div className='w-32'>
+                    <NumberInput
+                        value={minutes ?? undefined}
+                        onChange={value => setMinutes(value ?? undefined)}
+                        min={1}
+                        max={longestChoreInMinutes}
+                        step={5}
+                        suffix={` ${e.minutesSuffix}`}
+                        ariaLabel={e.label}
+                    />
+                </div>
+                {suggestion !== undefined && (
+                    <>
+                        <span className='home-tnum text-home-body font-bold text-home-coin-ink'>
+                            {format(e.suggestion, { reward: suggestion })}
+                        </span>
+                        <Button variant='secondary' size='sm' onClick={accept}>
+                            {e.useSuggestion}
+                        </Button>
+                    </>
+                )}
+            </div>
+            <p className={helperText}>{e.help}</p>
+        </div>
+    );
+};
 
 /** One member a chore can be assigned to. */
 export interface AssigneeOption {
@@ -283,6 +364,16 @@ export const DefineChoreDialog = ({ members, memberId }: DefineChoreDialogProps)
                     />
                     <p className={helperText}>{f.unlocksAtField.help}</p>
                 </div>
+
+                {/*
+                  * Above the reward field rather than beside it, and only where a price is being
+                  * asked for at all. A Plikt cannot carry money, so a calculator offering to price
+                  * one would be inviting the parent across the boundary the next field then refuses
+                  * to let them cross.
+                  */}
+                {canPay(kind) && (
+                    <RewardEstimate onAccepted={reward => write('reward', reward)} />
+                )}
 
                 <div className='grid gap-5 sm:grid-cols-2'>
                     {canPay(kind) ? (
