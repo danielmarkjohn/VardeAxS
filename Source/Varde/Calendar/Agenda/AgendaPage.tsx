@@ -38,12 +38,24 @@ const personalAgendaDays = 7;
  * **It does not merge the three groups.** They arrive separate and are drawn separate. See the
  * header of `agendaState.ts`.
  *
- * The member list comes from `Progression`'s `Everyone` rather than from `Household`'s `AllMembers`,
- * and that is a deliberate choice rather than a convenience: `AllMembers` is an observable query,
- * and every observable query in this application currently resolves to an empty set — a live
- * platform defect being tracked separately. `Everyone` is a plain snapshot query carrying the same
- * `name` and `avatar`, so the faces beside owned entries appear today. Nothing depends on it: an
- * empty list degrades to no avatar at all, never to the wrong one.
+ * The member list comes from `Progression`'s `Everyone` rather than from `Household`'s `AllMembers`.
+ * `Everyone` is a plain snapshot query carrying the same `name` and `avatar`, and nothing depends on
+ * it: an empty list degrades to no avatar at all, never to the wrong one.
+ *
+ * ⚠ **The reason originally given for that choice was wrong, and it is worth reading before the next
+ * screen repeats it.** It said *"every observable query in this application currently resolves to an
+ * empty set — a live platform defect being tracked separately"*. That defect is
+ * `Planning/backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`, and the record opens with
+ * a ✅: it was root-caused and fixed on **2026-08-10**, one day before this sentence was written. The
+ * MongoDB driver was re-targeting away from the configured address without `directConnection`;
+ * `appsettings.Development.json` sets it and has since. Re-measured in a browser on 2026-08-11:
+ * `AllMembers` delivers the household's three members over SSE, and `Kitchen`'s `AllPlans` and
+ * `AllDishes` deliver a full week.
+ *
+ * The same sentence stood on **five** screens and four of them changed a query because of it. Nobody
+ * re-ran it, because it was written down and it agreed with the last screen that had written it down.
+ * The choice above is still fine on its own merits — `Everyone` answers this question and is already
+ * loaded — so the code is unchanged and only the reason is corrected.
  */
 export const AgendaPage = () => {
     const member = useSignedInMember();

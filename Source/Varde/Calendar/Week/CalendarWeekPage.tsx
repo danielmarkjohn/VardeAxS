@@ -31,9 +31,14 @@ import { focusedDayOf } from './weekFocusState';
  * the two weeks line up column for column — stays on the server where there is one copy of it.
  *
  * The member list comes from `Progression`'s `Everyone`, a plain snapshot query, rather than from
- * `Household`'s observable `AllMembers`: every observable query in the app currently resolves empty,
- * which is a live platform defect tracked elsewhere. An empty list costs the owned entries their
- * faces and nothing else.
+ * `Household`'s observable `AllMembers`. An empty list costs the owned entries their faces and
+ * nothing else.
+ *
+ * ⚠ The reason this used to give — *"every observable query in the app currently resolves empty,
+ * which is a live platform defect tracked elsewhere"* — has not been true since 2026-08-10 and was
+ * already false when it was written. It is the sharper instance of the five, because it names
+ * `AllMembers` as the example and `AllMembers` is the query painting the sign-in picker on every
+ * boot: anybody who had opened the app would have seen it working. See `AgendaPage`.
  */
 export const CalendarWeekPage = () => {
     const member = useSignedInMember();

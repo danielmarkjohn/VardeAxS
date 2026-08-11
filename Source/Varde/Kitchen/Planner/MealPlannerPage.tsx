@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 
 import type { CommandResult } from '@cratis/arc/commands';
+import { ArcContext } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useQueryReach } from '../../useQueryReach';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { Today as BalanceToday } from '../Balancing/Balancing';
 import { Clear } from '../Clear/Clear';
@@ -67,11 +69,18 @@ const refusalOf = (result: CommandResult<unknown>, fallback: string): string =>
  * arrange. The composed `KitchenWeek` the week view uses is a snapshot and would need one after
  * every command. The join those two need is in `mealPlannerState`, specified without a server.
  *
- * ⚠ Both observables currently come back empty — a live platform defect being worked on
- * (`Planning/backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md`), where the injected
- * `IMongoCollection` behind `Observe()` travels different configuration from `GetInstances<T>`. An
- * empty planner today is that, not this screen: the same data reaches `/house/meals` through the
- * composed query and shows up there.
+ * ⚠ **This paragraph used to say both observables came back empty, and that has not been true since
+ * 2026-08-10.** `Planning/backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md` opens with a
+ * ✅: the driver was re-targeting away from the configured Mongo without `directConnection`, it was
+ * root-caused and fixed, and `appsettings.Development.json` has set it ever since. Re-measured in a
+ * browser on 2026-08-11 — this screen draws Taco, Kylling og ris, Fiskegrateng and the rest of the
+ * week from `AllPlans`, over SSE, exactly as designed.
+ *
+ * The note is corrected rather than deleted because of what it cost while it stood: it was written
+ * after the fix landed, four sibling screens carry the same sentence, and each of them was rewritten
+ * to a snapshot query on the strength of it. A stale claim does not merely fail to help — it
+ * manufactures work, and every instance of it reviews as correct because it matches the others.
+ * Before believing any "currently broken" note in this tree, re-run it; it costs seconds.
  */
 export const MealPlannerPage = () => {
     const { locale } = useLocale();
@@ -79,11 +88,14 @@ export const MealPlannerPage = () => {
     // is scoping a kept form draft, and "nobody is signed in" is a perfectly good answer to that —
     // it turns the draft off rather than throwing at a screen that otherwise works.
     const { member } = useIdentity();
+    const { reconnectQueries } = useContext(ArcContext);
 
     const [anchor, setAnchor] = useState<DateParts | undefined>(undefined);
     const [sheet, setSheet] = useState<OpenSheet | undefined>(undefined);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
+    /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
+    const [attempt, setAttempt] = useState(0);
 
     const [plans] = AllPlans.use();
     const [dishes] = AllDishes.use();
@@ -210,6 +222,26 @@ export const MealPlannerPage = () => {
 
     const openDish = registryRowById(registry, sheet?.kind === 'dish' ? sheet.dishId : undefined);
 
+    /*
+     * Both queries in one expression, because both ride the same SSE hub and a hub that is gone is
+     * gone for both.
+     *
+     * ⚠ `plansHaveArrived` below is `!plans.isPerforming` with no latch, and that is safe **only**
+     * because these are observables: `useObservableQuery` builds every delivered result with
+     * `isPerforming: false` and there is no re-perform to set it true again, so the flag falls once
+     * and stays down. A snapshot query would need `BoardPage`'s ref latch instead, because its
+     * refresh raises `isPerforming` a second time and would blank a week that is already drawn.
+     */
+    const reach = useQueryReach(plans.isPerforming || dishes.isPerforming, undefined, attempt);
+
+    // `reconnectQueries` is the only recovery an observable has — there is no re-perform to call. It
+    // drops every subscription and re-subscribes through a fresh connection. `attempt` is what lets
+    // the deadline start again; without it the notice would redraw the instant it was tapped.
+    const tryAgain = () => {
+        setAttempt(count => count + 1);
+        reconnectQueries?.();
+    };
+
     return (
         <>
             <MealPlannerView
@@ -218,6 +250,9 @@ export const MealPlannerPage = () => {
                 monday={monday}
                 locale={locale}
                 loadingRegistry={dishes.isPerforming}
+                plansHaveArrived={!plans.isPerforming}
+                hasNoAnswer={reach === 'unreachable'}
+                onTryAgain={tryAgain}
                 onPreviousWeek={() => step(-1)}
                 onNextWeek={() => step(1)}
                 onThisWeek={() => setAnchor(undefined)}

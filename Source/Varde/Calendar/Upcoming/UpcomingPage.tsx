@@ -34,9 +34,12 @@ const upcomingDays = 14;
  * still takes a `memberId` for the phone layout `CALENDAR.md` §3 anticipates; nothing here passes
  * one.
  *
- * The member list comes from `Progression`'s `Everyone` rather than `Household`'s `AllMembers`, for
- * the reason spelled out on `AgendaPage`: every observable query currently resolves empty, and an
+ * The member list comes from `Progression`'s `Everyone` rather than `Household`'s `AllMembers`; an
  * empty list here degrades to no avatar rather than to the wrong one.
+ *
+ * ⚠ The reason this used to give — *"every observable query currently resolves empty"* — has not been
+ * true since 2026-08-10 and was already false when it was written. See `AgendaPage` for the
+ * measurement and for why the wrong reason travelled further than the right one.
  */
 export const UpcomingPage = () => {
     const { surface } = useSurfaceMode();
