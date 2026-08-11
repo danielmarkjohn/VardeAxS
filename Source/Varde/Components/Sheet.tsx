@@ -1,9 +1,18 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import strings from 'Strings';
 
 import { IconButton } from './Button';
 import { cn } from './cn';
+import {
+    canRestoreFocus,
+    focusOrigin,
+    focusablesWithin,
+    isTopmostPanel,
+    popPanel,
+    pushPanel,
+    wrapIndex,
+} from './focusTrap';
 
 /** Which edge a {@link Sheet} is anchored to. */
 export type SheetSide = 'bottom' | 'right' | 'left';
@@ -57,6 +66,12 @@ const enterClasses: Record<SheetSide, string> = {
  * A `<Sheet>` is used instead of a PrimeReact `Dialog` wherever WE own the
  * markup; the `Dialog` slots in `homePtPreset` cover the ones Cratis renders
  * (`CommandDialog`), and the two are visually aligned on purpose.
+ *
+ * It is a real modal to the keyboard as well as to the eye: focus moves in on
+ * open, Tab and Shift+Tab cycle within it, Escape closes it, and closing hands
+ * focus back to the control that opened it. With two layers open only the top
+ * one answers a key. The mechanics live in `focusTrap.ts`, which also records
+ * why this is hand-rolled rather than `inert`.
  */
 export const Sheet = ({
     open,
@@ -71,28 +86,97 @@ export const Sheet = ({
 }: SheetProps) => {
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
+    const openerRef = useRef<HTMLElement | undefined>(undefined);
+    const onCloseRef = useRef(onClose);
+
+    // Held in a ref so the effect below can depend on `open` alone. Most callers pass an inline
+    // arrow, so `onClose` is a fresh identity on every render of the page above — and an effect
+    // depending on it tears down and re-runs on each one, which would re-focus the panel out from
+    // under whatever the member was typing in.
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
+
+    /*
+     * While the sheet is closed, keep note of where focus is: that is the control that will open
+     * it, and the control that has to get focus back when it closes.
+     *
+     * ⚠ Reading `document.activeElement` at open time instead does not work, and the two sheets
+     * that would break are `AddTaskSheet` and `StartListSheet`. Their first field carries
+     * `autoFocus`, and React honours that while committing the child — which is *before* any effect
+     * of the parent runs. By then the answer is the field itself, and restoring focus to a field
+     * that is about to unmount restores nothing. A layout effect's cleanup runs in the mutation
+     * phase, before that commit, so unhooking the listener here is early enough to miss it.
+     */
+    useLayoutEffect(() => {
+        if (open) return;
+
+        const remember = () => {
+            const active = document.activeElement;
+            if (active instanceof HTMLElement) openerRef.current = active;
+        };
+
+        remember();
+        document.addEventListener('focusin', remember);
+
+        return () => document.removeEventListener('focusin', remember);
+    }, [open]);
 
     useEffect(() => {
         if (!open) return;
 
+        const panel = panelRef.current;
+        if (!panel) return;
+
+        const opener = openerRef.current;
+        pushPanel(panel);
+
+        // Move focus into the panel so a keyboard user is not left behind on the
+        // page underneath, and so a screen reader announces the sheet's name.
+        // Unless a field asked for it first — then leave it where the sheet wanted it.
+        if (focusOrigin(panel, document.activeElement) !== 'inside') panel.focus();
+
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
+            // A control that has already dealt with the key — a `Select` closing its own overlay on
+            // Escape — has said so, and the sheet must not act on it a second time.
+            if (event.defaultPrevented) return;
+            if (!isTopmostPanel(panel)) return;
+
+            if (event.key === 'Escape') {
+                onCloseRef.current();
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            const active = document.activeElement;
+            if (focusOrigin(panel, active) === 'elsewhere') return;
+
+            const focusables = focusablesWithin(panel);
+            if (focusables.length === 0) {
+                // A sheet with nothing to tab to still must not let Tab walk into the page behind.
+                event.preventDefault();
+                panel.focus();
+                return;
+            }
+
+            const activeIndex =
+                active instanceof HTMLElement ? focusables.indexOf(active) : -1;
+            const landing = wrapIndex(focusables.length, activeIndex, event.shiftKey);
+            if (landing === undefined) return;
+
+            event.preventDefault();
+            focusables[landing].focus();
         };
 
         document.addEventListener('keydown', onKeyDown);
 
-        // Move focus into the panel so a keyboard user is not left behind on the
-        // page underneath, and so a screen reader announces the sheet's name.
-        panelRef.current?.focus();
-
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-
         return () => {
             document.removeEventListener('keydown', onKeyDown);
-            document.body.style.overflow = previousOverflow;
+            popPanel(panel);
+            if (canRestoreFocus(opener)) opener.focus();
         };
-    }, [open, onClose]);
+    }, [open]);
 
     if (!open) return null;
 
