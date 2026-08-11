@@ -470,6 +470,12 @@ are deliberately open — but **does the code say what the remarks say.**
 
 ### The one still open, and why it was not touched here
 
+> ✅ **Closed on 2026-08-11 — read [*Settled: the last
+> one*](#settled-2026-08-11--the-last-one-and-a-better-refusal-than-the-other-four-got) at the bottom
+> of this file.** The prediction below was right that it needed a different fix and right about why.
+> It was **wrong about which callers an in-method guard would have broken** — see the correction
+> there — and the `QueryValidator` route it called unproven has now been run.
+
 🟡 **`Household/Members/Preferences.MemberPreferences.ForMember` (`Preferences.cs:273`)** — the 🟡
 row above, still true, and now the only one of its kind. Two reasons it was left:
 
@@ -504,3 +510,116 @@ row above, still true, and now the only one of its kind. Two reasons it was left
 - **Only one child exists in the seed.** The live refusal was proved with a Child asking for a
   **Parent's** inbox, which takes the identical code path (`session.Is` false, `session.IsParent`
   false). Sibling-against-sibling is covered at the spec level, where two children exist.
+
+---
+
+## Settled 2026-08-11 — the last one, and a better refusal than the other four got
+
+Worked at commit **`3a91846`**. Everything here **was run**: `dotnet build -c Debug` and `-c Release`
+(0 warnings, 0 errors, `CoreCompile` confirmed present in both logs), `dotnet test` (1582 passed),
+`yarn compile`/`lint`/`test` (1187 passed)/`build`, **four spec-level mutations**, and **real
+signed-in HTTP requests against a running stack on this agent's own port block**.
+
+### The hole was real, and the exploit is the evidence
+
+Signed in as **Emily (Child, PIN 1234)** and asked for **Mamma's** settings —
+`GET /api/household/members/preferences/for-member?memberId=<Mamma>`.
+
+| Code | Answer to a Child asking for a Parent's settings |
+|---|---|
+| Before | **HTTP 200**, `isSuccess: true`, `isAuthorized: true`, and Mamma's whole preferences document |
+| After | **HTTP 400**, `isSuccess: false`, `isValid: false`, **no `data` field**, message *«Disse innstillingene hører til noen andre»* |
+
+### ⚠️ The reason it could not take the same fix was right, and the callers named were wrong
+
+The section above says an in-method guard *"would refuse all four"* C# callers. **It would have
+refused two, and `Chores/Ceiling` — the one singled out as the hard case — was never in danger.**
+
+`Ceiling.AsPublished` is `[Roles(Parent, Administrator)]`, so every caller of that loop is already a
+parent, and `session.IsParent` is true for `Administrator` as well. The disjunction would have
+carried it through all four members untouched. The same goes for `Rewards/Claim`, whose validator
+already requires `session.Is(command.MemberId) || session.IsParent` before it ever reads a
+preference.
+
+The two that would genuinely have broken are the two nobody flagged: **`Rewards/Showcase.ForMember`
+and `Progression/Profile.ForMember`**, both of which this very file classifies as *deliberately*
+readable by anyone in the household. A child reading a sibling's showcase would have been refused by
+a rule about somebody's *settings*, on a screen that is supposed to be open.
+
+**The correction is worth more than the arithmetic.** The prediction reached the right design for
+the wrong reason, and the wrong reason was the more memorable one — a loop over every member is a
+vivid image, and "a parent-only query cannot fail a parent check" is not. Had `Ceiling` been the only
+caller, the in-method guard would have worked and the reasoning that rejected it would still have
+read as sound. **Check which callers a guard would actually refuse by reading each caller's `[Roles]`
+and its own ownership rule, not by counting them.**
+
+### What was done
+
+A **`QueryValidator<MemberPreferencesForMemberParameters>`** — the first in `Source/Varde`, so the
+route the section above called unproven is now proven.
+
+- `MemberPreferences.ForMember` keeps its exact signature. **No calling site changed**, which is the
+  whole point: the guard is on the published route, and the published route is the only thing that
+  was wrong.
+- The rule is `session.Is(memberId) || session.IsParent` and it reuses
+  `HouseholdMessages.Preferences_MustBeOwnPreferences` — the message `SetValidator` next door already
+  uses for the identical rule on the write side.
+
+### It refuses better than the `Notifications` four, and that difference should be closed
+
+| | the four in `Notifications` | this one |
+|---|---|---|
+| Mechanism | `throw` from the query body | `QueryValidator`, run before the performer |
+| Status | **500** | **400** |
+| Message | an English `const` | **localized**, resolved per request |
+| Shape | `hasExceptions: true` | `isValid: false`, `validationResults[]` — the channel commands already use |
+
+Verified in both languages: with no `Accept-Language` the refusal arrives in Norwegian, and with
+`Accept-Language: en` the same request answers *"These settings belong to somebody else"*.
+
+⚠️ **So the app now refuses two different ways.** That is a real inconsistency and it is recorded
+rather than hidden. `Notifications/` was held by another agent, so the four were not converted.
+**Converting them is small**: one parameters record and one validator per query, delete the throw,
+delete `NotificationsBelongToAnotherMember`. The composition guards should stay as the backstop.
+
+### ⚠️ The guard can unwire itself silently, and that was measured too
+
+Arc binds the validator **by name** — `{ReadModel}{Query}Parameters` first, then `{Query}Parameters`
+— and only if the type has a public property matching every argument in name *and* type. When
+nothing matches, `FluentValidationFilter` **falls back to validating each argument on its own**,
+which runs the concept validators and not the ownership rule. No error, no warning.
+
+This was not taken from the documentation. **The property was renamed from `MemberId` to `Member`,
+the app rebuilt and restarted, and the same request answered HTTP 200 with Mamma's whole document
+again** — with a clean build and every other spec green.
+
+`Household/Members/Preferences/for_MemberPreferencesForMemberParameters/` exists to go red on exactly
+that, and it did — one fact, the right one. It is the only thing in the tree that catches it.
+
+### 🟠 A genuine 403 exists and nobody has tried it
+
+Neither refusal is the 403 this deserves. `Cratis.Arc.Queries.IAuthorizationQueryFilter` is an Arc
+interface whose own documentation says filters implementing it *"are evaluated before ordinary query
+filters… This guarantees a forbidden caller is denied (403) before any validation runs — the filter
+chain short-circuits on the authorization verdict"*. `EndpointRouteHelper.GetStatusCode` confirms the
+mapping: `IsAuthorized == false` → **403**, `IsValid == false` → **400**, an exception → **500**.
+
+An attribute on the query method plus one such filter would give all five queries a real 403 and
+remove the naming fragility above. ⚠️ **Read from the decompiled assembly, not run** — no filter was
+written. It is also a new cross-cutting pattern, which is a decision for the owner rather than
+something to invent quietly.
+
+### What this section did not check
+
+- **`scripts/smoke.sh`, `scripts/production-reachability.sh` and `browser-check.mjs`** were not run.
+  Everything above was measured in Development, which is the one configuration without the
+  authorization fallback policy.
+- **No screen was driven through the refusal.** Both frontend callers pass the signed-in member's own
+  id — `App.tsx` mounts `MemberPresentationProvider` with it and `ProfilePage` hands the same id to
+  `MemberPreferencesCard` — so no screen can reach the refusal today. What `MemberPresentationContext`
+  renders on `isValid: false` is unknown, and it holds the app's motion and palette settings.
+- **Only one child exists in the seed**, so the live sibling case was a Child asking for a *Parent's*
+  settings. Child-against-child is covered at the spec level.
+- **The `Notifications` four were not re-measured** after this change, and not converted.
+- **Whether `[Roles]` still matters on the query.** It does for the anonymous case, but nothing here
+  tested the interaction between the role gate and the new validator.
