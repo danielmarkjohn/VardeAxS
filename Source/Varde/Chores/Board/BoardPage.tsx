@@ -12,7 +12,7 @@ import {
     opensStepsByDefault,
 } from '../../Household/Members/Preferences/boardShapingState';
 import { hasResolved } from '../../Household/Members/Preferences/memberPreferencesState';
-import { ForMember as PreferencesForMember } from '../../Household/Members/Preferences/Preferences';
+import { useMemberPresentation } from '../../Household/Members/Preferences/MemberPresentationContext';
 import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
 import { hasLoaded } from '../../Progression/Profile/profileState';
@@ -108,17 +108,21 @@ export const BoardPage = () => {
     const [profile, refreshProfile] = ProfileForMember.use({ memberId });
 
     /*
-     * ⚠ The one call to this query on this screen, and it has to stay the one. Two components
-     * calling a generated query class on the same page leave one of them holding the default value,
-     * and the default here is `{}` — a board that would then draw six cards to somebody who asked
-     * for one. `MemberPreferencesCard` calls it too, but on the profile screen, not this one.
+     * ⚠ **Read from the provider; never call the query here.** Two components calling one generated
+     * query class on the same page leave one of them holding the default value, and the default is
+     * `{}` — a board that would then draw six cards to somebody who asked for one, or open the steps
+     * of a member who turned them off. This screen did call `ForMember` itself, and the comment here
+     * argued it was safe because the only other caller was on the profile screen. That stopped being
+     * true the moment `MemberPresentationProvider` began reading the same query above the router to
+     * paint the app: the second caller is now on *every* page, and which one loses is not ours to
+     * choose. Two agents predicted this collision from opposite sides before it existed.
      *
      * `Steps` is already half-answered before it arrives: `Board.cs` never sends the steps at all
      * for `StepVisibility.Never`, so what is left for this screen is whether a card starts open.
      * `BoardCap` is answered entirely here — see `capBoard` for why that one has to be in the
      * browser when its neighbours are on the server.
      */
-    const [preferences] = PreferencesForMember.use({ memberId });
+    const { preferences: shape, isLoading: shapeIsLoading } = useMemberPresentation();
     const [complete] = Complete.use();
 
     /*
@@ -309,10 +313,9 @@ export const BoardPage = () => {
 
     const groups = useMemo(() => buildBoard(board.data, signals), [board.data, signals]);
 
-    const shape = preferences.data;
     const drawn = useMemo(
-        () => capBoard(groups, capInForce(shape.boardCap), showingEverything),
-        [groups, shape.boardCap, showingEverything]
+        () => capBoard(groups, capInForce(shape?.boardCap), showingEverything),
+        [groups, shape?.boardCap, showingEverything]
     );
 
     /*
@@ -323,7 +326,7 @@ export const BoardPage = () => {
      * for good, so a query that has stopped performing lets the board through on the defaults. A
      * board that is briefly wrong is recoverable; a board that never arrives is not.
      */
-    const shapeSettled = hasResolved(shape) || !preferences.isPerforming;
+    const shapeSettled = hasResolved(shape) || !shapeIsLoading;
 
     if (!hasLoaded(profile.data) || !shapeSettled) {
         return (
@@ -344,7 +347,7 @@ export const BoardPage = () => {
             groups={drawn.groups}
             hasMore={drawn.hasMore}
             onShowEverything={() => setShowingEverything(true)}
-            guidanceOpensByDefault={opensStepsByDefault(shape.steps)}
+            guidanceOpensByDefault={opensStepsByDefault(shape?.steps)}
             surface={surface}
             levellingUp={levellingUp}
             error={error}

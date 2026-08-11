@@ -50,19 +50,57 @@ export interface PreferencesLike {
 }
 
 /**
- * The three switches this screen offers, in the order they are drawn.
- *
- * ⚠ **Three, out of the twelve dimensions `MemberPreferences` carries — and the other nine are left
- * out on purpose.** Nothing in the codebase reads them yet: `Celebration`, `Motion`, `Palette`,
- * `TimeDisplay`, `Steps`, `BoardCap`, `BoardOrder`, `ShowMoneyWaiting` and `TickSteps` are stored,
- * projected and shipped to the browser, and no screen consults any of them. A switch for a setting
- * nothing honours is worse than no switch: it is a promise the app quietly breaks, and it teaches a
- * member that the settings screen is decorative. Add one here on the day something reads it, and not
- * before.
+ * The three switches for the levelling game, in the order they are drawn.
  *
  * These three are read, and by name: `showLevels` by `Chores/Board`, `Rewards/Showcase`,
  * `Rewards/Claim` and `Progression/Profile`; `showStreak` by `Progression/Profile`; `showLockedWork`
  * by `Chores/Board`.
+ *
+ * ── What used to be written here, and what was wrong with it ─────────────────────────────────────
+ *
+ * ⚠ **This comment used to say that the other nine dimensions were "left out on purpose" because
+ * "nothing in the codebase reads them yet". The rule it stated is right and stands; the list was a
+ * snapshot, and it went stale without anything going red.** The rule: a switch for a setting nothing
+ * honours is worse than no switch — it is a promise the app quietly breaks, and it teaches a member
+ * that the settings screen is decorative. Nothing here may be added before something reads it.
+ *
+ * What decayed was the inventory. Three of the nine had already gained a consumer, and the sentence
+ * kept reading as if none had, which is the worse failure of the two: a reader checking whether a
+ * dimension was reachable would have believed a paragraph rather than the tree. The state of the
+ * twelve as of this change:
+ *
+ *  - `showLevels`, `showStreak`, `showLockedWork` — switch here, honoured on the server.
+ *    ⚠ `showLockedWork` is the row this screen labels **`comingSoon`**, and that one alias has cost
+ *    more than it should: the standing defect record listed a `ShowComingSoon` beside it as a
+ *    twelfth, control-less dimension, which made the same field appear twice — once as done and once
+ *    as missing — and is why the record's prose said "nine of twelve" over a table that accounts for
+ *    twelve. There is no such field. `grep -rn 'showComingSoon'` over `Source/Varde` finds nothing
+ *    but this paragraph, and the same grep for `showLockedWork` finds twenty-five lines, so the
+ *    pattern can match the shape it is looking for.
+ *  - `celebration`, `motion`, `palette` — switch in `memberPresentationState.ts` beside this file,
+ *    honoured through `<html>` attributes and `tokens.css` section 7.
+ *  - `steps`, `boardCap`, `boardOrder` — the board-shaping set, and not this module's to speak for.
+ *    `steps` is honoured by `Chores/Board`, which stops sending the steps at all for
+ *    `StepVisibility.Never`, so "off" is an absence rather than a filter applied in the browser.
+ *  - `showMoneyWaiting` and `tickSteps` — **still nothing at either end.** Not this module's to fix
+ *    quietly either: `showMoneyWaiting`'s honest consumer set is `Progression/Profile` plus the two
+ *    screens that draw a balance, and it carries an open question for the household's owner — whether
+ *    a member's own presentation choice may hide her balance from a parent's overview of the house.
+ *    `tickSteps` may belong in the removed column rather than the unbuilt one: there is no tick
+ *    command and no tick event for a chore's steps, deliberately, which is what keeps steps from
+ *    gating completion — so there is nothing for the preference to switch on.
+ *  - `timeDisplay` — **has no consumer and deliberately gets no switch yet.** It is the one
+ *    dimension whose consumer cannot be built rather than has not been: `AnchorWithClock` shows
+ *    «Etter frokost · ca. 08:15», and no clock time exists for an anchor to carry. `Routines/Anchor`
+ *    forbids one in as many words — *"do not add a clock-time member, and do not add a time-of-day
+ *    field beside this"* — because the moment a routine can say 08:00 it will. The only clock times
+ *    in the model are on calendar events, where they are the event's own fact rather than a reading
+ *    of an anchor. So honouring it needs a household anchor-time table first, which is a slice and a
+ *    product decision, not a settings row. Until then the correct state is a stored dimension with
+ *    no control, and this paragraph rather than a switch that does nothing.
+ *
+ * The standing record is
+ * `Planning/backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`.
  */
 export type GameSetting = 'levels' | 'streak' | 'comingSoon';
 
@@ -129,10 +167,11 @@ export const gameSettingRows = (
  * The whole record, with one switch moved.
  *
  * ⚠ **`Set` replaces every dimension at once — it is deliberately not a delta** (see the remarks on
- * the command). So a screen offering three switches still has to send all twelve, and the nine it
- * does not show have to travel back exactly as they arrived. Building the payload from defaults
- * instead would silently reset a member's celebration tier, board cap and board order the first time
- * they touched the streak.
+ * the command). So moving one switch still has to send all twelve, and the eleven this function is
+ * not about have to travel back exactly as they arrived. Building the payload from defaults instead
+ * would silently reset a member's board cap and board order the first time they touched the streak.
+ * `withSensorySetting` in `memberPresentationState.ts` is the same shape for the other half of the
+ * panel, and the two compose because both spread `current`.
  *
  * Turning levels off does **not** also clear `showLockedWork` here, on purpose. The board already
  * shows nothing locked while levels are off, so forcing it would change a stored answer to no visible

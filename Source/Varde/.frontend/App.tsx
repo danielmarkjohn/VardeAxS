@@ -9,7 +9,13 @@ import { AppShell } from '../AppShell';
 import { BoardPage } from '../Chores/Board/BoardPage';
 import { HouseShell } from '../HouseShell';
 import { MemberPicker } from '../Household/Members/Listing/MemberPicker';
-import { IdentityProvider, useIdentity, useIdleSignOut } from '../Identity/IdentityContext';
+import { MemberPresentationProvider } from '../Household/Members/Preferences/MemberPresentationContext';
+import {
+    IdentityProvider,
+    useIdentity,
+    useIdleSignOut,
+    useSignedInMember,
+} from '../Identity/IdentityContext';
 import { ProfilePage } from '../Progression/Profile/ProfilePage';
 import { ShowcasePage } from '../Rewards/Showcase/ShowcasePage';
 
@@ -61,6 +67,28 @@ const SkipTarget = ({ children }: { children: ReactNode }) => (
 );
 
 /**
+ * Every screen there is, once somebody is signed in.
+ *
+ * Split out of {@link Shell} for one reason: `MemberPresentationProvider` needs a member id, and the
+ * only honest way to have one is to be a component that cannot mount without it. `useSignedInMember`
+ * throws rather than narrowing, which is the assertion — and putting the provider anywhere higher
+ * would mean inventing a "whose settings" answer for the member picker, where there is nobody.
+ *
+ * ⚠ **This is where the per-member presentation layer enters the app, and it belongs here rather
+ * than on any one screen.** `MemberPreferences` is read once above the router and reaches the
+ * painting through `<html>` attributes, so a member's motion, celebration and palette are already
+ * in force on whichever screen the tablet happened to wake on. Mounting it inside a screen would
+ * make the app louder on every screen that had not thought about it, which is worse than not having
+ * the setting: the member would have set it, seen it work once, and stopped trusting it.
+ */
+const SignedIn = ({ children }: { children: ReactNode }) => {
+    const member = useSignedInMember();
+    return (
+        <MemberPresentationProvider memberId={member.memberId}>{children}</MemberPresentationProvider>
+    );
+};
+
+/**
  * What the app shows once it knows who is looking at it.
  *
  * Three states rather than two, and the third one is load-bearing: while `/api/identity/me` is in
@@ -107,53 +135,55 @@ const Shell = () => {
                         <MemberPicker />
                     </SkipTarget>
                 ) : (
-                    <Routes>
-                        {/* Wrapped one route at a time rather than around the whole `<Routes>`: the
-                            two shells below open a content region of their own, and an outer one
-                            would nest two elements carrying the same id. */}
-                        <Route
-                            path='/'
-                            element={
-                                <SkipTarget>
-                                    <BoardPage />
-                                </SkipTarget>
-                            }
-                        />
-                        <Route
-                            path='/progress'
-                            element={
-                                <SkipTarget>
-                                    <ProfilePage />
-                                </SkipTarget>
-                            }
-                        />
-                        <Route
-                            path='/rewards'
-                            element={
-                                <SkipTarget>
-                                    <ShowcasePage />
-                                </SkipTarget>
-                            }
-                        />
+                    <SignedIn>
+                        <Routes>
+                            {/* Wrapped one route at a time rather than around the whole `<Routes>`: the
+                                two shells below open a content region of their own, and an outer one
+                                would nest two elements carrying the same id. */}
+                            <Route
+                                path='/'
+                                element={
+                                    <SkipTarget>
+                                        <BoardPage />
+                                    </SkipTarget>
+                                }
+                            />
+                            <Route
+                                path='/progress'
+                                element={
+                                    <SkipTarget>
+                                        <ProfilePage />
+                                    </SkipTarget>
+                                }
+                            />
+                            <Route
+                                path='/rewards'
+                                element={
+                                    <SkipTarget>
+                                        <ShowcasePage />
+                                    </SkipTarget>
+                                }
+                            />
 
-                        {/* The parent surfaces mount as one descendant route so their paths stay
-                            relative and neither half has to know the other's routing table. The
-                            role gate lives inside `AppShell`, and it is a usability boundary only —
-                            every query and command behind it carries its own `Roles` on the
-                            server. */}
-                        <Route path='/parent/*' element={<AppShell />} />
+                            {/* The parent surfaces mount as one descendant route so their paths stay
+                                relative and neither half has to know the other's routing table. The
+                                role gate lives inside `AppShell`, and it is a usability boundary only —
+                                every query and command behind it carries its own `Roles` on the
+                                server. */}
+                            <Route path='/parent/*' element={<AppShell />} />
 
-                        {/* The household's shared week — calendar, meals, lists, routines, inbox.
-                            A second shell rather than four more segments of `/parent/*`, because
-                            that door is the chore-and-reward economy in an adult register and
-                            everything behind this one belongs to the whole family, seven-year-old
-                            included. See decision D13; the duplication is the decision. */}
-                        <Route path='/house/*' element={<HouseShell />} />
+                            {/* The household's shared week — calendar, meals, lists, routines, inbox.
+                                A second shell rather than four more segments of `/parent/*`, because
+                                that door is the chore-and-reward economy in an adult register and
+                                everything behind this one belongs to the whole family, seven-year-old
+                                included. See decision D13; the duplication is the decision. */}
+                            <Route path='/house/*' element={<HouseShell />} />
 
-                        {/* A stale bookmark or a hand-typed path. A child must never meet a 404, so
-                            everything unrecognised lands on her own board. */}
-                        <Route path='*' element={<Navigate to='/' replace />} />
-                    </Routes>
+                            {/* A stale bookmark or a hand-typed path. A child must never meet a 404, so
+                                everything unrecognised lands on her own board. */}
+                            <Route path='*' element={<Navigate to='/' replace />} />
+                        </Routes>
+                    </SignedIn>
                 )}
             </main>
         </>

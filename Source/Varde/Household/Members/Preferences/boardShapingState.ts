@@ -119,11 +119,11 @@ export const stepChoicesInOrder: readonly StepChoice[] = ['always', 'onTap', 'ne
  * turns that into {@link defaultBoardCap}. Anything else non-positive cannot be written by this app
  * and is read the same way, because a board with nothing on it is never what somebody meant.
  *
- * @param cap The stored cap, or whatever arrived before the query answered.
+ * @param cap The stored cap, or nothing at all before the query has answered.
  * @returns The number of cards to draw at once.
  */
-export const capInForce = (cap: number): number =>
-    Number.isFinite(cap) && cap > 0 ? cap : defaultBoardCap;
+export const capInForce = (cap: number | undefined): number =>
+    Number.isFinite(cap) && (cap as number) > 0 ? (cap as number) : defaultBoardCap;
 
 /**
  * Which segment of the cap control is lit for a stored value.
@@ -171,10 +171,10 @@ export const stepChoiceOf = (steps: number): StepChoice =>
  * a screen never to do. A member who wants the steps in front of her gets the sentence explaining
  * why the chore exists in front of her too, and nobody has ever asked for less of that.
  *
- * @param steps The stored visibility.
+ * @param steps The stored visibility, or nothing at all before the query has answered.
  * @returns True when the board should draw the disclosure already open.
  */
-export const opensStepsByDefault = (steps: number): boolean =>
+export const opensStepsByDefault = (steps: number | undefined): boolean =>
     steps === stepVisibilityFor.always;
 
 /**

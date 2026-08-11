@@ -164,6 +164,38 @@ const household = {
             nothingLocked: 'Ingenting er låst når nivåer er av.',
         },
 
+        /**
+         * Sansedelen av panelet. Ordene handler om appen, aldri om personen — se den engelske
+         * kommentaren for hele begrunnelsen.
+         */
+        sensory: {
+            heading: 'Hvordan dette ser ut og beveger seg',
+            hint: 'Jeg kan skru ned appen på en dag der det blir for mye.',
+
+            celebration: {
+                label: 'Når jeg blir ferdig',
+                /** «Stille» tar bort bevegelsen og ingenting annet — se den engelske kommentaren. */
+                description: 'Hvor mye som beveger seg når jeg blir ferdig med noe.',
+                full: 'Alt',
+                quiet: 'Roligere',
+                still: 'Stille',
+            },
+            motion: {
+                label: 'Bevegelse',
+                /** «Enda mindre» er med vilje — se den engelske kommentaren. */
+                description: 'Enda mindre bevegelse enn denne enheten allerede ber om.',
+                fromSystem: 'Følg enheten',
+                reduced: 'Mindre',
+            },
+            palette: {
+                label: 'Farger',
+                /** «Samme skjerm» er løftet: ingenting flytter seg, ingenting forsvinner. */
+                description: 'Samme skjerm med fargen skrudd ned.',
+                standard: 'Vanlige',
+                lowStimulus: 'Mykere',
+            },
+        },
+
         loading: 'Henter innstillingene dine …',
         failed: 'Det ble ikke lagret',
     },

@@ -40,6 +40,14 @@ export interface SegmentedControlProps<TValue extends string> {
     readonly size?: SegmentedControlSize;
     /** Draw the caption for assistive tech only, when something beside it already says the word. */
     readonly hideLabel?: boolean;
+    /**
+     * Stop the row accepting taps, without removing it.
+     *
+     * For the window while a choice is in flight. Disabled rather than hidden, and the whole row
+     * rather than the segments that were not tapped: a control that keeps half its options live
+     * while a save is out invites a second tap that races the first.
+     */
+    readonly disabled?: boolean;
     readonly className?: string;
 }
 
@@ -72,6 +80,7 @@ export const SegmentedControl = <TValue extends string>({
     onChange,
     size = 'md',
     hideLabel = false,
+    disabled = false,
     className,
 }: SegmentedControlProps<TValue>) => (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -88,6 +97,7 @@ export const SegmentedControl = <TValue extends string>({
                         type='button'
                         lang={option.lang}
                         aria-pressed={active}
+                        disabled={disabled}
                         onClick={() => onChange(option.value)}
                         className={cn(
                             'inline-flex items-center rounded-home-pill border-2 font-semibold',
@@ -95,6 +105,7 @@ export const SegmentedControl = <TValue extends string>({
                             transitionFast,
                             pressable,
                             'home-focus-ring',
+                            'disabled:cursor-progress disabled:opacity-60 disabled:active:scale-100',
                             active
                                 ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
                                 : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'

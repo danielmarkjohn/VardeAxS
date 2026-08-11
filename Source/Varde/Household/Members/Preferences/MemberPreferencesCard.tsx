@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { Guid } from '@cratis/fundamentals';
 import strings from 'Strings';
@@ -6,7 +6,7 @@ import strings from 'Strings';
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { BoardShapingSection } from './BoardShapingSection';
 import { MemberPreferencesView } from './MemberPreferencesView';
-import { ForMember } from './Preferences';
+import { useMemberPresentation } from './MemberPresentationContext';
 import { Set as SetPreferences } from './Set/Set';
 import {
     gameSettingRows,
@@ -15,6 +15,11 @@ import {
     type GameSetting,
     type PreferencesLike,
 } from './memberPreferencesState';
+import {
+    sensorySettingRows,
+    withSensoryChoice,
+    type SensoryChoice,
+} from './memberPresentationState';
 
 /** Props for {@link MemberPreferencesCard}. */
 export interface MemberPreferencesCardProps {
@@ -23,7 +28,7 @@ export interface MemberPreferencesCardProps {
 }
 
 /**
- * The way in to decision D11: the member's own switches for the levelling game.
+ * The way in to decision D11 and to the sensory settings: the member's own switches.
  *
  * ── Whose screen this belongs on ─────────────────────────────────────────────────────────────────
  *
@@ -39,26 +44,30 @@ export interface MemberPreferencesCardProps {
  * A parent can still change a child's, because the validator says so — but through the child's own
  * screen, in front of her, rather than out of a console she never sees.
  *
+ * ── Why this does not run the query itself ───────────────────────────────────────────────────────
+ *
+ * ⚠ **It used to, and it must not any more.** Two components calling one generated query class on
+ * the same page leave one of them holding the query's default value, and which one loses is not
+ * ours to choose. The moment `MemberPresentationProvider` started reading `ForMember` to paint the
+ * app, a second `ForMember.use` here would have been that defect — with the settings panel as the
+ * likely loser, showing a member switches that did not describe her own settings. The provider owns
+ * the one call; this reads what it got and asks it to re-read after a save.
+ *
  * ── Why every save refetches ─────────────────────────────────────────────────────────────────────
  *
  * `ForMember` is a snapshot that resolves the defaults at query time, so the value a switch lands on
  * is the server's answer rather than an optimistic guess. It also matters here more than usual: a
  * member who has never changed anything has no stored document at all, so the first tap turns a
- * resolved set of defaults into a real record, and the refetch is what proves it landed.
+ * resolved set of defaults into a real record, and the refetch is what proves it landed — and it is
+ * the refetch that repaints the app, because the provider applies the attributes from the same
+ * value this panel is drawn from.
  */
 export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) => {
-    const [preferences, refreshPreferences] = ForMember.use({ memberId });
+    const { preferences: current, isLoading, refresh } = useMemberPresentation();
     const [setPreferences] = SetPreferences.use();
 
     const [isSaving, setIsSaving] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
-
-    // `PerformQuery` is a fresh closure every render, so the callback below reaches it through a ref
-    // rather than closing over it and being rebuilt each time.
-    const refreshRef = useRef(refreshPreferences);
-    refreshRef.current = refreshPreferences;
-
-    const current = preferences.data;
 
     /**
      * Posts a whole record.
@@ -73,7 +82,7 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
             setProblems([]);
 
             // ⚠ All twelve dimensions, every time. `Set` replaces the whole record rather than
-            // applying a delta, so the nine this screen does not offer have to be sent back exactly
+            // applying a delta, so the ones this screen does not offer have to be sent back exactly
             // as they arrived or they are reset to whatever the payload happened to carry. This is
             // the reason the command is read before it is written.
             setPreferences.memberId = memberId;
@@ -103,16 +112,18 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
                 );
             }
 
-            // ⚠ The parameters again, and they are not optional. `PerformQuery` does not remember
-            // the arguments the hook was mounted with — a bare `refreshRef.current()` re-performs
-            // the query with no `memberId`, which never reaches the network at all and leaves the
-            // result holding the query's `{}` default. The panels then read that as "no record" and
-            // both draw their own failure state — «That did not save» — over a save the server
-            // accepted, which is measurable in a browser: the board changes and the settings screen
-            // says it did not.
-            await refreshRef.current({ memberId });
+            // ⚠ The provider's refresh, not a bare re-perform of the query. This screen used to call
+            // `PerformQuery`'s refresh with no arguments, and `PerformQuery` does not remember the
+            // parameters the hook was mounted with — so the re-perform carried no `memberId`, never
+            // reached the network at all, and left the result holding the query's `{}` default. Both
+            // panels then read that as "no record" and drew their own failure state — «That did not
+            // save» — over a save the server had accepted and the board had already obeyed, so the
+            // screen took one change per page load and lied about it. Two agents found that
+            // independently on the same day. Reading the provider removes the shape entirely: the
+            // parameters live in the one place that owns the call.
+            await refresh();
         },
-        [memberId, setPreferences]
+        [memberId, refresh, setPreferences]
     );
 
     const choose = useCallback(
@@ -121,8 +132,15 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
             // early — but the guard stays, because the failure it prevents is a whole record posted
             // with every field undefined.
             if (!hasResolved(current)) return;
-
             await save(withGameSetting(current, setting, on));
+        },
+        [current, save]
+    );
+
+    const chooseSensory = useCallback(
+        async (choice: SensoryChoice) => {
+            if (!hasResolved(current)) return;
+            await save(withSensoryChoice(current, choice));
         },
         [current, save]
     );
@@ -131,16 +149,18 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
         <>
             <MemberPreferencesView
                 rows={gameSettingRows(current)}
-                isLoading={preferences.isPerforming}
+                sensoryRows={sensorySettingRows(current)}
+                isLoading={isLoading}
                 isSaving={isSaving}
                 problems={problems}
                 onChoose={(setting, on) => void choose(setting, on)}
+                onChooseSensory={choice => void chooseSensory(choice)}
             />
 
-            {/* The second panel, mounted here rather than inside `MemberPreferencesView` because
-                this is where the record and the save already are. Drawing it from the view would
-                mean threading both of them through a component whose whole job is that it decides
-                nothing. Its own controls carry the `hasResolved` guard, so it cannot post an
+            {/* The board-shaping panel, mounted here rather than inside `MemberPreferencesView`
+                because this is where the record and the save already are. Drawing it from the view
+                would mean threading both of them through a component whose whole job is that it
+                decides nothing. Its own controls carry the `hasResolved` guard, so it cannot post an
                 unanswered record either. */}
             <BoardShapingSection
                 preferences={current}
