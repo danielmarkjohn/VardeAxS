@@ -21,6 +21,65 @@ const chores = {
         },
     },
 
+    /*
+     * ── Å lage en oppgave ────────────────────────────────────────────────────────────────────────
+     *
+     * ⚠ Feltnavnene på skjemaet ligger ikke her, men under `parent.chores.form`. Se den engelske
+     * kommentaren for hvorfor delelinja går mellom «hva ord om oppgaver er» og «hva ord om skjemaer
+     * er», ikke mellom skjermbilder.
+     */
+
+    define: {
+        /**
+         * Regnestykket som gjør «hva er det verdt å tømme oppvaskmaskinen?» til et spørsmål et
+         * menneske faktisk kan svare på.
+         *
+         * ⚠ Minuttene lagres aldri, og ingen av ordene her skal noen gang havne på et barns kort.
+         * Se den engelske kommentaren og `defineChoreState.ts` for hele begrunnelsen.
+         */
+        estimate: {
+            label: 'Omtrent hvor lang tid tar den?',
+            minutesSuffix: 'min',
+            /**
+             * ⚠ Sagt til den voksne om prisen, aldri til noen om arbeidet. «Omtrent» og «forslag»
+             * bærer setninga — se den engelske kommentaren.
+             */
+            help: 'Brukes bare til å foreslå en pris, og bare nå. Det lagres ingen steder, og ingen andre ser det.',
+            suggestion: 'Omtrent {reward} kr',
+            useSuggestion: 'Bruk denne',
+        },
+    },
+
+    /*
+     * ── Å endre en oppgave som allerede finnes ───────────────────────────────────────────────────
+     *
+     * Før kunne en oppgave bare lages, ikke endres: å sette ny pris betød å ta den av tavla og lage
+     * en ny, som kutter båndet til alt som allerede var gjort. `Chores/Amend` lukket det. Ordene her
+     * bærer det ene en voksen må forstå — en endring gjelder framover og rører ikke noe noen
+     * allerede har tjent.
+     */
+    amend: {
+        open: 'Endre',
+        openLabel: 'Endre {title}',
+        title: 'Endre en oppgave',
+        /**
+         * ⚠ Setninga hele skjemaet hviler på, og den er formulert som en betryggelse, ikke som en
+         * advarsel. Se den engelske kommentaren.
+         */
+        subtitle: 'Endringene gjelder framover. Ingenting noen allerede har tjent blir endret.',
+        /**
+         * ⚠ Sier hva den voksne skal gjøre i stedet, ikke bare at det ikke går. Se den engelske
+         * kommentaren.
+         */
+        /*
+         * ⚠ Kolon i stedet for artikkel. «En plikt» og «et oppdrag» har ulikt kjønn, så «forblir en
+         * {kind}» blir «en oppdrag» annenhver gang. Det skjedde i en ekte nettleser. Se den engelske
+         * kommentaren.
+         */
+        kindIsSettled: 'En oppgave beholder typen sin: {kind}. Skal den bytte, ta denne av tavla og lag en ny.',
+        missing: 'Den oppgaven er ikke her lenger.',
+    },
+
     card: {
         /**
          * ⚠ En beskrivelse, ikke en beskjed — se den engelske kommentaren. «Kryss av … som

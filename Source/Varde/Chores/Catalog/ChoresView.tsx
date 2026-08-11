@@ -37,6 +37,14 @@ export interface ChoresViewProps {
     describedChoreIds: ReadonlySet<string>;
     /** Opens the description form for a chore. */
     onDescribe: (choreId: string) => void;
+    /**
+     * Opens the amendment form for a chore.
+     *
+     * ⚠ This is the way in to `Chores/Amend`, and without it the whole slice is documentation. Every
+     * other route to changing a chore's terms is retire-and-redefine, which severs it from its own
+     * completion history.
+     */
+    onAmend: (choreId: string) => void;
     /** Which surface this is being drawn on. `kiosk` gets cards instead of the table. */
     surface: SurfaceMode;
     /** The query has not answered yet. */
@@ -114,6 +122,8 @@ interface ChoreCardsProps {
     describedChoreIds: ReadonlySet<string>;
     /** Opens the description form for a chore. */
     onDescribe: (choreId: string) => void;
+    /** Opens the amendment form for a chore. */
+    onAmend: (choreId: string) => void;
     /** Takes a chore off the board. */
     onRetire: (choreId: string) => void;
     /** The chore whose retirement is in flight, if any. */
@@ -157,6 +167,41 @@ const DescribeButton = ({ choreId, title, described, size, onDescribe }: Describ
         </Button>
     );
 };
+
+/** Props for {@link AmendButton}. */
+interface AmendButtonProps {
+    /** The chore this changes. */
+    choreId: string;
+    /** What the chore is called, for the spoken name. */
+    title: string;
+    /** Size step, matching the surface. */
+    size: 'sm' | 'lg';
+    /** Opens the form. */
+    onAmend: (choreId: string) => void;
+}
+
+/**
+ * The control that opens the amendment form.
+ *
+ * ⚠ The only way in to `Chores/Amend`. It is drawn on every row that is still on the board, beside
+ * the description control and before the retirement one — the order is deliberate, because changing
+ * a chore is what a parent almost always wants when they are reaching for "retire" out of habit.
+ *
+ * It carries the chore in its accessible name, like every other per-row control here: a screen
+ * reader moving down a catalogue of nine chores would otherwise announce "change" nine times with
+ * nothing to tell them apart.
+ */
+const AmendButton = ({ choreId, title, size, onAmend }: AmendButtonProps) => (
+    <Button
+        variant='ghost'
+        size={size}
+        iconLeft='pencil'
+        aria-label={format(strings.chores.amend.openLabel, { title })}
+        onClick={() => onAmend(choreId)}
+    >
+        {strings.chores.amend.open}
+    </Button>
+);
 
 /**
  * The catalogue as one card per chore — the wall tablet's shape.
@@ -205,6 +250,7 @@ const ChoreCards = ({
     membersById,
     describedChoreIds,
     onDescribe,
+    onAmend,
     onRetire,
     retiringChoreId,
 }: ChoreCardsProps) => {
@@ -276,6 +322,12 @@ const ChoreCards = ({
 
                             {!chore.isRetired && (
                                 <div className='flex flex-wrap gap-2'>
+                                    <AmendButton
+                                        choreId={choreId}
+                                        title={chore.title}
+                                        size='lg'
+                                        onAmend={onAmend}
+                                    />
                                     <DescribeButton
                                         choreId={choreId}
                                         title={chore.title}
@@ -320,6 +372,7 @@ export const ChoresView = ({
     membersById,
     describedChoreIds,
     onDescribe,
+    onAmend,
     surface,
     isLoading,
     showRetired,
@@ -399,6 +452,7 @@ export const ChoresView = ({
                     membersById={membersById}
                     describedChoreIds={describedChoreIds}
                     onDescribe={onDescribe}
+                    onAmend={onAmend}
                     onRetire={onRetire}
                     retiringChoreId={retiringChoreId}
                 />
@@ -486,6 +540,12 @@ export const ChoresView = ({
                                             <td className={cn(bodyCell, 'text-right')}>
                                                 {!chore.isRetired && (
                                                     <span className='inline-flex justify-end gap-1'>
+                                                        <AmendButton
+                                                            choreId={choreId}
+                                                            title={chore.title}
+                                                            size='sm'
+                                                            onAmend={onAmend}
+                                                        />
                                                         <DescribeButton
                                                             choreId={choreId}
                                                             title={chore.title}
