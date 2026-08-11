@@ -36,7 +36,7 @@ public class and_the_newest_thing_comes_first : Specification
                     "bear",
                     [Completed(6, "Vaske bilen")]));
 
-    async Task Because() => _inbox = await MemberInbox.ForMember(_mum, _household.Reading);
+    async Task Because() => _inbox = await MemberInbox.ForMember(_mum, _household.Reading, new FakeMemberSession(_mum, MemberRole.Parent));
 
     [Fact] void should_hold_everything_both_children_did() => Assert.Equal(3, _inbox.UnreadCount);
 

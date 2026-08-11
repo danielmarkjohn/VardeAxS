@@ -1,4 +1,5 @@
 using Varde.Household.Members.Listing;
+using Varde.Identity;
 using Varde.Notifications.Preferences;
 using Varde.Progression;
 using Varde.Rewards;
@@ -71,16 +72,43 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
     /// </summary>
     /// <param name="memberId">The member whose inbox to build.</param>
     /// <param name="readModels">Reads the household's notification logs, the member list, and this member's preferences and receipts.</param>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
     /// <returns>What that member has been told and not yet dealt with.</returns>
+    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
-    /// Own inbox, or a parent reading a child's — enforced by the same session rule the commands use,
-    /// rather than by the role gate alone, because one child must not read another's. The role gate
-    /// here only keeps the route off the public internet; <see cref="Notified.Reaches"/> is what
-    /// actually decides what any given reader can see.
+    /// Own inbox, or a parent reading a child's. <paramref name="memberId"/> names <i>whose</i> inbox
+    /// is wanted and never who may have it — the same split every command in this module makes, and
+    /// the same disjunction <c>MarkReadValidator</c> states: the signed-in member, or a parent. A
+    /// sibling is refused. The role gate only keeps the route off the public internet;
+    /// <see cref="Notified.Reaches"/> then decides what the reader it admits can see.
+    /// <para>
+    /// ⚠️ <b>This paragraph asserted that rule for as long as the query has existed, and the rule was
+    /// not there.</b> The signature took no <see cref="IMemberSession"/> at all: the reader was looked
+    /// up from <paramref name="memberId"/>, which is the caller's own input, so any signed-in member
+    /// could read any other's inbox by asking for it — including one child reading another's, which
+    /// is the exact threat the PIN exists for and the one that actually occurs in a family. The
+    /// command half of this same slice was guarded and specified all along.
+    /// </para>
+    /// <para>
+    /// The correction is left visible because the wrong version is the instructive part. It named the
+    /// right threat, cited the right mechanism, and read as evidence that somebody had thought it
+    /// through — which is precisely what stops the next reader checking. <b>A <c>remarks</c> block is
+    /// a claim about the code, not a description of it</b>, and this one was worth less than the ten
+    /// seconds it would have cost to look at the parameter list underneath it.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-    public static async Task<MemberInbox> ForMember(MemberId memberId, IReadModels readModels)
+    public static async Task<MemberInbox> ForMember(MemberId memberId, IReadModels readModels, IMemberSession session)
     {
+        // The refusal is stated here, at the one place the lines are assembled, rather than on each
+        // query that publishes them: CountForMember and NotificationDigest.ForMember are composed from
+        // this method, so they inherit it by construction. A rule restated once per caller is a rule
+        // that is one new caller away from being wrong, and both of those callers were exactly that.
+        if (!(session.Is(memberId) || session.IsParent))
+        {
+            throw new NotificationsBelongToAnotherMember();
+        }
+
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household has a handful of members and a few
@@ -161,15 +189,26 @@ public record UnreadNotifications(MemberId MemberId, int Count)
     /// </summary>
     /// <param name="memberId">The member.</param>
     /// <param name="readModels">Reads everything the composition needs.</param>
+    /// <param name="session">Who is asking, handed straight to the composition that decides.</param>
     /// <returns>The count.</returns>
+    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
     /// Named <c>CountForMember</c> rather than the more natural <c>ForMember</c> because
     /// <see cref="MemberInbox"/> in this same namespace already has one. The proxy generator emits
     /// every query as a top-level class named after its method, so two same-named queries under one
     /// namespace land in the same <c>.ts</c> file as two classes with the same name — a duplicate
     /// identifier that fails the frontend compile while the backend builds perfectly happily.
+    /// <para>
+    /// The session is forwarded rather than checked again. Counting the inbox by composing it is what
+    /// keeps a badge saying four from standing beside a list holding three, and it is what kept this
+    /// query from being a second hole to find: while <see cref="MemberInbox.ForMember"/> read a member
+    /// id it was handed, so did the number on every nav badge.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-    public static async Task<UnreadNotifications> CountForMember(MemberId memberId, IReadModels readModels) =>
-        new(memberId, (await MemberInbox.ForMember(memberId, readModels)).UnreadCount);
+    public static async Task<UnreadNotifications> CountForMember(
+        MemberId memberId,
+        IReadModels readModels,
+        IMemberSession session) =>
+        new(memberId, (await MemberInbox.ForMember(memberId, readModels, session)).UnreadCount);
 }

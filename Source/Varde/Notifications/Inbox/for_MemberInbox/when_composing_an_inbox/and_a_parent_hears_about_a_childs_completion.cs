@@ -34,7 +34,7 @@ public class and_a_parent_hears_about_a_childs_completion : Specification
                             _saturday)
                     ]));
 
-    async Task Because() => _inbox = await MemberInbox.ForMember(_mum, _household.Reading);
+    async Task Because() => _inbox = await MemberInbox.ForMember(_mum, _household.Reading, new FakeMemberSession(_mum, MemberRole.Parent));
 
     [Fact] void should_put_the_completion_in_the_parents_inbox() => Assert.Single(_inbox.Unread);
 
