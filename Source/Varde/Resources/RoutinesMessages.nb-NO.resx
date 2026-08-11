@@ -95,8 +95,8 @@
     <comment>DefineValidator — Routines/Define/Define.cs. A routine always belongs to one member; there is no household routine.</comment>
   </data>
   <data name="Step_RoutineMustBeLive" xml:space="preserve">
-    <value>Den rutinen er pensjonert</value>
-    <comment>Shared by AddStepValidator, ReorderStepsValidator, RemoveStepValidator, RetireValidator and RehearseValidator.</comment>
+    <value>Den rutinen er tatt ut av dagen</value>
+    <comment>Shared by AddStepValidator, ReorderStepsValidator, RemoveStepValidator, RetireValidator and RehearseValidator. Det sto «pensjonert», som er et ord om mennesker som slutter i arbeid — en rutine kan ikke pensjoneres. Skjermen kaller allerede den samme tilstanden «Ikke i dagen lenger», og knappen som setter den heter «Ta den ut av dagen» (`routines.plan`), så avvisningen sier nå det samme som knappen leseren trykket på.</comment>
   </data>
   <data name="Step_MustBeOnTheRoutine" xml:space="preserve">
     <value>Det steget er ikke en del av rutinen</value>

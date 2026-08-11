@@ -182,9 +182,23 @@ const common = {
      * nothing, and look like a data problem. A caller with a month *number* in hand indexes this
      * through its own key list, the way `WeekdayToggle` already does for the days.
      *
-     * Capitalised in both trees, matching `weekdays` above. Bokmål writes month names lower-case in
-     * running prose, but these are only ever a heading, and a calendar drawing "Mandag" over
-     * "august" is inconsistent in a way a reader notices.
+     * ⚠ **Capitalised here and lower-case in `no/`, and this paragraph used to insist on both trees
+     * matching.** The argument it made was: "Bokmål writes month names lower-case in running prose,
+     * but these are only ever a heading". The second clause is false. The only caller is `monthText`,
+     * which feeds `calendar.day.heading` — `'{weekday}. {day}. {month}'` — so the month is always
+     * *inside* a string and never starts one. A Norwegian household read "ons. 12. August" for
+     * months.
+     *
+     * The consistency it worried about was real and pointed the other way: the abbreviated weekday
+     * immediately before it is lower-case, so the heading was already mixing two rules in one line.
+     * And `Locales/dates.ts` writes the same day through `Intl.DateTimeFormat('nb-NO', …)`, which
+     * yields "ons. 12. aug." — so Kitchen, Rewards, Planning and Notifications have been getting it
+     * right all along while Calendar alone got it wrong. Two mechanisms, one app, two answers.
+     *
+     * The durable lesson is not about capitals. **A claim about where a string appears is a claim
+     * about its call sites, and it decays the moment one is added** — this one was written when the
+     * months may well have been headings, and the heading template arrived later. Check the callers
+     * before writing a sentence like that one, and before believing it.
      */
     months: {
         january: 'January',

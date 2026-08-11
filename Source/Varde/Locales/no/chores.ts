@@ -331,7 +331,7 @@ const chores = {
              * «skal»: modalverbet er der dette avgjøres på norsk, akkurat som i `stepsHeading`.
              */
             description:
-                'Stegene kan ligge åpne, vente til du spør, eller være helt av. Oppgaven er ett trykk fra ferdig uansett hva du velger.',
+                'Stegene kan ligge åpne, vente til du spør eller være helt av. Oppgaven er ett trykk fra ferdig uansett hva du velger.',
         },
 
         cap: {

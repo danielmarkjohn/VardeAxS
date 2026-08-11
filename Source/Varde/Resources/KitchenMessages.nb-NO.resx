@@ -71,8 +71,8 @@
     <comment>IngredientsValidator — Kitchen/DishId.cs.</comment>
   </data>
   <data name="Register_KindMustBeChosen" xml:space="preserve">
-    <value>Si om dette er middag, baking, drikke eller en prosedyre</value>
-    <comment>RegisterValidator — Kitchen/Register/Register.cs.</comment>
+    <value>Si om dette er middag, baking, drikke eller en framgangsmåte</value>
+    <comment>RegisterValidator — Kitchen/Register/Register.cs. «Framgangsmåte» og ikke «prosedyre»: det er ordet nedtrekkslista selv bruker for den fjerde typen — `kitchen.dish.kind.procedure` sier «Framgangsmåte, ikke en tallerken» — og en avvisning som navngir valget med et annet ord ber leseren lete etter noe som ikke står der.</comment>
   </data>
   <data name="Register_DietMustNotContradictIngredients" xml:space="preserve">
     <value>En rett med kjøtt eller fisk i kan ikke være vegetarisk eller vegansk</value>
