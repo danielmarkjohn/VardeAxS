@@ -82,8 +82,28 @@ export const NotificationSettingsPage = () => {
 
     const current = quietWindowOf(quietHours.data);
 
-    // `PerformQuery` is a fresh closure every render, so the callbacks below reach it through a ref
-    // rather than closing over it and being rebuilt each time.
+    /*
+     * ⚠ **A refetch must pass the parameters again, and only a browser can see that it did not.**
+     *
+     * `PerformQuery` hands its argument straight to `queryInstance.perform(args)` and remembers
+     * nothing from the mount — `QueryFor.perform` falls back to `this.parameters`, which `useQuery`
+     * never assigns. So `refreshPreferences()` reached `ValidateRequestArguments` with no
+     * `memberId`, which returns false for a query whose `requiredRequestParameters` is
+     * `['memberId']`, and the call resolved to `noSuccess` **without issuing a request at all**.
+     *
+     * Measured in a real browser on this page, not inferred: flipping a switch produced
+     * `POST /api/notifications/preferences/set` and no `GET .../for-member` after it. The screen
+     * therefore rendered whatever the failed read fell back to — the query's `{}` default — over a
+     * save the server had accepted.
+     *
+     * The rule is exactly this and no broader: a refetch of a query **with required parameters**
+     * must be given them. `refreshQuietHours` below is left bare on purpose, because
+     * `QuietHours.Current` declares none and `ValidateRequestArguments` returns true for an empty
+     * expectation. Passing `{}` there would suggest a parameter exists.
+     *
+     * The refs are the pre-existing part: `PerformQuery` is a fresh closure every render, so the
+     * callbacks below reach it through a ref rather than closing over it and being rebuilt.
+     */
     const refreshPreferencesRef = useRef(refreshPreferences);
     refreshPreferencesRef.current = refreshPreferences;
     const refreshQuietHoursRef = useRef(refreshQuietHours);
@@ -118,7 +138,7 @@ export const NotificationSettingsPage = () => {
                 );
             }
 
-            await refreshPreferencesRef.current();
+            await refreshPreferencesRef.current({ memberId: member.memberId });
         },
         [setPreference, member.memberId]
     );
