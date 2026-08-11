@@ -207,39 +207,75 @@ export const BoardView = ({
             <Fragment key={card.id}>{renderChore(card)}</Fragment>
         );
 
+    /*
+     * The gap between the three blocks is TIGHTER on the kiosk than on the phone, which is the
+     * opposite of how this file sizes everything else. The phone scrolls, so a gap there costs a
+     * gesture; the kiosk cannot, so a gap there costs a chore. 20 px against 30 px, twice.
+     */
     return (
-        <PageShell variant={surface} drift={kiosk} contentClassName='gap-6'>
-            <header className='flex flex-col gap-4'>
-                {/* Wraps rather than shrinks. On a narrow phone the streak and the money drop to a
-                    second line intact; nothing in the header is ever squeezed to unreadable. */}
-                <div className='flex flex-wrap items-center gap-4'>
-                    <button
-                        type='button'
-                        onClick={onOpenProfile}
-                        aria-label={strings.chores.board.openProfile}
-                        className={cn(
-                            'rounded-home-pill',
-                            transitionBase,
-                            pressable,
-                            'home-focus-ring'
-                        )}
-                    >
-                        <Avatar
-                            name={profile.name}
-                            avatar={profile.avatar}
-                            seed={profile.memberId.toString()}
-                            size={kiosk ? 'xl' : 'lg'}
-                        />
-                    </button>
+        <PageShell
+            variant={surface}
+            drift={kiosk}
+            contentClassName={kiosk ? 'gap-4' : 'gap-6'}
+        >
+            {/* `shrink-0` on the kiosk, with the same class on the controls at the bottom, so the
+                cards are the only thing that gives. Both are flex items in a frame that is now a
+                fixed height, and a flex item shrinks by default — without this, a day that also
+                carries a level-up line, a refusal and the house-is-not-answering notice would take
+                its room out of the reward and the way out, which are the two things this screen
+                promises never move. See the vertical budget on the card region below. */}
+            <header className={cn('flex flex-col gap-4', kiosk && 'shrink-0')}>
+                {/* Two groups, one wrap point: who she is, and how she is doing. On the kiosk they
+                    sit on one line; on a narrow phone the standing drops below the greeting whole.
 
-                    <h1
-                        className={cn(
-                            'min-w-0 flex-1 truncate font-bold text-home-text-primary',
-                            kiosk ? 'text-home-display' : 'text-home-title-l'
-                        )}
-                    >
-                        {format(strings.chores.board.greeting, { name: profile.name })}
-                    </h1>
+                    ⚠ **This comment used to say "wraps rather than shrinks … nothing in the header
+                    is ever squeezed to unreadable", and the header shrank.** The greeting carried
+                    `min-w-0 flex-1 truncate`, and `min-w-0` is what let it yield: a flex row only
+                    wraps once an item refuses to get smaller, so an `h1` that will shrink to nothing
+                    absorbs every pixel the other three need and the row never breaks. Measured at
+                    390 px: **a 46 px box for 165 px of text**, rendering «Hei, Emily!» as `He…` in
+                    both themes. Her name, gone from her own board. The claim was true of the intent
+                    and false of the CSS from the day it was written.
+
+                    So the wrap point is structural now rather than incidental. `flex-wrap` alone
+                    decides *that* it breaks; it never decided *where*, and with four loose children
+                    the answer depended on how long the name was and whether the flame and the coins
+                    happened to be drawn. Grouping fixes the break to the one place it reads well,
+                    for every name and every combination of the optional pieces.
+
+                    No `min-w-0` on either group, deliberately: that is the class that turned a wrap
+                    into a squeeze. A name too long for one line wraps onto a second inside the `h1`,
+                    which is the failure this screen should have. */}
+                <div className='flex flex-wrap items-center gap-4'>
+                    <span className='flex flex-1 items-center gap-4'>
+                        <button
+                            type='button'
+                            onClick={onOpenProfile}
+                            aria-label={strings.chores.board.openProfile}
+                            className={cn(
+                                'shrink-0 rounded-home-pill',
+                                transitionBase,
+                                pressable,
+                                'home-focus-ring'
+                            )}
+                        >
+                            <Avatar
+                                name={profile.name}
+                                avatar={profile.avatar}
+                                seed={profile.memberId.toString()}
+                                size={kiosk ? 'xl' : 'lg'}
+                            />
+                        </button>
+
+                        <h1
+                            className={cn(
+                                'font-bold text-home-text-primary',
+                                kiosk ? 'text-home-display' : 'text-home-title-l'
+                            )}
+                        >
+                            {format(strings.chores.board.greeting, { name: profile.name })}
+                        </h1>
+                    </span>
 
                     <span className='flex items-center gap-3'>
                         {/* ⚠ Gated on the preference, never on the number. The server already zeroes
@@ -261,15 +297,15 @@ export const BoardView = ({
                                 size={kiosk ? 'xl' : 'lg'}
                             />
                         )}
-                    </span>
 
-                    {chrome.showsLadder && (
-                        <LevelBadge
-                            level={progress.level}
-                            size={kiosk ? 'kiosk' : 'md'}
-                            celebrating={levellingUp}
-                        />
-                    )}
+                        {chrome.showsLadder && (
+                            <LevelBadge
+                                level={progress.level}
+                                size={kiosk ? 'kiosk' : 'md'}
+                                celebrating={levellingUp}
+                            />
+                        )}
+                    </span>
                 </div>
 
                 {/* Same rule as the flame. With `ShowLevels` off, D11's ruling is that everything
@@ -320,8 +356,85 @@ export const BoardView = ({
             </header>
 
             {/* On the kiosk the board should not scroll, but clipping a chore out of existence is
-                worse than a scrollbar nobody uses — so it degrades to scrolling rather than lying. */}
-            <div className={cn('flex flex-col gap-4', kiosk && 'min-h-0 flex-1 overflow-y-auto')}>
+                worse than a scrollbar nobody uses — so it degrades to scrolling rather than lying.
+
+                ⚠ **This region did nothing at all until `PageShell`'s kiosk variant was given a
+                height cap**, and it read as working the whole time. `min-h-0 flex-1 overflow-y-auto`
+                needs a bounded ancestor to be `1` of something; there was none, so this box simply
+                grew to fit every card and the document scrolled instead. Measured at 1280x800:
+                2504 px of cards in a 2504 px box, scrolling nothing, inside a 3069 px shell.
+
+                What that cost is the whole argument for the fix. A document that scrolls takes the
+                header with it — the level, the money, the experience bar — so the further down her
+                day she worked, the less of the reward was on the screen, on a tablet she cannot tilt
+                and does not think to scroll back up. Now the reward and the way out stay put and
+                only the work moves, which is UX.md's *the header is the reward and the body is the
+                work* made literal.
+
+                ⚠ And what a long day must never become is a number. There is no page count, no "4
+                igjen" and no progress through the list: scrolling says the board continues, exactly
+                as `hasMore` does, and neither says how far. See `capBoard` and {@link
+                BoardViewProps.hasMore}.
+
+                ── The vertical budget, measured, and the decision it leaves open ─────────────────
+
+                At 1280x800 — the wall tablet — every pixel is now accounted for, and there are not
+                quite enough of them:
+
+                    130  the household door, drawn by `App.tsx` above this shell
+                     60  the shell's kiosk padding, 30 top and 30 bottom
+                    295  this header: 180 identity row, 20 gap, 95 experience bar and its line
+                     40  the two gaps between header, work and controls
+                    110  the controls at the bottom, at the kiosk tap size
+                    ---
+                    635  fixed, of 800 — leaving **165 px for the work**
+
+                A whole board entry costs **350 px** here: a 196 px card, a 20 px gap and a 134 px
+                row of controls under it. The card alone is 196, so at 165 the next chore shows its
+                status disc, its title and its first move, and is cut through the reward chip — which
+                reads as one chore continuing, and is a scroll affordance rather than a defect.
+
+                165 is what is left after reclaiming everything the two changed files own: 40 px off
+                the shell's vertical kiosk gutter and 20 px off these gaps. It was **105** before.
+
+                ⚠ **The shortfall is not what the containment created; it is what the containment
+                stopped hiding.** The arithmetic was identical before, and the document simply grew
+                to 3199 px and swallowed it.
+
+                The remaining 31 px would need one of three levers and **not one of them is this
+                file's to pull.** The door's height belongs to `App.tsx`. The kiosk `LevelBadge` is
+                `size-36` — 180 px, 90 % of a whole chore card, 22 % of the screen, and larger than
+                the 140 px face beside it; dropping it to `lg` would free exactly 40 px and let a
+                whole card land, but how large the reward may be is UX.md's ruling and D11's, not a
+                layout decision, and it is left alone deliberately. The kiosk tap size under each
+                card is a floor `react.md` fixes rather than a preference. Each is a question about
+                how much of the wall tablet the reward may take from the work.
+
+                ⚠ **`min-h-tap-kiosk` is the floor, and without it this region reaches zero and takes
+                the whole board with it.** `flex-1` in a frame that is now a fixed height gives out
+                whatever is left, and on a short screen there is nothing left: measured at 1024x600 —
+                an ordinary cheap tablet — the work region resolved to **0 px**, so a child saw her
+                name, her level, her money, the way out, and not one chore. A scroll region of zero
+                height hides its contents permanently; no amount of scrolling reveals them.
+
+                110 px rather than a whole card, because it is not a target for the layout, it is the
+                floor below which the region stops being usable at all: `--spacing-tap-kiosk` is the
+                size at which a standing adult or child reliably hits something, so a work region
+                smaller than one tap is a work region nobody can work in. `react.md` fixes that
+                number, which is why it is this one and not a round guess.
+
+                It is deliberately inert where it matters: at 1280x800 there are 165 px to give, so
+                the floor never binds and the board is unchanged. It only speaks on a screen that was
+                already going to fail, and there it turns "no chores" into "one chore and a scroll".
+
+                ⚠ It also **replaces** the `min-h-0` that used to be here rather than joining it, and
+                writing both would have been a silent no-op: they are the same CSS property, so
+                `cn`'s `tailwind-merge` keeps the last one and drops the other — the floor would have
+                vanished with nothing to show for it. `min-h-0` was only ever here to override the
+                `min-height: auto` a flex item gets by default, which is what stops a scroll region
+                shrinking below its content. Any explicit value does that, so 110 px does both jobs
+                at once. */}
+            <div className={cn('flex flex-col gap-4', kiosk && 'min-h-tap-kiosk flex-1 overflow-y-auto')}>
                 {/* The banner stands in for the ordinary empty state rather than sitting above it.
                     Two explanations for one empty screen is worse than either, and the generic one
                     ("nothing due today") would be the wrong half of the truth. */}
@@ -398,7 +511,7 @@ export const BoardView = ({
                 )}
             </div>
 
-            <div className='flex flex-wrap items-center justify-between gap-3'>
+            <div className={cn('flex flex-wrap items-center justify-between gap-3', kiosk && 'shrink-0')}>
                 <span className='flex flex-wrap items-center gap-3'>
                     <Button
                         variant='secondary'

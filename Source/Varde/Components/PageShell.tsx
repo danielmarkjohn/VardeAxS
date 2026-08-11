@@ -16,11 +16,23 @@ export type PageShellVariant =
     /** Phone / small tablet, held. Scrolls. */
     | 'phone'
     /**
-     * The always-on board, and only the board. Fills the viewport, **does not scroll**, drifts.
+     * The always-on board, and only the board. Exactly the viewport, **the page never scrolls**,
+     * drifts. A page inside `HouseShell` or `AppShell` wants `'wall'`.
      *
-     * Nothing that can be longer than one screen belongs here — a page that overflows this is
-     * silently cut off at the bottom rather than scrolled, which on a wall tablet means the content
-     * does not exist. A page inside `HouseShell` or `AppShell` wants `'wall'`.
+     * ⚠ **This used to say the box was "silently cut off at the bottom rather than scrolled", and
+     * both halves of that were wrong.** It was not cut off: it grew, `#root` grew with it, and the
+     * DOCUMENT scrolled — so the real failure was never a lost card, it was the reward half of the
+     * board sliding off the top while the child worked down the list. And it must not be cut off
+     * either, which is the second correction: content that will not fit now scrolls **inside** this
+     * box. `restingState` reasoned carefully from the clipping sentence and was right about where
+     * the danger lay and wrong about what the danger was.
+     *
+     * So the promise this variant actually keeps is narrower than "does not scroll" and stronger
+     * than what it kept before: **the page is exactly the viewport and never grows.** What is inside
+     * it stays inside it, and a screen that cannot fit degrades to scrolling rather than to
+     * disappearing. Nothing that can be longer than one screen still *belongs* here — that part
+     * stands, because a wall tablet's reader will not discover a scroll — but a screen that
+     * overflows it anyway loses nothing.
      */
     | 'kiosk'
     /**
@@ -53,10 +65,65 @@ export interface PageShellProps {
 
 const variantClasses: Record<PageShellVariant, string> = {
     phone: 'flex-1 overflow-y-auto px-4 py-5',
-    // Fills the space the shell gives it rather than claiming `100dvh` outright:
-    // `#root` already carries the safe-area padding, so a viewport-height page
-    // would overflow by exactly the notch on a cased wall tablet.
-    kiosk: 'flex min-h-0 flex-1 flex-col overflow-hidden p-kiosk-gutter',
+    // ⚠ `contain-size` is what makes the no-scroll promise true, and this
+    // variant shipped without it. `flex-1` fills the space the parent gives, and
+    // the parent gave whatever the content asked for: `#root` is `min-height:
+    // 100dvh` with an AUTO height, so its used height is the content height of
+    // what is inside it. A tall board grew `#root`, every `flex-1` between them
+    // dutifully filled the new height, and the DOCUMENT scrolled instead.
+    // Measured on the child's board at 1280x800: `#root` 3199 px against an
+    // 800 px viewport, this shell 3069 px, and the board's own
+    // `overflow-y-auto` card region 2504 px tall holding 2504 px of cards —
+    // never scrolling once, because there was nothing to scroll it within.
+    //
+    // That is why nobody caught it by looking: nothing was ever clipped and no
+    // content was lost. The failure was that the header — the level, the money,
+    // the experience bar, the whole reward half of the screen — scrolled away
+    // with the work.
+    //
+    // Size containment is the exact statement of the missing rule: *this box
+    // does not tell its ancestors how tall it wants to be.* `#root` then falls
+    // back to its `min-height`, and the flex chain — which was already correct
+    // at every single level — resolves against the viewport.
+    //
+    // ⚠ A `max-height` here is the obvious fix and it is wrong, which is worth
+    // recording because it measures almost right. `max-h-[100dvh]` caps THIS
+    // box at the viewport, but this box is not the only thing in the viewport:
+    // the household door is a sibling above it. Measured with the cap in place,
+    // the document still scrolled by 930 against 800 — 130 px, exactly the
+    // door's height — and the bottom of the board sat under the fold. The cap
+    // also has to subtract the safe-area insets by hand, because they live on
+    // `#root` and sit outside this box. Containment needs neither correction:
+    // it does not care what else is on the screen or what padding is around it.
+    //
+    // ⚠ `overflow-y-auto` rather than the `overflow-hidden` this variant used to
+    // carry, and that pairing is the whole degradation story. While the box grew,
+    // `overflow-hidden` never fired and clipped nothing. Bounded, it fires — and
+    // measured at 1024x600, a real cheap-tablet size, it clipped the board's
+    // controls and left the child looking at a header, a footer and **no chores
+    // at all**. Scrolling inside a box that is exactly the viewport keeps the
+    // fix and drops the new failure: the document still never scrolls, and a
+    // screen too small for its content loses nothing.
+    //
+    // The two do not fight at the size that matters. At 1280x800 the board's
+    // content is 610 px in a 610 px box, so this scrolls nowhere and the board's
+    // own card region does all the scrolling, which is what should happen.
+    //
+    // ── Why this is the one variant whose vertical gutter is not the gutter ──
+    //
+    // `px-kiosk-gutter` and a smaller `py`, where `'wall'` below keeps the full
+    // `p-kiosk-gutter`. The two gutters answer different questions and only
+    // looked like one answer while this variant could quietly overflow. The
+    // horizontal one is about the case and the reading distance and is the same
+    // on both. The vertical one is page padding — and on the only surface that
+    // cannot scroll, page padding is not whitespace, it is content the room
+    // never sees. 50 px top and bottom is 12.5 % of an 800 px wall tablet, and
+    // the household door above this shell already contributes a full gutter of
+    // its own, so the board was paying for that margin twice.
+    //
+    // Worth 52 px, measured, and the board needs every one of them: see the
+    // vertical budget written out in `BoardView`.
+    kiosk: 'flex min-h-0 flex-1 flex-col overflow-y-auto contain-size px-kiosk-gutter py-6',
     // `kiosk` minus the two things that make it a board: it scrolls, and it does
     // not stretch its column to fill the height.
     wall: 'flex-1 overflow-y-auto p-kiosk-gutter',
