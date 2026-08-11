@@ -27,6 +27,16 @@ export interface ChoresViewProps {
     chores: readonly ChoreDefinition[];
     /** Member names by id, for the "who" column. */
     membersById: ReadonlyMap<string, string>;
+    /**
+     * Which chores already say something about how they go, by chore id.
+     *
+     * Only ever used to choose one word on one button. There is deliberately no count of described
+     * chores on this screen and no column for it — that number is a completeness score for a parent,
+     * kept by software, against a job nobody set them.
+     */
+    describedChoreIds: ReadonlySet<string>;
+    /** Opens the description form for a chore. */
+    onDescribe: (choreId: string) => void;
     /** Which surface this is being drawn on. `kiosk` gets cards instead of the table. */
     surface: SurfaceMode;
     /** The query has not answered yet. */
@@ -100,11 +110,53 @@ interface ChoreCardsProps {
     rows: readonly ChoreDefinition[];
     /** Member names by id. */
     membersById: ReadonlyMap<string, string>;
+    /** Which chores already say something about how they go. */
+    describedChoreIds: ReadonlySet<string>;
+    /** Opens the description form for a chore. */
+    onDescribe: (choreId: string) => void;
     /** Takes a chore off the board. */
     onRetire: (choreId: string) => void;
     /** The chore whose retirement is in flight, if any. */
     retiringChoreId?: string;
 }
+
+/** Props for {@link DescribeButton}. */
+interface DescribeButtonProps {
+    /** The chore this describes. */
+    choreId: string;
+    /** What the chore is called, for the spoken name. */
+    title: string;
+    /** Whether the chore already says something. */
+    described: boolean;
+    /** Size step, matching the surface. */
+    size: 'sm' | 'lg';
+    /** Opens the form. */
+    onDescribe: (choreId: string) => void;
+}
+
+/**
+ * The control that opens the description form.
+ *
+ * The word changes once there is something to change, which is the only way a parent can tell at a
+ * glance which chores they have already been through. It is a label rather than a badge on purpose:
+ * a marker in its own column would read as a checklist of chores still to do, and the whole feature
+ * is optional.
+ */
+const DescribeButton = ({ choreId, title, described, size, onDescribe }: DescribeButtonProps) => {
+    const c = strings.parent.chores;
+
+    return (
+        <Button
+            variant='ghost'
+            size={size}
+            iconLeft='list'
+            aria-label={format(described ? c.describeAgainLabel : c.describeLabel, { title })}
+            onClick={() => onDescribe(choreId)}
+        >
+            {described ? c.describeAgain : c.describe}
+        </Button>
+    );
+};
 
 /**
  * The catalogue as one card per chore — the wall tablet's shape.
@@ -137,7 +189,14 @@ interface ChoreCardsProps {
  * The desktop keeps the table, unchanged. If `PageShell` ever grows a content width for the kiosk
  * surface, the table becomes viable here again and this component can go.
  */
-const ChoreCards = ({ rows, membersById, onRetire, retiringChoreId }: ChoreCardsProps) => {
+const ChoreCards = ({
+    rows,
+    membersById,
+    describedChoreIds,
+    onDescribe,
+    onRetire,
+    retiringChoreId,
+}: ChoreCardsProps) => {
     const c = strings.parent.chores;
 
     return (
@@ -202,16 +261,25 @@ const ChoreCards = ({ rows, membersById, onRetire, retiringChoreId }: ChoreCards
                             </dl>
 
                             {!chore.isRetired && (
-                                <Button
-                                    variant='ghost'
-                                    size='lg'
-                                    iconLeft='trash'
-                                    loading={retiringChoreId === choreId}
-                                    aria-label={format(c.retireLabel, { title: chore.title })}
-                                    onClick={() => onRetire(choreId)}
-                                >
-                                    {c.retire}
-                                </Button>
+                                <div className='flex flex-wrap gap-2'>
+                                    <DescribeButton
+                                        choreId={choreId}
+                                        title={chore.title}
+                                        described={describedChoreIds.has(choreId)}
+                                        size='lg'
+                                        onDescribe={onDescribe}
+                                    />
+                                    <Button
+                                        variant='ghost'
+                                        size='lg'
+                                        iconLeft='trash'
+                                        loading={retiringChoreId === choreId}
+                                        aria-label={format(c.retireLabel, { title: chore.title })}
+                                        onClick={() => onRetire(choreId)}
+                                    >
+                                        {c.retire}
+                                    </Button>
+                                </div>
                             )}
                         </Card>
                     </li>
@@ -236,6 +304,8 @@ const ChoreCards = ({ rows, membersById, onRetire, retiringChoreId }: ChoreCards
 export const ChoresView = ({
     chores,
     membersById,
+    describedChoreIds,
+    onDescribe,
     surface,
     isLoading,
     showRetired,
@@ -313,6 +383,8 @@ export const ChoresView = ({
                 <ChoreCards
                     rows={rows}
                     membersById={membersById}
+                    describedChoreIds={describedChoreIds}
+                    onDescribe={onDescribe}
                     onRetire={onRetire}
                     retiringChoreId={retiringChoreId}
                 />
@@ -399,18 +471,27 @@ export const ChoresView = ({
                                             <td className={bodyCell}>{who}</td>
                                             <td className={cn(bodyCell, 'text-right')}>
                                                 {!chore.isRetired && (
-                                                    <Button
-                                                        variant='ghost'
-                                                        size='sm'
-                                                        iconLeft='trash'
-                                                        loading={retiringChoreId === choreId}
-                                                        aria-label={format(c.retireLabel, {
-                                                            title: chore.title,
-                                                        })}
-                                                        onClick={() => onRetire(choreId)}
-                                                    >
-                                                        {c.retire}
-                                                    </Button>
+                                                    <span className='inline-flex justify-end gap-1'>
+                                                        <DescribeButton
+                                                            choreId={choreId}
+                                                            title={chore.title}
+                                                            described={describedChoreIds.has(choreId)}
+                                                            size='sm'
+                                                            onDescribe={onDescribe}
+                                                        />
+                                                        <Button
+                                                            variant='ghost'
+                                                            size='sm'
+                                                            iconLeft='trash'
+                                                            loading={retiringChoreId === choreId}
+                                                            aria-label={format(c.retireLabel, {
+                                                                title: chore.title,
+                                                            })}
+                                                            onClick={() => onRetire(choreId)}
+                                                        >
+                                                            {c.retire}
+                                                        </Button>
+                                                    </span>
                                                 )}
                                             </td>
                                         </tr>

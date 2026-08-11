@@ -118,6 +118,15 @@ const parent = {
         retire: 'Retire',
         retireLabel: 'Retire {title}',
         retired: 'Retired',
+        /**
+         * Opens the description form. Two words, because the button changes what it says once there
+         * is something to change — a parent has to be able to tell at a glance which chores they have
+         * already been through, without the screen counting them.
+         */
+        describe: 'Describe',
+        describeAgain: 'Edit description',
+        describeLabel: 'Describe how {title} goes',
+        describeAgainLabel: 'Edit how {title} goes',
         /** Why a retired chore is still on this table at all. */
         retiredNote: 'Retired chores stay listed so it is clear why they stopped appearing.',
         activeCount: '{count} on the board',
@@ -177,6 +186,60 @@ const parent = {
                 each: 'One each',
                 once: 'One job for the house',
                 help: 'One each: everybody does their own, and everybody earns it. One job for the house: whoever gets to it does it, and it leaves the board for today.',
+            },
+        },
+
+        /**
+         * The description form — where a job starts, the order, what finished looks like, and why.
+         *
+         * ⚠ Every string here has one job beyond naming a field: keeping a parent from turning help
+         * into a requirement. The intro says all of it is optional, the steps help says a chore can
+         * be ticked done with every step untouched, and the reason help gives the shape to avoid
+         * rather than only the shape to aim for. Those three sentences are the feature as much as the
+         * fields are — the same fields with encouraging copy would produce a five-step checklist on
+         * every chore inside a fortnight.
+         */
+        describeForm: {
+            title: 'How this chore goes',
+            /** Names the chore being described, since the form is opened from a row in a table. */
+            subtitle: '{title}',
+            intro: 'All of it is optional. A chore with none of it works exactly as it does now.',
+            firstMoveField: {
+                label: 'Where does it start?',
+                placeholder: 'open the door',
+                /**
+                 * ⚠ The example is deliberately something that is not part of the job. That is the
+                 * distinction the whole field rests on, and it is the one a parent gets wrong by
+                 * writing step one here instead.
+                 */
+                help: 'One physical action, smaller than you think. The card puts “First:” in front of it. Not step one — “take the vacuum out” is not vacuuming.',
+            },
+            stepsField: {
+                label: 'What order does it go in?',
+                help: 'Up to {max}, and most chores need none. The steps are there for the days somebody wants them: a chore can always be ticked done with every step untouched.',
+                placeholder: 'One step',
+                removeLabel: 'Remove step {number}',
+                /** Shown once the fifth step is written, in place of the empty row. */
+                full: 'That is the fifth. A chore that needs more than {max} is really two chores.',
+            },
+            doneLooksLikeField: {
+                label: 'What does finished look like?',
+                placeholder: 'no plates left on the counter',
+                /**
+                 * ⚠ Says why it is safe to be precise. Without that sentence the natural reading of
+                 * the field is "the standard I will be checking against", which is the one thing it
+                 * must never become.
+                 */
+                help: 'The finished state, described. Nobody is ever marked against it — there is no rating anywhere in this app — and that is what makes it safe to be exact.',
+            },
+            whyItMattersField: {
+                label: 'Why does it exist?',
+                placeholder: 'So we can eat together at the table',
+                help: 'A reason about the household, not about the person doing it. “So we can eat together at the table”, never “because you need to learn responsibility”.',
+            },
+            /** The card, drawn as the member will see it, under the fields that change it. */
+            preview: {
+                label: 'On the board it looks like this',
             },
         },
     },

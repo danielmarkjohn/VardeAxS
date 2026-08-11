@@ -78,6 +78,24 @@ export interface ChoreCardProps {
     celebrating?: boolean;
     /** Why the chore is locked — shown instead of the reward row. */
     lockedReason?: string;
+    /**
+     * The one physical action that starts this chore, without its framing word — `open the door`.
+     *
+     * Drawn on the card without anything being opened, which is the whole point of it: a person
+     * stuck at the start of a job is not going to open a disclosure to find out where to start. It
+     * is the only part of a chore's description that lives inside the card, and it is deliberately
+     * NOT interactive — the steps, what finished looks like and why the chore exists are a
+     * disclosure the board composes UNDER the card, because the whole card is already the button
+     * and a nested one is invalid markup that swallows its own taps.
+     *
+     * ⚠ It is announced as part of the card's accessible name rather than left to be read as
+     * content. Inside a `<button>` with an `aria-label`, the label replaces everything within it, so
+     * a first move that was only rendered visually would be the one part of the card a blind child
+     * could not reach — and it is the part addressed to somebody who cannot get started.
+     *
+     * Omit it entirely when the chore has none, which is the normal case.
+     */
+    firstMove?: string;
     className?: string;
 }
 
@@ -177,11 +195,23 @@ export const ChoreCard = ({
     busy = false,
     celebrating = false,
     lockedReason,
+    firstMove,
     className,
 }: ChoreCardProps) => {
     const visuals = statusVisuals[status];
     const size = layout[variant];
     const actionable = Boolean(onComplete) && status !== 'done' && status !== 'locked';
+
+    /*
+     * Shown while there is still something to start, and not once there is not. A cue about where to
+     * begin, sitting under a chore that is finished or is not available yet, is an instruction with
+     * nothing to instruct — and on a done card it would be the one line that had not been struck
+     * through.
+     */
+    const cue =
+        firstMove && status !== 'done' && status !== 'locked'
+            ? format(strings.chores.card.firstMove, { move: firstMove })
+            : undefined;
 
     const body = (
         <>
@@ -252,6 +282,10 @@ export const ChoreCard = ({
                     size={size.meter}
                     dimmed={status === 'done' || status === 'locked'}
                 />
+
+                {cue && (
+                    <span className='text-left text-home-body-s text-home-text-secondary'>{cue}</span>
+                )}
 
                 {status === 'locked' && lockedReason ? (
                     <span className='text-home-body-s text-home-locked-ink'>{lockedReason}</span>
@@ -328,9 +362,18 @@ export const ChoreCard = ({
             aria-label={
                 // A Plikt announces no money either. The spoken name is the only channel a blind
                 // child has, so it must not describe a reward the screen deliberately withholds.
-                reward === undefined
-                    ? format(strings.chores.card.completeActionWithoutReward, { title, experience })
-                    : format(strings.chores.card.completeAction, { title, experience, reward })
+                //
+                // The first move is appended rather than templated into either sentence, because it
+                // is already a complete phrase with its own framing word and it is optional on both
+                // branches — four locale keys for one suffix would be four sentences to keep in step.
+                [
+                    reward === undefined
+                        ? format(strings.chores.card.completeActionWithoutReward, { title, experience })
+                        : format(strings.chores.card.completeAction, { title, experience, reward }),
+                    cue,
+                ]
+                    .filter(Boolean)
+                    .join(' ')
             }
             className={cn(
                 shared,

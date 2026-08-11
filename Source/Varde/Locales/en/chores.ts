@@ -49,6 +49,18 @@ const chores = {
         completeActionWithoutReward: '{title}. Not done yet. {experience} experience.',
         /** Suffix on the experience pill. Shorthand, and the same shorthand in both languages. */
         experienceSuffix: 'xp',
+        /**
+         * The first move, drawn on the card without it being opened.
+         *
+         * ⚠ The framing word is supplied here rather than typed by a parent, and that is deliberate
+         * twice over. It guarantees the cue reads as a cue in both languages, and it stops the field
+         * turning into a second title: a parent who types only «åpne luka» still gets «Først: åpne
+         * luka», which is a suggestion about where to start rather than another line of the job.
+         *
+         * It is a fragment and not a sentence on purpose. A person stuck at the start of something
+         * is not going to read a sentence.
+         */
+        firstMove: 'First: {move}',
         /*
          * `outgrown: 'from an earlier level'` stood here, drawn beside the reward on a card whose
          * `outgrown` prop meant "this member has levelled past the chore, so the reward shown is

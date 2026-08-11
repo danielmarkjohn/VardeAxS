@@ -106,6 +106,11 @@ const parent = {
         retire: 'Legg bort',
         retireLabel: 'Legg bort {title}',
         retired: 'Lagt bort',
+        /** Se den engelske kommentaren: knappen skifter ord når det finnes noe å endre. */
+        describe: 'Beskriv',
+        describeAgain: 'Endre beskrivelsen',
+        describeLabel: 'Beskriv hvordan {title} går',
+        describeAgainLabel: 'Endre hvordan {title} går',
         retiredNote: 'Bortlagte oppgaver blir stående, så det er tydelig hvorfor de sluttet å dukke opp.',
         activeCount: '{count} på tavla',
         retiredCount: '{count} lagt bort',
@@ -157,6 +162,43 @@ const parent = {
                 each: 'Én hver',
                 once: 'Én jobb for huset',
                 help: 'Én hver: alle gjør sin egen, og alle tjener på den. Én jobb for huset: den som kommer først gjør den, og da er den ferdig for i dag.',
+            },
+        },
+
+        /**
+         * Beskrivelsesskjemaet — hvor jobben starter, rekkefølgen, hvordan ferdig ser ut, og hvorfor.
+         *
+         * ⚠ Se den engelske kommentaren: de tre setningene som sier at alt er valgfritt, at stegene
+         * aldri kreves, og hvilken form en grunn ikke skal ha, er like mye funksjonen som feltene er.
+         */
+        describeForm: {
+            title: 'Slik går denne oppgaven',
+            subtitle: '{title}',
+            intro: 'Alt sammen er valgfritt. En oppgave uten noe av det virker akkurat som før.',
+            firstMoveField: {
+                label: 'Hvor starter den?',
+                placeholder: 'åpne luka',
+                help: 'Ett fysisk grep, mindre enn du tror. Kortet setter «Først:» foran det. Ikke steg én — «ta fram støvsugeren» er ikke å støvsuge.',
+            },
+            stepsField: {
+                label: 'Hvilken rekkefølge går den i?',
+                help: 'Høyst {max}, og de fleste oppgaver trenger ingen. Stegene er der for de dagene noen vil ha dem: en oppgave kan alltid hukes av som gjort med alle stegene urørt.',
+                placeholder: 'Ett steg',
+                removeLabel: 'Fjern steg {number}',
+                full: 'Det var det femte. En oppgave som trenger mer enn {max} er egentlig to oppgaver.',
+            },
+            doneLooksLikeField: {
+                label: 'Hvordan ser ferdig ut?',
+                placeholder: 'ingen tallerkener på benken',
+                help: 'Den ferdige tilstanden, beskrevet. Ingen blir målt mot den — det finnes ingen karakter noe sted i denne appen — og det er nettopp derfor det er trygt å være presis.',
+            },
+            whyItMattersField: {
+                label: 'Hvorfor finnes den?',
+                placeholder: 'Så vi kan spise sammen ved bordet',
+                help: 'En grunn som handler om huset, ikke om den som gjør jobben. «Så vi kan spise sammen ved bordet», aldri «fordi du må lære å ta ansvar».',
+            },
+            preview: {
+                label: 'Slik ser det ut på tavla',
             },
         },
     },

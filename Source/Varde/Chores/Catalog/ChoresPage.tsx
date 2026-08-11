@@ -7,6 +7,12 @@ import strings from 'Strings';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
+import { AllDescriptions } from '../Describe/Describe';
+import {
+    DescribeChoreDialog,
+    type DescribeChoreDialogProps,
+} from '../Describe/DescribeChoreDialog';
+import { saysAnything } from '../Describe/describeChoreState';
 import { Retire } from '../Retire/Retire';
 import { AllChores } from './Catalog';
 import { ChoresView } from './ChoresView';
@@ -33,6 +39,16 @@ export const ChoresPage = () => {
     const { member } = useIdentity();
     const [choresResult] = AllChores.use();
     const [membersResult] = AllMembers.use();
+    /*
+     * ⚠ Read here and handed down, never inside the dialog. `Describe` replaces all four fields at
+     * once, so the form has to open holding whatever is already stored — a dialog that fetched its
+     * own description would render at least one frame with nothing, and a parent who typed fast
+     * enough would save four empty fields over a description that existed.
+     *
+     * Observable, like the chores beside it, so saving repaints the button's word off the change
+     * stream rather than off a refetch this component has to remember to trigger.
+     */
+    const [descriptionsResult] = AllDescriptions.use();
     const [retire] = Retire.use();
 
     const [showRetired, setShowRetired] = useState(true);
@@ -44,7 +60,53 @@ export const ChoresPage = () => {
         DefineChoreDialogProps
     >(DefineChoreDialog);
 
+    const [DescribeChoreDialogWrapper, showDescribeChoreDialog] = useDialog<
+        object,
+        DescribeChoreDialogProps
+    >(DescribeChoreDialog);
+
     const members = membersResult.data;
+
+    const descriptionsByChoreId = useMemo(
+        () =>
+            new Map(
+                descriptionsResult.data.map(description => [
+                    description.id.toString(),
+                    description,
+                ])
+            ),
+        [descriptionsResult.data]
+    );
+
+    const describedChoreIds = useMemo(
+        () =>
+            new Set(
+                [...descriptionsByChoreId.entries()]
+                    .filter(([, description]) => saysAnything(description))
+                    .map(([choreId]) => choreId)
+            ),
+        [descriptionsByChoreId]
+    );
+
+    const onDescribe = useCallback(
+        (choreId: string) => {
+            const chore = choresResult.data.find(
+                candidate => candidate.id.toString() === choreId
+            );
+            if (!chore) return;
+
+            void showDescribeChoreDialog({
+                choreId,
+                title: chore.title,
+                kind: chore.kind,
+                reward: chore.reward,
+                experience: chore.experience,
+                unlocksAt: chore.unlocksAt,
+                description: descriptionsByChoreId.get(choreId),
+            });
+        },
+        [choresResult.data, descriptionsByChoreId, showDescribeChoreDialog]
+    );
 
     const membersById = useMemo(
         () => new Map(members.map(member => [member.id.toString(), member.name])),
@@ -92,6 +154,8 @@ export const ChoresPage = () => {
             <ChoresView
                 chores={choresResult.data}
                 membersById={membersById}
+                describedChoreIds={describedChoreIds}
+                onDescribe={onDescribe}
                 surface={surface}
                 isLoading={choresResult.isPerforming}
                 showRetired={showRetired}
@@ -112,6 +176,7 @@ export const ChoresPage = () => {
              * while the dialog is open and hands it the props passed to `showDefineChoreDialog`.
              */}
             <DefineChoreDialogWrapper {...({} as DefineChoreDialogProps)} />
+            <DescribeChoreDialogWrapper {...({} as DescribeChoreDialogProps)} />
         </>
     );
 };
