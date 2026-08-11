@@ -76,7 +76,7 @@
   </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
     <value>Disse innstillingene hører til noen andre</value>
-    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs — og MemberPreferencesForMemberValidator, som verner lesingen av de samme innstillingene med samme regel. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>
   </data>
   <data name="Preferences_CelebrationMustBeChosen" xml:space="preserve">
     <value>En feiring er full, rolig eller stille</value>

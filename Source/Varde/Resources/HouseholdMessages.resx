@@ -76,7 +76,7 @@
   </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
     <value>These settings belong to somebody else</value>
-    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. States whose the settings are, rather than what the reader is not allowed to do.</comment>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs — and MemberPreferencesForMemberValidator, which guards the read of the same settings with the same rule. States whose the settings are, rather than what the reader is not allowed to do.</comment>
   </data>
   <data name="Preferences_CelebrationMustBeChosen" xml:space="preserve">
     <value>A celebration is full, quiet or still</value>
