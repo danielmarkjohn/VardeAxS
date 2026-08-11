@@ -2,6 +2,7 @@
 using Varde.Chores.Catalog;
 using Varde.Chores.Complete;
 using Varde.Chores.Decline;
+using Varde.Chores.Describe;
 using Varde.Household.Members.Listing;
 using Varde.Household.Members.Preferences;
 using Varde.Progression;
@@ -25,6 +26,12 @@ public abstract class a_household_with_two_children : Specification
     {
         ReadModels.GetInstances<ChoreDefinition>().Returns(Task.FromResult(chores));
 
+        // Nothing has been said about any chore, which is the ordinary state of a household: a
+        // ChoreDescription document exists only where somebody wrote one. Stubbed explicitly rather
+        // than left to the substitute's default, so a spec about descriptions is reading a set this
+        // file put there.
+        Described();
+
         Standing(Emily);
         Standing(Oliver);
 
@@ -35,6 +42,16 @@ public abstract class a_household_with_two_children : Specification
                 .Returns(Task.FromResult(history));
         }
     }
+
+    protected void Described(params ChoreDescription[] descriptions) =>
+        ReadModels
+            .GetInstances<ChoreDescription>()
+            .Returns(Task.FromResult<IEnumerable<ChoreDescription>>(descriptions));
+
+    protected void Preferring(MemberId member, MemberPreferences preferences) =>
+        ReadModels
+            .GetInstanceById<MemberPreferences>(member.Value.ToString())
+            .Returns(Task.FromResult(preferences));
 
     protected void HavingDone(MemberId member, params CompletionEntry[] completions) =>
         ReadModels

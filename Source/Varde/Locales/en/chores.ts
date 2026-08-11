@@ -155,6 +155,65 @@ const chores = {
          * remove. If it did not work, the card is still there, and that is all there is to say.
          */
         declineFailed: 'That did not work. The card is still there.',
+
+        /* ── How a chore goes — the disclosure under the card ─────────────────────────────────
+         *
+         * `Chores/Describe` lets a parent write four things down. The first move is drawn on the
+         * card itself, because somebody stuck at the start will not open anything to find out
+         * where to start; the other three live behind one tap, in the same place on every card,
+         * in the same order every time. §3.2: hidden by default, one tap to open, and a card that
+         * always showed five lines would have quintupled the density of the board for the sake of
+         * the days somebody needed them.
+         */
+        guidance: {
+            /**
+             * The control that opens it, drawn under the card and to the left of «Not today».
+             *
+             * ⚠ First person, like `openProfile`, because it is the child asking rather than the
+             * app offering: a label reading "Help" or "Instructions" says something about the
+             * reader, and the one thing this must not do is imply she needed helping.
+             *
+             * Deliberately vague about what is inside, and that is not laziness. A chore may carry
+             * any one of the three, so a label naming the steps would be wrong on the chore that
+             * only has a reason — and a label that is right on some cards and wrong on others is
+             * worse than a plain one, because the whole value of a fixed control is that it means
+             * the same thing every time (§3.3).
+             */
+            open: 'Show me more',
+            /**
+             * The spoken name of that control. Carries the chore, for the same reason
+             * `notTodayAction` does: a screen reader moving down the board would otherwise
+             * announce "show me more" four times with nothing to tell them apart.
+             */
+            openAction: '{title}. Show me more.',
+            /**
+             * Over the reason, and phrased about the household rather than about the reader.
+             *
+             * ⚠ "Why we do it", never "why you have to". The first states a fact somebody can
+             * agree or disagree with; the second is a demand with a justification stapled to it,
+             * and it is the shape `WhyItMatters` must never acquire.
+             */
+            whyHeading: 'Why we do it',
+            /**
+             * Over the steps, and the wording is the whole of how they stay optional.
+             *
+             * ⚠ "One way", not "Steps" and not "How to do it". A numbered list under a chore reads
+             * as a procedure to a seven-year-old, and the model has no procedure: there is no tick
+             * command, no tick event and nothing that can refuse a completion, so the chore is one
+             * tap from done with every line untouched. Saying so in the heading costs three words
+             * and no extra line of reading; saying it in a sentence underneath would be the app
+             * explaining its own rules to a child.
+             */
+            stepsHeading: 'One way to do it',
+            /**
+             * Over the description of the finished state.
+             *
+             * Two words, no verb, no second person — the same construction as `notToday`. It
+             * describes a state of the kitchen, never a standard the person is measured against,
+             * and it is only safe to be exact about it because nothing in this app scores quality.
+             */
+            doneHeading: 'Finished when',
+        },
     },
 } as const;
 

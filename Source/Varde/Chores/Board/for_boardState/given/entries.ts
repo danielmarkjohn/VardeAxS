@@ -20,6 +20,13 @@ export const anEntry = (overrides: Partial<BoardEntry> = {}): BoardEntry => ({
     isMine: true,
     unlocksAt: 1,
     levelsUntilUnlocked: 0,
+    // Nobody has described this chore, which is what almost every chore looks like. The server
+    // sends each field as the concept's own sentinel rather than as a null, so an undescribed chore
+    // arrives with empty strings and an empty list — not with the fields missing.
+    firstMove: '',
+    steps: [],
+    doneLooksLike: '',
+    whyItMatters: '',
     ...overrides,
 });
 
@@ -42,3 +49,13 @@ export const aLockedChore = (ordinal: number, levelsAway: number): BoardEntry =>
 /** A duty: it earns experience and, by definition, no money. */
 export const aPlikt = (ordinal: number): BoardEntry =>
     anEntry({ choreId: choreId(ordinal), kind: ChoreKind.plikt, reward: 0 });
+
+/** A chore the household has said everything there is to say about. */
+export const aDescribedChore = (ordinal: number): BoardEntry =>
+    anEntry({
+        choreId: choreId(ordinal),
+        firstMove: 'åpne skuffen',
+        steps: ['tallerkener', 'glass', 'bestikk'],
+        doneLooksLike: 'ingen tomme plasser ved bordet',
+        whyItMatters: 'Så vi kan spise sammen ved bordet',
+    });

@@ -109,6 +109,50 @@ const chores = {
          * gjør selve utveien til enda en oppgave.
          */
         declineFailed: 'Det gikk ikke. Kortet står der fortsatt.',
+
+        /* ── Slik går oppgaven — det som ligger under kortet ──────────────────────────────────
+         *
+         * Hele begrunnelsen står i `en/chores.ts`. Kort: det første grepet står på selve kortet,
+         * for den som står fast i starten åpner ingenting for å finne ut hvor hun skal begynne.
+         * De tre andre ligger bak ett trykk, på samme sted på hvert kort, i samme rekkefølge hver
+         * gang.
+         */
+        guidance: {
+            /**
+             * Knappen som åpner det, under kortet og til venstre for «Ikke i dag».
+             *
+             * ⚠ Førsteperson, som `openProfile`: det er barnet som spør, ikke appen som tilbyr.
+             * «Hjelp» sier noe om den som leser, og det er nettopp det denne ikke skal si.
+             */
+            open: 'Vis meg mer',
+            /** Det skjermleseren sier. Må ha med oppgaven, ellers høres alle kortene like ut. */
+            openAction: '{title}. Vis meg mer.',
+            /**
+             * Over begrunnelsen, og formulert om huset — ikke om den som leser.
+             *
+             * ⚠ «Derfor gjør vi det», aldri «derfor må du». Det første er et faktum man kan være
+             * enig eller uenig i; det andre er et krav med en begrunnelse festet på.
+             */
+            whyHeading: 'Derfor gjør vi det',
+            /**
+             * Over stegene, og ordlyden er hele grunnen til at de forblir frivillige.
+             *
+             * ⚠ «Én måte», ikke «Steg» og ikke «Slik gjør du det». En nummerert liste under en
+             * oppgave leses som en framgangsmåte av en sjuåring, og modellen har ingen
+             * framgangsmåte: det finnes verken kommando eller hendelse for å hake av et steg, så
+             * oppgaven er ett trykk fra ferdig med alle linjene urørt. «Kan» og ikke «skal» —
+             * modalverbet er der dette avgjøres på norsk.
+             */
+            stepsHeading: 'Én måte å gjøre det på',
+            /**
+             * Over beskrivelsen av hvordan det ser ut når det er ferdig.
+             *
+             * To ord, ikke noe verb, ingen andreperson — samme bygg som `notToday`. Det beskriver
+             * en tilstand på kjøkkenet, aldri en standard noen måles mot, og det er bare trygt å
+             * være presis fordi ingenting i denne appen gir karakter.
+             */
+            doneHeading: 'Ferdig når',
+        },
     },
 } as const;
 

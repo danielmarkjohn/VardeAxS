@@ -31,12 +31,54 @@
  * three bands on purpose; a fourth one holding what was set aside is one `.length` away from
  * "3 set aside today", which is a compliance metric with a friendly name. See
  * `Planning/Decisions/DECIDED-D10-a-decline-is-free.md`.
+ *
+ * The third subtlety is what the household has written down about a chore, and it splits in two:
+ *
+ *   • The FIRST MOVE goes on the face of the card, drawn without anything being opened, because a
+ *     person stuck at the start of a job is not going to open a disclosure to find out where to
+ *     start. `ChoreCard` already draws it and already announces it in the card's accessible name.
+ *   • Everything else — the reason, the order, what finished looks like — is a `ChoreGuidance` the
+ *     board composes UNDER the card. Never inside it: the whole card is the completion button, and
+ *     a nested button is invalid markup that swallows its own taps.
+ *
+ * ⚠ **Steps never gate completion and must never look as though they do.** A chore with five steps
+ * and none of them read is still one tap from done. There is no tick here, no count of what is
+ * left, no progress and no state that could become one — the guarantee is structural, because the
+ * model has no tick command and no tick event to build one out of, and nothing in this file may
+ * imply a rule the model does not have. See `Planning/design/NEURODIVERGENCE.md` §5.2: it is only
+ * safe to write down what finished looks like *because* Varde has no quality scoring.
  */
 
 import type { ChoreStatus } from 'Components';
 
 import { ChoreKind } from '../ChoreKind';
 import type { BoardEntry } from './Board';
+
+/**
+ * What the household has said about a chore, minus the part that belongs on the card.
+ *
+ * The three fields are declared in the order they are drawn, and the order is the decision:
+ *
+ *   1. **`whyItMatters` first.** It is the answer to the question that arrives *before* the work —
+ *      «hvorfor må jeg det?» — and somebody who opened this because she is stuck on *why* should not
+ *      have to read a procedure to reach it. It is also the shortest of the three, so on a phone it
+ *      is the one thing that is certainly above the fold after the tap. It is behind the tap rather
+ *      than printed on every card because a reason nobody asked for is a reason being pressed, and a
+ *      rationale that nags has stopped being autonomy support and become an argument.
+ *   2. **`steps`.** Order, and nothing else.
+ *   3. **`doneLooksLike` last**, because it is about the end.
+ *
+ * Absent fields are `undefined` rather than the server's empty-string sentinel, so a caller cannot
+ * accidentally render a blank line where the household said nothing.
+ */
+export interface ChoreGuidance {
+    /** Why the chore exists, in the household's own words — «Så vi kan spise sammen ved bordet». */
+    readonly whyItMatters?: string;
+    /** The order it goes in, as it was written. Empty is the normal case. */
+    readonly steps: readonly string[];
+    /** What the finished state looks like — «ingen tallerkener på benken». */
+    readonly doneLooksLike?: string;
+}
 
 /** One entry on the board, resolved into everything a `ChoreCard` needs to draw itself. */
 export interface BoardCard {
@@ -70,6 +112,19 @@ export interface BoardCard {
      * "decline" something she has done, and nobody would notice. See {@link offersDecline}.
      */
     canDecline: boolean;
+    /**
+     * The one physical action that starts this chore, or `undefined` when nobody wrote one.
+     *
+     * Handed straight to `ChoreCard`, which draws it inside the card and folds it into the
+     * accessible name. It is the only part of a description that is not behind a tap.
+     */
+    firstMove: string | undefined;
+    /**
+     * What the disclosure under this card holds, or `undefined` when it offers none.
+     *
+     * See {@link guidanceFor} for when a card offers one at all.
+     */
+    guidance: ChoreGuidance | undefined;
 }
 
 /** The board, in the three bands it is drawn in, top to bottom. */
@@ -161,6 +216,69 @@ export const rewardOf = (entry: BoardEntry): number | undefined =>
 export const offersDecline = (status: ChoreStatus): boolean => status === 'due';
 
 /**
+ * A field the household actually filled in, or `undefined`.
+ *
+ * The server sends each of these as the concept's own sentinel — an empty string — for a chore
+ * nobody has described, which is the honest wire shape and the wrong shape to render. The trim is
+ * not defensive noise: none of the three fields carries a `NotEmpty` rule, deliberately, because an
+ * empty value is how a parent clears one, so a field somebody typed a space into does reach here.
+ */
+const said = (value: string): string | undefined => (value.trim().length > 0 ? value : undefined);
+
+/**
+ * The first move, ready for the card, or `undefined` when the chore has none.
+ *
+ * Not gated on the card's status. `ChoreCard` already stops drawing the cue once a chore is done or
+ * still locked — a hint about where to begin, under something with nothing left to begin, is an
+ * instruction with nothing to instruct — and deciding it twice is how the two answers come to
+ * disagree.
+ */
+export const firstMoveOf = (entry: BoardEntry): string | undefined => said(entry.firstMove);
+
+/**
+ * What a card's disclosure holds, or `undefined` when it should not offer one.
+ *
+ * Two conditions, and they are different kinds of thing:
+ *
+ *   • **There has to be something to open.** A chore carrying only a first move has nothing left
+ *     once the card has drawn it, and a control that opens an empty panel is worse than no control:
+ *     it is a promise of help that turns out to be nothing, offered to somebody who tapped it
+ *     because she was stuck.
+ *   • **The work has to be still to do.** The same test as {@link offersDecline}, and the same
+ *     reasoning `ChoreCard` gives for hiding the first move: an order to work through, sitting under
+ *     a chore that is finished or is not available yet, describes a job nobody is doing. On a done
+ *     card it would also be the one part that had not been struck through.
+ *
+ * ⚠ Nothing about being finished is decided from the steps, in either direction. There is no count
+ * of what is left, no "3 of 5", no dimming and no gate — the chore is one tap from done with every
+ * step untouched, which is the whole reason the steps are safe to show at all.
+ *
+ * @param entry Today's entry, straight off `BoardEntry.ForMember`.
+ * @param status What the card is doing right now.
+ * @returns The three parts, or undefined when this card offers no disclosure.
+ */
+export const guidanceFor = (
+    entry: BoardEntry,
+    status: ChoreStatus
+): ChoreGuidance | undefined => {
+    if (status !== 'due') return undefined;
+
+    const whyItMatters = said(entry.whyItMatters);
+    const doneLooksLike = said(entry.doneLooksLike);
+
+    // Taken as sent. `DescribeValidator` already refuses a blank step and caps the list at
+    // `ChoreSteps.Most`, and re-deciding either here would be a second copy of a server rule that
+    // only one of the two is localized.
+    const steps = entry.steps;
+
+    if (whyItMatters === undefined && doneLooksLike === undefined && steps.length === 0) {
+        return undefined;
+    }
+
+    return { whyItMatters, steps, doneLooksLike };
+};
+
+/**
  * Sorts a board query result into the three bands, applying whatever the screen knows locally.
  *
  * @param entries Today's board, straight off `BoardEntry.ForMember`.
@@ -204,6 +322,8 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
             busy: signals.busy === id,
             failed: failed.includes(id),
             canDecline: offersDecline(status),
+            firstMove: firstMoveOf(entry),
+            guidance: guidanceFor(entry, status),
         };
 
         if (isOutOfReach) {
