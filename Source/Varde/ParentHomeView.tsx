@@ -8,6 +8,7 @@ import {
     CoinAmount,
     EmptyState,
     Icon,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     type IconName,
@@ -31,8 +32,19 @@ export interface ParentHomeViewProps {
     home: ParentHome;
     /** The language being rendered, for date formatting. */
     locale: Locale;
-    /** No query has answered yet. */
+    /** Something is still out, and is still plausibly coming. */
     isLoading: boolean;
+    /**
+     * Something has stopped coming.
+     *
+     * ⚠ Separate from `isLoading` because on this screen the two must draw differently. A row with
+     * nothing in it is not drawn, so a query that never answered and a loop that is closed look
+     * identical — which makes an outage read as good news. This is the only thing that can say
+     * otherwise, and it is drawn *beside* whatever did arrive rather than instead of it.
+     */
+    unreachable: boolean;
+    /** Asks all three queries again. */
+    onTryAgain: () => void;
     /** Opens the payout queue. */
     onOpenPayouts: () => void;
     /** Opens the inbox, which lives on the household shell. */
@@ -235,6 +247,8 @@ export const ParentHomeView = ({
     home,
     locale,
     isLoading,
+    unreachable,
+    onTryAgain,
     onOpenPayouts,
     onOpenInbox,
     onOpenTasks,
@@ -256,12 +270,22 @@ export const ParentHomeView = ({
         <div className='flex flex-col gap-6'>
             <PageHeader title={copy.title} subtitle={copy.subtitle} />
 
+            {/* Above the rows, and drawn whether or not anything else is. A partial failure still
+                has rows worth reading — this says which of them cannot be trusted to be the whole
+                list, without throwing away what did arrive. */}
+            {unreachable && <NoAnswerNotice onTryAgain={onTryAgain} />}
+
             {/* Only while the first answers are still out. Once anything has arrived, an empty home
                 is a result rather than a wait, and flashing "Loading…" over it would hide the one
                 state worth celebrating behind a spinner. */}
             {isLoading && home.isClear ? (
                 <EmptyState icon='clock' size='lg' title={strings.parent.shared.loading} />
-            ) : home.isClear ? (
+            ) : home.isClear && !unreachable ? (
+                /* ⚠ `!unreachable` is load-bearing. An empty home is this screen's best outcome and
+                   it is drawn as a celebration — so congratulating a parent on having nothing left
+                   to do, on the strength of three queries that never came back, is the confident
+                   false statement in its most cheerful form. It is the same trap the inbox and the
+                   task board were caught in, and here it was reachable with ONE query blocked. */
                 <EmptyState
                     icon='sparkle'
                     tone='celebrate'

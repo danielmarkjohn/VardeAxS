@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import type { Guid } from '@cratis/fundamentals';
 import { useNavigate } from 'react-router-dom';
 
 import { useLocale } from 'Locales/useLocale';
 
+import { useQueryReach } from './useQueryReach';
 import { ParentHomeView } from './ParentHomeView';
 import { buildParentHome } from './parentHomeState';
 import { ForMember as TasksForMember } from './Planning/Tasks/Board/Board';
@@ -39,6 +41,16 @@ export interface ParentHomePageProps {
      * One query, one number, so the badge and the row can never disagree.
      */
     unreadCount: number;
+    /**
+     * Whether the count above is an answer rather than the `?? 0` standing in for one.
+     *
+     * ⚠ Without this the two are the same number, and the home reads "nobody could ask" as "nothing
+     * is waiting" — the row is simply not drawn. It has to travel from the shell because the query
+     * lives there: one query, one number, so the badge and the row can never disagree.
+     */
+    unreadHasAnswered: boolean;
+    /** Asks the shell to re-perform the count, since the query is the shell's. */
+    onRefreshUnread: () => void;
 }
 
 /**
@@ -55,12 +67,17 @@ export interface ParentHomePageProps {
  * also deliberately `ForMember` and not `ForHousehold` — see the note at the top of
  * `parentHomeState.ts`.
  */
-export const ParentHomePage = ({ memberId, unreadCount }: ParentHomePageProps) => {
+export const ParentHomePage = ({
+    memberId,
+    unreadCount,
+    unreadHasAnswered,
+    onRefreshUnread,
+}: ParentHomePageProps) => {
     const { locale } = useLocale();
     const navigate = useNavigate();
 
-    const [owed] = Outstanding.use();
-    const [tasks] = TasksForMember.use({ memberId });
+    const [owed, refreshOwed] = Outstanding.use();
+    const [tasks, refreshTasks] = TasksForMember.use({ memberId });
 
     const home = buildParentHome({
         owed: owed.data,
@@ -68,11 +85,42 @@ export const ParentHomePage = ({ memberId, unreadCount }: ParentHomePageProps) =
         tasks: tasks.data,
     });
 
+    /*
+     * ── Why all three are watched, and why this screen was the dangerous one ──────────────────────
+     *
+     * ⚠ **The unread query was missing from this expression, and its absence was the defect.** It is
+     * the shell's query, so the page saw only a number — and `?? 0` made a dead query and an empty
+     * inbox the same number. `isLoading` was `owed.isPerforming || tasks.isPerforming`, so with only
+     * the inbox route blocked the page believed everything had answered.
+     *
+     * ⚠ **And this screen's design is what made that invisible rather than merely wrong.** A row with
+     * nothing in it is not drawn — the right rule, and it makes a failed query and a closed loop
+     * pixel-identical. Measured in a browser with only `count-for-member` blocked: the money row drew
+     * 75 kr as normal, the «42 varsler venter» row and its badge were gone, and there was no spinner,
+     * no notice and no error anywhere. Permanent. A parent reads that as an empty inbox.
+     *
+     * So a partial failure has to be *sayable* here, which is why the notice below is drawn beside
+     * the rows rather than instead of them: the honest statement is "here is what I know, and one of
+     * these three I could not ask about", not a whole-page error over data that did arrive.
+     */
+    const waiting = owed.isPerforming || tasks.isPerforming || !unreadHasAnswered;
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(waiting, undefined, `${memberId.toString()}:${attempt}`);
+
+    const onTryAgain = () => {
+        setAttempt(previous => previous + 1);
+        void refreshOwed();
+        void refreshTasks({ memberId });
+        onRefreshUnread();
+    };
+
     return (
         <ParentHomeView
             home={home}
             locale={locale}
-            isLoading={owed.isPerforming || tasks.isPerforming}
+            isLoading={reach === 'waiting'}
+            unreachable={reach === 'unreachable'}
+            onTryAgain={onTryAgain}
             onOpenPayouts={() => navigate(payoutsPath)}
             onOpenInbox={() => navigate(inboxPath)}
             onOpenTasks={() => navigate(tasksPath)}
