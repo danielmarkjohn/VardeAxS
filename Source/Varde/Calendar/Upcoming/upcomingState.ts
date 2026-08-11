@@ -94,3 +94,43 @@ export const buildUpcoming = (
         event,
         nearness: nearnessFor(event),
     }));
+
+/** What {@link upcomingGate} tells the panel to draw. */
+export type UpcomingGate = 'rows' | 'waiting' | 'noAnswer' | 'empty';
+
+/** What {@link upcomingGate} needs to decide. */
+export interface UpcomingGateSignals {
+    /** Whether the query behind the panel has come back at least once. */
+    hasAnswered: boolean;
+    /** Whether any entry is in hand to draw. */
+    hasRows: boolean;
+    /** Whether the wait has gone on long enough to stop expecting an answer. */
+    unreachable: boolean;
+}
+
+/**
+ * Whether the panel may say the fortnight ahead is clear.
+ *
+ * ⚠ **«Ingenting på vei.» is the most confident sentence on this screen and it was drawn from an
+ * empty default.** `ForHousehold`'s default value is `[]`, so a query in flight, a query that failed
+ * at the transport, and a genuinely quiet fortnight all reach {@link buildUpcoming} as the same
+ * thing. Measured on `/house/upcoming` with `/api/calendar/upcoming/*` blocked: «Ingenting på vei.»
+ * over a household holding Fotballtrening tomorrow, Svømming in three days, Handle til helga,
+ * Tannlege and a second Fotballtrening.
+ *
+ * ⚠ And this one is on `HouseShell`, so **a child can open it** — which is the difference between
+ * this and the parent screens carrying the same shape. A seven-year-old checking whether she has
+ * swimming this week is exactly the reader who cannot know to doubt it.
+ *
+ * Four outcomes rather than three, because unlike the catalogue screens this panel has a real and
+ * ordinary empty state worth keeping: a quiet fortnight is good news and should still say so.
+ *
+ * @param signals What the panel knows.
+ * @returns Whether to draw the rows, a wait, a no-answer notice, or the quiet-fortnight state.
+ */
+export const upcomingGate = (signals: UpcomingGateSignals): UpcomingGate => {
+    if (signals.hasRows) return 'rows';
+    if (signals.hasAnswered) return 'empty';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};
