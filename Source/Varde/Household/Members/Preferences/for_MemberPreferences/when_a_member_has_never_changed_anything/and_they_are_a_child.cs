@@ -41,5 +41,10 @@ public class and_they_are_a_child : Specification
     // the header do not already show, and it is the most aversive motion class in the app.
     [Fact] void should_celebrate_quietly() =>
         Assert.Equal(CelebrationLevel.Quiet, _preferences.Celebration);
+
+    // Blåbær, and deliberately not a guess at what a seven-year-old would like. The app holds no
+    // opinion about whose taste is whose; every member starts on the app as it has always looked and
+    // changes it if she wants to. All four looks are free to everybody from the first day.
+    [Fact] void should_be_drawn_in_blabaer() => Assert.Equal(Look.Blueberry, _preferences.Look);
 }
 #endif

@@ -54,6 +54,8 @@ const app = {
         title: 'Denne enheten',
         subtitle: 'Velges én gang, og huskes bare på denne enheten.',
         theme: 'Farger',
+        /** Ikke «Farger» — den står to kontroller over. Se den engelske kommentaren. */
+        look: 'Utseende',
         surface: 'Størrelse',
     },
 

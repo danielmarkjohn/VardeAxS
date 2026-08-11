@@ -9,6 +9,9 @@ import {
 } from 'Components';
 import strings from 'Strings';
 
+import type { LookName } from 'DesignSystem';
+
+import { LookPicker } from './LookPicker';
 import type { GameSetting, GameSettingRow } from './memberPreferencesState';
 import type {
     SensoryChoice,
@@ -45,6 +48,14 @@ export interface MemberPreferencesViewProps {
     readonly onChoose: (setting: GameSetting, on: boolean) => void;
     /** Records how loud the member wants the app to be. */
     readonly onChooseSensory: (choice: SensoryChoice) => void;
+    /** The look in force, or nothing until the settings arrive. */
+    readonly look: LookName | undefined;
+    /** Every look on offer. */
+    readonly lookOptions: readonly LookName[];
+    /** Whether this member is on the quiet palette, so the swatches preview it. */
+    readonly lowStimulus: boolean;
+    /** Records which colours the member wants her app drawn in. */
+    readonly onChooseLook: (look: LookName) => void;
 }
 
 /**
@@ -76,6 +87,10 @@ export const MemberPreferencesView = ({
     problems,
     onChoose,
     onChooseSensory,
+    look,
+    lookOptions,
+    lowStimulus,
+    onChooseLook,
 }: MemberPreferencesViewProps) => {
     const copy = strings.household.preferences;
 
@@ -191,6 +206,40 @@ export const MemberPreferencesView = ({
                     );
                 })}
             </Card>
+
+            {/*
+                A third question, and its own card. The first asks "what do I want to be part of",
+                the second "how much can I take today", and this one "what do I want it to look
+                like" — the only cheerful one in the panel, which is reason enough not to fold it
+                under a heading about tolerance.
+
+                It also must not join the sensory card for a concrete reason: `palette` is already
+                labelled 'Colours' / «Farger» there, and two rows about colour under one heading is
+                exactly the confusion the two-axis design exists to prevent.
+
+                ⚠ Drawn only once the settings have arrived, like the rows above — but note this
+                card carries NO empty state of its own. The one in the first card already says the
+                house went quiet, and repeating it three times is a screen shouting about one
+                outage. */}
+            {look !== undefined && (
+                <>
+                    <h2 className='text-home-title-s font-bold text-home-text-primary'>
+                        {copy.look.heading}
+                    </h2>
+
+                    <Card padding='md' className='flex flex-col gap-3'>
+                        <p className={helperText}>{copy.look.hint}</p>
+
+                        <LookPicker
+                            value={look}
+                            options={lookOptions}
+                            lowStimulus={lowStimulus}
+                            disabled={isSaving}
+                            onChange={onChooseLook}
+                        />
+                    </Card>
+                </>
+            )}
 
             <h2 className='text-home-title-s font-bold text-home-text-primary'>
                 {copy.sensory.heading}

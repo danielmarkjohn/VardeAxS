@@ -29,6 +29,14 @@ export interface PreferencesLike {
     readonly motion: number;
     /** How saturated the colours are. */
     readonly palette: number;
+    /**
+     * Which colours the app is drawn in.
+     *
+     * Orthogonal to {@link palette}: this says *which* colours, that says *how much* of them. The
+     * server normalises the unset sentinel away before it reaches here, so this is always a real
+     * look.
+     */
+    readonly look: number;
     /** Whether time reads as a routine anchor, a clock, or both. */
     readonly timeDisplay: number;
     /** When a chore's steps are on screen. */

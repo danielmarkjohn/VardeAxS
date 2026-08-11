@@ -101,6 +101,16 @@ const app = {
         subtitle: 'Chosen once, and remembered on this device only.',
         /** Heading over the light/dark choice. */
         theme: 'Colours',
+        /**
+         * Heading over the device's look — which accent and paper the app is drawn in.
+         *
+         * ⚠ **Deliberately not "Colours", which is two controls above it**, and not "Colour set"
+         * either: two adjacent headings a word apart are worse than two that are plainly different
+         * things. The member's own picker calls the same choice «My colours», because the reader
+         * there is a seven-year-old and *colours* is her word; here the reader is whoever is setting
+         * up a tablet. Two registers for two audiences, on purpose.
+         */
+        look: 'Look',
         /** Heading over the phone/kiosk/desktop choice. */
         surface: 'Size',
     },

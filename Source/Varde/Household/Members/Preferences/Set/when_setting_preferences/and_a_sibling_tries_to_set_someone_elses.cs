@@ -18,6 +18,7 @@ public class and_a_sibling_tries_to_set_someone_elses : Specification
             CelebrationLevel.Full,
             MotionPreference.FromSystem,
             Palette.Standard,
+            Look.Blueberry,
             TimeDisplay.Anchor,
             StepVisibility.OnTap,
             BoardCap.Default,

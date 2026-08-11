@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import type { Guid } from '@cratis/fundamentals';
+import type { LookName } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
@@ -16,7 +17,10 @@ import {
     type PreferencesLike,
 } from './memberPreferencesState';
 import {
+    lookChoices,
+    presentationOf,
     sensorySettingRows,
+    withLook,
     withSensoryChoice,
     type SensoryChoice,
 } from './memberPresentationState';
@@ -95,14 +99,21 @@ export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCa
             setIsSaving(true);
             setProblems([]);
 
-            // ⚠ All twelve dimensions, every time. `Set` replaces the whole record rather than
+            // ⚠ All thirteen dimensions, every time. `Set` replaces the whole record rather than
             // applying a delta, so the ones this screen does not offer have to be sent back exactly
             // as they arrived or they are reset to whatever the payload happened to carry. This is
             // the reason the command is read before it is written.
+            //
+            // ⚠ It was twelve until `look` landed, and a line missing from this list is the quietest
+            // defect this screen can have: the save succeeds, the switch the member touched moves,
+            // and an unrelated setting is silently reset. No gate can see it — the command spec
+            // passes because the spec sends a whole record, and the build cannot know this list was
+            // meant to be exhaustive.
             setPreferences.memberId = memberId;
             setPreferences.celebration = wanted.celebration;
             setPreferences.motion = wanted.motion;
             setPreferences.palette = wanted.palette;
+            setPreferences.look = wanted.look;
             setPreferences.timeDisplay = wanted.timeDisplay;
             setPreferences.steps = wanted.steps;
             setPreferences.boardCap = wanted.boardCap;
@@ -163,6 +174,19 @@ export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCa
         [current, save]
     );
 
+    const chooseLook = useCallback(
+        async (look: LookName) => {
+            if (!hasResolved(current)) return;
+            await save(withLook(current, look));
+        },
+        [current, save]
+    );
+
+    // The presentation rather than the raw record, so the swatches read the same mapping the app is
+    // painted from. `undefined` until the query answers, which is what keeps the card off screen
+    // rather than drawing four swatches with none of them lit.
+    const presentation = presentationOf(current);
+
     return (
         /*
          * One element, not a fragment, and that is load-bearing rather than tidiness.
@@ -189,6 +213,10 @@ export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCa
                 problems={problems}
                 onChoose={(setting, on) => void choose(setting, on)}
                 onChooseSensory={choice => void chooseSensory(choice)}
+                look={presentation?.look}
+                lookOptions={lookChoices}
+                lowStimulus={presentation?.lowStimulus ?? false}
+                onChooseLook={look => void chooseLook(look)}
             />
 
             {/* The board-shaping panel, mounted here rather than inside `MemberPreferencesView`

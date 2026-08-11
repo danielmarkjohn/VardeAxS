@@ -16,6 +16,9 @@ const household = {
         penguin: 'Pingvin',
         dragon: 'Drage',
         unicorn: 'Enhjørning',
+        crown: 'Krone',
+        fairy: 'Fe',
+        horse: 'Hest',
         astronaut: 'Astronaut',
         robot: 'Robot',
     },
@@ -178,6 +181,25 @@ const household = {
          * Sansedelen av panelet. Ordene handler om appen, aldri om personen — se den engelske
          * kommentaren for hele begrunnelsen.
          */
+        /**
+         * ⚠ Hvert navn er en ting i verden som har den fargen — aldri en person, en alder eller en
+         * smak. «Rose» og ikke «Prinsesse»: et fargenavn vokser med den som velger det, mens en
+         * merkelapp er noe man vokser av seg — offentlig, på en skjerm på kjøkkenet, foran familien.
+         * Se den engelske kommentaren for hele begrunnelsen, og for hvorfor det er fire og ikke to.
+         *
+         * «Blåbær» er appen slik den alltid har sett ut. «Fjord» og «Sand» er norske ord i begge
+         * trærne med vilje — de er konkrete ting, og de trenger ingen oversettelse for å bli forstått.
+         */
+        look: {
+            heading: 'Fargene mine',
+            hint: 'Jeg kan velge hvilke farger appen min tegnes i.',
+            label: 'Velg fargene dine',
+            blueberry: 'Blåbær',
+            rose: 'Rose',
+            fjord: 'Fjord',
+            sand: 'Sand',
+        },
+
         sensory: {
             heading: 'Hvordan dette ser ut og beveger seg',
             hint: 'Jeg kan skru ned appen på en dag der det blir for mye.',

@@ -22,7 +22,9 @@
  * on data the model does not hold. See the note in `memberPreferencesState.ts`.
  */
 
-import { CelebrationLevel, MotionPreference, Palette } from './Preferences';
+import type { LookName } from 'DesignSystem';
+
+import { CelebrationLevel, Look, MotionPreference, Palette } from './Preferences';
 import type { PreferencesLike } from './memberPreferencesState';
 
 /**
@@ -48,12 +50,35 @@ export interface MemberPresentation {
     readonly celebration: CelebrationTier;
     /** Draw the identity, status and progression colours at reduced chroma. */
     readonly lowStimulus: boolean;
+    /**
+     * Which colours the app is drawn in.
+     *
+     * ⚠ **Orthogonal to {@link lowStimulus}, and the two must never be folded together.** This one
+     * says *which* colours; that one says *how much* of them. A member who needs low stimulus and
+     * likes pink gets both, and a single fused setting would make her choose.
+     */
+    readonly look: LookName;
 }
 
 const tiersByLevel: Readonly<Record<number, CelebrationTier>> = {
     [CelebrationLevel.full]: 'full',
     [CelebrationLevel.quiet]: 'quiet',
     [CelebrationLevel.still]: 'still',
+};
+
+/**
+ * The attribute value for each look.
+ *
+ * `Look.none` is deliberately absent. The server normalises it away in `MemberPreferences.Look`
+ * before it can ever reach a browser, so a lookup miss here means something upstream stopped
+ * normalising — and answering `undefined` lets {@link presentationOf} report "not resolved" rather
+ * than painting a guess.
+ */
+const looksByValue: Readonly<Record<number, LookName>> = {
+    [Look.blueberry]: 'blueberry',
+    [Look.rose]: 'rose',
+    [Look.fjord]: 'fjord',
+    [Look.sand]: 'sand',
 };
 
 /**
@@ -77,6 +102,12 @@ export const presentationOf = (
         reduceMotion: preferences.motion === MotionPreference.reduced,
         celebration: tier,
         lowStimulus: preferences.palette === Palette.lowStimulus,
+        // ⚠ Falls back rather than refusing, unlike the tier above. The tier is the probe for "has
+        // this record answered at all", so an unrecognised one has to mean "not yet"; by the time we
+        // are here that question is settled, and a look this build does not know about — a record
+        // written by a newer build, on a device that has not reloaded — should paint the base accent
+        // rather than take the whole presentation down with it.
+        look: looksByValue[preferences.look] ?? 'blueberry',
     };
 };
 
@@ -191,6 +222,43 @@ export const withSensoryChoice = (
 };
 
 /**
+ * Every look, in the order the picker draws them.
+ *
+ * ⚠ **All four, always, for everybody, from the first day.** None is earned, none expires, none is
+ * seasonal, and none is visible-but-locked. A locked look a child can see and cannot have is a
+ * visible ranking — see the remarks on the `Look` enum, and `for_Look/` in the backend, which fails
+ * the build if the type ever reaches the progression or rewards machinery.
+ *
+ * Blåbær first because it is the app as it already is, and the rest by nothing more meaningful than
+ * how they sit beside each other. There is deliberately no "recommended" and no ordering that could
+ * be read as one being the proper choice.
+ */
+export const lookChoices: readonly LookName[] = ['blueberry', 'rose', 'fjord', 'sand'];
+
+const valuesByLook: Readonly<Record<LookName, Look>> = {
+    blueberry: Look.blueberry,
+    rose: Look.rose,
+    fjord: Look.fjord,
+    sand: Look.sand,
+};
+
+/**
+ * The whole record, with the look changed.
+ *
+ * Spreads `current` for the same reason {@link withSensoryChoice} does: `Set` replaces every
+ * dimension at once and is deliberately not a delta, so a member changing her colours would otherwise
+ * silently lose her board cap, her board order and her streak choice.
+ *
+ * @param current The settings in force.
+ * @param look What the member tapped.
+ * @returns Every dimension, ready to send.
+ */
+export const withLook = (current: PreferencesLike, look: LookName): PreferencesLike => ({
+    ...current,
+    look: valuesByLook[look],
+});
+
+/**
  * A presentation packed small enough to keep beside the member id.
  *
  * Three words rather than the record itself: what is stored is a cache of an answer the server owns,
@@ -210,6 +278,7 @@ export const packPresentation = (presentation: MemberPresentation): CachedPresen
         presentation.celebration,
         presentation.reduceMotion ? 'reduced' : 'fromSystem',
         presentation.lowStimulus ? 'lowStimulus' : 'standard',
+        presentation.look,
     ].join('|');
 
 /**
@@ -227,7 +296,7 @@ export const packPresentation = (presentation: MemberPresentation): CachedPresen
 export const unpackPresentation = (
     packed: string | undefined
 ): MemberPresentation | undefined => {
-    const [celebration, motion, palette] = (packed ?? '').split('|');
+    const [celebration, motion, palette, look] = (packed ?? '').split('|');
 
     if (celebration !== 'full' && celebration !== 'quiet' && celebration !== 'still') {
         return undefined;
@@ -235,9 +304,20 @@ export const unpackPresentation = (
     if (motion !== 'fromSystem' && motion !== 'reduced') return undefined;
     if (palette !== 'standard' && palette !== 'lowStimulus') return undefined;
 
+    // ⚠ A three-word entry written by the build before looks existed is REFUSED rather than defaulted,
+    // which is the rule this whole function follows: anything unrecognised means "we do not know yet",
+    // never "here is a guess". Defaulting to Blåbær here would paint the wrong accent on the first
+    // frame after an upgrade for every member who had chosen one — and it would look exactly like an
+    // answer, so nothing downstream could tell it from the real one. The query lands a moment later
+    // and paints correctly; the cost of refusing is one flash, once, per member per device.
+    if (look !== 'blueberry' && look !== 'rose' && look !== 'fjord' && look !== 'sand') {
+        return undefined;
+    }
+
     return {
         celebration,
         reduceMotion: motion === 'reduced',
         lowStimulus: palette === 'lowStimulus',
+        look,
     };
 };

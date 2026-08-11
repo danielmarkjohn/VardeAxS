@@ -24,6 +24,9 @@ const household = {
         penguin: 'Penguin',
         dragon: 'Dragon',
         unicorn: 'Unicorn',
+        crown: 'Crown',
+        fairy: 'Fairy',
+        horse: 'Horse',
         astronaut: 'Astronaut',
         robot: 'Robot',
     },
@@ -273,6 +276,37 @@ const household = {
          * person: there is no "sensitive", no "calm mode", nothing that labels the member on a
          * screen in a shared kitchen where they do not choose who reads it.
          */
+        /**
+         * The look picker — its own card, above the sensory group.
+         *
+         * ⚠ **Every name is a thing in the world that is that colour, and never a person, an age or
+         * a taste.** That is the same rule `memberColors.ts` already follows with `sky`, `grass`,
+         * `berry` and `plum`, and it is load-bearing here rather than decorative: the request this
+         * feature answers was "pink, princesses and all things girly", and the temptation is to call
+         * the pink one «Prinsesse».
+         *
+         * A colour name ages with the member who picks it. A stereotype is something she would
+         * outgrow publicly, on a screen in the kitchen, in front of her family — and the day she
+         * stopped choosing it, the app would have recorded a small statement about growing out of
+         * something. «Rose» is a rose at seven and at fourteen. The same reasoning is why there are
+         * four rather than two: with two, the second one is *marked*, and a household of four ends
+         * up with "the normal look and the girl look".
+         *
+         * The princesses are served by the avatars — `crown`, `fairy`, `horse`, beside the `unicorn`
+         * and `dragon` that were always there — which is the literal answer to what was asked for.
+         */
+        look: {
+            heading: 'My colours',
+            /** First person, and an invitation rather than a setting. It is the cheerful one. */
+            hint: 'I can choose which colours my app is drawn in.',
+            /** The accessible name for the group of swatches. */
+            label: 'Choose your colours',
+            blueberry: 'Blueberry',
+            rose: 'Rose',
+            fjord: 'Fjord',
+            sand: 'Sand',
+        },
+
         sensory: {
             heading: 'How this looks and moves',
             /** First person, like the rest of the panel. An offer, not a prompt. */

@@ -78,6 +78,7 @@ public abstract class a_member_with_something_to_show : Specification
             CelebrationLevel.Quiet,
             MotionPreference.FromSystem,
             Palette.Standard,
+            Look.Blueberry,
             TimeDisplay.Anchor,
             StepVisibility.OnTap,
             BoardCap.Default,

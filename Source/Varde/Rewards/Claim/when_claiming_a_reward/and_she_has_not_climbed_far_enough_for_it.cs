@@ -40,6 +40,7 @@ public class and_she_has_not_climbed_far_enough_for_it : given.a_child_spending_
                 CelebrationLevel.Quiet,
                 MotionPreference.FromSystem,
                 Palette.Standard,
+                Look.Blueberry,
                 TimeDisplay.Anchor,
                 StepVisibility.OnTap,
                 BoardCap.Default,

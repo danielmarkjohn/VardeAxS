@@ -45,6 +45,14 @@ const avatarKeys = [
     'penguin',
     'dragon',
     'unicorn',
+    // The register the twelve were already half-serving. `unicorn` and `dragon` were here from the
+    // start, so the answer to "my daughter loves princesses" was never a colour ramp — a ramp gives
+    // nobody princesses. It is three files and three locale keys, and it touches no model and no CSS.
+    // NEURODIVERGENCE.md §3.10 puts this in the legitimate column in the project's own words: "the
+    // avatar is a horse because she likes horses" — the interest as medium rather than as lever.
+    'crown',
+    'fairy',
+    'horse',
     'astronaut',
     'robot',
 ] as const;

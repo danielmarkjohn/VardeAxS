@@ -20,6 +20,9 @@ export const preferences = (overrides: Partial<PreferencesLike> = {}): Preferenc
     celebration: 3,
     motion: 2,
     palette: 2,
+    // Sand rather than the Blåbær default, per the rule above: a builder holding the default here
+    // would pass whether or not the look travelled back untouched through a sensory or game change.
+    look: 4,
     timeDisplay: 3,
     steps: 1,
     boardCap: 3,

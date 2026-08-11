@@ -429,7 +429,18 @@
   --home-border-subtle: #E6EAF6;
   --home-border-default: #D3DAEC;
   --home-border-strong: #AEB8D4;
-  --home-border-focus: #6353E6;
+  /*
+   * Points at the ramp rather than restating it. It was `#6353E6` — a literal copy of
+   * `--home-primary-500` — and so were `--home-level-fill` and the halo in `--home-shadow-pop`.
+   * Four places held one colour, which is a rule ("keep them in step") where a structure will do.
+   *
+   * ⚠ A `Look` is what makes that fatal rather than untidy: section 8 repaints the ramp, so a
+   * literal here would leave a rose app with a blueberry focus ring and a blueberry level badge —
+   * the app half-repainted, on the two elements that say "you are here" and "this is you".
+   * `--home-ring-focus` already `color-mix`es from `--home-primary-500` and followed for free, which
+   * is what the other three now do too.
+   */
+  --home-border-focus: var(--home-primary-500);
 
   /* ── Primary accent: blueberry. Interactive chrome, focus, primary actions.
    * Chosen because it sits far from every member hue and from all four status
@@ -503,7 +514,9 @@
   --home-xp-edge: #7A4A00;
   --home-xp-ink: #8A5200;
 
-  --home-level-fill: #6353E6;
+  /* The ramp, not a copy of it — see `--home-border-focus` above. The ring stays the XP gold on
+   * purpose: the gradient is the one thing a look may never repaint. */
+  --home-level-fill: var(--home-primary-500);
   --home-level-ring: #FFC93D;
   --home-level-on: #FFFFFF;
 
@@ -564,7 +577,9 @@
   --home-shadow-lg: 0 10px 26px rgba(27, 33, 56, 0.11), 0 3px 8px rgba(27, 33, 56, 0.06);
   --home-shadow-xl: 0 24px 56px rgba(27, 33, 56, 0.16), 0 8px 18px rgba(27, 33, 56, 0.08);
   --home-shadow-card: 0 2px 0 0 rgba(27, 33, 56, 0.06), 0 6px 16px rgba(27, 33, 56, 0.08);
-  --home-shadow-pop: 0 0 0 6px rgba(99, 83, 230, 0.14), 0 12px 30px rgba(27, 33, 56, 0.14);
+  /* The 6px halo was `rgba(99, 83, 230, 0.14)`, which is `--home-primary-500` written out by hand. */
+  --home-shadow-pop: 0 0 0 6px color-mix(in srgb, var(--home-primary-500) 14%, transparent),
+    0 12px 30px rgba(27, 33, 56, 0.14);
   --home-shadow-inset: inset 0 2px 4px rgba(27, 33, 56, 0.08);
 
   /* ── Focus ring — 4 px, high contrast, never removed. Deliberately larger
@@ -610,7 +625,9 @@
   --home-border-subtle: #242A40;
   --home-border-default: #39415E;
   --home-border-strong: #596284;
-  --home-border-focus: #A497F6;
+  /* Tier 600 rather than 500: the ramp inverts on dark, so 600 is the readable bright tier here.
+   * It was `#A497F6`, which is exactly what `--home-primary-600` already resolves to. */
+  --home-border-focus: var(--home-primary-600);
 
   /* Ramp inverts: the low tiers become translucent washes usable as fills on
    * dark, the high tiers become the readable text tiers. */
@@ -664,7 +681,7 @@
   --home-xp-edge: #86764B;
   --home-xp-ink: #FFD35C;
 
-  --home-level-fill: #8271EF;
+  --home-level-fill: var(--home-primary-500);
   --home-level-ring: #FFD35C;
   --home-level-on: #14103A;
 
@@ -726,7 +743,8 @@
   --home-shadow-lg: 0 10px 26px rgba(0, 0, 0, 0.54), 0 3px 8px rgba(0, 0, 0, 0.30);
   --home-shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.62), 0 8px 18px rgba(0, 0, 0, 0.36);
   --home-shadow-card: 0 2px 0 0 rgba(0, 0, 0, 0.30), 0 6px 16px rgba(0, 0, 0, 0.40);
-  --home-shadow-pop: 0 0 0 6px rgba(164, 151, 246, 0.20), 0 12px 30px rgba(0, 0, 0, 0.55);
+  --home-shadow-pop: 0 0 0 6px color-mix(in srgb, var(--home-primary-600) 20%, transparent),
+    0 12px 30px rgba(0, 0, 0, 0.55);
   --home-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.40);
 
   --home-ring-focus: 0 0 0 4px color-mix(in srgb, var(--home-primary-600) 42%, transparent);
@@ -972,7 +990,7 @@ html[data-celebration='still'] .home-celebrate-fill {
  * the widgets Varde draws itself are the ones a child sees.
  */
 @supports (color: oklch(from white l c h)) {
-  html[data-palette='lowStimulus'] {
+  [data-palette='lowStimulus'] {
     /* One number for the whole palette. Low enough that a saturated fill stops
      * shouting, high enough that the four status tones and the eight member
      * hues stay tellable apart — they are still redundant with an icon and a
@@ -1043,4 +1061,260 @@ html[data-celebration='still'] .home-celebrate-fill {
     --home-primary-800-lowered: oklch(from var(--home-primary-800) l calc(c * var(--home-low-chroma)) h);
     --home-primary-900-lowered: oklch(from var(--home-primary-900) l calc(c * var(--home-low-chroma)) h);
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 8. Looks — which colours the app is drawn in.
+ *
+ * `data-look` on <html>, written by `applyLook` in `useTheme.ts` from the signed-in member's own
+ * `MemberPreferences`, or from the device's `localStorage` key when nobody is signed in.
+ *
+ * ── WHY THIS IS A SEPARATE AXIS FROM `data-palette` ─────────────────────────
+ *
+ * `Palette` is a CHROMA axis: its job is to turn stimulus DOWN. A look says WHICH colours; the
+ * palette says HOW MUCH of them. Fusing them would mean a member cannot have calm and pink at the
+ * same time — a child who needs low stimulus would be offered a choice between her sensory need and
+ * her taste. They compose with no new mechanism: a look redefines the RAW `--home-*` tokens, and
+ * section 7 derives `--home-*-lowered` FROM those, so the quiet palette quiets whatever the look
+ * chose. Nothing here has to know section 7 exists.
+ *
+ * ── ⚠ EVERY LOOK SELECTOR NAMES `data-theme`, AND THIS IS STRUCTURAL ────────
+ *
+ * A look block naming only `data-look` is (0,1,0) — the same weight as `[data-theme='dark']` — and
+ * wins on document order, because it is later in the file. So it OUTRANKS the entire dark theme and
+ * paints its light canvas underneath dark's light text. Measured with a deliberately broken block:
+ * 47 gated contrast pairs collapse, and `--home-text-primary` on `--home-canvas` comes out at
+ * 1.00:1 against 16.85:1 for the same pair with no look.
+ *
+ * Naming both attributes makes a missing dark block fail SAFE — the selector simply does not match
+ * and the base dark palette answers. The rule is not "remember to write a dark block"; it is "a look
+ * selector that omits `data-theme` matches nothing you wanted". `scripts/measure-contrast.mjs` fails
+ * the build on any selector here that omits it, so this is enforced rather than remembered.
+ *
+ * ── WHY THESE SELECTORS DO NOT SAY `html` ───────────────────────────────────
+ *
+ * They did, and dropping it is what lets `LookPicker` paint each swatch in the look it offers. The
+ * tokens a look defines exist only inside its own block, so a swatch has no way to reach them from
+ * outside — and the alternative was a second, hand-copied set of preview colours, which is a second
+ * thing to keep in contrast-check and the first pair of values anybody would let drift. Now the
+ * swatch simply carries `data-look`, `data-theme` and `data-palette` itself, and is painted by the
+ * same tokens that will paint the app when it is tapped. A swatch cannot disagree with what choosing
+ * it does.
+ *
+ * Section 7's palette block lost its `html` for the same reason and needs it for the same case: the
+ * `-lowered` values are derived from the raw tokens by the block that declares them, so a swatch
+ * showing a low-stimulus member her options has to derive its own rather than inherit the root's.
+ *
+ * The specificity story is unchanged where it matters: (0,2,0) still beats both `:root` and
+ * `[data-theme='dark']` at (0,1,0). Nothing else in the app carries `data-look`.
+ *
+ * ── WHAT A LOOK MAY REDEFINE: FOURTEEN TOKENS, AND NOTHING ELSE ─────────────
+ *
+ *   the ten accent tiers · `--home-primary-on` · `--home-canvas` `--home-surface` `--home-subtle`
+ *
+ * Deliberately OUT, and each for a reason that costs somebody something if it is undone:
+ *   · The 4 status tones and the 8 member identity hues. They are Okabe–Ito derived so they stay
+ *     distinguishable under three kinds of colour blindness, and "remove all colour and the board
+ *     still parses" is the test they exist to pass. A look that repaints them trades one member's
+ *     taste against another member's ability to read the board.
+ *   · The XP gradient. It is the only gradient in the app, and that exclusivity is what makes the
+ *     bar findable on a busy board.
+ *   · Text, borders, shadows and `--home-muted` — this is where the contrast floor lives. Holding
+ *     the ink fixed is what keeps the pair matrix finite and every look measured against the same
+ *     text.
+ *   · Anything that is not a colour. No radius, no spacing, no type scale, no motion. The moment a
+ *     look can move a box, `Palette`'s promise — «Samme skjerm» — stops being true for the member
+ *     who changed her look.
+ *
+ * ── HOW THESE VALUES WERE PICKED ────────────────────────────────────────────
+ *
+ * Every ramp holds BLUEBERRY'S OKLCH LIGHTNESS, tier for tier, and moves only hue and chroma. That
+ * is the whole safety argument: relative luminance tracks lightness, so a look inherits the default's
+ * contrast behaviour instead of having to re-earn it. The same for the three paper tokens. Chroma is
+ * clamped into sRGB by binary search, which is why Fjord's tiers are less saturated than Rose's —
+ * cyan has less room at these lightnesses than pink does.
+ *
+ * Hue was chosen from the gaps in a map of the thirteen hues the app already spends on member
+ * identity and status. Measured separation from the nearest of those thirteen:
+ *
+ *     Blåbær  H=282   nearest `locked`   11.0°   ← the DEFAULT is the tightest of the four
+ *     Rose    H=  6   nearest `berry`    19.7°
+ *     Fjord   H=200   nearest `grass`    34.5°
+ *     Sand    H= 62   nearest `flame`    14.5°
+ *
+ * ⚠ Separation is a function of hue AND chroma, which is what makes the table above safe rather than
+ * alarming: `locked` sits 11° from the default accent and confuses nobody, because its chroma is a
+ * fifth of the accent's. Sand is the same trade deliberately — a warm near-neutral at 38% chroma, so
+ * it needs no hue room. And there is room for roughly three more accents at safe separation, not for
+ * ten and not for a colour wheel: that is the measured argument for a closed set, and the reason
+ * there is no colour picker.
+ *
+ * ── ⚠ BLÅBÆR HAS A BLOCK, AND IT DID NOT UNTIL A SCREENSHOT SAID OTHERWISE ──
+ *
+ * It was left out deliberately: Blåbær IS the base, sections 3 and 4 already define it, and a second
+ * copy is a second thing that can drift. `data-look='blueberry'` simply matched nothing and the
+ * ordinary tokens answered. Every gate passed — the contrast matrix measured it as the no-look
+ * baseline and agreed with itself perfectly.
+ *
+ * **It was wrong, and only running the app showed it.** `LookPicker` paints each swatch by putting
+ * `data-look` on the swatch itself, so a swatch for a look with no block inherits whatever `<html>`
+ * is wearing. Photographed on `/progress` with Rose active: the *Blueberry* swatch was pink — the one
+ * control in the app whose entire job is to show you a colour, showing the wrong one, and showing it
+ * most confusingly to somebody who had already changed her mind and wanted to go back.
+ *
+ * So the fourteen tokens are restated below, and the duplication is answered by a gate rather than by
+ * care: `measure-contrast.mjs` resolves all fourteen under `data-look='blueberry'` and under no look
+ * at all, in both themes, and fails if any pair disagrees. Two definitions that cannot drift are a
+ * different thing from two that must be kept in step by hand.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Blåbær ── The app as it has always been. Restated so a swatch can show it; held identical to
+ * sections 3 and 4 by `measure-contrast.mjs`, which fails on any disagreement. */
+[data-look='blueberry'][data-theme='light'] {
+  --home-primary-50: #F1EFFE;
+  --home-primary-100: #E3DFFC;
+  --home-primary-200: #C7BFFA;
+  --home-primary-300: #A497F6;
+  --home-primary-400: #8271EF;
+  --home-primary-500: #6353E6;
+  --home-primary-600: #4E3ED0;
+  --home-primary-700: #3E30A9;
+  --home-primary-800: #322785;
+  --home-primary-900: #241C61;
+  --home-primary-on: #FFFFFF;
+
+  --home-canvas: #F8F5EF;
+  --home-surface: #FFFFFF;
+  --home-subtle: #F2EEE6;
+}
+
+[data-look='blueberry'][data-theme='dark'] {
+  --home-primary-50: rgba(132, 116, 246, 0.10);
+  --home-primary-100: rgba(132, 116, 246, 0.16);
+  --home-primary-200: rgba(132, 116, 246, 0.26);
+  --home-primary-300: rgba(132, 116, 246, 0.38);
+  --home-primary-400: #6353E6;
+  --home-primary-500: #8271EF;
+  --home-primary-600: #A497F6;
+  --home-primary-700: #BEB4F9;
+  --home-primary-800: #D6D0FB;
+  --home-primary-900: #ECE8FE;
+  --home-primary-on: #14103A;
+
+  --home-canvas: #10131F;
+  --home-surface: #1A1F31;
+  --home-subtle: #232941;
+}
+
+/* ── Rose ── H ≈ 6. The pink. Sits in the widest free arc in the hue map, 346°→38°. */
+[data-look='rose'][data-theme='light'] {
+  --home-primary-50: #FEECEF;
+  --home-primary-100: #FCD9DF;
+  --home-primary-200: #F7B2BF;
+  --home-primary-300: #ED8099;
+  --home-primary-400: #DD4C77;
+  --home-primary-500: #CB0F5D;
+  --home-primary-600: #AD004C;
+  --home-primary-700: #8C003C;
+  --home-primary-800: #71002F;
+  --home-primary-900: #540021;
+  --home-primary-on: #FFFFFF;
+
+  --home-canvas: #FFF1F4;
+  --home-surface: #FFFCFD;
+  --home-subtle: #FFE8EC;
+}
+
+[data-look='rose'][data-theme='dark'] {
+  --home-primary-50: rgba(227, 77, 122, 0.10);
+  --home-primary-100: rgba(227, 77, 122, 0.16);
+  --home-primary-200: rgba(227, 77, 122, 0.26);
+  --home-primary-300: rgba(227, 77, 122, 0.38);
+  --home-primary-400: #CB0F5D;
+  --home-primary-500: #DD4C77;
+  --home-primary-600: #ED8099;
+  --home-primary-700: #F5A4B5;
+  --home-primary-800: #FAC7D0;
+  --home-primary-900: #FEE4E8;
+  --home-primary-on: #320213;
+
+  --home-canvas: #1E0F12;
+  --home-surface: #2F191D;
+  --home-subtle: #3E2127;
+}
+
+/* ── Fjord ── H ≈ 200. The widest genuinely free gap in the hue map, 165°→236°. */
+[data-look='fjord'][data-theme='light'] {
+  --home-primary-50: #E2F6F6;
+  --home-primary-100: #C6ECED;
+  --home-primary-200: #84D8DD;
+  --home-primary-300: #00BDC5;
+  --home-primary-400: #009BA1;
+  --home-primary-500: #008086;
+  --home-primary-600: #006B6F;
+  --home-primary-700: #005559;
+  --home-primary-800: #004447;
+  --home-primary-900: #003134;
+  --home-primary-on: #FFFFFF;
+
+  --home-canvas: #EBF9F9;
+  --home-surface: #FAFEFF;
+  --home-subtle: #DDF4F5;
+}
+
+[data-look='fjord'][data-theme='dark'] {
+  --home-primary-50: rgba(0, 159, 165, 0.10);
+  --home-primary-100: rgba(0, 159, 165, 0.16);
+  --home-primary-200: rgba(0, 159, 165, 0.26);
+  --home-primary-300: rgba(0, 159, 165, 0.38);
+  --home-primary-400: #008086;
+  --home-primary-500: #009BA1;
+  --home-primary-600: #00BDC5;
+  --home-primary-700: #69D2D7;
+  --home-primary-800: #A9E3E6;
+  --home-primary-900: #D5F2F3;
+  --home-primary-on: #001D1F;
+
+  --home-canvas: #071718;
+  --home-surface: #0C2426;
+  --home-subtle: #0E3032;
+}
+
+/* ── Sand ── H ≈ 62 at 38% chroma. A warm near-neutral: it needs no hue room, because separation is
+ * a function of chroma too. The `locked` tone is the precedent — 11° from the accent, and nobody has
+ * ever confused them. */
+[data-look='sand'][data-theme='light'] {
+  --home-primary-50: #F5F0EC;
+  --home-primary-100: #EBE1D9;
+  --home-primary-200: #D7C4B4;
+  --home-primary-300: #BFA086;
+  --home-primary-400: #A77F5C;
+  --home-primary-500: #92653C;
+  --home-primary-600: #7E5229;
+  --home-primary-700: #65411F;
+  --home-primary-800: #503419;
+  --home-primary-900: #3A2512;
+  --home-primary-on: #FFFFFF;
+
+  --home-canvas: #FCF4ED;
+  --home-surface: #FFFDFB;
+  --home-subtle: #F9ECE1;
+}
+
+[data-look='sand'][data-theme='dark'] {
+  --home-primary-50: rgba(171, 130, 94, 0.10);
+  --home-primary-100: rgba(171, 130, 94, 0.16);
+  --home-primary-200: rgba(171, 130, 94, 0.26);
+  --home-primary-300: rgba(171, 130, 94, 0.38);
+  --home-primary-400: #92653C;
+  --home-primary-500: #A77F5C;
+  --home-primary-600: #BFA086;
+  --home-primary-700: #D1BAA7;
+  --home-primary-800: #E2D3C8;
+  --home-primary-900: #F1EAE4;
+  --home-primary-on: #221509;
+
+  --home-canvas: #1A120B;
+  --home-surface: #291D13;
+  --home-subtle: #372718;
 }

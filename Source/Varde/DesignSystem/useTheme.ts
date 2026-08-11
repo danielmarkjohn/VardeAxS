@@ -256,6 +256,67 @@ export const applyPalette = (lowStimulus: boolean): void =>
     setOrRemove('data-palette', lowStimulus ? 'lowStimulus' : undefined);
 
 /**
+ * Which colours the app is drawn in, as `tokens.css` section 8 spells it.
+ *
+ * A string rather than the generated numeric `Look`, for the same reason {@link CelebrationTier} is:
+ * what leaves this layer is an HTML attribute value, and the mapping happens once so no component
+ * ever compares an integer. `Household/Members/Preferences/memberPresentationState.ts` owns the
+ * translation from the enum.
+ */
+export type LookName = 'blueberry' | 'rose' | 'fjord' | 'sand';
+
+const LOOK_STORAGE_KEY = 'home-look';
+
+const isLookName = (value: unknown): value is LookName =>
+    value === 'blueberry' || value === 'rose' || value === 'fjord' || value === 'sand';
+
+/**
+ * The look this device was left on, or `'blueberry'` where nobody has chosen.
+ *
+ * ⚠ **A device-scoped look exists because of who is actually looking at the wall.** The kiosk idle
+ * sign-out is 90 seconds, so the surface on the kitchen wall for roughly sixteen hours a day is the
+ * member picker, signed out — and `MemberPresentationProvider` mounts inside `SignedIn`, so no
+ * per-member setting can ever reach it. Without this, the screen the household looks at most would be
+ * the one screen nobody can make theirs.
+ *
+ * ⚠ **This is not the shared-speaker problem D19 refused.** A speaker has no audience control and its
+ * output reaches a sibling in the next room. A look is visible, instantly reversible, addressed to
+ * whoever is standing in front of it, and carries no comparison — exactly like light/dark and surface
+ * size, which are already set by whoever last touched the gear.
+ *
+ * @returns The stored device look, falling back to the base accent.
+ */
+export const getStoredDeviceLook = (): LookName => {
+    if (!canUseDom()) return 'blueberry';
+    try {
+        const stored = window.localStorage.getItem(LOOK_STORAGE_KEY);
+        return isLookName(stored) ? stored : 'blueberry';
+    } catch {
+        return 'blueberry';
+    }
+};
+
+/**
+ * Paints a look.
+ *
+ * ⚠ **One writer, one resolver, and the fallback is resolved INSIDE this function on purpose.** The
+ * note at the top of this module says a second place that writes attributes onto `<html>` is how two
+ * of them come to disagree; the same is true of a second place that decides what to write when there
+ * is nothing to write. Both callers — the boot sequence below, and
+ * `MemberPresentationProvider` — hand this whatever they have and let it decide, so
+ * `applyLook(undefined)` means *"nobody in particular is looking at this screen"* rather than
+ * *"remove the colours"*.
+ *
+ * That is what makes sign-out correct without anything remembering to handle sign-out: the provider
+ * un-mounts, calls this with nothing, and the wall goes back to being the household's device rather
+ * than wearing whoever used it last for the next sixteen hours, invisibly.
+ *
+ * @param look The signed-in member's look, or nothing to fall back to the device's own.
+ */
+export const applyLook = (look?: LookName): void =>
+    setOrRemove('data-look', look ?? getStoredDeviceLook());
+
+/**
  * Applies the persisted (or system) theme and surface mode before React's first
  * render, so nothing ever paints in the wrong palette and then corrects itself.
  * Called at module load — importing this module is what boots the theme.
@@ -265,6 +326,10 @@ const bootstrap = (): void => {
     applyTheme(resolveTheme(getStoredThemePreference()));
     applySurfaceMode(getStoredSurfaceMode());
     applyAmbientState('awake');
+
+    // Before the first paint, like the theme and for the same reason: the member picker is what the
+    // wall shows most of the day and it is drawn long before anybody signs in.
+    applyLook(undefined);
 };
 
 bootstrap();
@@ -350,6 +415,46 @@ export const useSurfaceMode = (): UseSurfaceModeResult => {
     }, []);
 
     return { surface, setSurface };
+};
+
+/** What {@link useDeviceLook} hands back. */
+export interface UseDeviceLookResult {
+    /** The look this device is set to. */
+    look: LookName;
+    /** Change the device's look. Persisted, like the theme and the surface mode. */
+    setLook: (look: LookName) => void;
+}
+
+/**
+ * The device's own look, for the gear panel.
+ *
+ * Persisted rather than derived from anything, and deliberately not recorded anywhere the household
+ * can audit: there is no event, no stream and no note of who chose it — exactly like `data-theme` and
+ * `data-surface`. A look nobody can be held to is the only kind that costs nothing to change.
+ *
+ * ⚠ This only paints while nobody is signed in. `MemberPresentationProvider` overrides it with the
+ * signed-in member's own look and hands control back on sign-out, which is what
+ * {@link applyLook}'s fallback is for.
+ */
+export const useDeviceLook = (): UseDeviceLookResult => {
+    const [look, setLookState] = useState<LookName>(getStoredDeviceLook);
+
+    useEffect(() => {
+        applyLook(look);
+    }, [look]);
+
+    const setLook = useCallback((next: LookName) => {
+        if (canUseDom()) {
+            try {
+                window.localStorage.setItem(LOOK_STORAGE_KEY, next);
+            } catch {
+                // A forbidden store costs the look on the next boot, which is not worth failing on.
+            }
+        }
+        setLookState(next);
+    }, []);
+
+    return { look, setLook };
 };
 
 /** Options for {@link useAmbientState}. */
