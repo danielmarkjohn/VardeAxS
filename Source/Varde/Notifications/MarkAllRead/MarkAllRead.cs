@@ -21,7 +21,6 @@ public record MarkAllRead(MemberId MemberId)
     /// Reads how far the member's inbox currently reaches.
     /// </summary>
     /// <param name="readModels">Reads the composed inbox.</param>
-    /// <param name="session">Who is making the request, which the composition demands before it will answer.</param>
     /// <returns>The newest notice the member can currently see, or nothing when the inbox is empty.</returns>
     /// <remarks>
     /// A watermark rather than one receipt per notice, and reading it here rather than inventing it
@@ -35,16 +34,18 @@ public record MarkAllRead(MemberId MemberId)
     /// that is unread has not been seen and must not be swept up.
     /// </para>
     /// <para>
-    /// <see cref="MemberInbox.ForMember"/> refuses a caller who is neither the member nor a parent, so
-    /// the session has to be carried here too. It can never refuse on this path —
-    /// <see cref="MarkAllReadValidator"/> states the same disjunction and runs first — and that is the
-    /// point: the read side now asks the same question the write side does, in the same words, so the
-    /// two cannot drift into disagreeing about whose inbox this is.
+    /// ⚠️ <b>No session is carried into the composition, and that is a change rather than an oversight.</b>
+    /// <see cref="MemberInbox.ForMember"/> used to refuse a caller who was neither the member nor a
+    /// parent, so this method forwarded the session; the ownership rule now lives in a
+    /// <c>QueryValidator</c> on the published route instead, which is a guard on the HTTP boundary and
+    /// not on the C# method. Nothing is lost here: <see cref="MarkAllReadValidator"/> states the same
+    /// disjunction, runs first, and is the rule that was actually deciding this path all along — the
+    /// forwarded session could never refuse on it, as the old remarks said in as many words.
     /// </para>
     /// </remarks>
-    public async Task<NotificationId> Provide(IReadModels readModels, IMemberSession session)
+    public async Task<NotificationId> Provide(IReadModels readModels)
     {
-        var inbox = await MemberInbox.ForMember(MemberId, readModels, session);
+        var inbox = await MemberInbox.ForMember(MemberId, readModels);
         return inbox.Unread.FirstOrDefault()?.Id ?? NotificationId.NotSet;
     }
 

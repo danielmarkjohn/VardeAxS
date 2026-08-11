@@ -4,17 +4,20 @@ using Varde.Notifications.given;
 using Varde.Progression;
 using Varde.Rewards;
 
-namespace Varde.Notifications.Inbox.for_MemberInbox.when_asking_for_an_inbox_that_is_not_your_own;
+namespace Varde.Notifications.Inbox.for_MemberInbox.when_reading_a_members_inbox;
 
-// The helping shape, and the reason the rule is a disjunction rather than "own inbox only". A parent
-// sitting beside a seven-year-old goes through what she was told with her; refusing that would push
-// the household back to handing the tablet over, which is the thing the signed-in session exists to
-// make unnecessary.
+// The inbox is composed for the member it belongs to, not for whoever asked. Reading the audience
+// from the asker instead would quietly turn "her inbox" into "what I would have been told about her",
+// which is a different screen wearing the same name — and it is the change somebody makes while
+// trying to make a parent's view of a child's inbox feel more like their own.
 //
-// The inbox is composed for the member it belongs to, not for whoever asked, so a parent sees exactly
-// what the child sees. Reading the audience from the asker instead would quietly turn "her inbox" into
-// "what I would have been told about her", which is a different screen wearing the same name.
-public class and_a_parent_may_read_a_childs : Specification
+// ⚠️ This spec used to sit under when_asking_for_an_inbox_that_is_not_your_own and was named
+// and_a_parent_may_read_a_childs, because the ownership rule lived in this method's body and the spec
+// drove it with a parent's session. The rule now lives in MemberInboxForMemberValidator and is
+// specified there, against the published route it actually guards. The folder was renamed rather than
+// left alone on purpose: a spec folder naming a rule it no longer exercises reads as coverage that is
+// not there, which is the more expensive of the two mistakes.
+public class and_it_is_composed_for_the_member_it_belongs_to : Specification
 {
     readonly MemberId _emily = MemberId.New();
     readonly MemberId _mum = MemberId.New();
@@ -43,17 +46,14 @@ public class and_a_parent_may_read_a_childs : Specification
                     ]));
 
     async Task Because() =>
-        _inbox = await MemberInbox.ForMember(
-            _emily,
-            _household.Reading,
-            new FakeMemberSession(_mum, MemberRole.Parent));
+        _inbox = await MemberInbox.ForMember(_emily, _household.Reading);
 
     [Fact] void should_hand_over_the_childs_inbox() => Assert.Single(_inbox.Unread);
 
     [Fact] void should_show_the_settlement_she_was_told_about() =>
         Assert.Equal(NotificationKind.RewardSettled, _inbox.Unread.First().Kind);
 
-    [Fact] void should_answer_with_the_childs_id_rather_than_the_parents() =>
+    [Fact] void should_answer_with_the_childs_own_id() =>
         Assert.Equal(_emily, _inbox.MemberId);
 }
 #endif

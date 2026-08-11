@@ -79,28 +79,33 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
     /// </summary>
     /// <param name="memberId">The member whose digest to build.</param>
     /// <param name="readModels">Reads everything the composition needs.</param>
-    /// <param name="session">Who is asking, handed straight to the composition that decides.</param>
     /// <returns>The member's unread notices, grouped.</returns>
-    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
-    /// Own digest, or a parent reading a child's — the rule is not restated here, it is inherited.
-    /// <see cref="MemberInbox.ForMember"/> is the one place the lines are assembled and the one place
-    /// the session is checked, so this query is guarded by the same act that composes it. That was
-    /// worth getting right rather than copying: this is the query the inbox screen actually calls, so
-    /// for as long as the inbox read a member id it was handed, <b>this</b> was the route a sibling
-    /// would have walked.
+    /// Own digest, or a parent reading a child's. <b>This is the query the inbox screen actually
+    /// calls</b>, so for as long as the inbox read a member id it was handed, <b>this</b> was the route
+    /// a sibling would have walked — which is why it gets a guard of its own rather than a borrowed
+    /// one.
+    /// <para>
+    /// ⚠️ <b>The rule used to be inherited rather than stated, and that stopped working when it moved.</b>
+    /// <see cref="MemberInbox.ForMember"/> was the one place the lines are assembled and the one place
+    /// the session was checked, so this query was guarded by the same act that composed it — a genuinely
+    /// better shape, because a rule restated once per caller is one new caller away from being wrong.
+    /// A <c>QueryValidator</c> cannot inherit: Arc binds it by name to the arguments of one published
+    /// route. So the rule is now stated three times across this module, once per route, and
+    /// <see cref="NotificationDigestForMemberValidator"/> is this route's. The cost is real and is
+    /// accepted for what it buys — a refusal a seven-year-old's household can read. See that validator.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<NotificationDigest> ForMember(
         MemberId memberId,
-        IReadModels readModels,
-        IMemberSession session)
+        IReadModels readModels)
     {
         // Composed from exactly what the inbox returns rather than from a second query of its own.
         // Two screens that disagree about what is waiting is how a parent learns to trust neither —
         // and one screen enforcing a rule the other does not is the same disagreement about who may
         // look, which is worse because nothing renders it.
-        var inbox = await MemberInbox.ForMember(memberId, readModels, session);
+        var inbox = await MemberInbox.ForMember(memberId, readModels);
 
         return new NotificationDigest(
             memberId,
@@ -140,4 +145,39 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
             lines[0].Id,
             lines);
     }
+}
+
+/// <summary>
+/// The arguments <see cref="NotificationDigest.ForMember"/> is called with over HTTP.
+/// </summary>
+/// <param name="MemberId">The member whose digest was asked for.</param>
+/// <remarks>
+/// Named <c>{ReadModel}{Query}Parameters</c> because that is what Arc goes looking for, and a
+/// mismatch unwires the guard beside it in silence rather than failing the build — see
+/// <c>MemberInboxForMemberParameters</c> for the full mechanism.
+/// </remarks>
+public record NotificationDigestForMemberParameters(MemberId MemberId);
+
+/// <summary>
+/// Decides whether the caller may read the digest they asked for.
+/// </summary>
+/// <remarks>
+/// The same rule as the inbox's own validator, reusing its message rather than minting a second one —
+/// the digest <i>is</i> the inbox, grouped, so "whose notices are these" has one answer.
+/// <para>
+/// <b>This is the route that actually matters.</b> The inbox screen calls the digest, not the raw
+/// list, so a guard on <c>MemberInbox.ForMember</c> alone would have left the screen a sibling
+/// actually reaches wide open while the unused route was shut.
+/// </para>
+/// </remarks>
+public class NotificationDigestForMemberValidator : QueryValidator<NotificationDigestForMemberParameters>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NotificationDigestForMemberValidator"/> class.
+    /// </summary>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
+    public NotificationDigestForMemberValidator(IMemberSession session) =>
+        RuleFor(parameters => parameters.MemberId)
+            .Must(memberId => session.Is(memberId) || session.IsParent)
+            .WithMessage(_ => NotificationsMessages.Inbox_MustBeOwnInbox);
 }

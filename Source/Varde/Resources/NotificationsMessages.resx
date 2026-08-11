@@ -58,6 +58,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Inbox_MustBeOwnInbox" xml:space="preserve">
+    <value>Those notifications belong to somebody else</value>
+    <comment>MemberInboxForMemberValidator, UnreadNotificationsCountForMemberValidator and NotificationDigestForMemberValidator — the three queries that publish one member's notices. One key rather than three that happen to agree: it is one rule about one thing, and the digest and the badge are both composed from the inbox. Says whose the notices are rather than accusing the reader of trying something; a sibling who taps the wrong row is far likelier than a sibling who meant it. Carries no member id — the id the caller asked for is the caller's own input, and telling them back what they already sent proves nothing.</comment>
+  </data>
   <data name="MarkRead_MustBeOwnInbox" xml:space="preserve">
     <value>You can only mark your own notifications as read</value>
     <comment>MarkReadValidator — Notifications/MarkRead/MarkRead.cs.</comment>
@@ -71,8 +75,8 @@
     <comment>MarkAllReadValidator — Notifications/MarkAllRead/MarkAllRead.cs.</comment>
   </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
-    <value>You can only change your own notification settings</value>
-    <comment>SetValidator — Notifications/Preferences/Set/Set.cs.</comment>
+    <value>Those notification settings belong to somebody else</value>
+    <comment>SetValidator — Notifications/Preferences/Set/Set.cs — and MemberNotificationPreferencesForMemberValidator, which guards the read of the same settings with the same rule. Reworded from "You can only change your own notification settings" when the read side started sharing it: the old sentence named the write, so a refused *read* said "change". States whose the settings are rather than what the reader may not do, which is the same shape HouseholdMessages.Preferences_MustBeOwnPreferences settled on for the same reason.</comment>
   </data>
   <data name="Preferences_KindMustBeChosen" xml:space="preserve">
     <value>Say which kind of notification this is about</value>

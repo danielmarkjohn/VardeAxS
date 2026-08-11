@@ -58,6 +58,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Inbox_MustBeOwnInbox" xml:space="preserve">
+    <value>De varslene tilhører noen andre</value>
+    <comment>MemberInboxForMemberValidator, UnreadNotificationsCountForMemberValidator og NotificationDigestForMemberValidator. Én nøkkel for alle tre; se den engelske kommentaren for hele begrunnelsen.</comment>
+  </data>
   <data name="MarkRead_MustBeOwnInbox" xml:space="preserve">
     <value>Du kan bare krysse av dine egne varsler</value>
     <comment>MarkReadValidator — Notifications/MarkRead/MarkRead.cs.</comment>
@@ -71,8 +75,8 @@
     <comment>MarkAllReadValidator — Notifications/MarkAllRead/MarkAllRead.cs.</comment>
   </data>
   <data name="Preferences_MustBeOwnPreferences" xml:space="preserve">
-    <value>Du kan bare endre dine egne varselinnstillinger</value>
-    <comment>SetValidator — Notifications/Preferences/Set/Set.cs.</comment>
+    <value>De varselinnstillingene tilhører noen andre</value>
+    <comment>SetValidator — Notifications/Preferences/Set/Set.cs — og MemberNotificationPreferencesForMemberValidator. Omskrevet fra «Du kan bare endre dine egne varselinnstillinger» da lesesiden begynte å dele nøkkelen; se den engelske kommentaren for hele begrunnelsen.</comment>
   </data>
   <data name="Preferences_KindMustBeChosen" xml:space="preserve">
     <value>Si hvilken type varsel dette gjelder</value>
