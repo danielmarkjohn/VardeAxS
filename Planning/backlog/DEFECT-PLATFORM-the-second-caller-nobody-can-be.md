@@ -4,6 +4,97 @@
 needs two screens. Fourteen validators in this tree admit more than one, seven of them have a screen
 for exactly one — and the missing one is the *helping* caller every time.
 
+> ## ✅ Closed on 2026-08-11: the board half. Two of the seven rows.
+>
+> `Chores/Decline` and `Chores/Complete` now have a screen for their second caller —
+> **`/parent/helping/:memberId`**, reached by tapping a member on `/parent/family`. The audit's two
+> board rows are closed; the notifications three and the routines two are **not**, and the
+> recommendation on them is at the end of this file rather than in the tables above, which are left
+> exactly as the audit wrote them.
+>
+> **What was found that the audit could not see, because the audit ran nothing:**
+>
+> - **The backend was already finished.** Both validators, both messages, and **all four** guard
+>   specs existed at `20588e4` — `and_a_parent_clears_it_on_a_childs_behalf`,
+>   `and_a_sibling_tries_to_clear_someone_elses_board`,
+>   `and_a_parent_completes_it_on_a_childs_behalf`, `and_a_child_claims_a_chore_someone_else_did`.
+>   **No C# was written to close these rows.** The whole gap was one `.tsx` and a route.
+> - **All four were proved failable by mutation**, which nothing had done before: dropping
+>   `|| session.IsParent` from both validators turned exactly the two on-behalf specs red (5 facts);
+>   widening both rules to a tautology turned exactly the two sibling specs red (4 facts). Both
+>   restored by hand; `git diff` clean afterwards.
+> - **The sibling refusal was then driven live**, which is stronger than the specs and was the one
+>   thing the audit most wanted. Mamma added a Child called Sondre; signed in as Sondre,
+>   `/parent/helping/<emily>` drew the shell's refusal, and `POST /api/chores/decline` and
+>   `/api/chores/complete` naming Emily both answered **400 «Den oppgaven står på tavla til noen
+>   andre»** — the localized `Decline_MustBeOwnBoard` / `Complete_MustBeOwnChore`. ⚠️ **With a
+>   known-positive control**: the identical POST on Sondre's *own* board answered **200
+>   `isSuccess: true`**, so the refusals are the ownership rule rather than a broken session.
+> - ⚠️ **The first attempt at that test proved nothing and looked like it had.** It added the sibling
+>   with `role: 2`, which is **Parent**, not Child; and it tried to read Emily's id from
+>   `AllMembers`, which is `ISubject` — so `fetch` got the 202-with-an-empty-envelope this corpus
+>   warns about, `memberId` came out `undefined`, and both commands answered **400 "The value is
+>   required."** on `ChoreId`. Two refusals, both real, neither the rule under test. **Asserting on
+>   the message is what caught it.** `Board.ForMember` is an ordinary query and *can* be read by
+>   `fetch`; `AllMembers` cannot.
+> - **`Board.ForMember` needed no session guard, and adding one would have been wrong.** Its remarks
+>   say openly that anyone in the household may read anyone's board, and the run confirms it: Sondre
+>   read Emily's seven rows with a 200. Reading is shared by decision; **subtracting** is what the two
+>   validators gate. That is the correct seam, and it is why a sibling with a URL can look at a board
+>   and change nothing on it.
+>
+> **What the new screen is, in the terms `general.md` asks for.** Screen: `/parent/helping/:memberId`,
+> titled «Tavla til Emily i dag». Controls: «Ikke i dag» and «Gjort», one pair per card. Human: a
+> **Parent or Administrator**, on a phone or the wall tablet, on a day when the person whose board it
+> is cannot pick up a tablet. Walked in Norwegian, in Chrome: Pappa signed in → `/parent/family` →
+> tapped «Hjelp Emily i dag» → declined «Dekke bordet» → the card left the helping board → Emily
+> signed in on her own board and **the card was gone**.
+>
+> **D18's mechanical test, applied to the finished screen.** Numbers rendered: `44, 10, 25, 10, 20,
+> 5`. The five card figures are xp and kroner, which is what `ChoreCard` already prints for the child
+> herself — excluded by D18's own carve-out. `44` is `AppShell`'s unread-inbox badge on the Home
+> pill, which is shell chrome on all twelve parent screens and says nothing about Emily. **Numbers
+> contributed by the helping surface itself: zero.** `for_helpingBoardState/` pins it structurally,
+> and both halves were proved failable: planting `count: standing.length` on the board turned two
+> specs red, and a derived number on a card turned two more.
+>
+> **Two departures from "today's cards, exactly as she sees them", both deliberate, both arguable.**
+> The screen draws only the **due** band — no finished cards and no locked teasers. Neither can be
+> *reduced*, so neither control means anything on them, and a band that can only be read is the
+> monitoring surface arriving through the one door D18's controls-are-the-guard rule does not cover.
+> It also does not read her `BoardCap`: a cap is how much of her own day *she* wants to look at, a
+> helper clearing a board needs all of it, and reading another member's `Preferences.ForMember` would
+> exercise the very query this file grades 🟡 for stating a rule it does not enforce. **If the owner
+> wants the done band, it is one line — the reverse is not**, which is why it went in this way round.
+>
+> ### 🟠 Found while driving it: `/parent/family` collapsed every member's name to two pixels
+>
+> Older than this work and unrelated to it, but it lands squarely on the path D18 describes as
+> *"reached by tapping her"*. `FamilyView`'s grid was `sm:grid-cols-2 xl:grid-cols-3`, and `xl:` reads
+> the **viewport** while the grid sits in a container `PageShell variant='phone'` caps at `38rem`.
+> `phone` is the default surface, so an ordinary 1280 px laptop fired `xl:` and laid the cards out at
+> **192 px** each. Measured, five members, at four widths:
+>
+> | Viewport | Columns | Name width |
+> |---|---|---|
+> | 1280 | `192px 192px 192px` | **2 px**, every member |
+> | 1100 | `296px 296px` | 52–76 px |
+> | 900 | `296px 296px` | 52–76 px |
+> | 700 | `296px 296px` | 52–76 px |
+>
+> Two things follow, and both are now in the tree. The helping control carries the member's **name in
+> its visible label** rather than only in an `aria-label`, so it says whose day it opens whatever the
+> card above it manages to draw — and the visible and spoken names are then one string, which is what
+> voice control wants. And the third column is gone: `sm:grid-cols-2`, measured back to 296 px at
+> 1280.
+>
+> ⚠️ **That second half is the conservative fix, not the right one.** `desktop` (72rem) and `wall`
+> (100%) both have room for three cards and now draw two. The right fix is a **container query** —
+> Tailwind v4 supports them and **this repository uses them nowhere**, so introducing one is a
+> design-system decision rather than a bug fix, and it belongs to whoever owns `Components/`. The
+> same viewport-versus-container mismatch will be sitting in every other grid inside a `phone`
+> column; nobody has looked.
+
 Audited **2026-08-11** at commit **`5e9f8a3`**, against every `[Command]` and every static query
 method in `Source/Varde`. This is the sweep proposed as §8.3 of
 [`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md).
@@ -281,6 +372,54 @@ and the screen both exist. The notification three are the ones to take last: an 
 thing in this app to a record of what somebody has been told, and a parent-side view of it is
 adjacent to the refusal in `NEXT-WAVE.md:235-236` in a way the routine steps are not.
 
+## The five rows left open, and what I think about each
+
+Written on 2026-08-11 by the run that closed the board half. These are recommendations, not designs.
+
+**`Routines/CompleteStep` · `UndoStep` — build it, and it is the smaller job.** This is list one row 4
+and I agree with the audit's reading. A routine's steps were **authored by a parent** on
+`/parent/routineplans`, `Routines/Rehearsal` already reaches its second caller from that same screen,
+and ticking a step a parent wrote is not a claim about a child's day — it is bookkeeping on a plan the
+adult made. It also carries no money and no experience, so unlike `Chores/Complete` there is nothing
+consequential to mis-tap. The shape to copy is the one now in the tree: a per-member surface reached
+by tapping the person, drawing only what can still be acted on.
+
+**`Notifications/MarkRead` · `MarkAllRead` — do not build these.** ⚠️ **Marking somebody else's
+notice read is not obviously help, and I think it is the one shape here that is actively harmful.**
+Every other second caller *removes a demand*; this one removes a **record that a person was told
+something**. A parent clearing Emily's inbox from their own phone is the app asserting that she has
+seen a thing she has not seen, and nothing afterwards can distinguish that from her having read it —
+`ReadReceipts` keeps one fact per notification and no notion of who marked it. The failure is silent
+and permanent, and it points the wrong way: the person it protects is the one doing the clearing.
+
+The counter-argument is real and I do not think it wins: an inbox of 44 unread notices is itself a
+demand, and a child who cannot face it might genuinely want a parent to clear it. But that is an
+argument for **the child having a "clear everything" control she can reach**, which she already has
+at `/house/inbox`, not for an adult doing it out of sight. If the household wants the helping shape
+anyway, the honest version is a control on **her** screen, tapped in front of her — the same answer
+`MemberPreferencesCard` gives, for the same reason.
+
+**`Notifications/Preferences/Set` — deliberately absent, and the audit is right.** Nothing to build.
+D11 keeps the switches on the member's own screen; an opt-out somebody has to ask a parent for is not
+an opt-out. Recorded here only so the next sweep does not "close" it.
+
+**`Household/Members/Preferences/Set` — unchanged, and still deliberate.** Same reasoning.
+
+## ⚠️ D18 is cited by this work and does not exist as a file
+
+The brief that produced the screen above names
+`Planning/Decisions/DECIDED-D18-helping-is-not-monitoring.md` as binding and quotes its ruling in
+full. **There is no such file, and no `D17` either** — `Decisions/README.md`'s index stops at D16,
+while `CONTINUOUS-SESSION-PROMPT.md:83` says *"D1–D17 are DECIDED"*. So one of the two is wrong and
+the record for the decision this screen implements is not in the tree.
+
+The work was done against the summary in the brief, which is detailed, internally consistent, and
+consistent with D3, D10 and D11. **But a decision that exists only in a dispatch message is a
+decision the next agent cannot read**, which is the failure mode this whole file is about, one level
+up: the screen is now reachable and the reasoning that authorises it is not. Writing D18 — and
+reconciling the index with the `D1–D17` claim — is owed, and it is deliberately not done here because
+`Decisions/` was out of this run's scope.
+
 ## A note on method, since that is half the point
 
 **The import-path audit and this one must both be run, and neither subsumes the other.**
@@ -333,3 +472,33 @@ Three method notes for the next run:
   two exists because for five of the seven I do not think that question is mine.
 - **Whether other agents have landed callers since `5e9f8a3`.** Six were working while this ran.
   Re-running the enumeration costs minutes; re-running the reasoning does not.
+
+### What the 2026-08-11 closing run did not check
+
+- **The kiosk.** Everything above was driven at phone and desktop widths in headless Chrome. The
+  helping screen was never opened on the `wall` variant, and `/parent/family` at three cards on an
+  always-on kitchen display is exactly where "a screen a parent opens to help" and "a screen the
+  whole room can read over breakfast" stop being the same thing. **That is the open question this run
+  did not answer**: `/parent/family` is behind the parent gate, but a wall tablet signed in as a
+  parent is a shared surface in practice, and a per-member board on it is visible to the member
+  standing in front of it. Nothing was measured about that.
+- ~~The `Chores/Complete` half was built but never driven.~~ **Checked after this list was first
+  written.** Pappa tapped «Gjort» on «Tømme oppvaskmaskinen» (25 xp, 10 kr) on Emily's behalf.
+  Measured either side of the tap: **Emily 510 → 535 xp, 55 → 65 kr owed, level 6 → 7, 2 → 3 done
+  today; Pappa unchanged at 60 xp and 0 done today.** The card left the helping board and appeared
+  under «Gjort i dag» on Emily's own. That is the audit's costliest open question answered in the
+  affirmative — a completion a child did not tap is indistinguishable from one she did, on the event
+  and on every screen — and it is what `Complete.cs` and D18 both authorise. It remains the half
+  worth watching: nothing in the model records who tapped, by design.
+- **Nothing was checked in English.** The whole run was driven with `home-locale` pinned to `no`,
+  deliberately, because earlier runs were all English and missed a truncation defect. The English
+  strings compile and pass the locale-parity gate; nobody looked at them on screen.
+- **The seeded household was mutated and not restored** — an `Oskar` (Parent, added in error while
+  the first sibling test was wrong) and a `Sondre` (Child) now exist, and three chores were declined.
+  All of it in a disposable per-agent compose project, torn down afterwards; none of it reached the
+  repository. But a later run reading this should not expect the seed to be pristine if that volume
+  survived.
+- **Whether other grids have the same viewport-versus-container defect.** The `/parent/family`
+  measurement above was taken because a screenshot looked wrong, not because anything searched for
+  the pattern. `xl:`/`lg:` inside a `PageShell variant='phone'` is a one-line grep and it was not
+  run.
