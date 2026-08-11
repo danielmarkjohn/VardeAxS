@@ -26,15 +26,20 @@ namespace Varde.Progression.Profile;
 /// </para>
 /// <para>
 /// ⚠️ <b><see cref="ShowsMoneyWaiting"/> is honoured differently from those two, and the difference
-/// is an open household question rather than an inconsistency.</b> Levels and the streak govern
-/// <i>the game</i>, and a member who leaves the game leaves it on every screen in the house — a
-/// parent's overview included, where <c>FamilyView</c> reads her as opted out. <see cref="Owed"/> is
-/// not the game: it is money a parent still owes a child, and whether a member's own presentation
-/// choice may hide a debt from the person who owes it is a decision for the household rather than a
-/// composition detail. So the silence is applied by <see cref="Tally.AsSeenBy"/> and scoped to
-/// <b>the member reading her own profile</b>, while <see cref="Everyone"/> reports exactly what it
-/// reported before. The flag rides on every profile either way, so the day that question is
-/// answered it is one branch in one view.
+/// is settled rather than pending.</b> Levels and the streak govern <i>the game</i>, and a member who
+/// leaves the game leaves it on every screen in the house. <see cref="Owed"/> is not the game: it is
+/// money a parent still owes a child, and <b>hiding a debt from the person who has to pay it serves
+/// forgetting rather than the child</b>. So a member's preference governs her own screens and stops
+/// there — the silence is applied by <see cref="Tally.AsSeenBy"/>, scoped to the member reading her
+/// own profile, and <see cref="Everyone"/> keeps reporting what the household owes.
+/// <para>
+/// That was an open household question until it was ruled on, and the ruling went to the narrow
+/// reading the code already had. <b>Do not "finish the job" by extending the silence to
+/// <see cref="Everyone"/>:</b> it would turn a member's answer about her own screen into an answer
+/// about what a parent may see, which is a different question and was decided the other way. The flag
+/// still rides on every profile because a screen drawing the figure has to be able to tell a silence
+/// from a zero.
+/// </para>
 /// </para>
 /// <para>
 /// Note what is deliberately absent, and must stay absent: a completion rate, a percentage, an
@@ -92,14 +97,20 @@ public record MemberProfile(
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
     /// <returns>One profile per member.</returns>
     /// <remarks>
-    /// ⚠️ <b>This query does not apply <see cref="Tally.AsSeenBy"/>, and that is a decision left
-    /// deliberately open rather than one taken here.</b> It composes the household's standings for
-    /// whoever is running the house, so it is the one place where <see cref="ShowsMoneyWaiting"/>
-    /// would stop being a member's answer about her own screen and start being a member's answer
-    /// about what a parent may see. <c>FamilyView</c> therefore keeps drawing every balance, and the
-    /// flag arrives beside it unread. Turning that around is a product decision — see the standing
-    /// record, <c>Planning/backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md</c> — and it
-    /// is one branch in <c>FamilyView</c> once somebody takes it.
+    /// ⚠️ <b>This query does not apply <see cref="Tally.AsSeenBy"/>, and that is the decision rather
+    /// than the absence of one.</b> It composes the household's standings for whoever is running the
+    /// house, so it is the one place where <see cref="ShowsMoneyWaiting"/> would stop being a
+    /// member's answer about her own screen and start being a member's answer about what a parent may
+    /// see. Those are different questions, and the household has ruled on both. Her preference governs
+    /// her own screens. <b>The parent's overview keeps showing what is owed, because the number is a
+    /// debt the parent owes her, and hiding it from the person who has to pay it serves forgetting
+    /// rather than the child.</b>
+    /// <para>
+    /// So <c>FamilyView</c> draws every balance on purpose, and the flag arrives beside it unread on
+    /// purpose. This was parked as an open question for a while and reads like an oversight in a
+    /// hurry; it is not one, and adding the branch would be a product change rather than a
+    /// consistency fix.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<IEnumerable<MemberProfile>> Everyone(IReadModels readModels, IHouseholdClock clock)
@@ -300,11 +311,20 @@ public static class Tally
     /// spec can hold: <see cref="For"/> answers "what is true of this member", and this answers "what
     /// of that may be drawn to this reader".
     /// <para>
-    /// ⚠️ <b>What it deliberately does not decide.</b> A member's balance is not hidden from anybody
-    /// else by this — not from a parent, not from <c>Everyone</c>, not from the payout queue, which
-    /// reads <c>MemberStanding</c> directly and is untouched. Hiding a debt from the person who owes
-    /// it is a different setting from turning the app down, and the household has not been asked. So
-    /// the narrow rule ships and the wide one stays a question.
+    /// ⚠️ <b>What it deliberately does not do, and this is now a ruling rather than a gap.</b> A
+    /// member's balance is not hidden from anybody else by this — not from a parent, not from
+    /// <c>Everyone</c>, not from the payout queue, which reads <c>MemberStanding</c> directly and is
+    /// untouched. Hiding a debt from the person who owes it is a different setting from turning the
+    /// app down, and the household was asked: <b>the answer is that her preference governs her own
+    /// screens only.</b> The number is a debt a parent owes her, and a debt the payer cannot see is
+    /// a debt that gets forgotten — which costs her the money, not the setting.
+    /// </para>
+    /// <para>
+    /// That is exactly the line between this and <c>ShowsLevels</c>/<c>ShowsStreak</c>. Those govern
+    /// the game, so leaving the game leaves it everywhere. This governs a figure on a screen, so it
+    /// governs that screen. <b>Widening the rule is a product change</b>, and the argument that it
+    /// would be "more consistent" is the one to distrust: the two settings are consistent already,
+    /// about different objects.
     /// </para>
     /// <para>
     /// The figure is <b>zeroed rather than omitted</b>, for the reason <see cref="For"/> zeroes the
