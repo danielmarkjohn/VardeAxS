@@ -338,6 +338,83 @@ export const buildBoard = (entries: readonly BoardEntry[], signals: BoardSignals
     return { due, done, locked };
 };
 
+/** The board as it is drawn, once the member's own cap has been applied to it. */
+export interface CappedBoard {
+    /** The three bands, with the due one cut to the cap. */
+    readonly groups: BoardGroups;
+    /**
+     * Whether there is more of today's board than is currently drawn.
+     *
+     * A plain yes-or-no, and it is deliberately not a count. See {@link capBoard}.
+     */
+    readonly hasMore: boolean;
+}
+
+/**
+ * Draws only as much of the day as the member asked to look at.
+ *
+ * ⚠ **A cap stops cards being drawn. It never takes work off the day**, and the difference is the
+ * whole of this function. Every chore that is due is still on the board, still completable, still
+ * worth exactly what it was worth — the rest are one tap away, and completing one of the drawn cards
+ * lets the next in. The alternative, a cap that empties the day, would have the app choose which of
+ * her chores counted today on a ranking she never agreed to and cannot see, and the ones it dropped
+ * would be the ones she never had the chance to be paid for. `BoardCap`'s own remarks refuse the
+ * neighbouring version of that — the app moving the cap on her behalf — for the same reason.
+ *
+ * ⚠ **Nothing here counts what is held back, and nothing may be added that could.** `hasMore` is a
+ * boolean rather than a number precisely so that no caller can put «4 igjen» on the screen. A number
+ * is a backlog, and this board has none: `Board.cs` computes the day fresh from a weekday mask every
+ * morning, there is no overdue state, and there is nowhere for a catch-up list to accumulate. The
+ * same reasoning `BoardGroups` gives for having exactly three bands.
+ *
+ * Only the due band is capped, and the two exclusions are not symmetric:
+ *
+ *   • **Done stays whole.** It is the record of what she has already got through, and hiding half of
+ *     it would take away the part of the board that is purely reward. Done cards sink rather than
+ *     vanish, everywhere.
+ *   • **Locked stays whole.** Whether teasers are drawn at all is `ShowLockedWork`, which has its
+ *     own switch and its own answer. Two settings deciding one band is how the two of them come to
+ *     disagree.
+ *
+ * @param groups The three bands, already sorted by {@link buildBoard}.
+ * @param cap How many due cards to draw. Anything below one means no cap at all — a board with
+ * nothing on it is never what a member meant, so this fails towards showing too much.
+ * @param showingEverything The member has asked for the rest of the board on this visit.
+ * @returns The bands to draw, and whether anything is being held back.
+ */
+export const capBoard = (
+    groups: BoardGroups,
+    cap: number,
+    showingEverything = false
+): CappedBoard => {
+    const uncapped = !Number.isFinite(cap) || cap < 1;
+
+    if (uncapped || showingEverything || groups.due.length <= cap) {
+        return { groups, hasMore: false };
+    }
+
+    return { groups: { ...groups, due: groups.due.slice(0, cap) }, hasMore: true };
+};
+
+/**
+ * Whether a card's disclosure is open.
+ *
+ * The member's own tap always wins over her setting, and it wins in both directions: somebody who
+ * asked for the steps on every card may still fold one away, and somebody who did not may still open
+ * one. `undefined` — never touched on this visit — is what follows the setting.
+ *
+ * Expressed as "no answer yet" rather than seeded into a `useState` initial value because the
+ * setting arrives from a query that has not answered on the first render. A `useState` seeded with
+ * `false` would keep every card shut for the member who asked for them open, and there is nothing
+ * later that would put it right.
+ *
+ * @param toggled What the member did to this card on this visit, or nothing.
+ * @param opensByDefault What her settings say a card starts as.
+ * @returns Whether to draw the panel open.
+ */
+export const guidanceIsOpen = (toggled: boolean | undefined, opensByDefault: boolean): boolean =>
+    toggled ?? opensByDefault;
+
 /**
  * Adds up a set of cards.
  * @param cards The cards to total — normally the `done` group.
