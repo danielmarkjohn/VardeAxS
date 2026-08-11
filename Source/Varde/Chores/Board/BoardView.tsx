@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 
 import {
     Avatar,
@@ -21,7 +21,7 @@ import { isParent } from '../../appShellState';
 import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/PeriodBanner';
 import { levelProgressOf } from '../../Progression/Profile/profileState';
 import type { MemberProfile } from '../../Progression/Profile/Profile';
-import type { BoardCard, BoardGroups } from './boardState';
+import type { BoardCard, BoardGroups, ChoreGuidance } from './boardState';
 import { boardChrome, isBoardBare, isDayComplete, totalsFor } from './boardState';
 
 /** Props for {@link BoardView}. */
@@ -130,6 +130,11 @@ export const BoardView = ({
             variant={cardVariant}
             busy={card.busy}
             celebrating={card.celebrating}
+            // The one part of a description that goes INSIDE the card, because somebody stuck at
+            // the start of a job will not open a disclosure to find out where to start. `ChoreCard`
+            // draws it and folds it into the card's accessible name, and stops drawing it once the
+            // chore is done or still locked.
+            firstMove={card.firstMove}
             lockedReason={card.status === 'locked' ? levelsToGo(card.levelsUntilUnlocked) : undefined}
             onComplete={card.status === 'due' ? () => onComplete(card) : undefined}
             // A rejected completion shakes and stays exactly where it was. A chore that vanished
@@ -138,49 +143,18 @@ export const BoardView = ({
         />
     );
 
-    /*
-     * ── Why «Ikke i dag» sits under the card and not on it ───────────────────────────────────────
-     *
-     * `ChoreCard` makes the WHOLE card the button, so there is no legal place inside it for a
-     * second control — a nested button is invalid, and carving a slot out of the design system for
-     * one screen would shrink the completion target every other screen depends on.
-     *
-     * The weighting is the design, and it is deliberately lopsided in three ways at once. «Done» is
-     * the entire card: full width, 112 px tall on a phone and 160 px on the kiosk, bordered,
-     * shadowed, with a coloured status disc on the left where a right-handed thumb rests. «Ikke i
-     * dag» is a ghost button — no fill, no border, no shadow — somewhere between a quarter and a
-     * sixth of that area depending on the surface, pushed to the RIGHT so it sits under the text
-     * rather than under the disc, with a full gap between them. So a finger aimed at the card and
-     * landing low finds card, not decline.
-     *
-     * It is still `child` at the smallest, because the floor on a control a child uses is not
-     * negotiable. Weight is bought with fill and area, never by making the target hard to hit.
-     *
-     * What it is NOT is hidden. No menu, no long-press, no swipe, no "…" — it is drawn on every
-     * card that offers it, every time. Hiding it would defeat the whole point: the affordance has
-     * to be VISIBLE for the card to read as an offer rather than a demand, and a refusal nobody
-     * can see is a refusal that does not exist.
-     */
+    /* A card that offers an answer or an explanation gets a footer; see {@link CardWithAnswers}. */
     const renderCard = (card: BoardCard) =>
-        card.canDecline ? (
-            <div key={card.id} className={cn('flex flex-col', kiosk ? 'gap-4' : 'gap-3')}>
+        card.canDecline || card.guidance ? (
+            <CardWithAnswers
+                key={card.id}
+                card={card}
+                kiosk={kiosk}
+                buttonSize={buttonSize}
+                onDecline={onDecline}
+            >
                 {renderChore(card)}
-                <span className='flex justify-end'>
-                    <Button
-                        variant='ghost'
-                        size={buttonSize}
-                        onClick={() => onDecline(card)}
-                        // The visible label is two words shared by every card on the board, so the
-                        // spoken one carries the chore. It contains the visible text verbatim, so
-                        // voice control can still reach the button by what is written on it.
-                        aria-label={format(strings.chores.board.notTodayAction, {
-                            title: card.entry.title,
-                        })}
-                    >
-                        {strings.chores.board.notToday}
-                    </Button>
-                </span>
-            </div>
+            </CardWithAnswers>
         ) : (
             <Fragment key={card.id}>{renderChore(card)}</Fragment>
         );
@@ -369,6 +343,224 @@ export const BoardView = ({
                 </Button>
             </div>
         </PageShell>
+    );
+};
+
+interface CardWithAnswersProps {
+    /** The card these controls belong to. */
+    card: BoardCard;
+    /** Whether this is the wall tablet. */
+    kiosk: boolean;
+    /** The tap size every control on this surface uses. */
+    buttonSize: 'child' | 'kiosk';
+    /** Called when the member says «Ikke i dag» about this chore. */
+    onDecline: (card: BoardCard) => void;
+    /** The `ChoreCard` itself. */
+    children: ReactNode;
+}
+
+/**
+ * A chore card with whatever it offers underneath it.
+ *
+ * ── Why anything at all sits under the card and never on it ───────────────────────────────────
+ *
+ * `ChoreCard` makes the WHOLE card the button, so there is no legal place inside it for a second
+ * control — a nested button is invalid markup that swallows its own taps, and carving a slot out of
+ * the design system for one screen would shrink the completion target every other screen depends
+ * on. `ChoreCard`'s own `firstMove` documentation says so.
+ *
+ * ── Why «Ikke i dag» is weighted the way it is ────────────────────────────────────────────────
+ *
+ * The weighting is the design, and it is deliberately lopsided in three ways at once. «Done» is the
+ * entire card: full width, 112 px tall on a phone and 160 px on the kiosk, bordered, shadowed, with
+ * a coloured status disc on the left where a right-handed thumb rests. «Ikke i dag» is a ghost
+ * button — no fill, no border, no shadow — somewhere between a quarter and a sixth of that area
+ * depending on the surface, pushed to the RIGHT so it sits under the text rather than under the
+ * disc, with a full gap between them. So a finger aimed at the card and landing low finds card, not
+ * decline.
+ *
+ * It is still `child` at the smallest, because the floor on a control a child uses is not
+ * negotiable. Weight is bought with fill and area, never by making the target hard to hit.
+ *
+ * What it is NOT is hidden. No menu, no long-press, no swipe, no "…" — it is drawn on every card
+ * that offers it, every time. Hiding it would defeat the whole point: the affordance has to be
+ * VISIBLE for the card to read as an offer rather than a demand, and a refusal nobody can see is a
+ * refusal that does not exist.
+ *
+ * ── Why the disclosure is on the other side ───────────────────────────────────────────────────
+ *
+ * That leaves the left slot — directly under the disc, which is precisely where a mis-aimed
+ * completion lands — and it is where the disclosure goes, because the two controls are ordered by
+ * what a mis-tap costs. A mis-tap that opens a panel is undone by tapping it again and changes
+ * nothing; a mis-tap that sets a chore aside takes the card off the board for the rest of the day.
+ * Cheapest mistake nearest the mistake. It is the same argument the decline's own placement is
+ * made from, carried one step further, rather than a competing one.
+ */
+const CardWithAnswers = ({ card, kiosk, buttonSize, onDecline, children }: CardWithAnswersProps) => {
+    /*
+     * Open state lives here, and nowhere else. It is deliberately NOT hoisted into `BoardPage`
+     * beside the completion signals and it is deliberately not stored: §3.2 asks for hidden by
+     * default, one tap to open, and the opened state forgotten again by the next day. State that
+     * belongs to one card for the length of one visit is exactly what a local `useState` is, and
+     * anything with a longer life would have to be deliberately reset — which is the version that
+     * eventually is not.
+     */
+    const [open, setOpen] = useState(false);
+    const panelId = useId();
+
+    return (
+        <div className={cn('flex flex-col', kiosk ? 'gap-4' : 'gap-3')}>
+            {children}
+
+            {/* The controls and whatever they open are one group, held closer to each other than
+                the block is to the next card. The board's own gap between cards is the same size as
+                the gap under a card, so without this the opened panel sits exactly as near the card
+                BELOW it as to the one it belongs to — and a panel that appears to explain the wrong
+                chore is worse than no panel. The card-to-controls gap is left alone: that one is
+                deliberately full-sized, so a finger aimed at the card and landing low finds card. */}
+            <div className='flex flex-col gap-2'>
+                <span className='flex flex-wrap items-center gap-3'>
+                    {card.guidance && (
+                        <Button
+                            variant='ghost'
+                            size={buttonSize}
+                            // Right when shut, down when open — the two states of a disclosure, and
+                            // the only two chevrons the icon set has. `aria-expanded` is what
+                            // actually carries it; the chevron is for everybody else.
+                            iconLeft={open ? 'chevron-down' : 'chevron-right'}
+                            onClick={() => setOpen(wasOpen => !wasOpen)}
+                            aria-expanded={open}
+                            aria-controls={panelId}
+                            aria-label={format(strings.chores.board.guidance.openAction, {
+                                title: card.entry.title,
+                            })}
+                        >
+                            {strings.chores.board.guidance.open}
+                        </Button>
+                    )}
+
+                    {card.canDecline && (
+                        <Button
+                            variant='ghost'
+                            size={buttonSize}
+                            onClick={() => onDecline(card)}
+                            // `ml-auto` rather than a `justify-end` on the row, so the decline stays
+                            // on the right whether or not a disclosure sits beside it.
+                            className='ml-auto'
+                            // The visible label is two words shared by every card on the board, so
+                            // the spoken one carries the chore. It contains the visible text
+                            // verbatim, so voice control can still reach it by what is written.
+                            aria-label={format(strings.chores.board.notTodayAction, {
+                                title: card.entry.title,
+                            })}
+                        >
+                            {strings.chores.board.notToday}
+                        </Button>
+                    )}
+                </span>
+
+                {/* Rendered whether or not it is open, and hidden rather than absent.
+                    `aria-controls` has to resolve to a real element or it is a dangling reference —
+                    a screen reader is then told the button controls something that is not there, on
+                    the one control whose job is to say "there is more here". The `hidden` attribute
+                    takes it out of the accessibility tree as well as off the screen. */}
+                {card.guidance && (
+                    <GuidancePanel
+                        id={panelId}
+                        guidance={card.guidance}
+                        kiosk={kiosk}
+                        open={open}
+                    />
+                )}
+            </div>
+        </div>
+    );
+};
+
+interface GuidancePanelProps {
+    /** Ties the panel to the control that opened it. */
+    id: string;
+    /** What the household wrote down, minus the first move. */
+    guidance: ChoreGuidance;
+    /** Whether this is the wall tablet. */
+    kiosk: boolean;
+    /** Whether the member has opened it. Shut, it is off the screen and out of the a11y tree. */
+    open: boolean;
+}
+
+/**
+ * What the household said about a chore, opened.
+ *
+ * The three sections are drawn in a fixed order and are never re-arranged, re-worded or hidden
+ * individually: the whole value of this panel is that it is the same shape, in the same place, with
+ * the same words, every time (`NEURODIVERGENCE.md` §3.3). The reason comes first because it answers
+ * the question that arrives before the work does — the order is settled and explained in
+ * `boardState.ChoreGuidance`.
+ *
+ * ⚠ **Nothing here is interactive, and that is the feature.** No tick box, no checkbox, no "3 of 5
+ * left", no progress, nothing that dims or that the card waits for. Steps never gate completion:
+ * the card above is one tap from done with every line untouched, and the model could not record a
+ * half-done chore if a screen asked it to — there is no tick command and no tick event. A control
+ * here would be inventing a procedure the household never agreed to, and a procedure is a thing you
+ * can fail.
+ */
+const GuidancePanel = ({ id, guidance, kiosk, open }: GuidancePanelProps) => {
+    const heading = cn('font-bold text-home-text-secondary', kiosk ? 'text-home-body' : 'text-home-body-s');
+    const body = cn('text-home-text-primary', kiosk ? 'text-home-body-l' : 'text-home-body');
+
+    return (
+        <div
+            id={id}
+            hidden={!open}
+            className={cn(
+                'flex flex-col rounded-home-lg border-2 border-home-border-subtle bg-home-subtle',
+                kiosk ? 'gap-5 px-6 py-5' : 'gap-4 px-4 py-3',
+                // The attribute alone loses to `flex`, since a utility class outranks the user-agent
+                // rule behind `[hidden]`. Both, and the class last so `cn` keeps it.
+                !open && 'hidden'
+            )}
+        >
+            {guidance.whyItMatters && (
+                <div className='flex flex-col gap-1'>
+                    <span className={heading}>{strings.chores.board.guidance.whyHeading}</span>
+                    <p className={body}>{guidance.whyItMatters}</p>
+                </div>
+            )}
+
+            {guidance.steps.length > 0 && (
+                <div className='flex flex-col gap-2'>
+                    <span className={heading}>{strings.chores.board.guidance.stepsHeading}</span>
+                    <ol className='flex flex-col gap-2'>
+                        {guidance.steps.map((step, position) => (
+                            <li key={step} className='flex items-start gap-3'>
+                                {/* The numeral says which order, and nothing else. Hidden from a
+                                    screen reader because the list already carries the position, and
+                                    kept plainly a number rather than anything that could be mistaken
+                                    for something to tick. */}
+                                <span
+                                    aria-hidden='true'
+                                    className={cn(
+                                        'inline-flex shrink-0 items-center justify-center rounded-home-pill',
+                                        'bg-home-xp-track font-bold text-home-xp-ink home-tnum',
+                                        kiosk ? 'size-9 text-home-body' : 'size-7 text-home-body-s'
+                                    )}
+                                >
+                                    {position + 1}
+                                </span>
+                                <span className={body}>{step}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
+
+            {guidance.doneLooksLike && (
+                <div className='flex flex-col gap-1'>
+                    <span className={heading}>{strings.chores.board.guidance.doneHeading}</span>
+                    <p className={body}>{guidance.doneLooksLike}</p>
+                </div>
+            )}
+        </div>
     );
 };
 
