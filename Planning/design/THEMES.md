@@ -429,3 +429,64 @@ bridged `--p-primary-color` resolved to `rgb(179, 18, 94)` in every configuratio
 dark. The bridge is injected once at boot and points at variables rather than values, so it needs no
 change. The residual gap is exactly what it was before — `lowStimulus`, on widget slots nothing
 paints from today — and it is not a prerequisite.
+
+---
+
+## Corrections from building it, 2026-08-11
+
+The design above was written before any of it existed. Five things it got wrong or left out, found by
+implementing and measuring rather than by re-reading. **The document is not edited above** — a design
+corrected in place stops recording which parts survived contact.
+
+### 1. Blåbær needs its own block, and the gate could not see that it did not have one
+
+The design implies the base tokens *are* Blåbær, so no `data-look='blueberry'` block is needed. False,
+and the failure is instructive: a swatch inherits `<html>`'s look, so **the Blueberry swatch rendered
+pink** while a member was on Rose. **Every contrast gate passed the whole time**, because a swatch
+painted in the wrong hue is perfectly legible. Fixed with an explicit block and a drift gate.
+
+⚠️ **A contrast gate measures legibility, not correctness.** It cannot see a colour that is wrong,
+only one that is unreadable — and "the preview shows you the look you are already on" is exactly the
+defect a swatch row exists to prevent.
+
+### 2. The hue-separation argument compared the wrong pair
+
+The design says a rose sits 17° from `berry` and treats that as the tight constraint. Measured: it is
+**19.7°** — but **blueberry's own nearest neighbour is `locked` at 11.0°**. So the default look is
+*more* crowded than any of the three new ones, and all three are better separated than what shipped.
+The conclusion — four looks, no colour picker — is unchanged; the reasoning behind it was wrong.
+Sand moved 70° → 62° to clear `sun`.
+
+### 3. The prerequisite refactor is four duplicated values, not two
+
+`shadow-pop`'s halo is `rgba(99, 83, 230, .14)`, which is `primary-500` exactly, in both themes.
+Putting it on the ramp is what brought the focus ring inside the gate — so the miscount was not
+bookkeeping: two of the four were load-bearing for whether a focus ring follows the look at all.
+
+### 4. The stated pair matrix includes a pair `tokens.css` deliberately excludes
+
+`text-tertiary` on `muted` is in the design's matrix and is excluded by `tokens.css`'s own audit.
+Reported rather than gated, because silently gating a pair the design system has deliberately
+exempted would make the gate disagree with the tokens it measures.
+
+### 5. ⚠️ A real pre-existing defect the matrix found, which is not about looks at all
+
+**`text-tertiary` on `member-honey-soft` in dark measures 4.28 against a 4.5 floor** — failing with
+**no look applied**, on shipped code. It survived because **§3's original audit was light-only**, and
+dark's translucent member tints were never checked.
+
+**This is the fourth failing contrast pair this project has found, and the first found by a gate
+rather than by a person looking.** It needs a decision — the fix is a global text token, which
+touches every surface — so it is recorded here rather than taken. ⚠️ It now **prints on every run of
+`scripts/measure-contrast.mjs` as a known baseline failure**, which is the honest shape: a gate that
+silently excluded it would be a gate that had been taught the defect is acceptable.
+
+### What the build did not check
+
+- **Whether the four looks are pleasant.** Contrast and hue separation are measured; nobody with taste
+  has seen Fjord or Sand, and **Emily has not seen Rose.**
+- **`Palette` under a look on a running app** — gate-verified across all 20 configurations, never set
+  to `lowStimulus` live.
+- **Kiosk `data-surface`** — every screenshot was `phone`, so the 1024×600 shot is phone-sized type at
+  wall-tablet dimensions rather than the real wall rendering.
+- **The name.** «Rose» ships; «Prinsesse» remains the owner's call and is one locale string.
