@@ -13,6 +13,7 @@ import {
 import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
+import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/PeriodBanner';
 import { anchorKey } from '../anchorState';
 import type { RoutineCard, RoutineStepCard } from './routineTodayState';
 import { undoTargetOf } from './routineTodayState';
@@ -82,6 +83,22 @@ export const RoutineTodayView = ({
     const t = strings.routines.today;
 
     /*
+     * ── Why the day is short, when it is short for a reason ──────────────────────────────────────
+     *
+     * `StepRevelation.ForDay` already honours the household's periods, and it does so silently: a
+     * step anchored *etter skolen* simply is not in the list during a holiday, and on a day the
+     * household is away the whole day comes back bare. Neither leaves anything on the wire saying
+     * why, so without this the child gets a screen that is missing the part of her day she was
+     * expecting and no way to tell that from the app having lost it.
+     *
+     * ⚠ Unlike the chore board, **both** kinds reach here. A holiday at home is precisely the case
+     * where *etter skolen* stops happening and everything else carries on — a holiday morning still
+     * has a «når jeg våkner» — so the day is genuinely different and genuinely still has things in
+     * it. Which sentence goes with which is `periodBannerState`'s, where it is specced.
+     */
+    const period = usePeriodBanner('routines');
+
+    /*
      * No `PageShell` here: `HouseShell` already draws one around every route under `/house`, and a
      * second would nest two padded, max-width columns inside each other. What the surface still
      * decides is control SIZE — `kiosk` targets are for arm's length, not for a bigger layout.
@@ -103,14 +120,28 @@ export const RoutineTodayView = ({
 
             {error && <p className={errorText}>{error}</p>}
 
-            {isDayBare ? (
+            {/* Large where it is the whole screen, small where the rest of the day is still under
+                it. On a bare day it stands in for the ordinary empty state rather than sitting
+                above it — two explanations for one empty screen is worse than either, and "no
+                routines run today" would be the wrong half of the truth. */}
+            {period && (
+                <PeriodBanner
+                    banner={period}
+                    surface='routines'
+                    size={isDayBare ? 'lg' : 'sm'}
+                />
+            )}
+
+            {isDayBare && !period && (
                 <EmptyState
                     icon='repeat'
                     title={t.empty}
                     description={t.emptyDescription}
                     size='lg'
                 />
-            ) : (
+            )}
+
+            {!isDayBare && (
                 <div className='flex flex-col gap-5'>
                     {/*
                      * Once the whole day is done it is said once, here, and each card stops saying

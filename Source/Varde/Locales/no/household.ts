@@ -64,6 +64,81 @@ const household = {
     },
 
     /**
+     * Ferier og dager borte — husholdningen som kunngjør at den lever et annet liv en periode.
+     *
+     * ⚠ `name` er husholdningens eget ord, og dette treet bytter det aldri ut. «Påske», «Hytta»,
+     * «Besteforeldrene» er det som faktisk står på tavla, og banneret sier ordet tilbake ordrett på
+     * begge språk — samme grunn som at `Plikt` og `Oppdrag` ikke oversettes. Det som *blir* oversatt,
+     * er alt rundt ordet: hva perioden gjør, og med hvilken skjerm.
+     *
+     * Etikettene under sier hva som endrer seg, aldri hvilken ferie det er. Se den engelske
+     * kommentaren for hvorfor en enum av de fem skoleferiene er avvist.
+     */
+    periods: {
+        title: 'Ferier og dager borte',
+        subtitle: 'Tavla og rutinene retter seg etter disse.',
+        declare: 'Meld fra om en periode',
+        loading: 'Henter periodene …',
+
+        empty: {
+            title: 'Ingenting meldt inn',
+            description: 'Meld fra om en ferie eller en tur, så sier skjermene fra de dagene.',
+        },
+
+        now: 'Nå',
+        upcoming: 'Kommer',
+        dates: '{from}–{until}',
+
+        /** ⚠ Å trekke tilbake er en retting, ikke en sletting. Turen ble avlyst; datoene ble feil. */
+        withdraw: 'Trekk tilbake',
+        withdrawFor: 'Trekk tilbake {name}',
+        withdrawFailed: 'Det ble ikke lagret',
+
+        kinds: {
+            ferie: 'Hjemme, fri fra skolen',
+            away: 'Borte hjemmefra',
+            none: 'Ikke satt',
+        },
+        /** Hver linje navngir sin egen type, så de to leses som et valg. Skjemaet viser begge. */
+        kindHelp: {
+            ferie: 'Hjemme, fri fra skolen — tavla er uendret, og steg som hører til etter skolen, hviler.',
+            away: 'Borte hjemmefra — både tavla og rutinene er tomme, med grunnen på.',
+        },
+
+        form: {
+            title: 'Meld fra om en periode',
+            nameField: {
+                label: 'Hva kaller dere det?',
+                placeholder: 'Påske',
+                help: 'Husholdningens eget ord. Det er dette alle leser på banneret.',
+            },
+            kindField: {
+                label: 'Hva endrer seg?',
+            },
+            fromField: { label: 'Første dag' },
+            untilField: { label: 'Siste dag' },
+            help: 'Begge dagene teller. Én planleggingsdag er den dagen to ganger.',
+        },
+
+        /**
+         * Banneret. En tavle som er tom fordi husholdningen er borte, **må si det** — en tom tavle
+         * uten forklaring leses som en ødelagt tavle av barnet som står foran den.
+         *
+         * ⚠ Det finnes ingen tavlesetning for en ferie hjemme, og det er ikke en forglemmelse: en
+         * ferie hjemme lar tavla være helt i fred.
+         */
+        banner: {
+            away: {
+                board: 'Ingenting står på tavla mens vi er borte.',
+                routines: 'Rutinene hviler mens vi er borte.',
+            },
+            holiday: {
+                routines: 'Steg som hører til etter skolen, hviler.',
+            },
+        },
+    },
+
+    /**
      * Medlemmets egne brytere for nivåspillet, på hens egen framgangsskjerm.
      *
      * ⚠ Hver etikett sier **hva innstillinga gjør**, aldri hvem som antas å trenge den. Det finnes
