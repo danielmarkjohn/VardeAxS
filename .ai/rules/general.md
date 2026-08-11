@@ -319,6 +319,27 @@ wins.
   **So run the pattern against a known-positive case first.** If it cannot find the defect while the
   defect is still there, it cannot prove the defect is gone. A pattern proven to match is evidence;
   an unproven one is decoration, and citing it is worse than citing nothing.
+- ⚠️ **A wrong instrument can be promoted into a platform defect, and then into code.** The sharpest
+  case found here: `curl` cannot read an observable query — it answers 202 and streams separately —
+  and that artifact became the belief that **every observable query in the app resolves to an empty
+  set.** Five source comments stated it and cited
+  `backlog/DEFECT-PLATFORM-observable-queries-return-nothing.md` — **which opens with a ✅ and was
+  fixed the day before those comments were written.** Four screens had a query rewritten from
+  observable to snapshot on that basis. Measured afterwards: `AllMembers` returns three members,
+  the meal plans a full week, `AllChores` nine, `AllRewards` five. **Nothing was ever broken.**
+
+  Three things make this the most expensive shape in the file. The belief was *citable*, so each new
+  instance looked researched. It was **load-bearing** — code changed because of it. And the citation
+  had already been marked fixed, so **anyone who followed the link would have seen it**; nobody did,
+  because a claim with a reference attached reads as one somebody else already checked. **Follow the
+  citation, especially when it is to this project's own backlog.**
+- ⚠️ **Ask what your test conditions systematically exclude.** A retry control was verified on eight
+  surfaces and worked every time; it was broken on all eight, because **every retry ever tested was
+  tapped after the outage lifted.** Tapping it *during* an outage re-performs a query that is still
+  out, so the wait never resets and the notice redraws in the frame it was cleared. The specs, the
+  gates and eight live verifications all agreed, and all eight shared one unexamined assumption about
+  *when* the tap happened. A verification you always perform the same way tests one path, however
+  many times you run it.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
 - ⚠️ **A verification note in a planning document is a claim about the code, and it decays.** It is
