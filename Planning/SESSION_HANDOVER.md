@@ -27,10 +27,10 @@ queue, settled in person.
 
 | | Start of session | Now |
 |---|---|---|
-| Backend specs | 986 | **1248** |
-| Frontend specs | 141 in 18 files | **684 in 109 files** |
+| Backend specs | 986 | **1435** |
+| Frontend specs | 141 in 18 files | **1004 in 166 files** |
 | Build, Debug + Release | 0 warnings | **unchanged, 0 and 0** |
-| Query routes open to anyone on the LAN | 17, unnoticed | **13 — four closed, the rest scoped** |
+| Query routes open to anyone on the LAN | 17, unnoticed | **1 — the deliberately anonymous avatar picker** |
 | Live smoke checks | 12 | **25, all passing** |
 | Production reachability | *no such gate* | **12, all passing** |
 | Modules with a React surface | 3 | **8 — all of them** |
