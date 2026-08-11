@@ -1,6 +1,8 @@
 import { useDialog } from '@cratis/arc.react/dialogs';
 import { useMemo, useState } from 'react';
 
+import { useSurfaceMode } from 'DesignSystem';
+
 import { useIdentity } from '../../Identity/IdentityContext';
 import { AddMemberDialog, type AddMemberDialogProps } from './AddMemberDialog';
 import { HouseholdView } from './HouseholdView';
@@ -24,6 +26,9 @@ export const HouseholdPage = () => {
     // Only for scoping a kept form draft to whoever is typing — never for deciding what this screen
     // may do. That is `AppShell`'s gate and, behind it, `Add`'s own `[Roles(Administrator)]`.
     const { member } = useIdentity();
+    // Only the table/cards choice hangs off this — see `MemberCards`. It is a question about how
+    // much room a row has, not about which device somebody is holding.
+    const { surface } = useSurfaceMode();
     const [membersResult] = AllMembers.use();
     const [AddMemberDialogWrapper, showAddMemberDialog] = useDialog<object, AddMemberDialogProps>(
         AddMemberDialog
@@ -39,6 +44,7 @@ export const HouseholdPage = () => {
             <HouseholdView
                 members={members}
                 isLoading={membersResult.isPerforming}
+                surface={surface}
                 onAddMember={() =>
                     void showAddMemberDialog({
                         taken,
