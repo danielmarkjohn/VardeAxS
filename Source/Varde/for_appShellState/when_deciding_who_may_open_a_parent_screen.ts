@@ -72,6 +72,28 @@ describe('when building the parent navigation', () => {
         expect(navItemsFor(administrator).map(item => item.path)).toContain(parentPaths.household);
     });
 
+    it('should let a parent who is not the administrator declare a period', () => {
+        // ⚠ The regression guard for a route that was narrower than its own commands.
+        // `Periods/Declare` and `Withdraw` are `[Roles(Parent, Administrator)]` — `Declare.cs`:
+        // "announcing one is an adult act" — and the only screen offering them was
+        // `/parent/household`, which asks for `administrator`. In the seeded household that is
+        // Mamma; Pappa is a Parent, so he could not say the house was away and could not take it
+        // back, while the server would have accepted both from him.
+        //
+        // Asserted about the PARENT specifically, because the administrator could always reach the
+        // panel and a spec written about her would have passed throughout the defect.
+        expect(navItemsFor(parent).map(item => item.path)).toContain(parentPaths.periods);
+        expect(resolveAccess(parent, 'parent')).toEqual('allowed');
+    });
+
+    it('should keep the periods screen out of the administrator-only set', () => {
+        // The failure mode this closes is re-adding it: an `'administrator'` requirement here puts
+        // the two commands straight back behind a door one rank too narrow.
+        const periods = navItemsFor(administrator).find(item => item.path === parentPaths.periods);
+
+        expect(periods?.requires).toEqual('parent');
+    });
+
     it('should put the home first for everyone who can see it', () => {
         // The one screen that answers "what needs me" without the parent choosing a pill first.
         expect(navItemsFor(parent)[0].path).toEqual(parentPaths.home);
