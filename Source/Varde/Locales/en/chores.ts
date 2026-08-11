@@ -247,6 +247,33 @@ const chores = {
          * the visible label verbatim so voice control can still reach it by name.
          */
         notTodayAction: '{title}. Not today.',
+
+        /* ── Hearing the card ────────────────────────────────────────────────────────────────
+         *
+         * `DECIDED-D19` ruled the app may never speak first — no chime, no fanfare, no tick — and
+         * that a member may ask to hear one card. The whole of that distinction is who pressed
+         * something, so the control's name is a request in the first person, not an offer.
+         */
+
+        /**
+         * The spoken and hovered name of the speaker control under a card.
+         *
+         * ⚠ Icon-only on purpose, and this string is the only name it has. Every other control on
+         * the board carries its word under the icon; this one cannot, because it is addressed to
+         * somebody who is not reading the words — a written label on the button that exists because
+         * she cannot read is the joke this feature must not be.
+         *
+         * First person for the same reason `guidance.open` is: it is the child asking, and a label
+         * reading "Read aloud" would be the app offering to help somebody it has decided needs
+         * helping. It carries the chore because a board of nine speakers otherwise announces the
+         * same three words nine times with nothing to tell them apart — same rule as
+         * `notTodayAction`.
+         *
+         * ⚠ It is NOT what gets spoken. What gets spoken is the card's own accessible name, composed
+         * once in `Components/choreUtterance.ts`; a second sentence written for the voice is exactly
+         * what D19 refuses.
+         */
+        readAloud: 'Read {title} to me',
         /**
          * A decline the server refused — a flat network, in practice, since no rule can refuse it.
          *
