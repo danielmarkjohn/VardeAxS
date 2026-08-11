@@ -146,10 +146,10 @@ export const ShowcasePage = () => {
  *
  * The rewards tile rather than stack, and the reason is the wall tablet. One reward per row put a
  * ten-character title and a price at opposite ends of a 1180 px card with nothing in between, and
- * five prizes came to 1458 px — so the saving goal she is working towards, and every locked prize
- * behind it, sat below the fold of the one screen whose entire job is to show her what is coming.
- * Three across is the same information in a third of the height, and the band headings survive as
- * the thing that makes the order — now, saving for, later — readable at a glance.
+ * five prizes came to a page 1458 px tall — so the saving goal she is working towards, and every
+ * locked prize behind it, sat below the fold of the one screen whose entire job is to show her what
+ * is coming. Three across is the same five prizes in a page of 1040 px, and the band headings
+ * survive as the thing that makes the order — now, saving for, later — readable at a glance.
  *
  * The phone keeps one per row: `sm:` is 640 px and no phone here reaches it in portrait.
  */
