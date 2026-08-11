@@ -20,7 +20,8 @@ public class and_the_steps_have_been_reordered : given.a_members_day
             ],
             TheLogWith(),
             Emily,
-            Wednesday)
+            Wednesday,
+            period: null)
         .Single();
 
     [Fact] void should_read_out_in_the_plans_order() =>

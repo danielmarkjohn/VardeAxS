@@ -11,7 +11,7 @@ public class and_a_later_step_is_ticked_before_an_earlier_one : given.a_members_
     RoutineToday _day = null!;
 
     void Because() => _day = StepRevelation
-        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(BrushTeeth), Emily, Wednesday)
+        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(BrushTeeth), Emily, Wednesday, period: null)
         .Single();
 
     [Fact] void should_put_the_first_outstanding_step_next() => Assert.Equal(GetDressed, _day.NextStepId);

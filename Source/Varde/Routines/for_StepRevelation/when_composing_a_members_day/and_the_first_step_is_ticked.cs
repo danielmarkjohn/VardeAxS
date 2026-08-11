@@ -8,7 +8,7 @@ public class and_the_first_step_is_ticked : given.a_members_day
     RoutineToday _day = null!;
 
     void Because() => _day = StepRevelation
-        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(GetDressed), Emily, Wednesday)
+        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(GetDressed), Emily, Wednesday, period: null)
         .Single();
 
     [Fact] void should_move_next_along_to_the_second_step() => Assert.Equal(EatBreakfast, _day.NextStepId);

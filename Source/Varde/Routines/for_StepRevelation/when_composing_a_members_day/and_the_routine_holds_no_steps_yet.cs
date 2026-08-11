@@ -10,7 +10,7 @@ public class and_the_routine_holds_no_steps_yet : given.a_members_day
     RoutineToday _day = null!;
 
     void Because() => _day = StepRevelation
-        .ForDay([TheMorningRoutine()], TheLogWith(), Emily, Wednesday)
+        .ForDay([TheMorningRoutine()], TheLogWith(), Emily, Wednesday, period: null)
         .Single();
 
     [Fact] void should_not_call_the_routine_finished() => Assert.False(_day.IsFinished);

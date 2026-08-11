@@ -11,7 +11,7 @@ public class and_nothing_has_been_ticked_yet : given.a_members_day
     RoutineToday _day = null!;
 
     void Because() => _day = StepRevelation
-        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(), Emily, Wednesday)
+        .ForDay([TheMorningRoutine(TheThreeSteps())], TheLogWith(), Emily, Wednesday, period: null)
         .Single();
 
     [Fact] void should_put_the_first_step_next() => Assert.Equal(GetDressed, _day.NextStepId);

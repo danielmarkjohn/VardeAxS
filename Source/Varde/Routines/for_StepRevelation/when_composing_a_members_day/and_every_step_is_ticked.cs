@@ -14,7 +14,8 @@ public class and_every_step_is_ticked : given.a_members_day
             [TheMorningRoutine(TheThreeSteps())],
             TheLogWith(GetDressed, EatBreakfast, BrushTeeth),
             Emily,
-            Wednesday)
+            Wednesday,
+            period: null)
         .Single();
 
     [Fact] void should_call_the_routine_finished() => Assert.True(_day.IsFinished);

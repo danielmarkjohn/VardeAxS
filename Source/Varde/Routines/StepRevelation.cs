@@ -1,3 +1,4 @@
+using Varde.Household.Periods;
 using Varde.Household.Periods.Register;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
@@ -83,17 +84,6 @@ public static class StepRevelation
         ];
 
     /// <summary>
-    /// Whether an anchor is a thing that happens on a day the household has declared something about.
-    /// </summary>
-    /// <param name="anchor">The cue the routine hangs off.</param>
-    /// <param name="period">The period in force, or nothing.</param>
-    /// <returns>True when the routine still belongs on the day.</returns>
-    static bool Happens(Anchor anchor, DeclaredPeriod? period) =>
-        period is null ||
-        (!Periods.EmptiesTheDay(period.Kind) &&
-         !(Periods.SuppressesAfterSchool(period.Kind) && anchor == Anchor.EtterSkolen));
-
-    /// <summary>
     /// The if-then sentence for a step, as one string.
     /// </summary>
     /// <param name="when">The situation that fires the step.</param>
@@ -118,6 +108,17 @@ public static class StepRevelation
 
         return string.IsNullOrWhiteSpace(thenPart) ? whenPart : $"{whenPart} {thenPart}";
     }
+
+    /// <summary>
+    /// Whether an anchor is a thing that happens on a day the household has declared something about.
+    /// </summary>
+    /// <param name="anchor">The cue the routine hangs off.</param>
+    /// <param name="period">The period in force, or nothing.</param>
+    /// <returns>True when the routine still belongs on the day.</returns>
+    static bool Happens(Anchor anchor, DeclaredPeriod? period) =>
+        period is null ||
+        (!Periods.EmptiesTheDay(period.Kind) &&
+         !(Periods.SuppressesAfterSchool(period.Kind) && anchor == Anchor.EtterSkolen));
 
     static RoutineToday Compose(Routine routine, MemberRoutineLog? routineLog, DateOnly today)
     {

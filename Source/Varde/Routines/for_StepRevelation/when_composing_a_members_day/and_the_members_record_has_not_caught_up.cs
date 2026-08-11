@@ -10,7 +10,7 @@ public class and_the_members_record_has_not_caught_up : given.a_members_day
     RoutineToday _day = null!;
 
     void Because() => _day = StepRevelation
-        .ForDay([TheMorningRoutine(TheThreeSteps())], null, Emily, Wednesday)
+        .ForDay([TheMorningRoutine(TheThreeSteps())], null, Emily, Wednesday, period: null)
         .Single();
 
     [Fact] void should_still_hand_over_the_plan() => Assert.Equal(3, _day.StepCount);
