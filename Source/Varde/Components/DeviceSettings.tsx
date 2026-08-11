@@ -13,11 +13,14 @@
  * {@link LanguageToggle} rather than in a slice folder: it belongs to no module, both shells draw
  * it, and the alternative is the same three controls written twice.
  *
- * ⚠ `MemberPicker` still carries its own inline copy of these three controls, and that is not
- * duplication to tidy away blindly — the reasoning on its `DeviceSettings` is that a device is set
- * up at the sign-in screen. What has changed is that a wall tablet signs in once a month, so the
- * picker cannot be the *only* way in. Whoever next edits `Household/Members/Listing/MemberPicker.tsx`
- * should render {@link DeviceSettingsPanel} there instead of its local copy.
+ * ✅ There is exactly one copy of these controls now. `MemberPicker` carried its own inline set for a
+ * while, on the reasoning that a device is set up at the sign-in screen; it opens this panel through
+ * {@link DeviceSettingsButton} instead, as both shells do.
+ *
+ * ⚠ Keep it that way, and note the one case that nearly gets lost: the button renders on the picker
+ * **even while the household is still empty**. That is the single moment somebody genuinely needs
+ * the language switch and has nowhere else to find it, so a guard that hides device chrome behind
+ * "are there any members yet" locks a Norwegian household out of Norwegian on first boot.
  */
 
 import { useState } from 'react';
