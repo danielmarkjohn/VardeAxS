@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
+using Grpc.Core;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Varde.Household.Members.Credentials;
@@ -159,6 +160,77 @@ public static class IdentityEndpoints
         return await IssueCookie(context, member);
     }
 
+    /// <summary>
+    /// Answers who the cookie names.
+    /// </summary>
+    /// <param name="session">Who is calling — the cookie's answer, never a payload's.</param>
+    /// <param name="readModels">Reads the member that cookie names.</param>
+    /// <returns>The member, nobody, or a refusal to guess.</returns>
+    /// <remarks>
+    /// Internal rather than private so the specs can drive it directly, for the same reason
+    /// <see cref="SignIn"/> is. The rule worth pinning here is a status code, and the only other way
+    /// to observe it is a running event store caught halfway through a reconnect.
+    /// <para>
+    /// <b>Three answers, not two, and the third one is why this method is worth reading.</b>
+    /// <c>200</c> with a member and <c>200</c> with a null body are both things this endpoint can
+    /// state from the cookie and the read model together. <c>503</c> is the third:
+    /// <i>somebody is signed in and I cannot tell you who, right now.</i> The caller cannot invent
+    /// that state — the note beside <c>readCurrentMemberOutcome</c> in <c>identityApi.ts</c> is its
+    /// other half — and it must exist, because "nobody is signed in" and "I cannot tell" are
+    /// opposite instructions to a wall tablet. The first says draw the member picker. The second
+    /// must never say that.
+    /// </para>
+    /// <para>
+    /// <b>What breaks if somebody collapses it back to two.</b> Letting the exception escape answers
+    /// <c>500</c>; a browser that reads every non-2xx as "nobody" then drops a signed-in parent onto
+    /// the member picker, which in this exact window also reads <i>nobody lives here yet</i>,
+    /// because the members query is down beside it. That sentence is this project's documented
+    /// signature for having connected to another project's database — so the failure hands both the
+    /// household and the next person debugging it a diagnosis that is false. An event store
+    /// reconnecting is normal operation on a home LAN, not an error condition.
+    /// </para>
+    /// <para>
+    /// <b>Only <see cref="RpcException"/> is caught, and the narrowness is the decision.</b> That is
+    /// the transport saying it could not carry the question, measured here as
+    /// <c>Status(StatusCode="Cancelled", Detail="gRPC call disposed.")</c> thrown out of
+    /// <c>GetInstanceById</c> while the connection was being re-established. Catching anything wider
+    /// would turn a real defect — a read model that cannot be deserialized, say — into a permanent
+    /// and very polite "the house is unreachable", and the household would sit waiting for a
+    /// reconnection that already happened.
+    /// </para>
+    /// <para>
+    /// <b>The cookie is deliberately not used as the answer</b>, although it carries the member's
+    /// id, name and role and could produce one without asking Chronicle at all. A cookie is a copy:
+    /// it names a member who may since have left the household, been renamed or had their role
+    /// changed, and it carries no avatar, so the member built from it would be both stale and
+    /// incomplete. Declining to answer is honest about a question that cannot currently be checked;
+    /// answering from a copy is how a removed member stays signed in.
+    /// </para>
+    /// </remarks>
+    internal static async Task<IResult> Me(IMemberSession session, IReadModels readModels)
+    {
+        if (!session.IsSignedIn)
+        {
+            // Read straight off the cookie, so it is still the truth while Chronicle is away.
+            return Results.Json(null as CurrentMember, statusCode: StatusCodes.Status200OK);
+        }
+
+        Member? member;
+        try
+        {
+            member = await readModels.GetInstanceById<Member>(session.MemberId.Value.ToString());
+        }
+        catch (RpcException)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        // The cookie outlives the member it names if that member is removed from the household.
+        return member is null
+            ? Results.Json(null as CurrentMember, statusCode: StatusCodes.Status200OK)
+            : Results.Ok(ToCurrentMember(member));
+    }
+
     static async Task<IResult> IssueCookie(HttpContext context, Member member)
     {
         var identity = new ClaimsIdentity(
@@ -182,21 +254,6 @@ public static class IdentityEndpoints
     {
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.NoContent();
-    }
-
-    static async Task<IResult> Me(IMemberSession session, IReadModels readModels)
-    {
-        if (!session.IsSignedIn)
-        {
-            return Results.Json(null as CurrentMember, statusCode: StatusCodes.Status200OK);
-        }
-
-        var member = await readModels.GetInstanceById<Member>(session.MemberId.Value.ToString());
-
-        // The cookie outlives the member it names if that member is removed from the household.
-        return member is null
-            ? Results.Json(null as CurrentMember, statusCode: StatusCodes.Status200OK)
-            : Results.Ok(ToCurrentMember(member));
     }
 
     static CurrentMember ToCurrentMember(Member member) =>

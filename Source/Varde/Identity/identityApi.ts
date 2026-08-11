@@ -18,6 +18,7 @@ import { Guid } from '@cratis/fundamentals';
 import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
 
 import { MemberRole } from '../Household/MemberId';
+import { unreachableAfterMs } from '../queryReachState';
 
 /** Who is currently signed in, as the frontend sees them. Mirrors `CurrentMember` on the server. */
 export interface CurrentMember {
@@ -30,6 +31,25 @@ export interface CurrentMember {
     /** What the member is allowed to do. */
     role: MemberRole;
 }
+
+/**
+ * What came back from asking the server who the cookie names.
+ *
+ * **Three answers, not two, and `unknown` is the one this type exists for.** `undefined` used to
+ * carry both "nobody is signed in" and "the server did not manage to tell me", which are opposite
+ * instructions: the first says draw the member picker, the second must never say that. A wall tablet
+ * handed the wrong one signs a parent out of a household that never signed her out.
+ *
+ * See `IdentityEndpoints.Me` for the server half — it answers `503` for exactly this, and the two
+ * halves only work as a pair.
+ */
+export type CurrentMemberOutcome =
+    /** The cookie names this member, and the household still knows them. */
+    | { readonly kind: 'signed-in'; readonly member: CurrentMember }
+    /** Nobody is signed in. **Settled** — the member picker is the correct screen. */
+    | { readonly kind: 'anonymous' }
+    /** The server did not say. Not a fact about the household, and never drawn as one. */
+    | { readonly kind: 'unknown' };
 
 /** What came back from an attempt to sign in. */
 export type SignInOutcome =
@@ -102,6 +122,77 @@ export const toCurrentMember = (payload: unknown): CurrentMember | undefined => 
     };
 };
 
+/**
+ * Decides what a `GET /api/identity/me` response means.
+ *
+ * @param status The HTTP status code.
+ * @param payload The parsed response body.
+ * @returns Who is signed in, or that the server could not say.
+ * @remarks
+ * **This function is the whole reason a status code is not collapsed to a boolean.** It used to be
+ * `response.ok ? toCurrentMember(body) : undefined`, and that single expression is what turned a
+ * two-second event-store reconnect into a household signed out until somebody walked over and
+ * reloaded a kitchen tablet.
+ *
+ * The line it draws:
+ *
+ * - **`200`** — the server consulted the cookie *and* the household and is stating the result. A
+ *   body naming a member is `signed-in`; a null body is `anonymous`, because signing in is not an
+ *   error condition, it is the resting state of a wall tablet.
+ * - **`401` / `403`** — the server looked at the credential and declined it. That is also a
+ *   statement about who is signed in, and the honest reading is `anonymous`. `/me` is
+ *   `AllowAnonymous` so neither should occur; if one does, the picker is still the right screen,
+ *   and `production-reachability.sh` is the gate that catches an authorization policy answering
+ *   this route.
+ * - **anything else, including a `fetch` that never completed** — the server did not answer the
+ *   question. `unknown`.
+ *
+ * ⚠ **Never widen the first branch and never narrow the last one.** A `500` and a `503` say *the
+ * question was not answered*; a `200` with a null body says *the answer is nobody*. Reading the
+ * first group as the second is the defect, and it reads perfectly plausibly as a tidy-up.
+ */
+export const readCurrentMemberOutcome = (status: number, payload: unknown): CurrentMemberOutcome => {
+    if (status === 200) {
+        const member = toCurrentMember(payload);
+        return member ? { kind: 'signed-in', member } : { kind: 'anonymous' };
+    }
+
+    if (status === 401 || status === 403) {
+        return { kind: 'anonymous' };
+    }
+
+    return { kind: 'unknown' };
+};
+
+/** How long to wait after the first unanswered attempt. */
+export const firstProbeDelayMs = 1_000;
+
+/**
+ * The longest the app will ever go without asking again.
+ *
+ * Fifteen seconds rather than a give-up. The screen this backs off behind is a wall tablet in a
+ * kitchen that nobody may touch until morning, so a schedule that stops is the original defect with
+ * a longer fuse; and one `GET` every fifteen seconds against a home-server box is nothing.
+ */
+export const longestProbeDelayMs = 15_000;
+
+/**
+ * How long to wait before asking who is signed in again.
+ *
+ * @param unanswered How many consecutive attempts have gone unanswered. One after the first.
+ * @returns The wait, in milliseconds.
+ * @remarks
+ * Doubling from one second to a fifteen-second ceiling. The shape is chosen against what is
+ * actually happening on the other end: a Chronicle reconnect measured here lasted about two
+ * seconds, so the first two attempts cover the ordinary case and nothing else ever runs — while a
+ * real outage settles onto the ceiling instead of hammering a server that is trying to come back.
+ *
+ * ⚠ **A tap on *Try again* resets this to zero rather than advancing it.** A person asking is not
+ * evidence that the house is further away than it was.
+ */
+export const nextProbeDelayMs = (unanswered: number): number =>
+    Math.min(firstProbeDelayMs * 2 ** Math.max(unanswered - 1, 0), longestProbeDelayMs);
+
 /** Pulls the server's own localized `{ message }` out of a failure body, if it sent one. */
 const messageFrom = (payload: unknown): string | undefined => {
     if (!payload || typeof payload !== 'object') return undefined;
@@ -164,18 +255,31 @@ const headers = (): HeadersInit => ({
 
 /**
  * Asks the server who the cookie names.
- * @returns The signed-in member, or `undefined` when nobody is.
+ *
+ * @returns The signed-in member, that nobody is, or that the server did not say.
+ * @remarks
+ * **The deadline is on the request rather than on the render**, which is the opposite of what
+ * `useQueryReach` does, and deliberately so. That hook exists because Arc swallows a query's
+ * rejection and leaves it reporting `isPerforming` for ever, so a clock in the component is the
+ * only instrument left. This call is a plain `fetch`: it settles, and it settles with a status
+ * code, so the app has the answer rather than having to time the silence. The one failure a status
+ * code cannot describe is a server that accepts the socket and never replies — and the honest place
+ * to bound that is the request itself, not a timer watching a spinner.
+ *
+ * `unreachableAfterMs` rather than a number of its own: "how long before this app says it cannot
+ * reach the house" should have one value, and it is already written down next door.
  */
-export const fetchCurrentMember = async (): Promise<CurrentMember | undefined> => {
+export const fetchCurrentMember = async (): Promise<CurrentMemberOutcome> => {
     try {
         const response = await fetch(`${identityRoot}/me`, {
             method: 'GET',
             headers: headers(),
             credentials: 'same-origin',
+            signal: AbortSignal.timeout(unreachableAfterMs),
         });
-        return response.ok ? toCurrentMember(await readBody(response)) : undefined;
+        return readCurrentMemberOutcome(response.status, await readBody(response));
     } catch {
-        return undefined;
+        return { kind: 'unknown' };
     }
 };
 
