@@ -240,10 +240,19 @@ separate project's live database. Shift this project's ports in `.env`, never th
 names the owning compose project for exactly this reason.
 
 ⚠️ **`curl` cannot read an observable query, and the status code says so.** A query returning
-`ISubject` answers **202** with an empty envelope and delivers its rows over a websocket, so
+`ISubject` answers **202** with an empty envelope and streams its rows separately, so
 `curl .../all-members` shows zero members on a fully populated household. Reading that as "the
 database is empty" sent this session chasing a seeder that was working. Use
 `scripts/browser-check.mjs` — a real browser is the only client that can see an observable query.
+
+⚠️ **The stream is Server-Sent Events, not a websocket** — this file said websocket until 2026-08-11
+and so does at least one backlog record. `@cratis/arc.react`'s `Arc` defaults
+`queryTransportMethod` to `QueryTransportMethod.ServerSentEvents`, and `.frontend/App.tsx` passes no
+transport prop, so the default is what ships. `deploy/Caddyfile` had it right all along, which is the
+tell: the deployment config is written against what the wire actually does, and the prose was written
+against what somebody assumed. Nothing above changes — `curl` still cannot read one — but anything
+reasoning about proxying, buffering, timeouts or reconnection must reason about **SSE**, and an
+`EventSource` reconnects on rules a websocket does not.
 
 ⚠️ **Chrome refuses to connect to some ports, and answers as if the page were empty.** 5060 and
 5061 are on its blocked list, so with the app bound there `curl` returns 200 while every browser gate
