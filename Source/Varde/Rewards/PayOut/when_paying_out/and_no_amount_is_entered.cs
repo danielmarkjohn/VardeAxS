@@ -28,7 +28,7 @@ public class and_no_amount_is_entered : Specification
                 RewardAmount.Nothing));
     }
 
-    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, RewardAmount.Nothing));
+    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, RewardAmount.Nothing, SettlementKind.Cash));
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 

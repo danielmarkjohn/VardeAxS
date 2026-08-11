@@ -28,7 +28,7 @@ public class and_the_amount_is_more_than_is_owed : Specification
                 RewardAmount.Nothing));
     }
 
-    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, new RewardAmount(31)));
+    async Task Because() => _result = await _scenario.Validate(new SettleReward(_emily, new RewardAmount(31), SettlementKind.Cash));
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 

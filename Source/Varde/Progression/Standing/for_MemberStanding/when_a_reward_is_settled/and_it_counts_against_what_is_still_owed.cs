@@ -2,6 +2,7 @@
 using Varde.Chores;
 using Varde.Chores.Complete;
 using Varde.Household.Members.Add;
+using Varde.Rewards;
 using Varde.Rewards.PayOut;
 
 namespace Varde.Progression.Standing.for_MemberStanding.when_a_reward_is_settled;
@@ -31,7 +32,7 @@ public class and_it_counts_against_what_is_still_owed : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardSettled(new RewardAmount(20), _mum));
+                new RewardSettled(new RewardAmount(20), SettlementKind.Cash, _mum));
 
     [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
 

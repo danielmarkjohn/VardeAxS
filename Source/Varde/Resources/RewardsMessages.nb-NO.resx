@@ -74,6 +74,10 @@
     <value>Det er mer enn det som står til gode</value>
     <comment>PayOutValidator — Rewards/PayOut/PayOut.cs. 'stå til gode' is the ordinary Norwegian for money earned but not handed over.</comment>
   </data>
+  <data name="PayOut_SettlementKindMustBeChosen" xml:space="preserve">
+    <value>Si om dette var penger i hånda eller penger satt til sparing</value>
+    <comment>PayOutValidator — Rewards/PayOut/PayOut.cs. Reached when a payload carries no settlement kind, which in practice means a stale browser tab on an older bundle; the sentence has to make sense to a parent who never saw the control.</comment>
+  </data>
   <data name="Offer_KindMustBeChosen" xml:space="preserve">
     <value>Si om dette er penger, en opplevelse eller et sparemål</value>
     <comment>STAGED for Rewards/Catalog/Offer/Offer.cs — that folder is owned by another change right now. Kind names are domain terms and stay Norwegian in both languages.</comment>

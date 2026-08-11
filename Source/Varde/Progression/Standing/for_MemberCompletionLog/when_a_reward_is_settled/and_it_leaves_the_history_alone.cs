@@ -2,6 +2,7 @@
 using Varde.Chores;
 using Varde.Chores.Complete;
 using Varde.Household.Members.Add;
+using Varde.Rewards;
 using Varde.Rewards.PayOut;
 
 namespace Varde.Progression.Standing.for_MemberCompletionLog.when_a_reward_is_settled;
@@ -34,7 +35,7 @@ public class and_it_leaves_the_history_alone : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardSettled(new RewardAmount(20), _mum));
+                new RewardSettled(new RewardAmount(20), SettlementKind.Cash, _mum));
 
     [Fact] void should_keep_the_chore_in_the_members_history() =>
         Assert.Single(_scenario.Instance!.Completions);

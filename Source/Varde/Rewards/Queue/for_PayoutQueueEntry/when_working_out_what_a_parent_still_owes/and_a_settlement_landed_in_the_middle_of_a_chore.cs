@@ -21,7 +21,7 @@ public class and_a_settlement_landed_in_the_middle_of_a_chore : given.a_househol
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Did("Sortere sokker", _firstSaturday, 30),
             Did("Vaske bilen", _firstSaturday.AddDays(7), 40),
-            new RewardSettled(new RewardAmount(50), _mum));
+            new RewardSettled(new RewardAmount(50), SettlementKind.Cash, _mum));
 
     async Task Because() => await WhatIsStillOwed();
 

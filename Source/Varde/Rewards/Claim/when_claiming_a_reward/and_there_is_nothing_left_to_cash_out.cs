@@ -33,7 +33,7 @@ public class and_there_is_nothing_left_to_cash_out : given.a_child_spending_what
                 new ExperiencePoints(35),
                 new RewardAmount(50),
                 Level.Start),
-            new RewardSettled(new RewardAmount(50), _mum));
+            new RewardSettled(new RewardAmount(50), SettlementKind.Cash, _mum));
 
         Scenario.Given.ForEventSource(_penger).Events(
             new RewardOffered("Penger", RewardKind.Cash, RewardAmount.Nothing, Level.Start, MemberId.NotSet));

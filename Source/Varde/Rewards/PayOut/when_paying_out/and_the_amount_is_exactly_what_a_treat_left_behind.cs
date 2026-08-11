@@ -35,7 +35,7 @@ public class and_the_amount_is_exactly_what_a_treat_left_behind : Specification
             new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(60)));
     }
 
-    async Task Because() => _result = await _scenario.Execute(new SettleReward(_emily, new RewardAmount(40)));
+    async Task Because() => _result = await _scenario.Execute(new SettleReward(_emily, new RewardAmount(40), SettlementKind.Cash));
 
     [Fact] void should_succeed() => _result.ShouldBeSuccessful();
 

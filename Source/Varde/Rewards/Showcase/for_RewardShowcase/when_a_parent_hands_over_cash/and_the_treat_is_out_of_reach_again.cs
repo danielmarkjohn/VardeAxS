@@ -35,7 +35,7 @@ public class and_the_treat_is_out_of_reach_again : given.a_child_with_a_catalogu
             EmilyJoined,
             TheCarWasWashedFor(50),
             TheCarWasWashedFor(50),
-            new RewardSettled(new RewardAmount(40), Mum));
+            new RewardSettled(new RewardAmount(40), SettlementKind.Cash, Mum));
     }
 
     [Fact] void should_have_had_it_within_reach_before_the_coins_changed_hands() =>

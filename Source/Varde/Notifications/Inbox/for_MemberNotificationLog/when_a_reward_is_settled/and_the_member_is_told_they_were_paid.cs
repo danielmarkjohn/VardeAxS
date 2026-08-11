@@ -1,6 +1,7 @@
 #if DEBUG
 using Varde.Household.Members.Add;
 using Varde.Progression;
+using Varde.Rewards;
 using Varde.Rewards.PayOut;
 
 namespace Varde.Notifications.Inbox.for_MemberNotificationLog.when_a_reward_is_settled;
@@ -18,7 +19,7 @@ public class and_the_member_is_told_they_were_paid : Specification
             .ForEventSource(_emily)
             .Events(
                 new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
-                new RewardSettled(new RewardAmount(60), _dad));
+                new RewardSettled(new RewardAmount(60), SettlementKind.Cash, _dad));
 
     [Fact] void should_record_the_settlement_as_a_notice() =>
         Assert.Equal(NotificationKind.RewardSettled, Settlement().Kind);
