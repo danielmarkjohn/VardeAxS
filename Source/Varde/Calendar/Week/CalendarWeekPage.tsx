@@ -136,7 +136,7 @@ export const CalendarWeekPage = () => {
                 onNext={() => page(1)}
                 onThisWeek={() => setAnchor(undefined)}
                 onSchedule={day => setSheetDay(day)}
-                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
+                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId, 'calendar'))}
                 onFocusDay={key => setChosenDay(key)}
             />
 

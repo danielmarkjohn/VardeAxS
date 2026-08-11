@@ -144,6 +144,55 @@ export const listDetailPathTo = (listId: string): string =>
 export const eventDetailRoute = `${housePaths.calendar}/:eventId`;
 
 /**
+ * A household screen a calendar entry can be opened from.
+ *
+ * Exactly the three that call {@link eventDetailPathTo}, and it is a closed set rather than
+ * `HouseScreen` on purpose: an origin nothing produces is a forged one, and answering it would let
+ * a hand-typed URL send *back* to the meal week. A fourth screen that starts opening entries has to
+ * be added here, and the spec beside {@link eventOrigins} is what says so.
+ */
+export type HouseOrigin = 'today' | 'calendar' | 'upcoming';
+
+/** The screens an entry may be opened from, as a set to validate against. */
+export const eventOrigins: readonly HouseOrigin[] = ['today', 'calendar', 'upcoming'];
+
+/**
+ * The search-parameter name an origin travels in.
+ *
+ * ⚠ **A query parameter rather than React Router's location `state`, and on a wall tablet that is
+ * the difference between working and not.** `state` lives in the history entry and is gone the
+ * moment the page reloads — and a kiosk browser reloading is precisely the situation where somebody
+ * is already stuck. A parameter survives a reload, a bookmark and a link passed between two phones
+ * in the house, and its absence degrades to exactly the old behaviour rather than to a crash.
+ *
+ * It is also readable, which matters here: with no address bar there is nothing else that can say
+ * where a screen thinks it came from.
+ */
+export const houseOriginParam = 'from';
+
+/**
+ * Where an entry opened without an origin goes back to.
+ *
+ * The calendar, which is what every entry did before origins existed. A shared link and a stale
+ * bookmark both land here, and both are correct: the week grid is the screen that can show an entry
+ * in its context, so it is the right answer when nothing better is known.
+ */
+export const defaultEventOrigin: HouseOrigin = 'calendar';
+
+/**
+ * The origin carried in a location's search string, if it is one this shell issues.
+ *
+ * @param search The location's search string, with or without its leading `?`.
+ * @returns The origin, or `undefined` when there is not a usable one in there.
+ */
+export const readHouseOrigin = (search: string | undefined): HouseOrigin | undefined => {
+    if (!search) return undefined;
+
+    const value = new URLSearchParams(search).get(houseOriginParam);
+    return eventOrigins.find(origin => origin === value);
+};
+
+/**
  * The path of one calendar event, from the root of the application.
  *
  * Four screens open an event — the agenda, the week, the long view and the event itself — and all
@@ -151,10 +200,13 @@ export const eventDetailRoute = `${housePaths.calendar}/:eventId`;
  * they were simply four copies of one string, and the fourth was added by reading the third.
  *
  * @param eventId The event's id, as a string.
+ * @param from The screen the entry is being opened from, so *back* can return to it.
  * @returns The path from the root of the application.
  */
-export const eventDetailPathTo = (eventId: string): string =>
-    `${houseRoot}/${housePaths.calendar}/${eventId}`;
+export const eventDetailPathTo = (eventId: string, from?: HouseOrigin): string => {
+    const path = `${houseRoot}/${housePaths.calendar}/${eventId}`;
+    return from ? `${path}?${houseOriginParam}=${from}` : path;
+};
 
 /**
  * A household screen that sits inside another one, reached by a control rather than by a pill.
@@ -198,13 +250,31 @@ export type HouseInnerScreen =
  * Nothing in the suite can see either. The paths are right, the routes are right, every spec
  * passes, and the defect lives entirely in what the router resolves at runtime.
  *
+ * ── Why the origin is carried rather than worked out ─────────────────────────────────────────────
+ *
+ * ⚠ **This function used to answer one destination per inner screen, and for a calendar entry that
+ * was wrong from two of the three screens that open one.** An entry tapped on today's agenda sent
+ * the reader to the week grid; so did one tapped in the long view. Nobody asked to go to the week
+ * grid, and on a wall tablet there is no address bar and no browser chrome to reason a way out
+ * with — a seven-year-old is simply somewhere else now.
+ *
+ * The origin travels in the URL and is never *inferred*. Inferring it from the entry's date was the
+ * obvious alternative and it is wrong in both directions: an entry that is on today shows on the
+ * week grid too, and an entry three weeks out shows on the long view *and* the week — so the date
+ * cannot distinguish the three screens, and a rule built on it would send a person back to a screen
+ * they had never been on. Where somebody came from is a fact only the tap knows.
+ *
+ * An absent origin still answers the calendar, so a shared link, a bookmark and every caller that
+ * has not been taught to pass one behave exactly as they did before.
+ *
  * @param screen The inner screen being left.
+ * @param from Where it was opened from, when the location says so.
  * @returns The path from the root of the application.
  */
-export const houseReturnFrom = (screen: HouseInnerScreen): string =>
-    screen === 'list-detail'
-        ? housePathTo(housePaths.lists)
-        : housePathTo(housePaths.calendar);
+export const houseReturnFrom = (screen: HouseInnerScreen, from?: HouseOrigin): string =>
+    from
+        ? housePathTo(from)
+        : housePathTo(screen === 'list-detail' ? housePaths.lists : defaultEventOrigin);
 
 /**
  * What a household screen requires of the member trying to open it.

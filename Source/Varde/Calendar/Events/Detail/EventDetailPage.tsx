@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Guid } from '@cratis/fundamentals';
 import { EmptyState, NoAnswerScreen } from 'Components';
@@ -7,7 +7,7 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
-import { houseReturnFrom } from '../../../houseShellState';
+import { houseReturnFrom, readHouseOrigin } from '../../../houseShellState';
 import { Everyone } from '../../../Progression/Profile/Profile';
 import { useQueryReach } from '../../../useQueryReach';
 import { Cancel } from '../Cancel/Cancel';
@@ -46,8 +46,27 @@ import { buildEventDetail, buildMoves } from './eventDetailState';
  */
 export const EventDetailPage = () => {
     const { eventId } = useParams();
+    const { search } = useLocation();
     const { surface } = useSurfaceMode();
     const navigate = useNavigate();
+
+    /*
+     * ⚠ Where *back* goes, carried in the URL rather than decided here.
+     *
+     * This screen used to have one destination for everybody — the week grid — so an entry opened
+     * from today's agenda or from the long view returned somebody to a screen they had never been
+     * on. On a wall tablet there is no address bar and no browser chrome to reason a way out with.
+     *
+     * The date was the obvious thing to infer it from, and it cannot work: an entry that is today
+     * appears on the agenda AND on the week, and one three weeks out appears on the long view AND on
+     * the week, so no rule over the entry's own data distinguishes the three screens. Where somebody
+     * came from is a fact only the tap knows.
+     *
+     * Read off `useLocation` rather than `useSearchParams` because nothing here writes it, and an
+     * origin nothing issued is discarded by `readHouseOrigin` — a hand-typed `?from=meals` falls
+     * back to the calendar rather than sending back to the meal week.
+     */
+    const origin = readHouseOrigin(search);
 
     const isReadable = !!eventId && Guid.isGuid(eventId);
     const calendarEvent = isReadable ? Guid.parse(eventId) : Guid.empty;
@@ -156,7 +175,7 @@ export const EventDetailPage = () => {
                 confirmingCancel={confirmingCancel}
                 busy={busy}
                 problems={problems}
-                onBack={() => navigate(houseReturnFrom('event-detail'))}
+                onBack={() => navigate(houseReturnFrom('event-detail', origin))}
                 onConfirmCancel={setConfirmingCancel}
                 onCancel={() => void callOff()}
                 onMove={() => setMoving(true)}

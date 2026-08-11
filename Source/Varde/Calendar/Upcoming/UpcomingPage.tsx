@@ -61,12 +61,16 @@ export const UpcomingPage = () => {
         <div className='flex flex-col gap-4'>
             <PageHeader title={strings.calendar.upcoming.title} />
 
+            {/* `'upcoming'` so back returns to the long view. Before the origin existed this was
+                the second of the two screens whose entries sent the reader to the week grid — and
+                the long view is the one place an entry three weeks out is visible at all, so being
+                dropped on this week was the least useful answer available. */}
             <UpcomingPanel
                 days={upcomingDays}
                 members={members}
                 surface={surface}
                 showTitle={false}
-                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
+                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId, 'upcoming'))}
             />
         </div>
     );
