@@ -10,8 +10,10 @@ const identity = {
     /** Innloggingsskjermen. Den skal virke på gjenkjenning alene. */
     picker: {
         title: 'Hvem er det?',
-        /** Den eneste beskjeden på skjermen. Fire ord, ingenting å tyde. */
+        /** Den eneste beskjeden på skjermen — på en skjerm noen holder. Veggnettbrettet viser den ikke. */
         hint: 'Trykk på ditt eget bilde',
+        /** Klokka på hvileskjermen, lest opp. Tallene er skjult for skjermleseren; dette sies i stedet. */
+        clockReading: 'Klokka er {time}, {date}',
         loading: 'Finner alle …',
         empty: 'Ingen bor her ennå',
         chooseMember: 'Logg inn som {name}',
