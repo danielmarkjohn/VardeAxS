@@ -25,6 +25,7 @@ import {
 } from './appShellState';
 import { ChoresPage } from './Chores/Catalog/ChoresPage';
 import { HouseholdPage } from './Household/Members/HouseholdPage';
+import { PeriodsPage } from './Household/Periods/Register/PeriodsPage';
 import type { CurrentMember } from './Identity/identityApi';
 import { useIdentity } from './Identity/IdentityContext';
 import { MealPlannerPage } from './Kitchen/Planner/MealPlannerPage';
@@ -57,13 +58,16 @@ const navLinkClasses = (isActive: boolean): string =>
  * active at the moment it is touched, so a module constant would freeze every label in whatever
  * language the bundle happened to boot in.
  *
- * Eight of the nine labels are the parent module's own words. `home` is not, because the home is not
- * part of the chore-and-reward economy those strings were written for — it is named by the module
- * whose screen it opens, which is the same rule `HouseShell.labelFor` follows for all eight of its
- * pills.
+ * Most of the labels are the parent module's own words. `home` and `periods` are not, because
+ * neither is part of the chore-and-reward economy those strings were written for — both are named by
+ * the module whose screen they open, which is the same rule `HouseShell.labelFor` follows for every
+ * one of its pills.
  */
-const labelFor = (labelKey: ParentNavItem['labelKey']): string =>
-    labelKey === 'home' ? strings.household.home.nav : strings.parent.nav[labelKey];
+const labelFor = (labelKey: ParentNavItem['labelKey']): string => {
+    if (labelKey === 'home') return strings.household.home.nav;
+    if (labelKey === 'periods') return strings.household.periods.title;
+    return strings.parent.nav[labelKey];
+};
 
 /**
  * How many notices are waiting, drawn on the Home pill.
@@ -360,6 +364,20 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                         element={
                             <Screen member={member} requires='administrator'>
                                 <HouseholdPage />
+                            </Screen>
+                        }
+                    />
+                    {/* ⚠ `'parent'`, and that one word is the whole fix. `Periods/Declare` and
+                        `Withdraw` are `[Roles(Parent, Administrator)]`; the only screen offering
+                        them was the administrator-only household setup above, so a Parent who is not
+                        the Administrator could not say the house was away. The panel is unchanged —
+                        it owns its own query and commands — and `PeriodsPage` explains why this is a
+                        second screen rather than a wider door. */}
+                    <Route
+                        path={parentPaths.periods}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <PeriodsPage />
                             </Screen>
                         }
                     />

@@ -2,8 +2,11 @@
  * Hva huset har fått beskjed om, og hva det vil høre om.
  *
  * Innboksen ligger på `/house/inbox`, fordi det å få vite hva som har skjedd ikke er administrasjon
- * — et barn som hører at oppgaven ble gjort opp, er varselet som virker. Å bestemme hva som sendes
- * er administrasjon, så innstillingene ligger på `/parent/settings`.
+ * — et barn som hører at oppgaven ble gjort opp, er varselet som virker.
+ *
+ * ⚠ Setningen som sto her, om at innstillingene hører hjemme på `/parent/settings`, var feil og
+ * kostet et barn sine egne innstillinger. Innstillingene ligger nå på `/house/inbox/settings` — se
+ * den engelske kommentaren for hele resonnementet.
  *
  * Merket med antall uleste hører ikke hjemme her: det tegnes av `HouseShell` og ligger sammen med
  * resten av skjermflatens tekster i `app.house.nav`.
@@ -90,6 +93,8 @@ const notifications = {
     settings: {
         title: 'Hva huset forteller deg',
         subtitle: 'Ingenting sendes noe sted. Dette er det som ligger og venter når du åpner innboksen.',
+        /** Knappen på innboksen som åpner denne skjermen. Kortere enn `title` — se den engelske kommentaren. */
+        open: 'Hva du hører om',
 
         preferences: {
             heading: 'Hva du hører om',

@@ -7,6 +7,7 @@ import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
 
 import { AppShell } from '../AppShell';
 import { BoardPage } from '../Chores/Board/BoardPage';
+import { HouseDoor } from '../HouseDoor';
 import { HouseShell } from '../HouseShell';
 import { MemberPicker } from '../Household/Members/Listing/MemberPicker';
 import { MemberPresentationProvider } from '../Household/Members/Preferences/MemberPresentationContext';
@@ -39,7 +40,12 @@ import { ShowcasePage } from '../Rewards/Showcase/ShowcasePage';
  * keeps the two shells independent, which is why `parentPathTo` and `housePathTo` are separate
  * functions rather than one, and a shared content wrapper would be the same coupling wearing a
  * different hat. The third is {@link SkipTarget} below, for the three surfaces this file draws
- * itself, where nothing sits above the content and the link therefore skips only itself.
+ * itself.
+ *
+ * That third one used to note that nothing sat above the content on those surfaces, so the link
+ * skipped only itself. It does now: {@link ChildSurface} draws the household's front door above it,
+ * which is chrome and is exactly what the link exists to pass. The identity check and the member
+ * picker still have nothing above them and still use the bare target.
  *
  * Exactly one of the three is mounted at a time, so the id is unique in the document. Nesting two
  * would be the real hazard — `getElementById` answers with the first in document order, which would
@@ -87,6 +93,27 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
         <MemberPresentationProvider memberId={member.memberId}>{children}</MemberPresentationProvider>
     );
 };
+
+/**
+ * One of the child's own three screens, with the way into the household above it.
+ *
+ * ⚠ **`HouseDoor` sits OUTSIDE the skip target, and that ordering is the whole point of wrapping
+ * rather than nesting.** The comment on {@link contentId} used to say that nothing sat above the
+ * content on these three surfaces, so the link skipped only itself. That is no longer true: the door
+ * is chrome, it is the first thing in the tab order on the board, and it is precisely what a
+ * keyboard or switch user now wants to pass in one activation. Putting it inside would land the
+ * reader above it and skip nothing, which is the same defect `href='#main'` produced one level up.
+ *
+ * Still one `SkipTarget` per route rather than one around the whole `<Routes>`, for the reason
+ * already recorded: the two shells open a content region of their own and an outer one would nest
+ * two elements carrying the same id.
+ */
+const ChildSurface = ({ children }: { children: ReactNode }) => (
+    <>
+        <HouseDoor />
+        <SkipTarget>{children}</SkipTarget>
+    </>
+);
 
 /**
  * What the app shows once it knows who is looking at it.
@@ -143,25 +170,25 @@ const Shell = () => {
                             <Route
                                 path='/'
                                 element={
-                                    <SkipTarget>
+                                    <ChildSurface>
                                         <BoardPage />
-                                    </SkipTarget>
+                                    </ChildSurface>
                                 }
                             />
                             <Route
                                 path='/progress'
                                 element={
-                                    <SkipTarget>
+                                    <ChildSurface>
                                         <ProfilePage />
-                                    </SkipTarget>
+                                    </ChildSurface>
                                 }
                             />
                             <Route
                                 path='/rewards'
                                 element={
-                                    <SkipTarget>
+                                    <ChildSurface>
                                         <ShowcasePage />
-                                    </SkipTarget>
+                                    </ChildSurface>
                                 }
                             />
 

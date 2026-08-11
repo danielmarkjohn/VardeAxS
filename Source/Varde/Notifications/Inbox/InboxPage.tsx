@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { inboxSettingsPath } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { MarkAllRead } from '../MarkAllRead/MarkAllRead';
 import { MarkRead } from '../MarkRead/MarkRead';
@@ -39,6 +41,7 @@ import { groupKey, noticeIdsIn, type DigestGroupLike } from './inboxState';
 export const InboxPage = () => {
     const member = useSignedInMember();
     const { locale } = useLocale();
+    const navigate = useNavigate();
 
     const [result, refresh] = DigestForMember.use({ memberId: member.memberId });
     const [markRead] = MarkRead.use();
@@ -48,9 +51,29 @@ export const InboxPage = () => {
     const [isClearingAll, setIsClearingAll] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
 
-    // `PerformQuery` is a fresh closure on every render, so a callback that closed over it would be
-    // rebuilt on every render too. The ref keeps the callbacks below stable while always calling the
-    // current one.
+    /*
+     * ⚠ **Every refetch below passes `memberId` again, and calling it bare is a silent no-op.**
+     *
+     * `PerformQuery` hands its argument straight to `queryInstance.perform(args)` and remembers
+     * nothing from the mount: `QueryFor.perform` falls back to `this.parameters`, which `useQuery`
+     * never assigns. `ValidateRequestArguments` then finds `memberId` missing against
+     * `NotificationDigest.ForMember`'s `requiredRequestParameters`, logs a console warning and
+     * returns false — so the call resolves to the query's `{}` default **without issuing a request
+     * at all**.
+     *
+     * The consequence here is worse than a stale screen, because the digest is the only thing that
+     * removes a card: a cleared group would have come back as an empty digest rather than as one
+     * group fewer, over a `MarkRead` the server had already accepted.
+     *
+     * Confirmed in a browser on the sibling screen — flipping a preference switch produced the POST
+     * and no GET after it — rather than reasoned about. The rule is narrow: a query **with required
+     * parameters** must be given them on every refetch. A parameterless one, like
+     * `Periods.Register.Current`, is correct called bare.
+     *
+     * The ref itself is the older reason: `PerformQuery` is a fresh closure on every render, so a
+     * callback closing over it would be rebuilt every render. The ref keeps these stable while
+     * always calling the current one.
+     */
     const refreshRef = useRef(refresh);
     refreshRef.current = refresh;
 
@@ -78,13 +101,13 @@ export const InboxPage = () => {
                             strings.notifications.inbox.failed
                         )
                     );
-                    await refreshRef.current();
+                    await refreshRef.current({ memberId: member.memberId });
                     return;
                 }
             }
 
             setClearingKey(undefined);
-            await refreshRef.current();
+            await refreshRef.current({ memberId: member.memberId });
         },
         [markRead, member.memberId]
     );
@@ -108,7 +131,7 @@ export const InboxPage = () => {
             );
         }
 
-        await refreshRef.current();
+        await refreshRef.current({ memberId: member.memberId });
     }, [markAllRead, member.memberId]);
 
     return (
@@ -121,6 +144,7 @@ export const InboxPage = () => {
             problems={problems}
             onClearGroup={group => void clearGroup(group)}
             onClearAll={() => void clearEverything()}
+            onOpenSettings={() => navigate(inboxSettingsPath)}
         />
     );
 };

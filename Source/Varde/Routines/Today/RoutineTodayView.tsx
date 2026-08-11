@@ -36,6 +36,25 @@ export interface RoutineTodayViewProps {
     onUndo: (routine: RoutineCard, step: RoutineStepCard) => void;
     /** Called when the whole plan is opened or closed on one routine. */
     onTogglePlan: (routineId: string) => void;
+    /**
+     * Called when the plan has just been walked through out loud.
+     *
+     * ⚠ **On this screen and not only on the parent's, which is the disagreement being settled.**
+     * `Routines/Rehearsal` is `[Roles(Child, Parent, Administrator)]` and `RehearseValidator` admits
+     * `session.Is(routine.BelongsTo) || session.IsParent` — so the owner of the plan may record it
+     * about her own plan, deliberately. The only control was on `/parent/routineplans`, which she
+     * cannot open, and the audit flagged the two as disagreeing without saying which was wrong.
+     *
+     * The `roles` array is right and the screen was incomplete. `Rehearsal.cs` says the rehearser is
+     * *"the routine's owner rather than whoever is holding the tablet"* and that *"a parent tapping
+     * through it beside the child is the expected case — that is what rehearsing IS here."* Both
+     * sentences describe two people at one screen, and this is the screen they are both at. The
+     * parent's control stays where it is: the setup screen offering it right after the steps are
+     * written is the other half of the same act.
+     */
+    onRehearse: (routine: RoutineCard) => void;
+    /** The routine whose `Rehearse` is in flight, or nothing. */
+    rehearsing?: string;
     /** A command that came back refused, in the words the server used. */
     error?: string;
 }
@@ -77,6 +96,8 @@ export const RoutineTodayView = ({
     onComplete,
     onUndo,
     onTogglePlan,
+    onRehearse,
+    rehearsing,
     error,
 }: RoutineTodayViewProps) => {
     const kiosk = surface === 'kiosk';
@@ -177,6 +198,8 @@ export const RoutineTodayView = ({
                             onComplete={onComplete}
                             onUndo={onUndo}
                             onTogglePlan={onTogglePlan}
+                            onRehearse={onRehearse}
+                            rehearsing={rehearsing}
                         />
                     ))}
                 </div>
@@ -201,6 +224,10 @@ interface RoutineCardViewProps {
     onUndo: (routine: RoutineCard, step: RoutineStepCard) => void;
     /** Called when the whole plan is opened or closed. */
     onTogglePlan: (routineId: string) => void;
+    /** Called when the plan has just been walked through out loud. */
+    onRehearse: (routine: RoutineCard) => void;
+    /** The routine whose `Rehearse` is in flight, or nothing. */
+    rehearsing?: string;
 }
 
 /** One routine on the day: its name, the one step in front of her, and a way to see the rest. */
@@ -212,8 +239,11 @@ const RoutineCardView = ({
     onComplete,
     onUndo,
     onTogglePlan,
+    onRehearse,
+    rehearsing,
 }: RoutineCardViewProps) => {
     const t = strings.routines.today;
+    const r = strings.routines.rehearsal;
     const key = anchorKey(routine.anchor);
     const undoTarget = undoTargetOf(routine);
     const next = routine.next;
@@ -418,6 +448,47 @@ const RoutineCardView = ({
                             ))}
                         </PlainList>
                     )}
+
+                    {/*
+                     * Walking the plan through out loud, offered where the plan is.
+                     *
+                     * ⚠ **Inside the disclosure on purpose.** Rehearsing means reading the whole
+                     * chain aloud once, so the control belongs at the end of the whole chain — the
+                     * order is open it, say it, then record it. Drawn on the collapsed card it would
+                     * be a fourth control on a child's densest screen, offering an act she cannot
+                     * perform from what is in front of her.
+                     *
+                     * ⚠ **Offered once and then gone, never a nag.** `Routine.HasBeenRehearsed` is a
+                     * threshold rather than a counter — `Rehearsal.cs` says a count *"invites a
+                     * screen that asks for more"* — so once it is true this stops asking and says so
+                     * quietly instead. An unrehearsed plan is not drawn as broken, missing or late:
+                     * the wording states what has not happened yet and stops, which is the whole
+                     * register `ROUTINES.md` §2 sets for this fact.
+                     *
+                     * Not offered on an empty plan, because `RehearseValidator` refuses one and there
+                     * is nothing to read aloud. That is the server's rule; this only declines to
+                     * offer a button whose single outcome is a refusal.
+                     */}
+                    {planIsOpen &&
+                        !routine.isEmpty &&
+                        (routine.hasBeenRehearsed ? (
+                            <p className='text-home-body-s text-home-text-tertiary'>
+                                {r.done}
+                            </p>
+                        ) : (
+                            <div className='flex flex-col gap-1'>
+                                <Button
+                                    variant='secondary'
+                                    size={controlSize}
+                                    iconLeft='repeat'
+                                    loading={rehearsing === routine.id}
+                                    onClick={() => onRehearse(routine)}
+                                >
+                                    {r.action}
+                                </Button>
+                                <p className='text-home-body-s text-home-text-tertiary'>{r.why}</p>
+                            </div>
+                        ))}
                 </>
             )}
         </Card>

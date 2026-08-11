@@ -9,6 +9,7 @@ import strings from 'Strings';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { CompleteStep } from '../CompleteStep/CompleteStep';
+import { Rehearse } from '../Rehearsal/Rehearsal';
 import { UndoStep } from '../UndoStep/UndoStep';
 import { ForMember } from './Today';
 import type { RoutineCard, RoutineSignals, RoutineStepCard } from './routineTodayState';
@@ -73,9 +74,11 @@ export const RoutineTodayPage = () => {
     const [today, refreshToday] = ForMember.use({ memberId });
     const [completeStep] = CompleteStep.use();
     const [undoStep] = UndoStep.use();
+    const [rehearse] = Rehearse.use();
 
     const [signals, setSignals] = useState<RoutineSignals>({});
     const [openPlans, setOpenPlans] = useState<readonly string[]>([]);
+    const [rehearsing, setRehearsing] = useState<string | undefined>(undefined);
     const [error, setError] = useState<string | undefined>(undefined);
 
     /*
@@ -157,6 +160,44 @@ export const RoutineTodayPage = () => {
         [undoStep, memberId]
     );
 
+    /*
+     * Recording that the plan has been walked through out loud.
+     *
+     * ⚠ **The command was always open to her and only the parent's screen offered it.**
+     * `Routines/Rehearsal` is `[Roles(Child, Parent, Administrator)]` and `RehearseValidator` admits
+     * `session.Is(routine.BelongsTo) || session.IsParent`, so the owner of the plan may record it
+     * about her own plan. `/parent/routineplans` was the only control, and she cannot open it.
+     *
+     * The audit flagged the two as disagreeing without diagnosing which side was wrong. The `roles`
+     * array is right: `Rehearsal.cs` says the rehearser is *"the routine's owner rather than whoever
+     * is holding the tablet"*, and that *"a parent tapping through it beside the child is the
+     * expected case."* Both sentences describe two people standing at one screen — this one.
+     *
+     * No local signal and no optimistic flip. Rehearsing is not a step and does not belong in
+     * `RoutineSignals`; it is a property the plan acquires once, so the refetch is what changes what
+     * is drawn — and `HasBeenRehearsed` is already on `RoutineToday`, which is why this needed no
+     * backend change at all.
+     */
+    const onRehearse = useCallback(
+        async (routine: RoutineCard) => {
+            setError(undefined);
+            setRehearsing(routine.id);
+
+            rehearse.routineId = Guid.parse(routine.id);
+            const result = await rehearse.execute();
+
+            setRehearsing(undefined);
+
+            if (!result.isSuccess) {
+                setError(failureMessage(result));
+                return;
+            }
+
+            await refresh.current({ memberId });
+        },
+        [rehearse, memberId]
+    );
+
     const onTogglePlan = useCallback((routineId: string) => {
         setOpenPlans(current =>
             current.includes(routineId)
@@ -192,6 +233,8 @@ export const RoutineTodayPage = () => {
             onComplete={(routine, step) => void onComplete(routine, step)}
             onUndo={(routine, step) => void onUndo(routine, step)}
             onTogglePlan={onTogglePlan}
+            onRehearse={routine => void onRehearse(routine)}
+            rehearsing={rehearsing}
         />
     );
 };

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 
 import type { Guid } from '@cratis/fundamentals';
 import { DeviceSettingsButton, EmptyState, Icon, PageShell, cn } from 'Components';
@@ -11,10 +11,12 @@ import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
 import { UpcomingPage } from './Calendar/Upcoming/UpcomingPage';
 import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
+    houseExitFor,
     houseNavItemsFor,
     housePaths,
     housePathTo,
     houseShellVariantFor,
+    inboxSettingsRoute,
     landingHouseScreenFor,
     resolveHouseAccess,
     type HouseNavItem,
@@ -25,8 +27,10 @@ import { MealWeekPage } from './Kitchen/Calendar/MealWeekPage';
 import { UsuallyPage } from './Kitchen/Usually/UsuallyPage';
 import { CountForMember } from './Notifications/Inbox/Inbox';
 import { InboxPage } from './Notifications/Inbox/InboxPage';
+import { NotificationSettingsPage } from './Notifications/Preferences/NotificationSettingsPage';
 import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
 import { ListsPage } from './Planning/Lists/Detail/ListsPage';
+import { TaskBoardPage } from './Planning/Tasks/Board/TaskBoardPage';
 import { RoutineTodayPage } from './Routines/Today/RoutineTodayPage';
 import type { ShellMember } from './appShellState';
 
@@ -68,6 +72,8 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
             return strings.kitchen.nav.usually;
         case 'lists':
             return strings.planning.nav.lists;
+        case 'tasks':
+            return strings.planning.nav.tasks;
         case 'routines':
             return strings.routines.nav.routines;
         case 'inbox':
@@ -212,6 +218,7 @@ export const HouseShell = () => {
     const access = resolveHouseAccess(member);
     const landing = landingHouseScreenFor(member);
     const navItems = houseNavItemsFor(member);
+    const exit = houseExitFor(member);
 
     // The wall tablet does NOT get the phone's column — see `houseShellVariantFor`, which is where
     // that decision and the four months it was wrong are written down.
@@ -256,6 +263,36 @@ export const HouseShell = () => {
                     aria-label={strings.app.house.nav.label}
                     className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
                 >
+                    {/* The way back to her own board, first in the row and drawn differently from
+                        the eight pills beside it.
+
+                        ⚠ A door with no handle on the inside is half a door, and this shell had no
+                        handle at all: every pill points at another household screen and the gear
+                        opens a sheet, so the only way out of `/house/anything` was the browser's
+                        back button — which a wall tablet in kiosk mode does not necessarily draw,
+                        and which is not an answer a seven-year-old is owed.
+
+                        It is a `Link` rather than a `NavLink` because it can never be the active
+                        route: `/` is not in this shell. `houseExitFor` supplies the destination as
+                        one absolute literal, which is how a crossing between the two shells is
+                        written here — see `ParentHomePage`, which reaches `/house/inbox` the same
+                        way. D13 keeps their routing tables independent; it does not keep the people
+                        using them in one room. */}
+                    {exit && (
+                        <Link
+                            to={exit.to}
+                            className={cn(
+                                'inline-flex min-h-tap items-center gap-2 rounded-home-pill px-4',
+                                'border-2 border-transparent text-home-body-s font-semibold',
+                                'text-home-text-tertiary no-underline hover:bg-home-subtle',
+                                'home-focus-ring'
+                            )}
+                        >
+                            <Icon name='chevron-left' size={20} />
+                            <span>{strings.app.nav.board}</span>
+                        </Link>
+                    )}
+
                     {navItems.map(item => (
                         <NavLink
                             key={item.path}
@@ -276,9 +313,24 @@ export const HouseShell = () => {
 
             <Content>
                 <Routes>
+                    {/* ⚠ `housePathTo(landing)`, never the bare segment. This route said
+                        `to={landing}` — a relative target inside a descendant `<Routes>`, which is
+                        the one thing `housePathTo`'s own documentation and the catch-all twelve
+                        lines below both refuse to do. It happened to resolve correctly, because the
+                        index route matches at exactly `/house` and nowhere else, so `'today'`
+                        resolved against `/house` and landed on `/house/today`.
+
+                        It is corrected anyway, and the reason is worth stating: the door on the
+                        child's board now points here, so this redirect went from a path nobody
+                        travelled to the first thing that happens when a seven-year-old opens the
+                        household. A relative target that is right by virtue of where it is mounted
+                        is one refactor away from the two-hundred-segment URL this shell has already
+                        produced once. */}
                     <Route
                         index
-                        element={landing ? <Navigate to={landing} replace /> : <Refused />}
+                        element={
+                            landing ? <Navigate to={housePathTo(landing)} replace /> : <Refused />
+                        }
                     />
                     <Route
                         path={housePaths.today}
@@ -344,6 +396,24 @@ export const HouseShell = () => {
                             </Screen>
                         }
                     />
+                    {/* The household's undone work, open to everybody.
+
+                        ⚠ `Add`, `Complete` and `Reopen` are all
+                        `[Roles(Child, Parent, Administrator)]` and each one argues for it in its own
+                        remarks — `Add.cs`: *"A child who writes «fikse sykkelen min» has done the
+                        household a favour, and the cost of a line nobody wanted is that somebody
+                        drops it."* `/parent/tasks` was the only screen, so she could do none of the
+                        three. This page needed no change: `canManage` already wraps Drop and
+                        Reassign, the two commands that really are Parent-only. Gating the route was
+                        the mistake, exactly as it was for the notification settings above. */}
+                    <Route
+                        path={housePaths.tasks}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <TaskBoardPage />
+                            </Screen>
+                        }
+                    />
                     <Route
                         path={housePaths.routines}
                         element={
@@ -357,6 +427,30 @@ export const HouseShell = () => {
                         element={
                             <Screen member={member} requires='member'>
                                 <InboxPage />
+                            </Screen>
+                        }
+                    />
+                    {/* What the house tells you, reached from the inbox itself.
+
+                        ⚠ `requires='member'`, and that is the fix rather than an oversight.
+                        `Notifications/Preferences/Set` and its `ForMember` query are both
+                        `[Roles(Child, Parent, Administrator)]`, and the only screen offering them was
+                        `/parent/settings` — so a child could neither choose what her own inbox told
+                        her nor read what it was currently set to. The page needed no change at all:
+                        `mayChooseQuietHours` already hides the one parent-only control on it, which
+                        is the Kitchen pattern. Gating the route was the mistake.
+
+                        The parent shell keeps its own route to the same page. Quiet hours is a
+                        household policy and a parent looking for it looks in the parent shell; this
+                        is the same screen answering a different person's question, not a copy.
+
+                        No back control: the pill row above is `NavLink` without `end`, so Inbox reads
+                        as active on this route and tapping it returns. */}
+                    <Route
+                        path={inboxSettingsRoute}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <NotificationSettingsPage />
                             </Screen>
                         }
                     />

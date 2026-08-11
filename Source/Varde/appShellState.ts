@@ -38,6 +38,7 @@ export const parentPaths = {
     chores: 'chores',
     rewards: 'rewards',
     household: 'household',
+    periods: 'periods',
     family: 'family',
     tasks: 'tasks',
     kitchen: 'kitchen',
@@ -103,6 +104,7 @@ export interface ParentNavItem {
         | 'chores'
         | 'rewards'
         | 'household'
+        | 'periods'
         | 'family'
         | 'tasks'
         | 'kitchen'
@@ -116,6 +118,7 @@ export interface ParentNavItem {
         | 'trophy'
         | 'users'
         | 'house'
+        | 'calendar'
         | 'utensils'
         | 'repeat'
         | 'settings';
@@ -147,6 +150,19 @@ export interface ParentNavItem {
  * chore-and-reward economy they are not part of. All four are `'parent'` rather than
  * `'administrator'`: planning a week of dinners is not the same kind of act as deciding who lives
  * here.
+ *
+ * ⚠ **`periods` is `'parent'` and sits beside `household` rather than inside it, which is a defect
+ * being closed.** `Declare` and `Withdraw` are `[Roles(Parent, Administrator)]` — `Declare.cs`:
+ * *"announcing one is an adult act"* — and the only screen offering them was `/parent/household`,
+ * gated on `administrator`. In this household that meant Pappa, a Parent, could not say the house
+ * was away and could not take it back. The route was narrower than the command by one rank.
+ *
+ * A screen of its own rather than a wider door, because relaxing `/parent/household` to `'parent'`
+ * would hand a Parent the `Members/Add` and `Members/SetPin` controls, which are
+ * `[Roles(Administrator)]` and would only ever fail. Gating those is the Kitchen pattern and it is
+ * an edit inside `Household/Members/`. `HouseholdView` names both closures itself and calls them the
+ * owner's; this is the one that can be made from here. The administrator meets the panel twice until
+ * `<PeriodsPanel />` comes out of `HouseholdView`, which is the follow-up.
  */
 export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.home, labelKey: 'home', icon: 'map-pin', requires: 'parent' },
@@ -155,6 +171,7 @@ export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.rewards, labelKey: 'rewards', icon: 'trophy', requires: 'parent' },
     { path: parentPaths.family, labelKey: 'family', icon: 'house', requires: 'parent' },
     { path: parentPaths.household, labelKey: 'household', icon: 'users', requires: 'administrator' },
+    { path: parentPaths.periods, labelKey: 'periods', icon: 'calendar', requires: 'parent' },
     { path: parentPaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'parent' },
     { path: parentPaths.kitchen, labelKey: 'kitchen', icon: 'utensils', requires: 'parent' },
     { path: parentPaths.routineplans, labelKey: 'routineplans', icon: 'repeat', requires: 'parent' },

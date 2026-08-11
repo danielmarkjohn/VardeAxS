@@ -3,6 +3,67 @@
 🟠 **The shape of failure this project keeps producing.** Not a broken rule; a rule that works
 perfectly and that nobody can trigger.
 
+## Closed on 2026-08-11, and verified in a browser rather than by reading
+
+✅ **The `/house/*` entrance and all five role/route mismatches are closed**, at commits `b508b80`
+through `f0ace52`. Unlike the enumeration below, **every claim in this section was checked by
+signing in and looking** — as **Emily**, the seeded household's only child, and as **Pappa**, the
+Parent who is not the Administrator. A parent walk-through would have proved nothing: the parent
+already had the one edge that existed.
+
+| What | Screen · control | Role that taps it | Seen |
+|---|---|---|---|
+| The entrance | `HouseDoor`, drawn above the content on `/`, `/progress` and `/rewards` — *"The whole house"*, with her unread count on it | any signed-in member | ✅ Emily's board, badge reading 3 |
+| The way back | *"‹ My chores"*, first in the household pill row | any signed-in member | ✅ every `/house/*` screen |
+| `Notifications/Preferences/Set` | `/house/inbox/settings` — *"What you hear about"* in the inbox header | any member; quiet hours still hidden from a child by `mayChooseQuietHours` | ✅ Emily's four switches |
+| `Planning/Tasks/Add`·`Complete`·`Reopen` | `/house/tasks` — *"Write something down"*, *done* on a card, the undo bar | any member; Drop and Reassign still behind `canManage` | ✅ Emily's task board, with the two parent controls absent |
+| `Routines/Rehearsal` | `/house/routines`, inside *"The whole plan"* — *"Walk through it out loud"* | the member the plan belongs to, or a parent | ✅ tapped; `POST /api/routines/rehearsal`, refetch, card then reads *"Walked through"* |
+| `Household/Periods/Declare`·`Withdraw` | `/parent/periods` — *"Declare a period"*, undo on a row | any Parent or Administrator | ✅ Pappa, with the Administrator-only Household pill correctly absent |
+
+**The diagnosis this file asked for.** In every one of the five, the **command was right and the
+route was the accident** — the answer it guessed, now established case by case rather than assumed:
+
+- **`Notifications/Preferences/Set`** — settled by the page itself. `NotificationSettingsPage`
+  already passed `mayChooseQuietHours(member.role)` into the view, which draws the quiet-hours
+  pickers for a parent and a read-only line for everybody else. The Kitchen pattern was *already
+  implemented on this screen*; the route was the only thing wrong, and the page needed no change at
+  all.
+- **`Planning/Tasks`** — same tell. `TaskBoardPage:187` already had `canManage={isParent(...)}`
+  around Drop and Reassign, the two commands that really are Parent-only.
+- **`Routines/Rehearsal`** — this file flagged the disagreement without diagnosing it. **The `roles`
+  array is right and the screen was incomplete.** `RehearseValidator` admits
+  `session.Is(routine.BelongsTo) || session.IsParent`, and `Rehearsal.cs` says the rehearser is
+  *"the routine's owner rather than whoever is holding the tablet"* and that *"a parent tapping
+  through it beside the child is the expected case."* Both sentences describe two people at one
+  screen, and `/parent/routineplans` is not a screen she can be at. The parent control stays; hers
+  is new.
+- **`Household/Periods`** — the command is right and the route was narrower by one rank, but ⚠ **the
+  sizing in this file was wrong.** It said *"one word in `AppShell.tsx:361`"*. Relaxing that route to
+  `'parent'` hands a Parent the `Members/Add` and `Members/SetPin` controls, both
+  `[Roles(Administrator)]`, as two buttons that can only ever fail — which is the thing this file
+  tells you not to do four paragraphs later. `HouseholdView.tsx` already names both closures and
+  calls them the owner's; the one taken was its second, a `parent` screen of its own at
+  `/parent/periods`.
+
+**Two defects found in the course of it that this enumeration could not see**, both recorded in full
+in the commits:
+
+- ⚠ **`HouseShell`'s index route used a relative `<Navigate to={landing}>`** while the catch-all
+  twelve lines below correctly used `housePathTo(landing)`. It resolved correctly *by accident* —
+  the index route matches at exactly `/house` — and it is now the first thing that happens when a
+  child opens the household, so it was corrected.
+- ⚠ **A refetch that never issued a request.** `PerformQuery` passes its argument straight to
+  `perform(args)` and remembers nothing from the mount, so `refresh()` called bare against a query
+  with required parameters fails `ValidateRequestArguments` and resolves to the query's default
+  **without any HTTP call**. Measured in a browser: flipping a preference produced the `POST` and no
+  `GET`. Four call sites, on `NotificationSettingsPage` and `InboxPage`. This is the same family as
+  everything else in this file — a rule that works, that nobody can reach — one layer further down,
+  and **no gate here can see it either**.
+
+⚠ **The rest of this document is the 2026-08-11 enumeration at `c92b4e0` and has not been re-run.**
+The rows below marked ❌ in the two mismatch tables are the ones closed above; nothing else in it was
+re-checked, and five agents were landing work while it was written.
+
 Re-enumerated **2026-08-11** at commit **`c92b4e0`**, from scratch, against every `[Command]` in
 `Source/Varde/` with a generated `.ts` proxy — **48 commands** and **55 query methods**. No row was
 carried forward from the previous run; every ✅ and ❌ below was established today.
@@ -42,6 +103,13 @@ itself (`@cratis/components/dist/esm/CommandDialog/CommandDialog.js:20`), which 
 show no `.use()` in their own file either.
 
 ## The finding: the household shell has one door, and it is only sometimes there
+
+> ✅ **Closed 2026-08-11 by `b508b80` and `4c7b1b3`.** The section is kept as written because the
+> reasoning in it is the whole case for the fix, and because the way it was found is worth more than
+> the fix. Two things in it are now out of date: the shell has **nine** pills rather than eight
+> (`tasks` was added when `Planning/Tasks` was closed), and the last question it asks — whether the
+> tablet exposes an address bar — no longer decides anything, because the screens are reachable by
+> tapping.
 
 **Nine screens and twenty commands sit behind `/house/*`, and no control anywhere in the application
 navigates a child into it.**
@@ -103,8 +171,8 @@ the gap between those two is the next section.
 | `Household/Members/Add` | Admin | `/parent/household` — the *plus* button, `HouseholdView.tsx:67` → `AddMemberDialog` | ✅ Administrator |
 | `Household/Members/Preferences/Set` | Child, Parent, Admin | `/progress` — three switches on the member's **own** progress screen, `MemberPreferencesView.tsx:86` | ✅ any member |
 | `Household/Members/SetPin` | Admin | `/parent/household` — the sign-in-code button on a member row, `HouseholdView.tsx:167` → `SetPinSheet` | ✅ Administrator |
-| `Household/Periods/Declare` | Parent, Admin | `/parent/household` — *plus* on the periods panel, `PeriodsPanel.tsx:91` → `DeclarePeriodSheet` | ⚠️ Administrator only — see below |
-| `Household/Periods/Withdraw` | Parent, Admin | `/parent/household` — the undo button on a period row, `PeriodsPanel.tsx:160` | ⚠️ Administrator only — see below |
+| `Household/Periods/Declare` | Parent, Admin | `/parent/periods` — *Declare a period*, `PeriodsPanel.tsx:91` → `DeclarePeriodSheet`. The panel is also still on `/parent/household` | ✅ **Parent+** — closed `f0ace52`, seen as Pappa |
+| `Household/Periods/Withdraw` | Parent, Admin | `/parent/periods` — the undo button on a period row, `PeriodsPanel.tsx:160` | ✅ **Parent+** — closed `f0ace52` |
 
 ### Calendar
 
@@ -133,7 +201,7 @@ the gap between those two is the next section.
 | `Notifications/MarkRead` | Child, Parent, Admin | `/house/inbox` — clear a group, `InboxPage.tsx:122` | ✅ any member — but see the door |
 | `Notifications/MarkAllRead` | Child, Parent, Admin | `/house/inbox` — clear everything, `InboxPage.tsx:123` | ✅ any member — but see the door |
 | `Notifications/Preferences/QuietHours` | Parent, Admin | `/parent/settings` — save quiet hours, `NotificationSettingsPage.tsx:155` | ✅ Parent+ |
-| `Notifications/Preferences/Set` | Child, Parent, Admin | `/parent/settings` — a switch per kind, `NotificationSettingsPage.tsx:143` | ❌ **Parent only** — named twice before, still open |
+| `Notifications/Preferences/Set` | Child, Parent, Admin | `/house/inbox/settings` — a switch per kind, reached from *What you hear about* in the inbox header. Also still on `/parent/settings` | ✅ **any member** — closed `c75fc41`, seen as Emily |
 
 ### Planning
 
@@ -146,9 +214,9 @@ the gap between those two is the next section.
 | `Planning/Lists/RemoveItem` | Child, Parent, Admin | `/house/lists/:listId` — remove on a row, `ListDetailView.tsx:120` | ✅ any member — but see the door |
 | `Planning/Lists/Clear` | Parent, Admin | `/house/lists/:listId` — *clear*, `ListDetailView.tsx:175` behind `canManage` (`ListDetailPage.tsx:220`) | ✅ Parent+ |
 | `Planning/Lists/Archive` | Parent, Admin | `/house/lists/:listId` — *archive*, `ListDetailView.tsx:179` behind `canManage` | ✅ Parent+ |
-| `Planning/Tasks/Add` | Child, Parent, Admin | `/parent/tasks` — *new task*, `TaskBoardView.tsx:239` → `AddTaskSheet` | ❌ **Parent only**, against its own remarks |
-| `Planning/Tasks/Complete` | Child, Parent, Admin | `/parent/tasks` — *done* on a card, `TaskBoardView.tsx:173` | ❌ **Parent only**, against its own remarks |
-| `Planning/Tasks/Reopen` | Child, Parent, Admin | `/parent/tasks` — the undo bar, `TaskBoardView.tsx:284` | ❌ **Parent only**, against its own remarks |
+| `Planning/Tasks/Add` | Child, Parent, Admin | `/house/tasks` — *new task*, `TaskBoardView.tsx:239` → `AddTaskSheet`. Also still on `/parent/tasks` | ✅ **any member** — closed `f922ed9`, seen as Emily |
+| `Planning/Tasks/Complete` | Child, Parent, Admin | `/house/tasks` — *done* on a card, `TaskBoardView.tsx:173` | ✅ **any member** — closed `f922ed9`, seen as Emily |
+| `Planning/Tasks/Reopen` | Child, Parent, Admin | `/house/tasks` — the undo bar, `TaskBoardView.tsx:284` | ✅ **any member** — closed `f922ed9` |
 | `Planning/Tasks/Drop` | Parent, Admin | `/parent/tasks` — *drop*, `TaskBoardView.tsx:184` behind `canManage` | ✅ Parent+ |
 | `Planning/Tasks/Reassign` | Parent, Admin | `/parent/tasks` — *reassign*, `TaskBoardView.tsx:192` → `ReassignTaskSheet` | ✅ Parent+ |
 
@@ -172,9 +240,14 @@ the gap between those two is the next section.
 | `Routines/RemoveStep` | Parent, Admin | `/parent/routineplans` — remove on a step row, `RoutineEditor.tsx:470` | ✅ Parent+ |
 | `Routines/ReorderSteps` | Parent, Admin | `/parent/routineplans` — the up/down arrows, `RoutineEditor.tsx:600` | ✅ Parent+ |
 | `Routines/Retire` | Parent, Admin | `/parent/routineplans` — retire on a routine row, `RoutineCatalogPage.tsx:148` | ✅ Parent+ |
-| `Routines/Rehearsal` (`Rehearse`) | Child, Parent, Admin | `/parent/routineplans` — *rehearse*, `RoutineCatalogPage.tsx:149` | ⚠️ **Parent only** — see below |
+| `Routines/Rehearsal` (`Rehearse`) | Child, Parent, Admin | `/house/routines` — *Walk through it out loud*, inside the whole-plan disclosure. Also still on `/parent/routineplans` | ✅ **the plan's owner, or a parent** — closed `34be5ad`, tapped as Emily |
 
 ## Where the route is narrower than the command
+
+> ✅ **All seven rows in the two tables below are closed** — see the section at the top of this file
+> for the screen, the control and the role that taps each one. The tables are kept as written because
+> the arguments in them are what settled each case, and because the `Routines/Rehearsal` row is the
+> one this file explicitly refused to decide.
 
 Five commands admit a role the routing refuses. The proxy carries the server's answer, so the
 server would allow the call; there is no screen from which to make it.
@@ -284,18 +357,74 @@ name the screen, the control, and the role of the human who taps it.
 a comment at its call-site-that-isn't saying why it deliberately has none — the way `Rewards/Claim`
 does.
 
-**Size by:** the `/house/*` entrance is one control on the board and a decision about where it lands
-(D13 says the two shells stay independent, so it is a link, not a merged pill row). The five
-role/route mismatches are `canManage`-style control gating on screens that already exist, except
-Planning/Tasks, which needs a member-facing surface or an explicit ruling that the module is
-parent-only. The two period commands are one word in `AppShell.tsx:361`.
+**Size by:** ⚠ **this estimate was wrong in two of its four clauses, and the errors are instructive.**
+
+- *"One control on the board"* — the board is `Chores/Board/BoardView.tsx`, and D13's own plan for an
+  `onOpenHouse` button there was never carried out. It also puts the door on **one of the three**
+  screens a child stands on. It went above the content region on all three instead, drawn by
+  `HouseDoor` and mounted from `.frontend/App.tsx`, which is the only file that owns all three.
+- *"`canManage`-style control gating on screens that already exist"* — right about the pattern and
+  wrong about the work: `NotificationSettingsPage` and `TaskBoardPage` **already had** the gating.
+  What they needed was a route, not a control. That is a stronger result than the estimate expected,
+  and it is the evidence that the route was the accident in both.
+- *"Planning/Tasks needs a member-facing surface or an explicit ruling"* — correct, and the ruling is
+  written in the commands themselves. `/house/tasks` is a ninth pill.
+- *"The two period commands are one word in `AppShell.tsx:361`"* — **wrong, and dangerously so.**
+  That word opens `Members/Add` and `Members/SetPin`, both `[Roles(Administrator)]`, to a Parent as
+  controls that can only ever fail — the exact move the paragraph above warns against. It cost a
+  screen of its own at `/parent/periods`.
 
 **Verify by:** re-running this audit. Resolve every relative import to an absolute path, match
 against the command proxies, then read `AppShell.tsx`, `HouseShell.tsx` and `.frontend/App.tsx`
 against each command's `roles`. ⚠️ By import path, never by type name. ⚠️ And check every pattern
 against a case you already know it should find, before believing any zero.
 
+## What the closing pass did not check
+
+Added 2026-08-11 by the pass that closed the entrance and the five mismatches. Separate from the
+enumeration's own list below, which still stands for everything it was about.
+
+- **Only two members were walked**: Emily (Child) and Pappa (Parent). Mamma, the Administrator, was
+  not — so the claim that an administrator now meets `PeriodsPanel` twice, on `/parent/household` and
+  on `/parent/periods`, is read off the route table and **not observed**.
+- **The `kiosk` surface was measured, and it turned up something that is not this change's.** The
+  door costs vertical space on a board documented as `overflow-hidden`, so it was A/B'd at
+  1280×800 with `data-surface='kiosk'` — the door in the DOM, then removed from the DOM, same page
+  load:
+
+  | | document height | viewport |
+  |---|---|---|
+  | with the door | 3199 px | 713 px |
+  | door removed | 3069 px | 713 px |
+
+  ⚠ **The kiosk board already scrolls the whole document, and did before the door existed.** 3069 px
+  against a 713 px viewport is the board overflowing by more than four screens with `HouseDoor`
+  taken out of the tree entirely — so `PageShell variant='kiosk'`'s promise that the always-on board
+  never scrolls **is not holding at this content volume**, and the inner column's own
+  `overflow-y-auto` is not the thing absorbing it (`boardScrolls: false`; it is `<main>` that is
+  3069 px tall). The door adds **130 px, 5.5 % of an overflow that was already 2356 px.** It is not
+  the cause and removing it would not fix it. **This is a separate defect and it is not in this
+  file's scope** — it belongs to `Chores/Board` and to whoever owns the kiosk layout chain from
+  `#root` down. Filed here because it was found here.
+- **Rendered correctly on the kiosk otherwise**: the door takes the kiosk gutter and lines up with
+  the board's column, checked in a screenshot rather than inferred from the classes.
+- **The `no` locale was not rendered.** Both new strings are translated and the parity spec passes,
+  but no screenshot was taken in Norwegian, and *"Holidays and time away"* / *"Hva du hører om"* are
+  the longest pill and button labels either shell has.
+- **`Rewards/Claim` was not re-read.** It is still the one deliberate absence and nothing here
+  touched it.
+- ⚠ **A suspected defect, flagged and not investigated.** `Planning/Lists/Detail/ListDetailPage.tsx`
+  navigates with `navigate('..')` at `:195` and `:233`. In react-router v6 `..` traverses the ROUTE
+  hierarchy rather than URL segments, and inside a descendant `<Routes>` the parent of
+  `lists/:listId` is the shell's splat route — so *back* from a list may land on `/house/today`
+  rather than on `/house/lists`. **Not verified either way**, and the same family as the relative
+  `<Navigate>` corrected in `HouseShell`.
+- **Nothing about whether the nine-pill row still reads well.** `houseNavItems` grew from eight to
+  nine and its own documentation says eight already wrap on both surfaces.
+
 ## What I did not check
+
+*The enumeration's own list, from the 2026-08-11 pass at `c92b4e0`.*
 
 - **Nothing was run.** No `dotnet build`, no `dotnet test`, no `yarn compile/lint/test/build`, no
   `scripts/smoke.sh`, no `production-reachability.sh`, no browser. Five agents were building in

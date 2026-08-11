@@ -30,6 +30,14 @@ import { isParent, type ShellMember } from './appShellState';
  * and `UsuallyPage` was rendered as a footer panel underneath the meal week because `HouseShell`
  * was not its module's file to edit. `upcoming` is the long view of the calendar and `usually` the
  * long view of the kitchen.
+ *
+ * `tasks` is the ninth, and it is here because `Planning/Tasks/Add`, `Complete` and `Reopen` are all
+ * `[Roles(Child, Parent, Administrator)]` and every one of them says so in its own remarks —
+ * `Add.cs`: *"Open to everyone. A child who writes «fikse sykkelen min» has done the household a
+ * favour."* The only screen was `/parent/tasks`, so she could not write one, tick one or undo a
+ * mistaken tick. `TaskBoardPage` needed nothing: `canManage` already wraps Drop and Reassign, which
+ * are the two genuinely parent-only commands on it. The parent shell keeps its own route — handing
+ * work out is a different act from noticing that the bike is broken.
  */
 export const housePaths = {
     today: 'today',
@@ -37,6 +45,7 @@ export const housePaths = {
     meals: 'meals',
     calendar: 'calendar',
     lists: 'lists',
+    tasks: 'tasks',
     inbox: 'inbox',
     upcoming: 'upcoming',
     usually: 'usually',
@@ -73,6 +82,45 @@ export const houseRoot = '/house';
  * @returns The path from the root of the application.
  */
 export const housePathTo = (screen: HouseScreen): string => `${houseRoot}/${screen}`;
+
+/**
+ * The notification-settings screen, as a route under the inbox.
+ *
+ * ── Why it is a sub-route rather than a ninth pill ───────────────────────────────────────────────
+ *
+ * `Notifications/Preferences/Set` is `[Roles(Child, Parent, Administrator)]` and its `ForMember`
+ * query is too, and both sat behind `/parent/settings`, which `AppShell` gates on `parent`. So a
+ * child could not choose what her own inbox told her, and could not read the setting either. The
+ * screen was already built for this: `notificationSettingsState.mayChooseQuietHours` gates the one
+ * genuinely parent-only control on the page, exactly the way Kitchen gates `canAuthor` / `canPlan`.
+ * Only the route was wrong.
+ *
+ * It hangs off the inbox rather than standing beside it because that is where a person goes looking
+ * for it — the question "why am I being told this" is asked while reading the thing being told —
+ * and because eight pills already wrap on both surfaces. `calendar/:eventId` and `lists/:listId` are
+ * the same shape: a screen inside a screen, reached by a control rather than by a pill.
+ *
+ * ⚠ **It is deliberately not a `HouseScreen`.** Adding it to {@link housePaths} would put it in
+ * {@link houseNavItems} — the spec asserting that the pills are exactly the household's screens sees
+ * to that — and a ninth pill is what this shape exists to avoid.
+ *
+ * Both forms are derived from one string. The route wants the segment relative to the shell's mount
+ * path and every navigation wants it absolute, and writing `'inbox/settings'` out twice is how the
+ * two silently stop agreeing.
+ */
+const inboxSettingsSegment = 'settings';
+
+/** The settings route, relative to the shell's mount path, as `HouseShell` declares it. */
+export const inboxSettingsRoute = `${housePaths.inbox}/${inboxSettingsSegment}`;
+
+/**
+ * The settings screen's path from the root of the application.
+ *
+ * ⚠ Absolute, for the reason on {@link housePathTo}. It is navigated to from the inbox, which is one
+ * level up in the same descendant `<Routes>` — the exact position where a relative target looks
+ * right and resolves against the current location instead.
+ */
+export const inboxSettingsPath = `${houseRoot}/${inboxSettingsRoute}`;
 
 /**
  * What a household screen requires of the member trying to open it.
@@ -112,6 +160,7 @@ export interface HouseNavItem {
         | 'meals'
         | 'usually'
         | 'lists'
+        | 'tasks'
         | 'routines'
         | 'inbox';
     /** The `Icon` name drawn beside the label. */
@@ -122,6 +171,7 @@ export interface HouseNavItem {
         | 'utensils'
         | 'star'
         | 'basket'
+        | 'list'
         | 'repeat'
         | 'inbox';
     /** What the screen requires. */
@@ -141,7 +191,12 @@ export interface HouseNavItem {
  * still has to be done. Routines is second because it is the one screen a seven-year-old opens by
  * herself every single morning, and it used to be seventh. Meals is third because *"what's for
  * dinner"* is the most-asked question in the house and has to be answerable by whoever is standing
- * at the tablet. Calendar, Lists and Inbox follow.
+ * at the tablet. Calendar, Lists, Tasks and Inbox follow.
+ *
+ * Tasks sits directly after Lists because the two are the same reflex — something has to be got, or
+ * something has to be done — and a household that has just written *melk* on a list is one tap from
+ * writing *ring rørleggeren*. Ahead of Inbox, because a list of undone work is opened more often
+ * than a record of finished work.
  *
  * **The two long views come last.** `upcoming` and `usually` answer questions nobody asks daily —
  * what is coming further out than this week, what this house has a history of eating — and they
@@ -155,6 +210,7 @@ export const houseNavItems: readonly HouseNavItem[] = [
     { path: housePaths.meals, labelKey: 'meals', icon: 'utensils', requires: 'member' },
     { path: housePaths.calendar, labelKey: 'calendar', icon: 'calendar', requires: 'member' },
     { path: housePaths.lists, labelKey: 'lists', icon: 'basket', requires: 'member' },
+    { path: housePaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'member' },
     { path: housePaths.inbox, labelKey: 'inbox', icon: 'inbox', requires: 'member' },
     { path: housePaths.upcoming, labelKey: 'upcoming', icon: 'arrow-right', requires: 'member' },
     { path: housePaths.usually, labelKey: 'usually', icon: 'star', requires: 'member' },
@@ -274,3 +330,101 @@ export const houseNavItemsFor = (member: ShellMember | null | undefined): readon
 export const landingHouseScreenFor = (
     member: ShellMember | null | undefined
 ): HouseScreen | undefined => houseNavItemsFor(member)[0]?.path;
+
+/**
+ * The application's own root — the member's board.
+ *
+ * The one path in this file that is not a household screen, and it is written out as a literal
+ * rather than imported from anywhere. `/` is drawn by `.frontend/App.tsx` directly and belongs to no
+ * shell at all, so there is no constant to reach for; and decision D13 keeps the two shells'
+ * routing tables independent, which is why `ParentHomePage` writes `/house/inbox` out by hand when
+ * it crosses the other way. Same rule, same reason, opposite direction.
+ */
+export const boardPath = '/';
+
+/**
+ * A way between the household shell and the board, in one direction.
+ *
+ * Two of these exist — {@link houseEntranceFor} and {@link houseExitFor} — and they are the answer
+ * to a defect rather than an ornament. For as long as this shell has existed, **nothing in the
+ * application navigated a child into it.** `HouseShell` admitted her; `housePathTo` was called in
+ * exactly two places, both inside `HouseShell.tsx`; and the single edge into `/house/*` from
+ * anywhere else was a row on `/parent/home` that is built only when the inbox is not empty and sits
+ * on a screen a child may not open. So the calendar, the meal week, the lists, the routines and her
+ * own inbox — nine screens — were open to her on the server and unreachable from her tablet.
+ *
+ * ⚠ **D13 says the two shells are independent. It does not say a person cannot walk between them,
+ * and reading the first as the second is how this survived.** What D13 forbids is shared code:
+ * `parentPathTo` and `housePathTo` stay two functions, `resolveHouseAccess` never merges into
+ * `resolveAccess`, and neither shell imports the other's constants. A door is not shared code. It
+ * is one absolute literal, exactly what `ParentHomePage` already writes to reach `/house/inbox`,
+ * and it leaves both routing tables ignorant of each other.
+ */
+export interface HouseDoorway {
+    /**
+     * The absolute path it leads to.
+     *
+     * ⚠ Absolute, for the reason on {@link housePathTo}, and doubly so here: a doorway is rendered
+     * *outside* the shell it points at, so there is no mount path for a relative target to resolve
+     * against even in principle. A bare `'house'` on the board would render `href="/house"` by luck
+     * and `href="/progress/house"` from the progress screen.
+     */
+    readonly to: string;
+    /**
+     * Which word it carries.
+     *
+     * A bare key rather than a path into `strings`, the same way {@link HouseNavItem} carries one:
+     * this module stays free of the string tree, and the component that draws the doorway resolves
+     * it.
+     */
+    readonly labelKey: 'house' | 'board';
+    /** The `Icon` name drawn beside the label. */
+    readonly icon: 'house' | 'list';
+}
+
+/**
+ * The way in, drawn on the surfaces the application owns itself.
+ *
+ * **Everybody signed in, and that is the whole rule** — which is the point, because the role that
+ * was missing one was the child. It reads through {@link resolveHouseAccess} rather than testing
+ * for a member, so a shell that ever starts refusing somebody stops advertising itself to them in
+ * the same breath.
+ *
+ * ── Why it lands on the shell's root rather than on a screen ─────────────────────────────────────
+ *
+ * `houseRoot`, not `housePathTo(housePaths.today)`. The shell already decides where an unaddressed
+ * arrival goes — {@link landingHouseScreenFor} — and one place deciding that is what stops the door
+ * and the shell disagreeing after somebody reorders the pills. Decision D13 chose the agenda for
+ * that job because it answers all three of the household's standing questions at once, and the
+ * mitigation it names for the cost of a second front door is exactly this: one tap reaches the
+ * screen that says what is happening today, and the pills carry the rest.
+ *
+ * @param member The signed-in member, or nothing when signed out.
+ * @returns The doorway, or `undefined` when there is nobody to show it to.
+ */
+export const houseEntranceFor = (
+    member: ShellMember | null | undefined
+): HouseDoorway | undefined =>
+    resolveHouseAccess(member) === 'allowed'
+        ? { to: houseRoot, labelKey: 'house', icon: 'house' }
+        : undefined;
+
+/**
+ * The way back out, drawn in the household shell's own pill row.
+ *
+ * A door with no handle on the inside is half a door. Every pill in this shell points at another
+ * household screen and `DeviceSettingsButton` opens a sheet, so before this existed the only way
+ * back to the board from `/house/anything` was the browser's back button — which a wall tablet in
+ * kiosk mode does not necessarily draw, and which a seven-year-old is not owed as the answer.
+ *
+ * It is not an entry in {@link houseNavItems} and must not become one: `HouseScreen` is a segment
+ * *under* `/house`, so `/` in that list would be a value `housePathTo` cannot form and every spec
+ * asserting that the pills are the household's screens would start lying.
+ *
+ * @param member The signed-in member, or nothing when signed out.
+ * @returns The doorway, or `undefined` when there is nobody to show it to.
+ */
+export const houseExitFor = (member: ShellMember | null | undefined): HouseDoorway | undefined =>
+    resolveHouseAccess(member) === 'allowed'
+        ? { to: boardPath, labelKey: 'board', icon: 'list' }
+        : undefined;

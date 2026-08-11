@@ -66,12 +66,17 @@ describe('when building the house navigation', () => {
         // order — so it also pins the count, and adding a ninth screen turns it red for a harmless
         // reason. That is the trade: an order is a list or it is nothing. The rule the list encodes
         // is asserted as a property below, where it survives a screen being added.
+        //
+        // It has now happened once, exactly as predicted: `tasks` is the ninth, added because
+        // `Planning/Tasks/Add`, `Complete` and `Reopen` are open to a child and `/parent/tasks` was
+        // the only screen offering them.
         expect(houseNavItemsFor(child).map(item => item.path)).toEqual([
             housePaths.today,
             housePaths.routines,
             housePaths.meals,
             housePaths.calendar,
             housePaths.lists,
+            housePaths.tasks,
             housePaths.inbox,
             housePaths.upcoming,
             housePaths.usually,

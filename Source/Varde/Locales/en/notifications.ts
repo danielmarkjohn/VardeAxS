@@ -2,8 +2,18 @@
  * What the household has been told, and what it wants to hear about.
  *
  * The inbox is on `/house/inbox` because being told what happened is not administration — a child
- * hearing that her chore was paid out is the notification working. Choosing what gets sent is,
- * so the preferences screen sits on `/parent/settings`.
+ * hearing that her chore was paid out is the notification working.
+ *
+ * ⚠ **The sentence that used to follow was wrong, and it cost a child her own settings.** It read
+ * *"Choosing what gets sent is, so the preferences screen sits on `/parent/settings`."* The first
+ * half is true of quiet hours only. `Notifications/Preferences/Set` is
+ * `[Roles(Child, Parent, Administrator)]` and so is the `ForMember` query beside it — choosing what
+ * lands in **your own** inbox is the same act as reading it, and the module was built that way on
+ * purpose. Behind the parent gate, she could neither change it nor see what it was.
+ *
+ * The screen is on `/house/inbox/settings` now, reached from the inbox it is about, and it keeps
+ * its parent route as well. The one genuinely parent-only control on it — quiet hours — is hidden
+ * by `mayChooseQuietHours` rather than by the door, which is how Kitchen has always done it.
  *
  * The unread badge on the Inbox pill is NOT here: it is shell chrome, drawn by `HouseShell`, and
  * its accessible name lives with the rest of that shell's strings in `app.house.nav`.
@@ -140,6 +150,16 @@ const notifications = {
     settings: {
         title: 'What the house tells you',
         subtitle: 'Nothing is sent anywhere. This is what is waiting when you open the inbox.',
+        /**
+         * The control on the inbox that opens this screen.
+         *
+         * Shorter than {@link title} because it sits beside *What happened* in the same header, and
+         * two full sentences competing at the same size is how a person reads neither. It is a
+         * question rather than a noun — "Notifications" would be the module's name for itself, and
+         * a seven-year-old standing at a screen full of notices does not need to be told she is
+         * looking at notifications.
+         */
+        open: 'What you hear about',
 
         preferences: {
             heading: 'What you hear about',
