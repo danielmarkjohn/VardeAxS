@@ -11,6 +11,7 @@ import { EventDetailPage } from './Calendar/Events/Detail/EventDetailPage';
 import { UpcomingPage } from './Calendar/Upcoming/UpcomingPage';
 import { CalendarWeekPage } from './Calendar/Week/CalendarWeekPage';
 import {
+    eventDetailRoute,
     houseExitFor,
     houseNavItemsFor,
     housePaths,
@@ -18,6 +19,7 @@ import {
     houseShellVariantFor,
     inboxSettingsRoute,
     landingHouseScreenFor,
+    listDetailRoute,
     resolveHouseAccess,
     type HouseNavItem,
     type HouseScreenRequirement,
@@ -349,7 +351,7 @@ export const HouseShell = () => {
                         }
                     />
                     <Route
-                        path={`${housePaths.calendar}/:eventId`}
+                        path={eventDetailRoute}
                         element={
                             <Screen member={member} requires='member'>
                                 <EventDetailPage />
@@ -389,7 +391,7 @@ export const HouseShell = () => {
                         }
                     />
                     <Route
-                        path={`${housePaths.lists}/:listId`}
+                        path={listDetailRoute}
                         element={
                             <Screen member={member} requires='member'>
                                 <ListDetailPage />

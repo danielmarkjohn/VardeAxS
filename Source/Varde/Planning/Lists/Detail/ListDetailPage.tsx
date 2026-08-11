@@ -8,6 +8,7 @@ import strings from 'Strings';
 
 import { isParent } from '../../../appShellState';
 import { commandProblemsOrFallback } from '../../../commandProblems';
+import { houseReturnFrom } from '../../../houseShellState';
 import { useIdentity } from '../../../Identity/IdentityContext';
 import { AddItem } from '../AddItem/AddItem';
 import { Archive } from '../Archive/Archive';
@@ -30,6 +31,16 @@ import {
 
 /** A composer with nothing in it. */
 const emptyDraft: ItemDraft = { title: '', quantity: '', note: '' };
+
+/**
+ * Where leaving this screen goes.
+ *
+ * ⚠ Both exits used to be `navigate('..')`, and both landed on `/house/today`. `'..'` climbs the
+ * *route* tree rather than the URL, and the route above `lists/:listId` is the shell's `/house/*`
+ * mount — so back from a list reached the shell's index, which redirects to the landing screen. The
+ * reasoning, and what three browser runs measured, is on `houseReturnFrom`.
+ */
+const backToLists = houseReturnFrom('list-detail');
 
 /**
  * What a refused command says.
@@ -192,7 +203,7 @@ export const ListDetailPage = () => {
             return;
         }
 
-        navigate('..');
+        navigate(backToLists);
     }, [archive, listId, navigate]);
 
     if (!hasLoaded(list.data)) {
@@ -230,7 +241,7 @@ export const ListDetailPage = () => {
             onAdd={() => void onAdd()}
             onClear={() => void onClear()}
             onArchive={() => void onArchive()}
-            onBack={() => navigate('..')}
+            onBack={() => navigate(backToLists)}
         />
     );
 };

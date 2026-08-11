@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-
+import { listDetailPathTo } from '../../../houseShellState';
 import { StartListSheet } from '../Start/StartListSheet';
 import { ActiveLists } from './Detail';
 import { ListsView } from './ListsView';
@@ -24,7 +24,13 @@ export const ListsPage = () => {
 
     const summaries = useMemo(() => summarizeAll(lists.data), [lists.data]);
 
-    const openList = (summary: ListSummary) => navigate(summary.id);
+    // ⚠ `listDetailPathTo`, never the bare id. `navigate(summary.id)` resolved correctly — this
+    // screen is mounted at exactly `/house/lists` and nowhere else, so the current location and the
+    // route's own path were the same string — and that is the whole objection to it. A relative
+    // target inside a descendant `<Routes>` that is right by virtue of where it happens to be
+    // mounted is one move away from the defect on `housePathTo`, and the shell's index route was
+    // corrected for exactly this reason after being right by accident for exactly this long.
+    const openList = (summary: ListSummary) => navigate(listDetailPathTo(summary.id));
 
     return (
         <ListsView
@@ -39,7 +45,7 @@ export const ListsPage = () => {
                     onClose={() => setStarting(false)}
                     onStarted={listId => {
                         void refresh();
-                        navigate(listId);
+                        navigate(listDetailPathTo(listId));
                     }}
                 />
             }

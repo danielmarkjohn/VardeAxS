@@ -5,6 +5,7 @@ import { EmptyState } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { Everyone } from '../../Progression/Profile/Profile';
 import { ForMember, ThisWeek } from './Agenda';
@@ -93,7 +94,7 @@ export const AgendaPage = () => {
             surface={surface}
             mine={mine}
             onToggleScope={() => setMine(current => !current)}
-            onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+            onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
         />
     );
 };
