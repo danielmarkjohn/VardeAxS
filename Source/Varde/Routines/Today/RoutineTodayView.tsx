@@ -5,6 +5,7 @@ import {
     cn,
     EmptyState,
     errorText,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
     ProgressDots,
@@ -57,6 +58,17 @@ export interface RoutineTodayViewProps {
     rehearsing?: string;
     /** A command that came back refused, in the words the server used. */
     error?: string;
+    /**
+     * The day query stopped answering, so what is drawn is the last thing the house said.
+     *
+     * ⚠ **Beside the plan and never instead of it.** By the time this is true there are routines on
+     * screen — the page draws its own whole-screen refusal when there are none — and blanking a
+     * hallway a child is standing in, to tell her about a network, throws away the best guide the
+     * house still has. The notice says the rest.
+     */
+    hasNoAnswer?: boolean;
+    /** Asks the house for the day again. */
+    onTryAgain?: () => void;
 }
 
 /**
@@ -99,6 +111,8 @@ export const RoutineTodayView = ({
     onRehearse,
     rehearsing,
     error,
+    hasNoAnswer = false,
+    onTryAgain,
 }: RoutineTodayViewProps) => {
     const kiosk = surface === 'kiosk';
     const t = strings.routines.today;
@@ -145,6 +159,19 @@ export const RoutineTodayView = ({
              * reads backwards.
              */}
             <PageHeader title={t.title} size={kiosk ? 'md' : 'lg'} />
+
+            {/* Above the plan, because it changes how everything under it should be read: the steps
+                are real and they are no longer being kept up to date. `role='status'` inside the
+                notice, not `alert` — a LAN that dropped is not an emergency and must not interrupt
+                a child mid-routine to say so. */}
+            {hasNoAnswer && (
+                <NoAnswerNotice
+                    message={strings.common.noAnswer.child.line}
+                    stale
+                    onTryAgain={onTryAgain}
+                    size={kiosk ? 'kiosk' : 'child'}
+                />
+            )}
 
             {/* `role='alert'`, the same shape every other refusal in the app takes — see
                 `Components/Field`. Without it a refused tick is announced to nobody: the sentence

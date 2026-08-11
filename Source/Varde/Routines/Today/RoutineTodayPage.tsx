@@ -2,18 +2,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
-import { EmptyState } from 'Components';
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { useSignedInMember } from '../../Identity/IdentityContext';
+import { useQueryReach } from '../../useQueryReach';
 import { CompleteStep } from '../CompleteStep/CompleteStep';
 import { Rehearse } from '../Rehearsal/Rehearsal';
 import { UndoStep } from '../UndoStep/UndoStep';
 import { ForMember } from './Today';
 import type { RoutineCard, RoutineSignals, RoutineStepCard } from './routineTodayState';
-import { buildDay, excluding, including } from './routineTodayState';
+import {
+    buildDay,
+    excluding,
+    including,
+    mayClaimDayIsBare,
+    routineDayGate,
+} from './routineTodayState';
 import { RoutineTodayView } from './RoutineTodayView';
 
 /**
@@ -208,10 +215,52 @@ export const RoutineTodayPage = () => {
 
     const day = useMemo(() => buildDay(today.data, signals), [today.data, signals]);
 
-    // Only the very first fetch draws a waiting state. A refetch after a tick keeps the day on
-    // screen, because blanking the plan she is standing in front of is worse than a stale tick.
-    if (today.isPerforming && today.data.length === 0) {
-        // `HouseShell` supplies the page shell; this is only what goes inside it.
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * ⚠ **The comment below used to reason about the first fetch versus a refetch, and it was right
+     * about everything except that the first fetch may never end.** Arc's `useQuery` swallows a
+     * query's transport failure and leaves the result at `isSuccess: true, isPerforming: true` for
+     * ever, with no timeout underneath it — so `today.isPerforming && today.data.length === 0` was a
+     * permanent condition on a dropped LAN, and this screen sat on «Et øyeblikk …» with no error and
+     * no control, in front of a seven-year-old standing in a hallway. The mechanism and the citations
+     * are in `queryReachState.ts`; the deadline is the only instrument available.
+     *
+     * `today.isPerforming` alone is the waiting expression, and it covers the worse case as well as
+     * the stall: a REFRESH that fails after a tick leaves the previous day on screen with
+     * `isPerforming` stuck true, so the plan looks completely current and is not.
+     */
+    const reach = useQueryReach(today.isPerforming);
+
+    /*
+     * Whether the day query has ever come back for THIS member.
+     *
+     * ⚠ Nothing else can answer that. `ForMember`'s default value is `[]`, so a query in flight, a
+     * query that failed, and a Sunday with no routines are the same empty array — and only this can
+     * tell the screen it has earned the right to call the day bare. A ref keyed on the member rather
+     * than state, so a member switch un-earns it without an effect whose ordering against the query's
+     * own would decide what the next child is told; it moves one way within a member and is derived
+     * entirely from this render's own values. Copied deliberately from `BoardPage`, where the same
+     * false claim was caught in a browser.
+     */
+    const answeredFor = useRef<string | undefined>(undefined);
+    if (!today.isPerforming) answeredFor.current = memberKey;
+    const hasAnswered = answeredFor.current === memberKey;
+
+    /* One control, tapped by a person, and deliberately not a retry loop — a screen that re-queries
+       on a timer looks identical whether it is working or not. */
+    const onTryAgain = useCallback(() => {
+        void refresh.current({ memberId });
+    }, [memberId]);
+
+    const gate = routineDayGate({
+        hasAnswered,
+        hasRoutines: day.routines.length > 0,
+        unreachable: reach === 'unreachable',
+    });
+
+    // `HouseShell` supplies the page shell; these are only what goes inside it.
+    if (gate === 'waiting') {
         return (
             <EmptyState
                 icon='clock'
@@ -222,14 +271,25 @@ export const RoutineTodayPage = () => {
         );
     }
 
+    if (gate === 'noAnswer') {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
+
     return (
         <RoutineTodayView
             routines={day.routines}
-            isDayBare={day.isDayBare}
+            /* ⚠ Never `day.isDayBare` on its own. An unanswered query and a quiet Sunday are the
+               same empty array, and the difference between them is the difference between a screen
+               that knows nothing and a screen telling a child she has nothing to do. */
+            isDayBare={mayClaimDayIsBare(day.isDayBare, hasAnswered)}
             isDayFinished={day.isDayFinished}
             surface={surface}
             openPlans={openPlans}
             error={error}
+            /* Drawn beside the day rather than instead of it: a stale plan is still the best guide
+               the house has, and `stale` is the half that says so. */
+            hasNoAnswer={reach === 'unreachable'}
+            onTryAgain={onTryAgain}
             onComplete={(routine, step) => void onComplete(routine, step)}
             onUndo={(routine, step) => void onUndo(routine, step)}
             onTogglePlan={onTogglePlan}

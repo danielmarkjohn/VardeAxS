@@ -65,6 +65,32 @@ const common = {
          * notice exists to make visible.
          */
         stale: 'What is on this screen may be out of date.',
+
+        /**
+         * The same fact, in the register a seven-year-old reads.
+         *
+         * ⚠ **`line` above is unusable on a child's screen and the reason is one word.** It says
+         * "server", which she does not know and cannot be told at the moment she needs the sentence.
+         * `chores.board.noAnswer` worked that out first and wrote the argument down; these are its
+         * words, generalized off the board so every child surface can say them — `/`, `/progress`,
+         * `/rewards` and all of `/house/*` are hers, and a household that met this sentence on the
+         * board must meet the same one on the routines.
+         *
+         * `hint` is `chores.board.noAnswer.hint` word for word, deliberately. The two want to become
+         * one key the next time somebody owns both files — the same note `line` carries about
+         * `identity.signIn.unavailable`, and for the same reason.
+         *
+         * Both halves are load-bearing. The first names what is wrong somewhere that is not her; the
+         * second is the only part she can act on, and it offers two exits rather than one, because
+         * "try again" alone on a tablet whose network is gone is an instruction that does nothing.
+         *
+         * ⚠ Never "loading", never "one moment". The whole point is that the app has stopped
+         * claiming an answer is coming.
+         */
+        child: {
+            line: 'Cannot reach the house.',
+            hint: 'Try again, or ask a grown-up.',
+        },
     },
 
     language: {

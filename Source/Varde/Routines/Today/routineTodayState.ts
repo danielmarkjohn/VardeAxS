@@ -311,6 +311,73 @@ export const undoTargetOf = (card: RoutineCard): RoutineStepCard | undefined => 
     return previous.isDone ? previous : undefined;
 };
 
+/** What the routine screen draws instead of the day, when it cannot draw the day yet. */
+export type RoutineDayGate =
+    /** Her day is in hand, or enough of it to be worth standing in front of. */
+    | 'day'
+    /** Nothing has arrived yet, and recently enough to be worth waiting for. */
+    | 'waiting'
+    /** Nothing is coming, and there is nothing on screen to keep. Say so, and offer the way back. */
+    | 'noAnswer';
+
+/** What the routine page knows at the moment it decides. */
+export interface RoutineDayGateSignals {
+    /** Whether the day query has ever come back for this member. */
+    readonly hasAnswered: boolean;
+    /** Whether anything is drawn at all — a previous answer the screen is still holding. */
+    readonly hasRoutines: boolean;
+    /** Whether what the screen is short of is still plausibly on its way. */
+    readonly unreachable: boolean;
+}
+
+/**
+ * Whether to draw the day, keep waiting, or say the house is not answering.
+ *
+ * The routine runner's `boardGate`, and it is the same ruling from `Chores/Board/boardState`: *a
+ * screen that is briefly wrong is recoverable; a screen that never arrives is not.* What differs is
+ * that this page has only one query, so the interesting distinction is not which answer is missing
+ * but whether anything is on screen to keep.
+ *
+ * ⚠ **A failed refresh keeps the day.** Arc leaves `isPerforming` stuck true on a transport failure
+ * (`queryReachState.ts`), and its `perform` closure keeps the previous rows while it does — so a
+ * refetch that dies after a tick leaves a real, if stale, plan in front of her. Blanking a hallway
+ * she is standing in, to tell her about a network, is the wrong trade: the plan is still the best
+ * guide the house has, and `NoAnswerNotice` says the rest above it.
+ *
+ * ⚠ **`'waiting'` must never be reachable for ever.** That is the whole defect being closed here, and
+ * the only thing between it and a permanent spinner is that `unreachable` eventually goes true on its
+ * own. Any condition added to this function has to be one a deadline can end.
+ *
+ * @param signals What the page knows.
+ * @returns Which of the three screens to draw.
+ */
+export const routineDayGate = (signals: RoutineDayGateSignals): RoutineDayGate => {
+    if (signals.hasAnswered || signals.hasRoutines) return 'day';
+
+    return signals.unreachable ? 'noAnswer' : 'waiting';
+};
+
+/**
+ * Whether the screen is allowed to say that nothing runs today.
+ *
+ * ⚠ **An unanswered query and a genuinely quiet day are the same empty array**, which is the defect
+ * the chore board was caught making in a browser: `RoutineToday.ForMember`'s generated default value
+ * is `[]`, so a query in flight, a query that failed at the transport, and a Sunday with no routines
+ * hand this screen exactly the same thing. Left alone it reads that silence as a fact and tells a
+ * seven-year-old standing in a hallway that she has nothing to do this morning — not a spinner she
+ * can see is wrong, but a plain sentence she has no way to doubt.
+ *
+ * `hasAnswered` is the whole guard, and `isPerforming` having gone false at least once is the only
+ * evidence anywhere that a real answer arrived. It is `mayClaimNothingToday`'s rule for this screen,
+ * which is `weeklyCeilingState`'s refusal to report an unanswered query as a zero, one more time.
+ *
+ * @param isDayBare Whether `buildDay` found no routines.
+ * @param hasAnswered Whether the query has come back for this member at least once.
+ * @returns Whether to draw the "nothing runs today" state.
+ */
+export const mayClaimDayIsBare = (isDayBare: boolean, hasAnswered: boolean): boolean =>
+    isDayBare && hasAnswered;
+
 /** Adds a step id to one of the signal lists without duplicating it. */
 export const including = (ids: readonly string[] | undefined, id: string): string[] =>
     (ids ?? []).includes(id) ? [...(ids ?? [])] : [...(ids ?? []), id];

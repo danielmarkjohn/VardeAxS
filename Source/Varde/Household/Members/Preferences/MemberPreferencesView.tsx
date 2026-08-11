@@ -1,4 +1,12 @@
-import { Card, EmptyState, SegmentedControl, Toggle, errorText, helperText } from 'Components';
+import {
+    Button,
+    Card,
+    EmptyState,
+    SegmentedControl,
+    Toggle,
+    errorText,
+    helperText,
+} from 'Components';
 import strings from 'Strings';
 
 import type { GameSetting, GameSettingRow } from './memberPreferencesState';
@@ -14,8 +22,21 @@ export interface MemberPreferencesViewProps {
     readonly rows: readonly GameSettingRow[];
     /** The sensory rows to draw, in the order they are drawn. Empty until the settings arrive. */
     readonly sensoryRows: readonly SensorySettingRow[];
-    /** The settings query has not answered yet. */
+    /** The settings query has not answered yet, and still might. */
     readonly isLoading: boolean;
+    /**
+     * The settings query stopped answering, so no switches are coming.
+     *
+     * ⚠ **Separate from `isLoading` going false, because otherwise this panel says the wrong
+     * sentence.** With no rows and nothing else to go on it fell through to `copy.failed` — *"That
+     * did not save"* — which describes a save that was refused. During an outage nobody saved
+     * anything: the panel had simply never been given the member's settings. Naming a save that
+     * never happened is the confident-false-statement shape, and it is worse than a spinner, because
+     * a spinner is at least honest about knowing nothing.
+     */
+    readonly isUnreachable: boolean;
+    /** Asks the house for the settings again. */
+    readonly onTryAgain: () => void;
     /** A switch is in flight, so none of them responds. */
     readonly isSaving: boolean;
     /** Server messages from a change that came back refused. */
@@ -49,6 +70,8 @@ export const MemberPreferencesView = ({
     rows,
     sensoryRows,
     isLoading,
+    isUnreachable,
+    onTryAgain,
     isSaving,
     problems,
     onChoose,
@@ -112,11 +135,37 @@ export const MemberPreferencesView = ({
             <Card padding='md' className='flex flex-col gap-2'>
                 <p className={helperText}>{copy.hint}</p>
 
+                {/* Three states, not two. ⚠ The third was a spinner that never stopped until the
+                    provider grew a deadline, and the moment it stopped it landed on `copy.failed` —
+                    a sentence about a save nobody made. `common.noAnswer.child` is this app's one
+                    way of saying the house went quiet, in the register this screen needs: it is
+                    drawn on `/progress`, which is a child's route. */}
                 {rows.length === 0 && (
                     <EmptyState
-                        icon='clock'
+                        icon={isUnreachable ? 'wifi-off' : 'clock'}
                         size='sm'
-                        title={isLoading ? copy.loading : copy.failed}
+                        title={
+                            isUnreachable
+                                ? strings.common.noAnswer.child.line
+                                : isLoading
+                                  ? copy.loading
+                                  : copy.failed
+                        }
+                        description={
+                            isUnreachable ? strings.common.noAnswer.child.hint : undefined
+                        }
+                        action={
+                            isUnreachable ? (
+                                <Button
+                                    variant='secondary'
+                                    size='child'
+                                    iconLeft='repeat'
+                                    onClick={onTryAgain}
+                                >
+                                    {strings.common.tryAgain}
+                                </Button>
+                            ) : undefined
+                        }
                     />
                 )}
 

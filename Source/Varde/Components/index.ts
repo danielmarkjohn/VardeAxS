@@ -31,6 +31,7 @@ export * from './Icon';
 export * from './LanguageToggle';
 export * from './LevelBadge';
 export * from './NoAnswerNotice';
+export * from './NoAnswerScreen';
 export * from './NumberInput';
 export * from './PageHeader';
 export * from './PageShell';

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { EmptyState } from 'Components';
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { Everyone } from '../../Progression/Profile/Profile';
+import { useQueryReach } from '../../useQueryReach';
 import { ForMember, ThisWeek } from './Agenda';
 import { AgendaView } from './AgendaView';
 import { buildAgenda } from './agendaState';
@@ -52,8 +53,11 @@ export const AgendaPage = () => {
     const [mine, setMine] = useState(false);
 
     const memberId = member.memberId;
-    const [household] = ThisWeek.when(!mine).use();
-    const [personal] = ForMember.when(mine).use({ days: personalAgendaDays, memberId });
+    const [household, refreshHousehold] = ThisWeek.when(!mine).use();
+    const [personal, refreshPersonal] = ForMember.when(mine).use({
+        days: personalAgendaDays,
+        memberId,
+    });
     const [profiles] = Everyone.use();
 
     const agenda = mine ? personal : household;
@@ -76,7 +80,31 @@ export const AgendaPage = () => {
     // proxy's `defaultValue` for a `QueryFor<T>` is `{}`, so `data` is truthy from the first render
     // and a plain null check would skip this branch every time.
     const hasArrived = Array.isArray(agenda.data?.days);
-    if (!hasArrived && agenda.isPerforming) {
+
+    /*
+     * ⚠ **`!hasArrived && isPerforming` is a PERMANENT condition when the query fails at the
+     * transport.** Arc's `useQuery` swallows the rejection and leaves the result at
+     * `isSuccess: true, isPerforming: true` for ever — see `queryReachState.ts` — so the branch below
+     * was an exit-free loading screen on `/house/today`, which is the first thing a child sees when
+     * she opens the household. The guard above is right about never claiming an empty week; it had
+     * no way to stop claiming an answer was coming.
+     */
+    const waiting = !hasArrived && agenda.isPerforming;
+    const reach = useQueryReach(waiting);
+
+    /* Whichever of the two queries is live is the one to ask again. ⚠ The personal one is re-performed
+       WITH its arguments: `PerformQuery` hands on whatever it is given, so a bare call re-runs a query
+       whose required parameters are now undefined — it returns 200, issues no request, and lands on
+       the generated default. */
+    const onTryAgain = () => {
+        void (mine ? refreshPersonal({ days: personalAgendaDays, memberId }) : refreshHousehold());
+    };
+
+    if (reach === 'unreachable' && !hasArrived) {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
+
+    if (waiting) {
         return (
             <EmptyState
                 icon='clock'

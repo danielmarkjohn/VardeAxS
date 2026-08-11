@@ -77,7 +77,7 @@ export interface MemberPreferencesCardProps {
  * value this panel is drawn from.
  */
 export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCardProps) => {
-    const { preferences: current, isLoading, refresh } = useMemberPresentation();
+    const { preferences: current, isLoading, isUnreachable, refresh } = useMemberPresentation();
     const [setPreferences] = SetPreferences.use();
 
     const [isSaving, setIsSaving] = useState(false);
@@ -183,6 +183,8 @@ export const MemberPreferencesCard = ({ memberId, onSaved }: MemberPreferencesCa
                 rows={gameSettingRows(current)}
                 sensoryRows={sensorySettingRows(current)}
                 isLoading={isLoading}
+                isUnreachable={isUnreachable}
+                onTryAgain={() => void refresh()}
                 isSaving={isSaving}
                 problems={problems}
                 onChoose={(setting, on) => void choose(setting, on)}

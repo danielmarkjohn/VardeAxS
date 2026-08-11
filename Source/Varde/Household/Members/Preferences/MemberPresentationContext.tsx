@@ -64,6 +64,7 @@ import {
 import type { Guid } from '@cratis/fundamentals';
 import { applyCelebrationTier, applyMotionPreference, applyPalette } from 'DesignSystem';
 
+import { useQueryReach } from '../../../useQueryReach';
 import { ForMember } from './Preferences';
 import { hasResolved, type PreferencesLike } from './memberPreferencesState';
 import {
@@ -77,8 +78,23 @@ import {
 export interface MemberPresentationState {
     /** The settings in force, or nothing until the query has answered. */
     readonly preferences?: PreferencesLike;
-    /** The query is still out. */
+    /**
+     * The query is still out, and still plausibly coming.
+     *
+     * ⚠ **Bounded, and that is the whole point.** It goes false when the query answers *or* when it
+     * has plainly stopped answering — see the note on the provider. Every consumer treating this as
+     * "keep waiting" therefore stops waiting eventually, which the raw `isPerforming` never does.
+     */
     readonly isLoading: boolean;
+    /**
+     * The query stopped answering and no settings will arrive.
+     *
+     * Separate from `isLoading` going false, because the two mean opposite things to a reader: one is
+     * an answer, the other is the absence of one. A screen with nothing to draw needs to tell them
+     * apart, or it explains the silence with whatever sentence it happened to have — which is how a
+     * dropped LAN comes to be described as a save that failed.
+     */
+    readonly isUnreachable: boolean;
     /** Re-reads the settings. Awaited after a save, so the panel shows the server's answer. */
     readonly refresh: () => Promise<void>;
 }
@@ -204,9 +220,39 @@ export const MemberPresentationProvider = ({
         await refreshRef.current({ memberId });
     }, [memberId]);
 
+    /*
+     * ── Why the raw `isPerforming` cannot be handed on ───────────────────────────────────────────
+     *
+     * ⚠ **It never goes false when the query fails at the transport.** Arc's `useQuery` swallows the
+     * rejection and leaves the result at `QueryResultWithState.initial` — success true, exceptions
+     * none, performing true — for ever; `queryReachState.ts` carries the citations. So `isLoading`
+     * built straight from it is not "the query is still out", it is "the query is still out, or the
+     * house is gone, and this provider will never tell you which".
+     *
+     * That mattered here more than on any one screen. This provider sits ABOVE the router and paints
+     * motion, celebration and palette for the whole app, so whatever it does on failure it does
+     * everywhere. `BoardPage`'s escape hatch — *"a query that has stopped performing lets the board
+     * through on the defaults"* — was written against exactly this flag and was held shut by it.
+     *
+     * A deadline is the only instrument available, and `useQueryReach` is it. `isLoading` now means
+     * *plausibly still coming*, which is what every consumer already believed it meant.
+     *
+     * ⚠ **Falling through to defaults is honest here and is not honest everywhere.** Every one of the
+     * twelve preferences has a household default, so a member briefly seeing the standard palette is
+     * the recoverable wrongness `boardGate` licenses. A query whose default value is `{}` — or `[]`,
+     * or a zero — has no such licence: there the absence has to be said out loud, which is what
+     * `isUnreachable` is for.
+     */
+    const reach = useQueryReach(preferences.isPerforming);
+
     const value = useMemo<MemberPresentationState>(
-        () => ({ preferences: answered, isLoading: preferences.isPerforming, refresh }),
-        [answered, preferences.isPerforming, refresh]
+        () => ({
+            preferences: answered,
+            isLoading: reach === 'waiting',
+            isUnreachable: reach === 'unreachable',
+            refresh,
+        }),
+        [answered, reach, refresh]
     );
 
     return (
