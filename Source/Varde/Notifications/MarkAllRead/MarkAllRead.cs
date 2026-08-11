@@ -21,6 +21,7 @@ public record MarkAllRead(MemberId MemberId)
     /// Reads how far the member's inbox currently reaches.
     /// </summary>
     /// <param name="readModels">Reads the composed inbox.</param>
+    /// <param name="session">Who is making the request, which the composition demands before it will answer.</param>
     /// <returns>The newest notice the member can currently see, or nothing when the inbox is empty.</returns>
     /// <remarks>
     /// A watermark rather than one receipt per notice, and reading it here rather than inventing it
@@ -33,10 +34,17 @@ public record MarkAllRead(MemberId MemberId)
     /// anything newer that is already read is already covered by its own receipt, and anything newer
     /// that is unread has not been seen and must not be swept up.
     /// </para>
+    /// <para>
+    /// <see cref="MemberInbox.ForMember"/> refuses a caller who is neither the member nor a parent, so
+    /// the session has to be carried here too. It can never refuse on this path —
+    /// <see cref="MarkAllReadValidator"/> states the same disjunction and runs first — and that is the
+    /// point: the read side now asks the same question the write side does, in the same words, so the
+    /// two cannot drift into disagreeing about whose inbox this is.
+    /// </para>
     /// </remarks>
-    public async Task<NotificationId> Provide(IReadModels readModels)
+    public async Task<NotificationId> Provide(IReadModels readModels, IMemberSession session)
     {
-        var inbox = await MemberInbox.ForMember(MemberId, readModels);
+        var inbox = await MemberInbox.ForMember(MemberId, readModels, session);
         return inbox.Unread.FirstOrDefault()?.Id ?? NotificationId.NotSet;
     }
 

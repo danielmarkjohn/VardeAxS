@@ -35,8 +35,11 @@ public class and_the_watermark_covers_what_was_in_front_of_them : Specification
 
     async Task Because()
     {
-        _through = await new MarkEverythingRead(_mum).Provide(_household.Reading);
-        _throughOnAnEmptyInbox = await new MarkEverythingRead(_emily).Provide(_household.Reading);
+        _through = await new MarkEverythingRead(_mum)
+            .Provide(_household.Reading, new FakeMemberSession(_mum, MemberRole.Parent));
+
+        _throughOnAnEmptyInbox = await new MarkEverythingRead(_emily)
+            .Provide(_household.Reading, new FakeMemberSession(_emily, MemberRole.Child));
     }
 
     [Fact] void should_reach_the_newest_notice_the_member_could_see() => Assert.Equal(11, _through.Value);

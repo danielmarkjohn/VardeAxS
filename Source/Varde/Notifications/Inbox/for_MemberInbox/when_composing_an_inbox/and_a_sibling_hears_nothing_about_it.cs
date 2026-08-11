@@ -40,8 +40,8 @@ public class and_a_sibling_hears_nothing_about_it : Specification
 
     async Task Because()
     {
-        _siblingsInbox = await MemberInbox.ForMember(_oskar, _household.Reading);
-        _ownInbox = await MemberInbox.ForMember(_emily, _household.Reading);
+        _siblingsInbox = await MemberInbox.ForMember(_oskar, _household.Reading, new FakeMemberSession(_oskar, MemberRole.Child));
+        _ownInbox = await MemberInbox.ForMember(_emily, _household.Reading, new FakeMemberSession(_emily, MemberRole.Child));
     }
 
     [Fact] void should_leave_the_siblings_inbox_empty() => Assert.Empty(_siblingsInbox.Unread);

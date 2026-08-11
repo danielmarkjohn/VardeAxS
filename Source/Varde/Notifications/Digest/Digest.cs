@@ -1,3 +1,4 @@
+using Varde.Identity;
 using Varde.Notifications.Inbox;
 using Varde.Progression;
 using Varde.Rewards;
@@ -78,13 +79,28 @@ public record NotificationDigest(MemberId MemberId, int UnreadCount, IEnumerable
     /// </summary>
     /// <param name="memberId">The member whose digest to build.</param>
     /// <param name="readModels">Reads everything the composition needs.</param>
+    /// <param name="session">Who is asking, handed straight to the composition that decides.</param>
     /// <returns>The member's unread notices, grouped.</returns>
+    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
+    /// <remarks>
+    /// Own digest, or a parent reading a child's — the rule is not restated here, it is inherited.
+    /// <see cref="MemberInbox.ForMember"/> is the one place the lines are assembled and the one place
+    /// the session is checked, so this query is guarded by the same act that composes it. That was
+    /// worth getting right rather than copying: this is the query the inbox screen actually calls, so
+    /// for as long as the inbox read a member id it was handed, <b>this</b> was the route a sibling
+    /// would have walked.
+    /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-    public static async Task<NotificationDigest> ForMember(MemberId memberId, IReadModels readModels)
+    public static async Task<NotificationDigest> ForMember(
+        MemberId memberId,
+        IReadModels readModels,
+        IMemberSession session)
     {
         // Composed from exactly what the inbox returns rather than from a second query of its own.
-        // Two screens that disagree about what is waiting is how a parent learns to trust neither.
-        var inbox = await MemberInbox.ForMember(memberId, readModels);
+        // Two screens that disagree about what is waiting is how a parent learns to trust neither —
+        // and one screen enforcing a rule the other does not is the same disagreement about who may
+        // look, which is worse because nothing renders it.
+        var inbox = await MemberInbox.ForMember(memberId, readModels, session);
 
         return new NotificationDigest(
             memberId,

@@ -31,7 +31,7 @@ public class and_some_of_it_was_coins_and_some_was_put_away : Specification
                         Settled(8, 10, SettlementKind.Cash)
                     ]));
 
-    async Task Because() => _digest = await NotificationDigest.ForMember(_emily, _household.Reading);
+    async Task Because() => _digest = await NotificationDigest.ForMember(_emily, _household.Reading, new FakeMemberSession(_emily, MemberRole.Child));
 
     [Fact] void should_say_it_in_two_lines_rather_than_one() =>
         Assert.Equal(2, _digest.Groups.Count());
