@@ -13,7 +13,7 @@ import {
 import strings, { format } from 'Strings';
 
 import type { MemberProfile } from './Profile';
-import { householdOrder, waitingTotal } from './familyPageState';
+import { gameFiguresFor, householdOrder, waitingTotal } from './familyPageState';
 import { levelProgressOf } from './profileState';
 
 /** Props for {@link FamilyView}. */
@@ -27,21 +27,51 @@ export interface FamilyViewProps {
 const countOfChores = (count: number): string =>
     count === 1 ? strings.parent.family.choresOne : format(strings.parent.family.choresMany, { count });
 
+const figureLabel = 'text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary';
+
 /**
  * One member's card.
  *
- * Every card is identical: same size, same fields, same order, same emphasis. That uniformity is the
- * design — a card that grows, glows or gains a badge because of what is on it turns a set of
- * standings into a ranking, and the difference between the two is whether a seven-year-old can look
- * at this screen and conclude she is losing.
+ * Every card is the same size, the same shape and the same emphasis. That uniformity is the design —
+ * a card that grows, glows or gains a badge because of what is on it turns a set of standings into a
+ * ranking, and the difference between the two is whether a seven-year-old can look at this screen and
+ * conclude she is losing.
+ *
+ * ── What a member who has left the game shows: her name, her face, and nothing standing in ───────
+ *
+ * ⚠ **Not "turned off", and not a dash, an empty cell or a greyed figure.** This screen is opened on
+ * an always-on tablet in a kitchen the whole household walks through, so a caption naming her opt-out
+ * announces a private choice to everybody in the house — which is worse than showing the level she
+ * declined. Declining is supposed to cost nothing, and a label reporting the decline is a cost. The
+ * absence must be **structural rather than announced**, the same rule household periods are held to.
+ *
+ * ── How the alignment survives that, which is the harder half ────────────────────────────────────
+ *
+ * A card that is conspicuously emptier than the one beside it is a comparison drawn by layout, and
+ * the layout would draw it for free. Three things stop it:
+ *
+ *   • **The cards are grid items**, so every card in a row is already exactly as tall as the tallest.
+ *     The box never varies; only what is inside it does.
+ *   • **`justify-between` anchors both ends.** Name and face sit on the top edge of every card, and
+ *     the two household facts sit on the bottom edge of every card. A card with no game band has more
+ *     air in the middle — and air in the middle is not a slot, because nothing was ever reserved
+ *     there. What the eye reads across a row of cards is the shared edges, and those still line up.
+ *   • **The bottom `dl` is exactly two cells on every card, always.** *Done today* and *Waiting* are
+ *     facts about a household member rather than about a player, so they are not hers to lose. They
+ *     used to be the second row of a four-cell grid whose first row held the game, which is why a
+ *     member with one figure switched off left a hole in it.
+ *
+ * The game band itself is a flex row rather than a grid, so one figure fills the width instead of
+ * sitting beside a gap. `gameFiguresFor` decides whether the band exists at all, and it is specced.
  */
 const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
     const f = strings.parent.family;
     const memberId = String(profile.memberId ?? profile.name);
     const progress = levelProgressOf(profile);
+    const game = gameFiguresFor(profile);
 
     return (
-        <Card padding='md' className='flex flex-col gap-4'>
+        <Card padding='md' className='flex flex-col justify-between gap-4'>
             <div className='flex items-center justify-between gap-4'>
                 <div className='flex min-w-0 items-center gap-3'>
                     <Avatar
@@ -54,86 +84,72 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                         {profile.name}
                     </p>
                 </div>
-                {/*
-                 * ⚠ A member who has switched levels off has no badge here, and no bar under it.
-                 * The server already zeroes both, so drawing them from the numbers alone would put
-                 * "Level 1" and an empty bar on her card next to a sibling at level 5 — rendering a
-                 * choice as a deficit, on the one screen whose whole design is that it must never
-                 * rank anybody. `showsLevels` is what distinguishes the two, and it is the reason
-                 * `MemberProfile` carries the flag at all.
-                 */}
-                {profile.showsLevels && <LevelBadge level={profile.level} size='md' />}
+                {game.showsLevels && <LevelBadge level={profile.level} size='md' />}
             </div>
 
-            {profile.showsLevels && (
-                <XpBar
-                    progress={progress.progress}
-                    level={progress.level}
-                    xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
-                    atMaxLevel={progress.atMaxLevel}
-                    size='sm'
-                />
+            {game.any && (
+                <div className='flex flex-col gap-4'>
+                    {game.showsLevels && (
+                        <XpBar
+                            progress={progress.progress}
+                            level={progress.level}
+                            xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                            atMaxLevel={progress.atMaxLevel}
+                            size='sm'
+                        />
+                    )}
+
+                    <dl className='m-0 flex gap-3'>
+                        {game.showsLevels && (
+                            <div className='flex flex-1 flex-col gap-1'>
+                                <dt className={figureLabel}>{f.experience}</dt>
+                                <dd className='m-0 home-tnum text-home-body font-semibold text-home-text-primary'>
+                                    {profile.totalExperience} {strings.parent.shared.experienceSuffix}
+                                </dd>
+                            </div>
+                        )}
+
+                        {game.showsStreak && (
+                            <div className='flex flex-1 flex-col gap-1'>
+                                <dt className={figureLabel}>{f.streak}</dt>
+                                <dd className='m-0 text-home-body font-semibold text-home-text-primary'>
+                                    <StreakFlame days={profile.streak} size='sm' />
+                                </dd>
+                            </div>
+                        )}
+                    </dl>
+                </div>
             )}
 
-            {/* The four rows stay four whatever anybody has switched off. Only the value changes —
-                a card that loses a row is a card that looks different for a reason a reader will
-                try to interpret. */}
+            {/* Two cells on every card, in every state. Neither is declinable: what got done today
+                and what is still owed are facts about a member of a household, not about a player. */}
             <dl className='m-0 grid grid-cols-2 gap-3'>
                 <div className='flex flex-col gap-1'>
-                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
-                        {f.experience}
-                    </dt>
-                    <dd className='m-0 home-tnum text-home-body font-semibold text-home-text-primary'>
-                        {profile.showsLevels ? (
-                            <>
-                                {profile.totalExperience} {strings.parent.shared.experienceSuffix}
-                            </>
-                        ) : (
-                            f.optedOut
-                        )}
-                    </dd>
-                </div>
-
-                <div className='flex flex-col gap-1'>
-                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
-                        {f.streak}
-                    </dt>
-                    <dd className='m-0 text-home-body font-semibold text-home-text-primary'>
-                        {profile.showsStreak ? (
-                            <StreakFlame days={profile.streak} size='sm' />
-                        ) : (
-                            f.optedOut
-                        )}
-                    </dd>
-                </div>
-
-                <div className='flex flex-col gap-1'>
-                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
-                        {f.doneToday}
-                    </dt>
+                    <dt className={figureLabel}>{f.doneToday}</dt>
                     <dd className='m-0 text-home-body font-semibold text-home-text-primary'>
                         {countOfChores(profile.choresDoneToday)}
                     </dd>
                 </div>
 
                 <div className='flex flex-col gap-1'>
-                    <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
-                        {f.waiting}
-                    </dt>
+                    <dt className={figureLabel}>{f.waiting}</dt>
                     <dd className='m-0'>
                         {/*
                          * Dashed gold: earned, not yet handed over. Never "balance".
                          *
                          * ⚠ `profile.showsMoneyWaiting` arrives here and is deliberately NOT read,
-                         * which is the one place on this card where a member's own answer is
-                         * ignored — the two rows above honour `showsLevels` and `showsStreak`. The
-                         * difference is that those govern the game, while this is money a parent
-                         * still owes a child, and whether her presentation choice may hide a debt
-                         * from the person who owes it is a household decision nobody has taken.
-                         * `MemberProfile.Everyone` does not silence the figure either, so this view
-                         * shows exactly what it showed before the setting gained a control. If that
-                         * decision is ever taken the other way, this is the branch that takes it —
-                         * and `waitingTotal` below has to follow, or the row and the total disagree.
+                         * which is the one place on this card where a member's own answer is not
+                         * acted on — the game band above honours `showsLevels` and `showsStreak`.
+                         * **That difference is settled, not pending.** Those two govern *the game*,
+                         * and a member who leaves the game leaves it everywhere. This is money a
+                         * parent still owes a child, and hiding a debt from the person who has to
+                         * pay it serves forgetting rather than the child — so her preference governs
+                         * her own screens and stops there. `MemberProfile.Everyone` does not apply
+                         * `Tally.AsSeenBy` for the same reason, and `waitingTotal` below adds up the
+                         * same unsilenced figures. Do not "finish the job" by branching here: that
+                         * would make a member's answer about her own screen into an answer about
+                         * what a parent may see, which is a different question that was decided the
+                         * other way.
                          */}
                         <CoinAmount amount={profile.owed} tone='pending' size='sm' />
                     </dd>
