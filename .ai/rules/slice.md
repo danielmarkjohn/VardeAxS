@@ -278,10 +278,23 @@ wrong money or an empty screen.
     declares `defaultValue` as `{} as any`, so a null arrives in the browser **shaped like a real
     answer with nothing in it**. See the query-default table in [`react.md`](react.md).
 
-    A genuine **403** may be reachable through `IAuthorizationQueryFilter`, which short-circuits
-    before validation — **read from the decompiled assembly and never run.** It would fix all five and
-    remove the naming fragility. Treat it as an unproven pattern: prove it resolves before building on
-    it.
+    ✅ A genuine **403** *is* reachable through `IAuthorizationQueryFilter`, which short-circuits
+    before validation. **Executed on a live stack on 2026-08-11**, twice: a filter returning an
+    unauthorized `QueryResult` answers HTTP **403** with `isAuthorized: false` and no stack trace,
+    and it fires selectively — every other route kept its behaviour. This paragraph said *"read from
+    the decompiled assembly and never run"* until then.
+
+    ⚠️ **It can also carry a localized message, which this file assumed it could not.** `QueryResult`
+    is not a record, so `with` fails (`CS8858`), but
+    `new QueryResult { CorrelationId, IsAuthorized = false, ValidationResults = [...] }` compiles and
+    returned 403 with a Norwegian sentence. Measured, not reasoned.
+
+    ⚠️ **It is still not automatically the right answer, and the reason is architectural rather than
+    technical.** It is a **single global filter that sees every query**, so per-query ownership rules
+    routed through it need a central registry — the exact opposite of this codebase's vertical
+    slices, where a `QueryValidator` binds per route and lives beside the thing it guards. 403 is the
+    honester status code; a registry of every ownership rule in the application is a worse shape than
+    a slightly wrong status code. **That trade is a decision to take deliberately, not a cleanup.**
 
 ### Commands
 

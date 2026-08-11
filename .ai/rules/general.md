@@ -183,14 +183,23 @@ that yields **seven** diagnostics together — `CS0414`, `RCS1187`, `RCS1213`, `
 `IDE0051` and `CA1823` — several of them analyzer rules `.globalconfig` raises, so seeing them proves
 the severity configuration is in force rather than cancelled. Remove the field by hand afterwards.
 
-⚠️ This list previously read *"`CS0414`, `IDE0051`, `RCS1187` and `SA1202`"*, and **`SA1202` is not
-among them — the rule that fires is `SA1201`.** An agent measuring the probe found seven where the
-corpus promised four. The correction is worth more than the arithmetic: an agent checking for exactly
-the four named rules, and looking specifically for `SA1202`, would have found a rule missing from a
+⚠️ This list previously read *"`CS0414`, `IDE0051`, `RCS1187` and `SA1202`"*, and an agent measuring
+the probe found seven where the corpus promised four. The correction is worth more than the
+arithmetic: an agent checking for exactly the four named rules would have found a rule missing from a
 tree where enforcement was working perfectly — and the honest conclusion from *"a documented rule did
 not fire"* is that the configuration is cancelled, which is this trap's false positive rather than
 its false negative. **Treat the list as "several of these, including at least one analyzer rule",
 not as a checklist.** The count is evidence; the exact membership is not.
+
+⚠️ **And the membership swapped again on 2026-08-11, which settles the argument.** This paragraph
+then read *"`SA1202` is not among them — the rule that fires is `SA1201`"*, stated as a flat
+correction. A later agent planted the probe in a `Notifications` type and measured **six**
+diagnostics, **including `SA1202` and not `SA1201`.** Both readings are correct; the pair are the
+member-ordering rules and **which one fires depends on where you plant the field**, not on whether
+enforcement is on. So the file has now been specifically wrong about this list twice, in opposite
+directions, while its own meta-lesson was right both times. **Do not name an expected rule at all —
+count the diagnostics.** A correction that replaces one wrong checklist with another wrong checklist
+teaches the next agent to check the list.
 ⚠️ Do not reason about which rule *should* fire from reading the config: `.editorconfig:228` sets
 `IDE0051` to `none` and it fires anyway, because `.globalconfig` outranks it. An agent read that line,
 concluded the probe was a false negative, and reported it as fact; the mutation says otherwise. This

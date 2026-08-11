@@ -345,13 +345,28 @@ public record MemberPreferencesForMemberParameters(MemberId MemberId);
 /// callers that are behaving correctly.
 /// </para>
 /// <para>
-/// <b>It also refuses better than the exception the <c>Notifications</c> queries throw.</b> Arc runs
-/// this before the performer and short-circuits, so a refusal comes back as <c>isValid: false</c>
-/// with a <b>localized</b> message and no <c>data</c> — HTTP 400, through the same channel a command
-/// rejection already travels. The <c>Notifications</c> four answer HTTP 500 with an English constant,
-/// because an exception out of a query body is all Arc offers from in there. Neither is the 403 this
-/// deserves; <c>IAuthorizationQueryFilter</c> is the interface that would give one, and it is
-/// unexplored.
+/// <b>This is the shape the whole application now refuses in.</b> Arc runs the validator before the
+/// performer and short-circuits, so a refusal comes back as <c>isValid: false</c> with a
+/// <b>localized</b> message and no <c>data</c> — HTTP 400, through the same channel a command
+/// rejection already travels.
+/// <para>
+/// This paragraph used to end differently, and the difference is worth keeping. It read that the
+/// <c>Notifications</c> four <i>"answer HTTP 500 with an English constant, because an exception out
+/// of a query body is all Arc offers from in there"</i>. That was true and is no longer: those four
+/// were moved onto this same validator shape, and the exception they threw did more damage than the
+/// note recorded — every 500 also leaked an <c>exceptionStackTrace</c> naming the method, and all
+/// four sent <c>Content-Language: nb-NO</c> while answering in English, so the response
+/// <i>advertised</i> the household's language and delivered the other one.
+/// </para>
+/// <para>
+/// ⚠️ <b>It also called the 403 unreachable, and it is not.</b> <c>IAuthorizationQueryFilter</c> was
+/// executed on a live stack: it answers a genuine 403 with <c>isAuthorized: false</c>, no stack
+/// trace, and it <i>can</i> carry a localized message. It is still not what this slice uses, and the
+/// reason is architectural rather than technical — it is a <b>single global filter over every
+/// query</b>, so routing per-query ownership through it needs a central registry of ownership rules,
+/// which is the opposite of a vertical slice. A validator binds per route and lives beside the thing
+/// it guards. 403 is the honester status code; a registry is the worse shape, and the shape wins.
+/// </para>
 /// </para>
 /// <para>
 /// ⚠️ <b>Empty and <see langword="null"/> were both unavailable as refusals, and not for the reason
