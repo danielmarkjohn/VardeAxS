@@ -1,12 +1,23 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { Button, Field, Select, Sheet, TextInput, helperText } from 'Components';
+import {
+    Button,
+    EmptyState,
+    Field,
+    NoAnswerScreen,
+    Select,
+    Sheet,
+    TextInput,
+    helperText,
+} from 'Components';
 import type { CommandResult } from '@cratis/arc/commands';
+import { useSurfaceMode } from 'DesignSystem';
 import { DateOnly, Guid } from '@cratis/fundamentals';
 import { useLocale } from 'Locales/useLocale';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { useQueryReach } from '../../useQueryReach';
 import { LetGo } from '../LetGo/LetGo';
 import { SeeTo } from '../SeeTo/SeeTo';
 import { TakeOn } from '../TakeOn/TakeOn';
@@ -18,6 +29,7 @@ import {
     groupUpkeep,
     hasNothingWrittenDown,
     lastSeenOnToSend,
+    upkeepGate,
     type UpkeepCard,
     type UpkeepDraft,
 } from './upkeepState';
@@ -63,6 +75,7 @@ const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonl
  */
 export const UpkeepPage = () => {
     const { locale } = useLocale();
+    const { surface } = useSurfaceMode();
     const [rounds, refresh] = Everything.use();
     const [takeOn] = TakeOn.use();
     const [seeTo] = SeeTo.use();
@@ -72,6 +85,8 @@ export const UpkeepPage = () => {
     const [writingDown, setWritingDown] = useState(false);
     const [busyId, setBusyId] = useState<string | undefined>(undefined);
     const [problems, setProblems] = useState<readonly string[]>([]);
+    /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
+    const [attempt, setAttempt] = useState(0);
 
     const u = strings.upkeep;
     const items = rounds.data ?? [];
@@ -125,6 +140,45 @@ export const UpkeepPage = () => {
             await refresh();
         }
     }, [draft, refresh, settle, takeOn]);
+
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * ⚠ A **latch**, not `!rounds.isPerforming`, and the difference matters here in a way it does not
+     * on the observable screens. `Everything` is a snapshot query and every `refresh()` above raises
+     * `isPerforming` a second time, so reading it directly would un-answer a register that is already
+     * drawn — a parent ticking «Gjort i dag» would watch the list she is working in blank itself. The
+     * latch moves one way: once an answer has landed, this screen has earned the right to say the
+     * register is empty. `BoardPage` and `RoutineTodayPage` carry the same ref for the same reason.
+     */
+    const hasEverAnswered = useRef(false);
+    if (!rounds.isPerforming) hasEverAnswered.current = true;
+    const reach = useQueryReach(!hasEverAnswered.current, undefined, attempt);
+
+    /* One control, tapped by a person, and deliberately not a retry loop — a screen that re-queries
+       on a timer looks identical whether it is working or not. `attempt` restarts the deadline, so
+       tapping this *during* an outage does not redraw the notice in the frame it was cleared. */
+    const onTryAgain = useCallback(() => {
+        setAttempt(count => count + 1);
+        void refresh();
+    }, [refresh]);
+
+    const gate = upkeepGate({
+        hasAnswered: hasEverAnswered.current,
+        hasRounds: items.length > 0,
+        unreachable: reach === 'unreachable',
+    });
+
+    // `AppShell` supplies the page shell; these are only what goes inside it.
+    if (gate === 'waiting') {
+        return (
+            <EmptyState icon='clock' title={strings.app.loading} size='lg' headingLevel='h1' />
+        );
+    }
+
+    if (gate === 'noAnswer') {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
 
     return (
         <>
