@@ -82,35 +82,55 @@ export const DoneList = ({ rows, hasAnswered, kiosk }: DoneListProps) => (
  *
  * The title steps up on the wall tablet. Everything else on this screen is sized for the room and
  * this row was not, which left the one line naming actual work she did as the smallest thing on it.
+ *
+ * ⚠ **The title is never truncated, and the badges drop below it when there is not room.** This row
+ * carried `min-w-0 flex-1 truncate`, which hands the text every pixel of shrink while the two badges
+ * beside it keep their intrinsic width — so the numbers survive at full size and the name of the work
+ * does not. Measured at 390 px: «Tømme oppvaskmaskinen» got **86 px for 240 px of text** and
+ * «Støvsuge stua» 86 for 132, while «Rydde rommet» — the same row without a coin — had 193 px and was
+ * fine. The rows that clipped were exactly the ones that had earned money.
+ *
+ * Merely letting it wrap is not the fix: 86 px still only buys four stacked lines. The two badges
+ * take 220 of the 306 px available, so at narrow widths they belong on a line of their own.
+ *
+ * ⚠ **The condition is `sm:` — a width — and not the `kiosk` flag beside it.** The argument here is
+ * about how much room the row has, not about which device it is; two screens shipped this defect by
+ * naming the surface they happened to measure on. `kiosk` still decides the type *scale*, because
+ * that genuinely is about the room the tablet stands in.
  */
 const DoneRowCard = ({ row, kiosk }: { row: DoneRow; kiosk: boolean }) => (
-    <Card padding='sm' elevated={false} className='flex items-center gap-3'>
+    <Card padding='sm' elevated={false} className='flex items-start gap-3 sm:items-center'>
         <Icon
             name='check-circle'
             size={kiosk ? 36 : 28}
             strokeWidth={2.4}
-            className='shrink-0 text-home-done-fill'
+            className='mt-0.5 shrink-0 text-home-done-fill sm:mt-0'
         />
-        <span
-            className={cn(
-                'min-w-0 flex-1 truncate font-semibold text-home-text-primary',
-                kiosk ? 'text-home-title-s' : 'text-home-body-l'
-            )}
-        >
-            {row.title}
-        </span>
-        <span
-            className={cn(
-                'inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold home-tnum',
-                'bg-home-xp-track text-home-xp-ink',
-                kiosk ? 'text-home-body' : 'text-home-body-s'
-            )}
-        >
-            +{row.experience} {strings.chores.card.experienceSuffix}
-        </span>
-        {/* A plikt shows nothing here — the absence of money IS the statement. */}
-        {row.reward !== undefined && (
-            <CoinAmount amount={row.reward} tone='coin' size={kiosk ? 'md' : 'sm'} signed />
-        )}
+        <div className='flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3'>
+            <span
+                className={cn(
+                    'min-w-0 break-words font-semibold text-home-text-primary sm:flex-1',
+                    kiosk ? 'text-home-title-s' : 'text-home-body-l'
+                )}
+            >
+                {row.title}
+            </span>
+
+            <div className='flex shrink-0 items-center gap-3'>
+                <span
+                    className={cn(
+                        'inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold home-tnum',
+                        'bg-home-xp-track text-home-xp-ink',
+                        kiosk ? 'text-home-body' : 'text-home-body-s'
+                    )}
+                >
+                    +{row.experience} {strings.chores.card.experienceSuffix}
+                </span>
+                {/* A plikt shows nothing here — the absence of money IS the statement. */}
+                {row.reward !== undefined && (
+                    <CoinAmount amount={row.reward} tone='coin' size={kiosk ? 'md' : 'sm'} signed />
+                )}
+            </div>
+        </div>
     </Card>
 );
