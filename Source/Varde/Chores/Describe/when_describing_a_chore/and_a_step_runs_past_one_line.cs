@@ -18,8 +18,6 @@ public class and_a_step_runs_past_one_line : given.a_parent_describing_a_chore
 
     [Fact] void should_not_succeed() => Result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => Result.ShouldHaveValidationErrors();
-
     [Fact] void should_name_the_longest_a_step_may_be() =>
         Result.ShouldHaveValidationErrorFor(
             LocalizedMessage.With(ChoresMessages.Describe_StepTooLong, StepText.MaximumLength));

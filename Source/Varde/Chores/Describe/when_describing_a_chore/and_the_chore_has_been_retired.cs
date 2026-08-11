@@ -43,8 +43,6 @@ public class and_the_chore_has_been_retired : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
-
     [Fact] void should_say_the_chore_is_off_the_board() =>
         _result.ShouldHaveValidationErrorFor(ChoresMessages.Describe_ChoreMustBeOnTheBoard);
 }

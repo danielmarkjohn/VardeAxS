@@ -49,8 +49,6 @@ public class and_a_plikt_is_given_a_price_it_never_had : Specification
 
     [Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
 
-    [Fact] void should_have_validation_errors() => _result.ShouldHaveValidationErrors();
-
     [Fact] void should_say_a_plikt_cannot_pay() =>
         _result.ShouldHaveValidationErrorFor(ChoresMessages.Amend_PliktCannotPay);
 }
