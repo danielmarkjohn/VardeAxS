@@ -46,13 +46,16 @@ public record TakeOn(UpkeepTitle Title, Cadence Cadence, SeenOn LastSeenOn)
     /// </summary>
     /// <returns>The new upkeep id and the fact that the household took it on.</returns>
     /// <remarks>
-    /// An unremembered last-doing resolves to <see cref="SeenOn.Never"/> here, at the boundary, so
-    /// the event never carries a null. "Nobody remembers" is the ordinary case — a household starts
-    /// looking after the smoke alarm long after it was installed — and it is a real state rather than
-    /// missing data.
+    /// "Nobody remembers" is the ordinary case — a household starts looking after the smoke alarm
+    /// long after it was installed — and it arrives as <see cref="SeenOn.Never"/> rather than as a
+    /// missing field, exactly as <c>Planning/Tasks/Add</c> is handed <c>DueDate.NotSet</c>. That is
+    /// not a caller convention this handler could relax: Arc requires every non-nullable concept on a
+    /// command payload, so an omitted field is refused with a generic "the value is required" before
+    /// any rule here runs. A null-coalesce to the sentinel in this method would therefore be
+    /// unreachable code implying a second way in that does not exist.
     /// </remarks>
     public (UpkeepId, UpkeepTakenOn) Handle() =>
-        (UpkeepId.New(), new UpkeepTakenOn(Title, Cadence, LastSeenOn ?? SeenOn.Never));
+        (UpkeepId.New(), new UpkeepTakenOn(Title, Cadence, LastSeenOn));
 }
 
 /// <summary>

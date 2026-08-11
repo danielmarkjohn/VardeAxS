@@ -47,8 +47,16 @@ public record Cadence(int Value) : ConceptAs<int>(Value)
     /// </remarks>
     public const int Maximum = 60;
 
-    /// <summary>Gets a value indicating whether a cadence was given at all.</summary>
-    public bool IsSet => Value >= Minimum;
+    /// <summary>
+    /// Gets a value indicating whether a cadence was chosen at all.
+    /// </summary>
+    /// <remarks>
+    /// Asks whether anything was chosen, not whether what was chosen is allowed. Conflating the two
+    /// makes a picker left on its "not chosen" option and a cadence of one month indistinguishable,
+    /// and they want different sentences: one asks the parent to choose, the other says which spans
+    /// this module accepts.
+    /// </remarks>
+    public bool IsSet => Value != None.Value;
 
     /// <summary>Implicitly converts an <see cref="int"/> to a <see cref="Cadence"/>.</summary>
     /// <param name="value">The value to convert from.</param>
@@ -63,9 +71,16 @@ public class CadenceValidator : ConceptValidator<Cadence>
     /// <summary>
     /// Initializes a new instance of the <see cref="CadenceValidator"/> class.
     /// </summary>
+    /// <remarks>
+    /// Silent on the "not chosen" sentinel, which <c>TakeOnValidator</c> answers with a sentence that
+    /// asks the parent to choose. Without the guard both rules fire on an untouched picker and the
+    /// form shows two messages about one empty field, the second of which reads as a complaint about
+    /// a number nobody typed.
+    /// </remarks>
     public CadenceValidator() =>
         RuleFor(_ => _.Value)
             .InclusiveBetween(Cadence.Minimum, Cadence.Maximum)
+            .When(_ => _.IsSet)
             .WithMessage(_ => LocalizedMessage.With(
                 UpkeepMessages.Cadence_OutOfRange, Cadence.Minimum, Cadence.Maximum));
 }
