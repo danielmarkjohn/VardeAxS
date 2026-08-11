@@ -1,6 +1,7 @@
 using Varde.Chores.Catalog;
 using Varde.Chores.Complete;
 using Varde.Chores.Decline;
+using Varde.Chores.Describe;
 using Varde.Household.Members.Listing;
 using Varde.Household.Members.Preferences;
 using Varde.Household.Periods.Register;
@@ -35,6 +36,28 @@ namespace Varde.Chores.Board;
 /// than about anybody — and the chore form explains that consequence to the parent where the decision
 /// is made.
 /// </para>
+/// <para>
+/// <b>The last four carry <c>ChoreDescription</c>, flattened, and they are why this record exists at
+/// all rather than the board reading the descriptions itself.</b> The description is authored by a
+/// parent on another screen and is read by the person doing the work, so the board is the surface it
+/// was written for — and until these fields existed the whole of <c>Chores/Describe</c> was
+/// unreachable by the one person it addresses. Flat rather than a nested <c>ChoreDescription</c>:
+/// every other property here is flat, the nested form would carry a second copy of the chore id that
+/// could disagree with <see cref="ChoreId"/>, and it would put a type owned by another slice into
+/// this one's generated proxy.
+/// </para>
+/// <para>
+/// They are non-nullable and resolve to the concepts' own sentinels, exactly as the event that writes
+/// them does. A chore nobody has described has no <c>ChoreDescription</c> document at all, and the
+/// honest wire shape for that is an empty string rather than a null every reader has to branch on.
+/// </para>
+/// <para>
+/// ⚠️ <b>Nothing here says anything about <i>doing</i> the chore, and nothing may be added that
+/// could.</b> No tick, no progress, no count of steps finished, no flag for "has a description".
+/// A step is a suggestion about order and never a gate — the guarantee is structural, because there is
+/// no tick command and no tick event to build one out of — and any surface drawing these must not
+/// imply a rule the model does not have.
+/// </para>
 /// </remarks>
 /// <param name="ChoreId">The chore.</param>
 /// <param name="Title">What it is called.</param>
@@ -47,6 +70,13 @@ namespace Varde.Chores.Board;
 /// whether or not the member is in the levelling game.</param>
 /// <param name="LevelsUntilUnlocked">How many levels away it still is, zero when available and always
 /// zero for a member who has turned levels off.</param>
+/// <param name="FirstMove">The one physical action that starts it, or the unset sentinel. The only
+/// part of a description that belongs on the face of the card.</param>
+/// <param name="Steps">The order it goes in, in the order it was written. Empty is the normal case,
+/// and empty is also what a member who has switched steps off receives.</param>
+/// <param name="DoneLooksLike">What the finished state looks like, or the unset sentinel.</param>
+/// <param name="WhyItMatters">Why the chore exists, in the household's own words, or the unset
+/// sentinel.</param>
 [ReadModel]
 public record BoardEntry(
     ChoreId ChoreId,
@@ -57,7 +87,11 @@ public record BoardEntry(
     bool IsDone,
     bool IsMine,
     Level UnlocksAt,
-    int LevelsUntilUnlocked)
+    int LevelsUntilUnlocked,
+    FirstMove FirstMove,
+    IEnumerable<StepText> Steps,
+    DoneLooksLike DoneLooksLike,
+    WhyItMatters WhyItMatters)
 {
     /// <summary>
     /// How many locked chores to show beyond the member's current level.
@@ -132,6 +166,23 @@ public record BoardEntry(
         var level = standing.CurrentLevel();
         var levelsInPlay = preferences.ShowLevels;
 
+        // How the household says each chore goes. One read for the whole set rather than a fetch per
+        // chore: a document exists only where somebody has actually written something, so the result
+        // is a handful of rows on a board of tens, and most households will have none.
+        //
+        // ⚠️ StepVisibility.Never is honoured HERE and not in the browser, for the same reason
+        // ShowLevels and ShowLockedWork are read here: a step dropped client-side is a step that was
+        // still sent and is still sitting in the payload a future screen might read. The setting
+        // exists because for some members five lines are five demands where there was one, so it has
+        // to be the kind of "off" that means the data does not arrive. The other two fields are not
+        // steps and are not covered by it — a reason and a description of the finished state are one
+        // sentence each, and nobody asked for those to stop.
+        var stepsAreWanted = preferences.Steps != StepVisibility.Never;
+        var descriptions = (await readModels.GetInstances<ChoreDescription>())
+            .ToDictionary(
+                description => description.Id,
+                description => stepsAreWanted ? description : description with { Steps = [] });
+
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household has tens of chores, not millions.
@@ -163,7 +214,14 @@ public record BoardEntry(
             .ThenByDescending(chore => chore.AssignedTo == memberId)
             .ThenBy(chore => chore.UnlocksAt.Value)
             .ThenBy(chore => chore.Title.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(chore => Sifting.From(chore, standing, completionLog, level, today, levelsInPlay));
+            .Select(chore => Sifting.From(
+                chore,
+                standing,
+                completionLog,
+                level,
+                today,
+                levelsInPlay,
+                descriptions.GetValueOrDefault(chore.Id)));
 
         // Locked chores ignore the weekday schedule on purpose: this is a preview of what levelling
         // up makes possible, not a claim about what is due today.
@@ -178,7 +236,14 @@ public record BoardEntry(
                 .OrderBy(chore => chore.UnlocksAt.Value)
                 .ThenBy(chore => chore.Title.Value, StringComparer.OrdinalIgnoreCase)
                 .Take(LockedTeasersShown)
-                .Select(chore => Sifting.From(chore, standing, completionLog, level, today, levelsInPlay))
+                .Select(chore => Sifting.From(
+                    chore,
+                    standing,
+                    completionLog,
+                    level,
+                    today,
+                    levelsInPlay,
+                    descriptions.GetValueOrDefault(chore.Id)))
             : [];
 
         return [.. available, .. locked];
@@ -328,14 +393,23 @@ public static class Sifting
     /// <param name="level">The level they are on.</param>
     /// <param name="today">Today's date in the household's time zone.</param>
     /// <param name="levelsInPlay">Whether the member is in the levelling game at all.</param>
+    /// <param name="description">How the household says this one goes, or null when nobody has said
+    /// anything about it — which is the ordinary case.</param>
     /// <returns>The card.</returns>
+    /// <remarks>
+    /// The description travels on every card, including the done ones and the locked teasers. Which
+    /// of it a person is shown, and when, is a decision about a screen rather than about a chore —
+    /// <c>boardState</c> makes it, and makes it once — and branching here would mean the answer to
+    /// "does this chore have a first move" depended on what the member had already done today.
+    /// </remarks>
     public static BoardEntry From(
         ChoreDefinition chore,
         MemberStanding standing,
         MemberCompletionLog? completionLog,
         Level level,
         DateOnly today,
-        bool levelsInPlay) =>
+        bool levelsInPlay,
+        ChoreDescription? description) =>
         new(
             chore.Id,
             chore.Title,
@@ -345,5 +419,9 @@ public static class Sifting
             DoneToday(completionLog, chore.Id, today),
             chore.AssignedTo == standing.Id,
             chore.UnlocksAt,
-            UnlockLadder.LevelsUntilUnlocked(level, chore.UnlocksAt, levelsInPlay));
+            UnlockLadder.LevelsUntilUnlocked(level, chore.UnlocksAt, levelsInPlay),
+            description?.FirstMove ?? FirstMove.NotSet,
+            [.. description?.Steps ?? []],
+            description?.DoneLooksLike ?? DoneLooksLike.NotSet,
+            description?.WhyItMatters ?? WhyItMatters.NotSet);
 }
