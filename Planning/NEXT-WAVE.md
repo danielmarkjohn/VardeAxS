@@ -33,7 +33,24 @@ Everything below is ordered by *what unblocks the most other work*, not by size.
 
 ## In flight right now
 
-Five builds are running. Do not start any of these; take a brief from the next section instead.
+Do not start any of these; take a brief from the next section instead.
+
+Dispatched 2026-08-11, wave two — all five in worktrees off `53b2be3`, with disjoint file lists:
+
+| | What | Files it holds |
+|---|---|---|
+| F | **The sensory preferences** — `Celebration`, `Motion`, `Palette`, `TimeDisplay`: control *and* consumer in one change | `Household/Members/Preferences/`, `DesignSystem/`, `Components/`, `Locales/*/household.ts` |
+| G | **The board-shaping preferences** — `BoardCap`, `BoardOrder`, `Steps`, `ShowComingSoon` | `Chores/Board/`, `Preferences/BoardShaping*`, `Locales/*/chores.ts` (appended at the end) |
+| H | **Chore authoring** — §1.3 and §1.4 together: a `Chores/Amend` slice, and estimated minutes as a calculator that stores nothing | `Chores/Amend/`, `Chores/Define/`, `Chores/Catalog/`, `Locales/*/chores.ts` (after `define`) |
+| I | **The weekly board ceiling** — §1.5 | a new `Chores/` slice, `Locales/*/parent.ts` |
+| J | **Research: what a second child does to every screen** — read-only | writes one report, nothing else |
+
+⚠️ **F and G split one defect record between them, and the split is the risky part.** The rule the
+record exists to enforce is *control and consumer in the same change*; two agents each honouring it
+for their own four dimensions satisfies it only if **both** land. If one fails, the other's switches
+must not ship alone.
+
+Earlier waves, status not re-verified since dispatch:
 
 | | What | Where the design lives |
 |---|---|---|
@@ -57,14 +74,30 @@ passage of time.
 
 ## 1. Next, and nothing blocks any of it
 
+⚠️ **Three entries in this section were stale on 2026-08-11 — the work had shipped and the roadmap
+had not been told.** They are recorded in §1b rather than deleted, because the lesson is about this
+file: *a roadmap entry is a claim about the code, and it decays like any other.* Check §1 against the
+tree before dispatching from it. All three were settled in under a minute by looking, and one of them
+had been re-verified "by import path" the previous day — against a screen that has imported both
+commands all along.
+
 | | What | Why here |
 |---|---|---|
-| 1.1 | **`Chores/Describe`** — the first move, what finished looks like, and **why**. `design/NEURODIVERGENCE.md` §3.2/§5.2 specify it completely: the command, the roles, `ChoreSteps.Most = 5`, and that steps **never** gate completion | It answers two distinct barriers — *"I don't know where to start"* and *"I didn't know what counted as finished"* — and the second is only safe to state precisely **because Varde has no quality scoring**. Add the **rationale** field in the same pass: autonomy support has four ingredients, Varde ships three, and *"providing rationale"* is the one with no field. «Så vi kan spise sammen ved bordet.» |
-| 1.2 | **`Calendar/Events/Reschedule` and `Recur` have no caller.** Verified by import path on 2026-08-10 — the detail screen offers cancel only | Two built, specced, proxied commands nobody can trigger. ⚠️ Check this by **import path**: a name search hits `ScheduleEventSheet` and `EventDetailPage`, and neither imports either command |
-| 1.3 | **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands |
+| 1.3 | **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Describe`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands. ⚠️ The load-bearing constraint is that `ChoreCompleted` copies title, kind, reward and level **as they stood that day** — an amendment must not be able to reach a past completion, and that needs a spec, not an argument |
 | 1.4 | **Estimated minutes as the default price of a chore** — a calculator in the form, **not a stored field** | D1's own stated cost, never addressed: a parent adjudicating *"what is emptying the dishwasher worth?"* every time. ⚠️ Do **not** store it: a stored estimate is one caller away from *"this should have taken ten minutes"*, and §4.12 warns that *"easy"* becomes an evaluation of the person the moment they find it hard. It must never reach a child's card |
-| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum |
-| 1.6 | **The payout queue can only be discharged in coins.** `RewardSettled` carries no settlement kind, though `RewardKind.SavingsGoal` exists | *"The blocker is frequently that nobody has coins."* A settlement the household cannot express is a queue that silently stops being used |
+| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum. ⚠️ It is a **ceiling, not a budget**: a budget has an overspend, an overspend has a culprit, and the culprit is a child who did too many chores |
+
+## 1b. Landed, and this file said otherwise
+
+| Was listed as | What is actually true | How it was settled |
+|---|---|---|
+| `Chores/Describe` not built | Built in full — `Describe.cs`, `DescribeChoreDialog.tsx`, `describeChoreState.ts`, specs, **and the rationale field**, whose `<remarks>` argue why it belongs on `Describe` rather than `Define`. Reachable: `Chores/Catalog/ChoresPage.tsx:10` | `ls` on the slice folder, then callers by import path |
+| `Calendar/Events/Reschedule` and `Recur` have no caller | Both sheets are imported and rendered by `Calendar/Events/Detail/EventDetailPage.tsx:12-13`, and both render at lines 136 and 144 | Grep by **import path**, which is the method the stale entry itself prescribed |
+| `RewardSettled` carries no settlement kind | `Source/Varde/Rewards/SettlementKind.cs` exists; `RewardSettled(RewardAmount, SettlementKind, MemberId)`; specs cover cash, savings and *nobody said how*; it reaches the browser through `payoutQueueState.ts` and `Notifications/Inbox/inboxState.ts` | Grep for the type across `.cs` and `.tsx` |
+
+⚠️ **The `Reschedule`/`Recur` entry is the instructive one.** It carried a date and a method — *"verified
+by import path on 2026-08-10"* — and the method it named was the one that disproves it. A verification
+note is only worth what re-running it costs, and this one cost twenty seconds.
 
 ---
 
