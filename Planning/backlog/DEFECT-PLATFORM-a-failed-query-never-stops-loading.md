@@ -7,8 +7,11 @@ and there is no timeout anywhere underneath to end it.
 Found 2026-08-11 by
 [`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
 §5.1 — by reading. **Closed for `Chores/Board` on 2026-08-11, and confirmed by running the outage in
-a real browser** rather than by reasoning about it. Twenty-four other screens carry the same
-mechanism and are open; see *What is still open*.
+a real browser** rather than by reasoning about it.
+
+**A second pass on 2026-08-11 closed the provider and seven more screens**, six of them confirmed in
+a browser under a real outage against its own positive control. See *What the second pass closed*.
+Fifteen screens carry the mechanism and are still open; see *What is still open*.
 
 ## The mechanism
 
@@ -123,42 +126,107 @@ to the count of a child's work.
 
 This was not in the research report and no gate can see it. It took a browser.
 
+## What the second pass closed, 2026-08-11
+
+**The provider first, because it sits above the router.** `MemberPresentationContext` paints motion,
+celebration and palette for the whole app, so whatever it does on failure it does everywhere.
+
+⚠️ **The patch written into this record below was right and incomplete, and the incompleteness was
+only visible by following it downstream.** Applied exactly as written it makes `isLoading` bounded —
+which is correct, and is what re-opens `BoardPage`'s hatch — but `MemberPreferencesView` draws
+`isLoading ? copy.loading : copy.failed`, so the permanent spinner became **«Det ble ikke lagret»**:
+a sentence about a save nobody made, during an outage in which nothing was ever saved. Turning an
+honest spinner into a confident false statement is a worse trade than leaving it, and no gate can see
+it. The provider therefore also exposes `isUnreachable`, which is the third state: `isLoading` false
+because an answer came, against `isLoading` false because none is coming.
+
+**The lesson is the one this file already teaches about greps, applied to a patch.** A change written
+and never compiled is a hypothesis about a file, and the compiler was the least of what it had not
+met — the thing it had not met was its own callers.
+
+| Screen | Shape it had | What it does now |
+|---|---|---|
+| `Household/Members/Preferences/MemberPresentationContext.tsx` | provider, raw `isPerforming` | `useQueryReach`; `isLoading` bounded, `isUnreachable` added |
+| `Routines/Today/RoutineTodayPage.tsx` | whole-page stall **+** a false "nothing runs today" | `routineDayGate`, `mayClaimDayIsBare`, both pure and specced; `NoAnswerScreen`, or the plan kept with `NoAnswerNotice stale` over it |
+| `Calendar/Agenda/AgendaPage.tsx` | whole-page stall at `/house/today` | deadline, then `NoAnswerScreen` |
+| `Calendar/Week/CalendarWeekPage.tsx` | whole-page stall | deadline, then `NoAnswerScreen` |
+| `Calendar/Events/Detail/EventDetailPage.tsx` | whole-page stall | deadline, then `NoAnswerScreen`, **before** the "no such entry" screen |
+| `Planning/Lists/Detail/ListDetailPage.tsx` | whole-page stall | same, and a deadline alone would have said *"this list does not exist"* |
+| `Planning/Lists/Detail/ListsPage.tsx` | panel stall | `NoAnswerNotice`, and the "no lists yet" state suppressed |
+| `Rewards/Showcase/ShowcasePage.tsx` | **«Du har 0 kr»** | no figure at all until the query answers |
+
+⚠️ **`ShowcasePage` is the sharpest one and it was not on the whole-page list.** `data.spendable ?? 0`
+renders an unanswered query as **nought kroner** in the header of the screen a child opens to check
+her savings — 55 kr shown as 0. It is `BoardEntry.ForMember`'s empty array again in a different type:
+a default indistinguishable from a real, ordinary answer. Its empty state was already guarded the
+right way round, which is exactly why nobody looked at the header above it.
+
+⚠️ **`ListsPage` is the app's only reader of a query's error state and it could not see this.** It
+passes `lists.exceptionMessages` to its view, which looks like a defended screen and is not: the
+`catch` that swallows the rejection runs before anything fills that array, so it is empty on precisely
+the failure it appears to cover. A screen can carry the right instrument and still be blind.
+
+`Components/NoAnswerScreen.tsx` was added as the whole-page sibling of `NoAnswerNotice` rather than
+copying the board's inline block five times — five hand-written error screens drift, and the first
+thing one of them loses is `headingLevel='h1'`, which leaves a screen-reader member on a page with
+nothing to land on. `common.noAnswer.child` carries `chores.board.noAnswer`'s words generalized off
+the board: the shared `common.noAnswer.line` names a *server*, and every screen these appear on is one
+a seven-year-old reaches.
+
 ## What is still open
 
-**Twenty-two other screens read `isPerforming` and none has a deadline.** Counted by
+**Fifteen screens still read `isPerforming` with no deadline.** Counted by
 `grep -rn 'isPerforming'` over `Source/Varde` excluding `for_*`: **38 hits across 25 files before
-this change, 50 across 28 after.** Of the 28, three are the new machinery, one is the fixed board,
-one is `Chores/Ceiling/weeklyCeilingState.ts` (a state module, not a screen) and one is
-`MemberPresentationContext.tsx` (a provider — see *A change that was not made*). The remaining
-**22 are screens**. The pattern is proven to match: it found the board's own consumers while they
-were still broken.
+`grep -rn 'isPerforming'` over `Source/Varde` excluding `for_*`: **38 hits across 25 files before the
+first change, 50 across 28 after.** Re-measured independently at the start of the second pass: **50
+across 28**, matching. Of the 28, two are the machinery, two are the fixed board, one is
+`Chores/Ceiling/weeklyCeilingState.ts` (a state module, not a screen) and one is
+`MemberPresentationContext.tsx` (the provider). That left **22 screens**, of which the second pass
+closed seven.
 
-Three shapes, and only the first is as bad as the board was:
+The pattern is proven to match, twice over: it found the board's own consumers while they were still
+broken, and it found `RoutineTodayPage.tsx:213` while that screen was still stalling — the stall was
+then reproduced in a browser before it was touched.
 
-| Shape | Screens | What an outage does |
+**All five whole-page stalls are closed.** What remains is the two milder shapes:
+
+| Shape | Screens still open | What an outage does |
 |---|---|---|
-| **Whole-page early return** gated on `isPerforming` | `Calendar/Week/CalendarWeekPage.tsx:94`, `Calendar/Agenda/AgendaPage.tsx:78`, `Routines/Today/RoutineTodayPage.tsx:172`, `Calendar/Events/Detail/EventDetailPage.tsx:97`, `Planning/Lists/Detail/ListDetailPage.tsx:201`–`210` | a permanent loading screen with no error and no way out — the board's defect, unfixed |
-| **`isLoading` passed to a view** | `Progression/Profile/FamilyPage.tsx`, `Household/Members/HouseholdPage.tsx`, `Rewards/Catalog/RewardsPage.tsx`, `Rewards/Queue/PayoutQueuePage.tsx`, `Notifications/Inbox/InboxPage.tsx`, `Notifications/Preferences/NotificationSettingsPage.tsx`, `Chores/Catalog/ChoresPage.tsx`, `Kitchen/Planner/MealPlannerPage.tsx`, `Kitchen/Calendar/MealWeekPage.tsx`, `Kitchen/Usually/UsuallyPage.tsx`, `Planning/Tasks/Board/TaskBoardPage.tsx`, `Planning/Lists/Detail/ListsPage.tsx`, `ParentHomePage.tsx` | a panel that spins for ever inside working chrome. Less trapping, equally permanent |
-| **`isPerforming` guarding an empty state** | `Household/Periods/Register/PeriodsPanel.tsx:104`–`108`, `Rewards/Showcase/ShowcasePage.tsx:89`, `Household/Members/Listing/MemberPicker.tsx:197`, `Chores/Ceiling/WeeklyCeilingNote.tsx` | never falsely empty — the guard is the right way round — but stalls on the spinner instead |
+| **`isLoading` passed to a view** | `Progression/Profile/FamilyPage.tsx`, `Household/Members/HouseholdPage.tsx`, `Rewards/Catalog/RewardsPage.tsx`, `Rewards/Queue/PayoutQueuePage.tsx`, `Notifications/Inbox/InboxPage.tsx`, `Notifications/Preferences/NotificationSettingsPage.tsx`, `Chores/Catalog/ChoresPage.tsx`, `Kitchen/Planner/MealPlannerPage.tsx`, `Kitchen/Calendar/MealWeekPage.tsx`, `Kitchen/Usually/UsuallyPage.tsx`, `Planning/Tasks/Board/TaskBoardPage.tsx`, `ParentHomePage.tsx` | a panel that spins for ever inside working chrome. Less trapping, equally permanent |
+| **`isPerforming` guarding an empty state** | `Household/Periods/Register/PeriodsPanel.tsx`, `Household/Members/Listing/MemberPicker.tsx`, `Chores/Ceiling/WeeklyCeilingNote.tsx` | never falsely empty — the guard is the right way round — but stalls on the spinner instead |
 
-⚠️ **`Routines/Today/RoutineTodayPage.tsx` is the one to do next.** It is the morning routine, it is
-under `/house/*` and therefore a screen [D13](../Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md)
-makes a seven-year-old a first-class reader of, and its gate is the whole-page shape. Its own comment
-already reasons about first-fetch versus refetch and is right about everything except that the first
-fetch may never end.
+⚠️ **Do the four a child reaches first.** `InboxPage`, `NotificationSettingsPage` and `TaskBoardPage`
+are all `/house/*` and all `requires='member'`; `MemberPicker` is the sign-in screen, which is the
+one surface whose failure locks the whole household out. The rest are parent screens, where the
+reader has an address bar and knows what a network is.
 
-Each is now a small change: `const reach = useQueryReach(<the screen's own waiting expression>)`,
-then draw `<NoAnswerNotice onTryAgain={…} />` and stop claiming an empty result. The words exist in
-both languages already (`common.noAnswer`).
+⚠️ **Before wrapping any of them, ask what its default value LOOKS like.** The two worst findings
+across both passes were not the stalls, they were the defaults: an empty board read as a quiet
+Saturday, and `?? 0` read as a child having no money. Both screens looked entirely healthy. A default
+that is indistinguishable from an ordinary answer outranks a spinner every time, and neither of them
+was on the whole-page list.
+
+Each is a small change: `const reach = useQueryReach(<the screen's own waiting expression>)`, then
+draw `<NoAnswerNotice onTryAgain={…} />` — or `<NoAnswerScreen>` where the page has nothing else at
+all — and stop claiming an empty result. The words exist in both languages already
+(`common.noAnswer`, and `common.noAnswer.child` for anything a seven-year-old reads).
 
 **The other two open items from the research are separate records and were not started here:**
 
 - **§10.3 — the observable screens die at ~15 minutes and look identical.** SSE, one shared hub, one
   shared reconnect counter, 100 attempts with a 10 s ceiling, abandonment announced by a
   `console.log`. `<Arc>` accepts an `observableQueryDiagnostics` prop carrying `isConnected` and
-  nothing in `Source/Varde` subscribes. **Untouched by this change** — `useQueryReach` watches
+  nothing in `Source/Varde` subscribes. **Untouched by both passes** — `useQueryReach` watches
   one-shot queries, and an observable that has delivered once and gone stale is not "still
   performing".
+
+  ⚠️ The second pass adds one observation that sharpens it rather than solving it: three separate
+  screens now carry a comment saying *"every observable query in this application currently resolves
+  to an empty set, a live platform defect tracked separately"*, and each has already been rewritten
+  to use a snapshot query instead. So the observable transport is not merely at risk of dying quietly
+  in fifteen minutes — **it is being routed around by hand, screen by screen, in comments that each
+  describe the workaround as local.** Whatever that defect is, it is being paid for repeatedly, and
+  nothing counts how often.
 - **§10.1 — a refused command and an outage are the same four words on the board.** Deliberately out
   of scope: that is a *command* result, it already flows through `commandProblems`, and reclassifying
   it here would be re-implementing a server rule in the browser. ⚠️ It has a visible consequence
@@ -167,6 +235,17 @@ both languages already (`common.noAnswer`).
   gang til.» and nothing about the house.
 
 ## A change that was not made, and the exact patch if the owner wants it
+
+✅ **Applied 2026-08-11 by the second pass, with one addition.** The patch below compiled unchanged
+and behaved as its author predicted; what it did not survive was its own caller. See *What the second
+pass closed* — `isUnreachable` had to be added beside `isLoading`, because
+`MemberPreferencesView` reads the falsy `isLoading` as *"the save was refused"* and said so, in
+Norwegian, during an outage in which nothing had been saved. Measured on `/progress` at t+14 s.
+
+The paragraph is kept rather than deleted, and the reason is the one this project keeps re-learning:
+a proposal written carefully by somebody who could not run it was **right about the file it named and
+wrong about the file next to it**, and deleting the record resets the clock on believing the next
+one. Everything below is the original note.
 
 `Household/Members/Preferences/MemberPresentationContext.tsx` was excluded from this agent's files on
 purpose. A provider-level fix is the natural home for the preferences half, and it would let *every*
@@ -223,13 +302,55 @@ failure and would have masked this one. `/api/identity/me` is left reachable so 
 | The specs can fail | reverting `boardGate` to its pre-fix body reddened **exactly the four** intended specs and nothing else; a second probe inverting `reachOf`'s order reddened exactly one. Both edited back by hand |
 | Gates | `yarn compile`, `yarn lint`, `yarn test`, `yarn build` — clean. 184 files / 1107 tests before, **187 / 1126** after, so all three new spec files load (the barrel-import trap that silently drops spec files did not fire) |
 
+## What the second pass verified, and how
+
+Its own stack, its own ports (`varde-a54893e6`, app 5893, Chronicle 35893, Mongo 27893, CDP 9893),
+signed in as Emily, kiosk surface, **Norwegian** — `home-locale` seeded into `localStorage` before the
+document runs, because headless Chrome reports `en-US` and every run left alone is in a language this
+household does not use. `document.documentElement.lang` read back `nb-NO` on every observation below.
+
+The outage is CDP `Network.setBlockedURLs` on the screen's own query routes, started **after** the app
+is past `IdentityProvider`, so what is measured is that screen's query failing rather than the app
+failing to start.
+
+| Claim | Evidence |
+|---|---|
+| **Positive control — the harness can see the defect** | `unreachableAfterMs` raised to 10 minutes and the bundle rebuilt: `/house/routines` sat on **«Et øyeblikk …»** at t+3 s and t+20 s with **zero** recovery controls; `/house/today` and `/house/calendar` on **«Sjekker …»**; `/house/lists` on **«Henter listene …»**. No error, no exception, no way out. Edited back by hand |
+| `Routines/Today` | t+3 s «Et øyeblikk …» → t+14 s **«Får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.»** + *Prøv igjen*. One tap drew the real day — «Morgenrutine», «Når jeg våkner», «6 igjen», two *Gjort* controls |
+| `Calendar/Agenda` (`/house/today`) | same three states; recovery drew the whole week — Taco, Fotballtrening 17:00–18:00, Svømming, Handle til helga |
+| `Calendar/Week` | same three states; recovery drew the week grid and its day strip |
+| `Planning/Lists` (`ListsPage`) | notice with `role='status'` confirmed in the DOM; recovery drew «Handleliste 4 igjen» and «Ting å fikse 2 igjen» |
+| `Rewards/Showcase` — **the false zero is gone** | during the outage the header carries **no figure at all**; recovery drew «Du har 55 kr» and the full catalogue. Before the change this screen would have read «Du har 0 kr» |
+| The provider, and the false sentence it would have caused | `/progress` under a preferences outage: t+3 s «Henter innstillingene dine …» → t+14 s the no-answer line and *Prøv igjen* — **not** «Det ble ikke lagret», which is what the unmodified patch produces |
+| Both panels on `/progress` recover | `BoardShapingSection` also said «Et øyeblikk …» for ever; it now says the same no-answer line as the panel above it |
+| Recovery is a person tapping, never a loop | every recovery above required the *Prøv igjen* click; nothing re-queried on its own |
+| No uncaught exceptions on any path | `Runtime.exceptionThrown` count **0** across every run, control and fixed |
+| The new specs can fail | removing `hasAnswered` from `mayClaimDayIsBare` reddened **exactly one** spec; making `routineDayGate` unable to leave `'waiting'` reddened **exactly two**. Both edited back by hand, and the state module's diff against the commit is empty |
+| Gates | `yarn compile`, `yarn lint`, `yarn test`, `yarn build` — clean. **193 files / 1171 tests**, so the new spec file loads and the barrel-import trap did not fire |
+
 ## What is not verified
 
-- **No screen other than the board was run**, fixed or unfixed. The table of twenty-four is a grep
-  with a proven pattern and a reading of five gates; it is not twenty-four observations.
-- **The 8-second deadline is a judgement, not a measurement.** Nobody has timed a real one-shot query
-  on the household's actual LAN under load, so whether 8 s ever cries wolf on the real wall tablet is
-  unknown. It is a constant in one place.
+- **`Calendar/Events/Detail/EventDetailPage` and `Planning/Lists/Detail/ListDetailPage` were changed
+  but never run.** Both are the whole-page shape and both take the same three lines as the three that
+  were observed, but neither was opened in a browser under an outage. They are the two entries in the
+  table above with no evidence row, and that is deliberate rather than an omission of writing.
+- **No screen other than the board was run** by the first pass, fixed or unfixed. The table of
+  twenty-four was a grep with a proven pattern and a reading of five gates; it is not twenty-four
+  observations.
+- **The 8-second deadline is a judgement, not a measurement, and the second pass kept it unchanged
+  and still has not measured it.** Nobody has timed a real one-shot query on the household's actual
+  LAN under load, so whether 8 s ever cries wolf on the real wall tablet is unknown. It is kept
+  because it is now load-bearing on eight surfaces rather than one, and changing a number that
+  governs all of them on no more evidence than the last agent had would be motion rather than
+  progress. It is a constant in one place.
+- **The member-switch edge of `useQueryReach` was not staged.** If `isWaiting` never goes false —
+  a member switch while the first query is still out — `waitedMs` is not reset, so the new wait
+  inherits the old one's elapsed time and can report `unreachable` immediately. It would show the
+  notice one moment too early rather than hide it, which is the safe direction, and it is not a
+  reason to leave it unexamined.
+- **The stale-refresh path was observed on no screen.** `RoutineTodayView` draws
+  `NoAnswerNotice stale` when a refresh dies with a day already on screen, and `routineDayGate` has a
+  spec for it, but no browser run produced a failed refetch over live data.
 - **The wedged-server case was not produced.** Every run here made `fetch` *reject*; a server that
   accepts the socket and never answers is the case the deadline is really for, and it was not staged.
 - **Not tested on the real tablet, and not as an installed PWA.** The installed app has no address

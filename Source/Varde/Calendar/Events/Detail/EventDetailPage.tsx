@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Guid } from '@cratis/fundamentals';
-import { EmptyState } from 'Components';
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { houseReturnFrom } from '../../../houseShellState';
 import { Everyone } from '../../../Progression/Profile/Profile';
+import { useQueryReach } from '../../../useQueryReach';
 import { Cancel } from '../Cancel/Cancel';
 import { RecurEventSheet } from '../Recur/RecurEventSheet';
 import { RescheduleEventSheet } from '../Reschedule/RescheduleEventSheet';
@@ -94,6 +95,28 @@ export const EventDetailPage = () => {
         setConfirmingCancel(false);
         await refresh.current({ calendarEvent });
     };
+
+    /*
+     * ⚠ **The condition below is permanent when the query fails at the transport.** Arc swallows the
+     * rejection and never clears `isPerforming` (`queryReachState.ts`), so an entry opened from the
+     * week during an outage was a loading screen with no error and no way back — and the way back
+     * matters here more than on most screens, because this one is reached by tapping a row and the
+     * reader is now looking at a page that has nothing on it at all.
+     *
+     * Falling through instead would draw the *entry does not exist* screen over an entry that does,
+     * which is the worse of the two failures: it is checkable, wrong, and about the household's own
+     * data. Only the server may say that, and only once it has said something.
+     */
+    const reach = useQueryReach(isReadable && !view.exists && detail.isPerforming);
+
+    if (isReadable && !view.exists && reach === 'unreachable') {
+        return (
+            <NoAnswerScreen
+                surface={surface}
+                onTryAgain={() => void refresh.current({ calendarEvent })}
+            />
+        );
+    }
 
     if (isReadable && !view.exists && detail.isPerforming) {
         return (

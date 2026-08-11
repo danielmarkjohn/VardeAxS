@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { DateOnly } from '@cratis/fundamentals';
-import { EmptyState } from 'Components';
+import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { Everyone } from '../../Progression/Profile/Profile';
+import { useQueryReach } from '../../useQueryReach';
 import { ScheduleEventSheet } from '../Events/Schedule/ScheduleEventSheet';
 import { toIsoDate, type DateParts } from '../calendarState';
 import { CalendarWeekView } from './CalendarWeekView';
@@ -92,7 +93,22 @@ export const CalendarWeekPage = () => {
     };
 
     const hasArrived = Array.isArray(week.data?.days);
-    if (!hasArrived && week.isPerforming) {
+
+    /*
+     * ⚠ **`!hasArrived && isPerforming` never ends when the query fails at the transport.** Arc
+     * swallows the rejection and leaves `isPerforming` true for ever (`queryReachState.ts`), so the
+     * branch below was a loading screen with no error and no way out. The `hasArrived` test is right
+     * and stays exactly as it was — it is what stops an unanswered week being drawn as an empty one;
+     * what it could not do is stop the screen promising an answer that is not coming.
+     */
+    const waiting = !hasArrived && week.isPerforming;
+    const reach = useQueryReach(waiting);
+
+    if (reach === 'unreachable' && !hasArrived) {
+        return <NoAnswerScreen surface={surface} onTryAgain={() => void reload()} />;
+    }
+
+    if (waiting) {
         return (
             <EmptyState
                 icon='clock'

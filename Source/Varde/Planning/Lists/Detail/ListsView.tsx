@@ -6,6 +6,7 @@ import {
     cn,
     EmptyState,
     Icon,
+    NoAnswerNotice,
     PageHeader,
     PlainList,
 } from 'Components';
@@ -17,8 +18,18 @@ import type { ListSummary } from './listsState';
 export interface ListsViewProps {
     /** Every active list, already resolved into rows. */
     readonly summaries: readonly ListSummary[];
-    /** The first query has not answered yet. */
+    /** The first query has not answered yet, and still might. */
     readonly loading: boolean;
+    /**
+     * The query stopped answering, so no lists are coming.
+     *
+     * ⚠ Distinct from `problems`, which carries what the SERVER said. This is the case where it said
+     * nothing at all — see `queryReachState.ts`. Conflating them would put an invented sentence in a
+     * slot reserved for the server's own localized words.
+     */
+    readonly hasNoAnswer: boolean;
+    /** Asks the house for the lists again. */
+    readonly onTryAgain: () => void;
     /** What went wrong, already localized by the server. */
     readonly problems: readonly string[];
     /** Opens a list. */
@@ -48,6 +59,8 @@ const countFor = (summary: ListSummary): string => {
 export const ListsView = ({
     summaries,
     loading,
+    hasNoAnswer,
+    onTryAgain,
     problems,
     onOpen,
     onStartList,
@@ -73,9 +86,25 @@ export const ListsView = ({
             </div>
         )}
 
-        {loading && <EmptyState icon='clock' title={strings.planning.lists.loading} />}
+        {/* Above whatever else is drawn, and it replaces the spinner rather than sitting over it:
+            two lines saying "still coming" and "not coming" at once is worse than either. */}
+        {hasNoAnswer && (
+            <NoAnswerNotice
+                message={strings.common.noAnswer.child.line}
+                stale={summaries.length > 0}
+                onTryAgain={onTryAgain}
+                size='child'
+            />
+        )}
 
-        {!loading && summaries.length === 0 && (
+        {loading && !hasNoAnswer && (
+            <EmptyState icon='clock' title={strings.planning.lists.loading} />
+        )}
+
+        {/* ⚠ `!hasNoAnswer` as well as `!loading`. `ActiveLists`'s default value is `[]`, so an
+            unanswered query and a household that keeps no lists are the same array — and this
+            branch offers to start one, which reads as a statement that there are none. */}
+        {!loading && !hasNoAnswer && summaries.length === 0 && (
             <EmptyState
                 icon='basket'
                 size='lg'

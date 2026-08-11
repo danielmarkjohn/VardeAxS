@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { listDetailPathTo } from '../../../houseShellState';
+import { useQueryReach } from '../../../useQueryReach';
 import { StartListSheet } from '../Start/StartListSheet';
 import { ActiveLists } from './Detail';
 import { ListsView } from './ListsView';
@@ -32,10 +33,22 @@ export const ListsPage = () => {
     // corrected for exactly this reason after being right by accident for exactly this long.
     const openList = (summary: ListSummary) => navigate(listDetailPathTo(summary.id));
 
+    /*
+     * ⚠ **`exceptionMessages` is the app's only query-side error reader and it cannot see this one.**
+     * A query that fails at the transport never reaches the code that would fill it: Arc's `useQuery`
+     * swallows the rejection inside its `catch`, so the result stays at
+     * `QueryResultWithState.initial` — no exceptions, `isSuccess` true, `isPerforming` true for ever
+     * (`queryReachState.ts`). This screen therefore looked better defended than every other one and
+     * stalled exactly the same way. The deadline is the only instrument that reaches the case.
+     */
+    const reach = useQueryReach(lists.isPerforming);
+
     return (
         <ListsView
             summaries={summaries}
             loading={lists.isPerforming && summaries.length === 0}
+            hasNoAnswer={reach === 'unreachable'}
+            onTryAgain={() => void refresh()}
             problems={lists.exceptionMessages}
             onOpen={openList}
             onStartList={() => setStarting(true)}

@@ -35,6 +35,22 @@ const common = {
         line: 'Får ikke kontakt med hjemmeserveren.',
         /** Legges under `line` når skjermen alt viser tall — se den engelske kommentaren. */
         stale: 'Det som står på skjermen kan være gammelt.',
+
+        /**
+         * Samme faktum, i det språket en sjuåring leser.
+         *
+         * ⚠ «Hjemmeserveren» er ikke et ord hun har, og hun kan ikke få det forklart akkurat i det
+         * øyeblikket hun trenger setningen. Ordene er hentet fra `chores.board.noAnswer` og gjort
+         * generelle, slik at alle barneskjermene sier det samme — hele begrunnelsen står i
+         * `en/common.ts`.
+         *
+         * ⚠ Aldri «laster», aldri «et øyeblikk». Poenget er at appen har sluttet å påstå at det
+         * kommer et svar.
+         */
+        child: {
+            line: 'Får ikke kontakt med huset.',
+            hint: 'Prøv igjen, eller spør en voksen.',
+        },
     },
 
     language: {

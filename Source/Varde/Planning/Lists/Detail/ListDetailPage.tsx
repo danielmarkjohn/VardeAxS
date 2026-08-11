@@ -3,13 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
-import { EmptyState } from 'Components';
+import { EmptyState, NoAnswerScreen } from 'Components';
 import strings from 'Strings';
 
 import { isParent } from '../../../appShellState';
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { houseReturnFrom } from '../../../houseShellState';
 import { useIdentity } from '../../../Identity/IdentityContext';
+import { useQueryReach } from '../../../useQueryReach';
 import { AddItem } from '../AddItem/AddItem';
 import { Archive } from '../Archive/Archive';
 import { Clear } from '../Clear/Clear';
@@ -206,7 +207,24 @@ export const ListDetailPage = () => {
         navigate(backToLists);
     }, [archive, listId, navigate]);
 
+    /*
+     * ⚠ **Three states, and the third one used to be unreachable in both directions.** Arc leaves
+     * `isPerforming` true for ever when a query fails at the transport (`queryReachState.ts`), so
+     * this branch was a permanent «Henter lista …». Adding a deadline alone would have been worse
+     * than the stall: `isPerforming` going false drops straight to *"this list does not exist"*,
+     * which is a confident, checkable, false statement about the household's own data — the same
+     * shape as a board telling a child she has no chores because the query never arrived.
+     *
+     * So the deadline and the third sentence land together. Not-found is a server answer and stays
+     * exactly where it was, said only when the server has actually answered.
+     */
+    const reach = useQueryReach(list.isPerforming);
+
     if (!hasLoaded(list.data)) {
+        if (reach === 'unreachable') {
+            return <NoAnswerScreen onTryAgain={() => void reload()} />;
+        }
+
         return (
             <EmptyState
                 icon={list.isPerforming ? 'clock' : 'basket'}

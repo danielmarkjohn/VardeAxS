@@ -1,11 +1,21 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Card, cn, CoinAmount, EmptyState, Icon, PageHeader, PageShell } from 'Components';
+import {
+    Card,
+    cn,
+    CoinAmount,
+    EmptyState,
+    Icon,
+    NoAnswerScreen,
+    PageHeader,
+    PageShell,
+} from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { useSignedInMember } from '../../Identity/IdentityContext';
+import { useQueryReach } from '../../useQueryReach';
 import { RewardKind } from '../RewardId';
 import { ForMember as ShowcaseForMember, type ShowcaseEntry } from './Showcase';
 
@@ -39,7 +49,26 @@ export const ShowcasePage = () => {
     const { surface } = useSurfaceMode();
     const navigate = useNavigate();
 
-    const [showcase] = ShowcaseForMember.use({ memberId: member.memberId });
+    const [showcase, refreshShowcase] = ShowcaseForMember.use({ memberId: member.memberId });
+
+    /*
+     * ── The balance is the reason this screen needed a deadline ──────────────────────────────────
+     *
+     * ⚠ **`data.spendable ?? 0` reads a failed query as nought kroner.** The generated `defaultValue`
+     * is `{}`, and Arc leaves a query that failed at the transport reporting `isSuccess: true,
+     * isPerforming: true` for ever (`queryReachState.ts`) — so a dropped LAN drew a complete header
+     * over «Du har 0 kr» to a child with 55 kr saved. That is worse than a spinner by the same
+     * argument `mayClaimNothingToday` makes about an empty board: a spinner is visibly ignorant, and
+     * a zero is a specific, checkable, wrong statement about her own money.
+     *
+     * The empty state below was already guarded the right way round and stays as it is; what was
+     * missing is that nothing ever ended the wait, and that the header claimed a figure meanwhile.
+     */
+    const answeredFor = useRef<string | undefined>(undefined);
+    const memberKey = member.memberId.toString();
+    if (!showcase.isPerforming) answeredFor.current = memberKey;
+    const hasAnswered = answeredFor.current === memberKey;
+    const reach = useQueryReach(showcase.isPerforming);
 
     const kiosk = surface === 'kiosk';
 
@@ -72,19 +101,33 @@ export const ShowcasePage = () => {
                 title={strings.rewards.showcase.title}
                 size={kiosk ? 'kiosk' : 'md'}
                 onBack={() => navigate('/')}
+                /* ⚠ No figure until the query has spoken. `?? 0` on an unanswered query is not a
+                   placeholder, it is a claim about her savings — and the header is exactly where she
+                   looks to check them. The back control stays whatever happens: on a wall tablet
+                   there is no address bar, so a screen that cannot say anything must at least still
+                   let her leave. */
                 actions={
-                    <span className='flex items-center gap-3'>
-                        <span className='text-home-body-l font-semibold text-home-text-secondary'>
-                            {strings.rewards.showcase.youHave}
+                    hasAnswered ? (
+                        <span className='flex items-center gap-3'>
+                            <span className='text-home-body-l font-semibold text-home-text-secondary'>
+                                {strings.rewards.showcase.youHave}
+                            </span>
+                            <CoinAmount
+                                amount={data.spendable ?? 0}
+                                tone='coin'
+                                size={kiosk ? 'kiosk' : 'xl'}
+                            />
                         </span>
-                        <CoinAmount
-                            amount={data.spendable ?? 0}
-                            tone='coin'
-                            size={kiosk ? 'kiosk' : 'xl'}
-                        />
-                    </span>
+                    ) : undefined
                 }
             />
+
+            {!hasAnswered && reach === 'unreachable' && (
+                <NoAnswerScreen
+                    surface={surface}
+                    onTryAgain={() => void refreshShowcase({ memberId: member.memberId })}
+                />
+            )}
 
             {nothingAtAll && !showcase.isPerforming && (
                 <EmptyState
