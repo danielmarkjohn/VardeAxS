@@ -282,6 +282,7 @@
   --color-home-xp-from: var(--home-xp-from);
   --color-home-xp-to: var(--home-xp-to);
   --color-home-xp-track: var(--home-xp-track);
+  --color-home-xp-edge: var(--home-xp-edge);
   --color-home-xp-ink: var(--home-xp-ink);
   --color-home-level-fill: var(--home-level-fill);
   --color-home-level-ring: var(--home-level-ring);
@@ -446,6 +447,31 @@
   --home-xp-from: #FFC93D;
   --home-xp-to: #FF8A3D;
   --home-xp-track: #E2E7F5;
+  /*
+   * The ink the XP bar is drawn in, and the reason the gold may stay exactly as it is.
+   *
+   * ⚠ THE FILL CANNOT BE SEEN AGAINST THE TRACK BY LUMINANCE, AND NO CHOICE OF TRACK COLOUR FIXES
+   * IT. Measured: `--home-xp-from` against `--home-xp-track` is 1.24:1, and the leading edge of the
+   * fill — which is where the gradient has run out to `--home-xp-to` — is 1.90:1. WCAG 1.4.11 asks
+   * 3:1 for a non-text boundary that carries meaning, and this bar carries the most: it is the one
+   * element a child who cannot yet read numbers reads.
+   *
+   * Darkening the track makes it WORSE before it makes it better, because the gold is *darker* than
+   * the track and the two converge on the way past: #D3DAEE → 1.10, #C7CFE6 → 1.01, #BAC4DF → 1.13.
+   * Reaching 3:1 needs a track at relative luminance ≤ 0.178 — a mid-slate, in a light theme. And
+   * that is not available at any price: `--home-xp-track` is ALSO the chip fill behind
+   * `--home-xp-ink` in `ChoreCard`, `BoardView` and `ProfilePage`, where it carries "+15 xp" at
+   * 5.17:1. A track dark enough for the bar takes the text off three other components.
+   *
+   * So the distinction is carried by a boundary instead of by a luminance difference, which is what
+   * 1.4.11 is actually asking for. `XpBar` draws this colour as an inset ring on the track (the
+   * bar's full extent, 6.05:1 against the track and 7.48:1 against a white card) and again on the
+   * fill (where the fill ends, same 6.05:1 against the track it abuts). It is darker than
+   * `--home-xp-ink` on purpose: it must also clear 3:1 against the ORANGE end of the gradient
+   * (3.19:1), which is the colour sitting immediately inside the leading edge, and #8A5200 reaches
+   * only 2.72 there.
+   */
+  --home-xp-edge: #7A4A00;
   --home-xp-ink: #8A5200;
 
   --home-level-fill: #6353E6;
@@ -594,6 +620,19 @@
   --home-xp-from: #FFD35C;
   --home-xp-to: #FF9A57;
   --home-xp-track: #262C44;
+  /*
+   * Dark inverts which half of the bar goes missing. The fill is fine here — 9.65:1 for the gold
+   * and 6.56:1 for the orange against the track — but the TRACK is the invisible part: 1.19:1
+   * against a card and 1.34:1 against the canvas, so at low progress a child sees a gold stub
+   * floating in the dark with no indication of how far it has to go.
+   *
+   * A sand rather than a brown, therefore, and pinned to a narrow window: it has to clear 3:1
+   * against the dark track (3.08), against a card (3.66) and against the canvas (4.15) so the
+   * bar's extent is drawn, while staying dark enough to read as a rim on the bright gold (3.13).
+   * Those two demands pull opposite ways and leave relative luminance between 0.173 and 0.196;
+   * this sits at 0.185, which is as much margin as both sides can have at once.
+   */
+  --home-xp-edge: #86764B;
   --home-xp-ink: #FFD35C;
 
   --home-level-fill: #8271EF;

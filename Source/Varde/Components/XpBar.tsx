@@ -57,6 +57,16 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
  * Design constraints that are not negotiable:
  *   • Gold gradient. XP is the ONLY gradient in Varde, which is what makes the
  *     bar findable at a glance on a busy board.
+ *   • The bar is DRAWN, not just tinted: `--home-xp-edge` rings the track and
+ *     rings the fill, so "how far along" is carried by a boundary rather than
+ *     by the difference in brightness between gold and lavender — which is
+ *     1.24:1 and fails WCAG 1.4.11 outright. The two rings coincide along the
+ *     left, top and bottom of the filled region (the fill is `h-full` inside
+ *     the track), so what a person sees is one continuous outline around the
+ *     whole bar plus a second vertical stroke where the gold stops. Darkening
+ *     the gold was the other honest option and it loses: the gold is the brand,
+ *     and it is the only gradient the app has. `tokens.css` carries the
+ *     measurements and the reason the track cannot move instead.
  *   • The fill animates its width over ~400 ms so a gain is *seen happening*,
  *     not discovered afterwards. The information is in the final width, so a
  *     reduced-motion user loses nothing.
@@ -91,12 +101,14 @@ export const XpBar = ({
                 }
                 className={cn(
                     'relative w-full overflow-hidden rounded-home-pill bg-home-xp-track',
-                    'shadow-home-inset',
+                    'shadow-home-inset inset-ring-2 inset-ring-home-xp-edge',
                     trackSizes[size]
                 )}
             >
+                {/* The ring is inset rather than a border so that a zero-width fill draws nothing
+                    at all: a `border` keeps its own width and would leave a mark on an empty bar. */}
                 <div
-                    className='h-full rounded-home-pill bg-linear-to-r from-home-xp-from to-home-xp-to transition-[width] duration-[var(--home-duration-celebrate)] ease-home-out'
+                    className='h-full rounded-home-pill bg-linear-to-r from-home-xp-from to-home-xp-to inset-ring-2 inset-ring-home-xp-edge transition-[width] duration-[var(--home-duration-celebrate)] ease-home-out'
                     style={{ width: `${percent}%` }}
                 >
                     {animated && (
