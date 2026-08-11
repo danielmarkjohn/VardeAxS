@@ -85,18 +85,23 @@ record exists to enforce is *control and consumer in the same change*; two agent
 for their own four dimensions satisfies it only if **both** land. If one fails, the other's switches
 must not ship alone.
 
-Earlier waves, status not re-verified since dispatch:
+Earlier waves — ⚠️ **this table said "status not re-verified since dispatch" and all four had
+landed.** Re-verified 2026-08-11 by `ls` on the slice folder and callers by import path. Kept rather
+than deleted, because four-for-four is a stronger statement about this file than any one row is: a
+section headed *not re-verified* is a section that will be read as *not done*, and the honest label
+was doing the opposite of its job.
 
-| | What | Where the design lives |
+| | What | Settled by |
 |---|---|---|
-| A | **The parent home** — one screen answering *what needs me*: money owed, unread, tasks due. Also carries D15's inbox badge into the parent shell, discharging the promise D15 traded push away for | [`agent-reports/2026-08-10-what-varde-should-become.md`](agent-reports/2026-08-10-what-varde-should-become.md) idea 2 |
-| B | **Draft persistence** — a half-filled form survives the 90-second kiosk sign-out and a navigation | [`backlog/DEFECT-PEOPLE-a-half-filled-form-does-not-survive-being-interrupted.md`](backlog/DEFECT-PEOPLE-a-half-filled-form-does-not-survive-being-interrupted.md) |
-| C | **`Kitchen/Tonight`** — *what could we eat tonight that does not need me?* The module defends the `MakesItself` tag on this exact use and never built the query | `design/KITCHEN.md` §4 |
-| E | **Household periods** — so the board stops saying *etter skolen* through a nine-week sommerferie | writing `design/PERIODS.md` |
+| A | ✅ **landed** — the parent home. `ParentHomePage.tsx`, `ParentHomeView.tsx`, `parentHomeState.ts`, `for_parentHomeState/`, mounted at `parentPaths.home` in `AppShell.tsx:320`, and it carries D15's inbox badge — `AppShell.tsx:262` reads `CountForMember` **once** and hands it to both the badge and the home, which is the two-consumers trap in [`../.ai/rules/react.md`](../.ai/rules/react.md) being avoided on purpose | the slice folder, then the route |
+| B | ✅ **landed** — draft persistence. `Components/formDrafts.ts` (pure), `useFormDraft.ts`, `DraftNotice.tsx`, `CommandForm/CommandDraftNotice.tsx`, four `for_formDrafts/when_*` folders and `for_useFormDraft/`; consumed by `AddMemberDialog.tsx:64` and `DefineChoreDialog.tsx` | `ls`, then callers by import path |
+| C | ✅ **landed** — `Kitchen/Tonight`. `Tonight.cs:56` `WhatMakesItself`, all three roles, reading the registry and the diary through a separate `Shortlisting` class **for the authorization reason** `Kitchen/Calendar` measured. Reachable: `MealWeekPage.tsx:239` draws `<TonightPanel/>` under the page header | grep for the query, then by import path |
+| E | ✅ **landed** — household periods. `Declare`, `Withdraw`, `Register` (a **reducer** — see the slice.md correction) and a fourth slice `Today` the design doc does not list; `DeclarePeriodSheet.tsx`, `PeriodsPanel.tsx`, `PeriodBanner.tsx`, and specs for whether a period empties the day, whether *etter skolen* happens at all, and what the chore board and the routine screen say | the folder tree |
 
-**The rule E turns on**, and the one to check hardest when it lands: **an absence must be structural,
-not remembered.** No period may produce a catch-up list, because that is a debt ledger with a holiday
-as its excuse.
+**The rule E turned on**, and the one to check hardest now that it has landed: **an absence must be
+structural, not remembered.** No period may produce a catch-up list, because that is a debt ledger
+with a holiday as its excuse. [`design/PERIODS.md`](design/PERIODS.md) §"The model" still names three
+slices; `Household/Periods/Today` is a fourth.
 
 ⛔ **A sixth was started and stopped: ukelønn.** Refused by the owner —
 [`backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md`](backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md).
@@ -109,19 +114,30 @@ passage of time.
 
 ## 1. Next, and nothing blocks any of it
 
-⚠️ **Three entries in this section were stale on 2026-08-11 — the work had shipped and the roadmap
-had not been told.** They are recorded in §1b rather than deleted, because the lesson is about this
-file: *a roadmap entry is a claim about the code, and it decays like any other.* Check §1 against the
-tree before dispatching from it. All three were settled in under a minute by looking, and one of them
-had been re-verified "by import path" the previous day — against a screen that has imported both
-commands all along.
+⚠️ **This section has now been wrong about shipped work twice in one day, and the second time was
+worse than the first.**
+
+The first pass found three entries stale — recorded in §1b rather than deleted, because the lesson is
+about this file: *a roadmap entry is a claim about the code, and it decays like any other.* All three
+were settled in under a minute by looking, and one had been re-verified "by import path" the previous
+day, against a screen that had imported both commands all along.
+
+The second pass found **every remaining row in this section already built** — 1.3, 1.4 and 1.5 — and
+they were sitting **twelve rows below the in-flight table that says so**: *"H ✅ landed — `Chores/Amend`
+(§1.3) and the minutes calculator (§1.4)"*, *"I ✅ landed — the weekly board ceiling (§1.5)"*. The rows
+have been marked in place. Nothing here needed grepping; the file already contained its own
+contradiction, in a document whose stated purpose is to let an agent answer in a single read.
+
+**So the failure is not that the roadmap decays — it is that landing a wave updates the ledger and
+not the brief.** A wave is not landed until the row it discharges says so. Check §1 against the tree
+before dispatching from it, and check it against the in-flight table first, which is cheaper.
 
 | | What | Why here |
 |---|---|---|
 | 1.0 | ✅ **landed.** A child could reach three screens while the server opened twelve to her — the calendar, the meal week, the lists, the routines and **her own inbox**, all documented as hers in six locale files. The door is now on all three of her screens, and the household shell has an exit it never had | ⚠️ **The brief for this was wrong in a way worth keeping.** It called `AppShell.tsx` *"the shell a child actually gets"*, reasoning from the true observation that it only ever navigates to `parentPathTo(…)`. That is true **because `AppShell` is the *parent* shell** — `resolveAccess` refuses a child outright — and a child's three screens are drawn directly by `.frontend/App.tsx`. The correct observation, the wrong owner. The agent found it because nothing in its assigned files rendered on any surface a child stands on, which is the kind of contradiction a disjoint file list surfaces and a solo pass does not |
-| 1.3 | **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Describe`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands. ⚠️ The load-bearing constraint is that `ChoreCompleted` copies title, kind, reward and level **as they stood that day** — an amendment must not be able to reach a past completion, and that needs a spec, not an argument |
-| 1.4 | **Estimated minutes as the default price of a chore** — a calculator in the form, **not a stored field** | D1's own stated cost, never addressed: a parent adjudicating *"what is emptying the dishwasher worth?"* every time. ⚠️ Do **not** store it: a stored estimate is one caller away from *"this should have taken ten minutes"*, and §4.12 warns that *"easy"* becomes an evaluation of the person the moment they find it hard. It must never reach a child's card |
-| 1.5 | **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum. ⚠️ It is a **ceiling, not a budget**: a budget has an overspend, an overspend has a culprit, and the culprit is a child who did too many chores. ⚠️ And the per-chore term is **not** `reward × scheduledDays` — see §1c |
+| 1.3 | ✅ **landed** — `Chores/Amend` (`Amend.cs`, `AmendChoreDialog.tsx`, `amendChoreState.ts`, `when_amending_a_chore/`, and projection specs under `for_ChoreDefinition/` and `for_MemberStanding/`). The brief read: **Authoring is one-way.** `Define`, `Complete`, `Decline`, `Describe`, `Retire` — no edit, reprice, rename or duplicate, so changing a price means retire-and-redefine and a fresh `ChoreId` | Parent effort is *"the single biggest killer of apps in this category"*, and D1 made the parent author the ladder by hand. This is where that cost lands. ⚠️ The load-bearing constraint is that `ChoreCompleted` copies title, kind, reward and level **as they stood that day** — an amendment must not be able to reach a past completion, and that needs a spec, not an argument |
+| 1.4 | ✅ **landed** — `Chores/Define/defineChoreState.ts`, specced under `for_defineChoreState/when_suggesting_what_a_chore_is_worth/`, consumed by `DefineChoreDialog.tsx`. Not stored, as required. The brief read: **Estimated minutes as the default price of a chore** — a calculator in the form, **not a stored field** | D1's own stated cost, never addressed: a parent adjudicating *"what is emptying the dishwasher worth?"* every time. ⚠️ Do **not** store it: a stored estimate is one caller away from *"this should have taken ten minutes"*, and §4.12 warns that *"easy"* becomes an evaluation of the person the moment they find it hard. It must never reach a child's card |
+| 1.5 | ✅ **landed** — `Chores/Ceiling` (`Ceiling.cs`, `WeeklyCeilingView.tsx`, `WeeklyCeilingNote.tsx`, `weeklyCeilingState.ts`, `for_WeeklyCeiling/` and `for_weeklyCeilingState/`), with the member multiplier of §1c. The brief read: **Nothing totals what the published board can pay in a week** | The missing instrument for D1's bound — the ladder is safe *because* the weekly spend is the sum of jobs a parent actually published, and nobody can see that sum. ⚠️ It is a **ceiling, not a budget**: a budget has an overspend, an overspend has a culprit, and the culprit is a child who did too many chores. ⚠️ And the per-chore term is **not** `reward × scheduledDays` — see §1c |
 
 ### 1c. ⚠️ The weekly ceiling is wrong the day there are two children
 

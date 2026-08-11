@@ -24,11 +24,26 @@ And nothing retries. Grep across every `.ts` and `.tsx` under `Source/Varde` fin
 `navigator.onLine`, no `online`/`offline` listener, no `visibilitychange` listener and no
 `setInterval`**. There is no queue, no backoff, no outbox. The tap is gone.
 
-A second exposure sits beside it, unexamined: `Chores/Catalog` and `Household/Members/Listing`
-return `ISubject`, which Arc serves over a websocket (`Program.cs` calls `app.UseWebSockets()`, and
-`deploy/Caddyfile` sets `flush_interval -1` specifically so streaming is not buffered). Nothing in
-the frontend handles that socket dropping. The member picker — the first screen anyone sees — is
-rendered from one of those subscriptions.
+A second exposure sits beside it, unexamined: **ten** slices return `ISubject`, and Arc serves them
+over **Server-Sent Events**. The member picker — the first screen anyone sees — is rendered from one
+of those subscriptions.
+
+⚠️ **This paragraph said *websocket*, and it was wrong in a way that changes the fix rather than the
+wording.** `Program.cs:244` really does call `app.UseWebSockets()` — the server supports both — but
+`@cratis/arc.react`'s `<Arc>` defaults `queryTransportMethod` to `ServerSentEvents` and
+`.frontend/App.tsx` passes no transport prop, so SSE is what ships.
+[`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+§1.1 carries the citation chain. Three consequences for anything written against this record:
+
+- `deploy/Caddyfile`'s `flush_interval -1` is doing real work for SSE specifically, and its own
+  comment already named both transports correctly. **The deployment config was right and the prose
+  was written against an assumption** — which is the tell to look for.
+- **Reconnection is not absent, it is delegated.** An `EventSource` retries on rules a websocket does
+  not, so "nothing handles the socket dropping" understates what the browser does for free and
+  says nothing about what happens after it gives up.
+- The connection is **shared**: `queryConnectionCount` is 1, so every live screen rides one
+  multiplexed hub — one abandonment kills all of them at the same moment. That is a different and
+  larger blast radius than a per-query socket, and it is the shape a fix has to be designed against.
 
 ## What makes a narrow fix safe here, and it is a domain property rather than a technical one
 

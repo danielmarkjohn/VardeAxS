@@ -1,4 +1,18 @@
-# The registry knows which dinners make themselves, and nothing ever asks it
+# The registry knows which dinners make themselves, and nothing asked it
+
+✅ **Built as `Kitchen/Tonight`.** `Tonight.cs:56` — `WhatMakesItself(IReadModels, IHouseholdClock)`,
+`[Roles(Child, Parent, Administrator)]` because *"what's for dinner"* has to be answerable by whoever
+is standing at the tablet. The read is done through a separate `Shortlisting` class rather than a
+private static on the read model, and the `<remarks>` say why: Arc discovers a static by its return
+shape, so `private` hides it from C# and not from the wire. Reachable — `MealWeekPage.tsx:239` draws
+`<TonightPanel onPlanned={reread} />` under the page header, so the answer sits above the week rather
+than behind a navigation.
+
+⚠️ **Kept because the *sizing* argument below is the part that survived and the absence claim is the
+part that expired.** The record argued for one composed query and no new event, command or state —
+which is exactly what shipped. The original filing follows unchanged.
+
+## The filing, 2026-08-07
 
 🟠 **`Attention.MakesItself` is documented as "the tag a tired parent filters by on a Tuesday". There
 is no query that filters by it.**

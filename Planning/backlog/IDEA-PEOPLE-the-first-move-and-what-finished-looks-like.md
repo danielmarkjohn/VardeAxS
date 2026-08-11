@@ -7,7 +7,19 @@ where to start* and *I didn't know what counted as finished* — have no field b
 
 `Chores/Describe` — one command replacing three descriptions on a chore at once: a **first move**, up
 to five **steps**, and what **finished looks like**. Specified in
-[`NEURODIVERGENCE.md`](../design/NEURODIVERGENCE.md) §3.2 and §5.2, and not built.
+[`NEURODIVERGENCE.md`](../design/NEURODIVERGENCE.md) §3.2 and §5.2.
+
+✅ **Built, and this line said "and not built" for a day after it shipped.** `Chores/Describe/Describe.cs`,
+`DescribeChoreDialog.tsx`, `describeChoreState.ts` and `when_describing_a_chore/`, **plus the
+rationale field**, whose `<remarks>` argue why it belongs on `Describe` rather than `Define`.
+Reachable from `Chores/Catalog/ChoresPage.tsx:10`.
+
+⚠️ And **the consequence this record drew from the absence has to be re-derived rather than assumed
+closed**: it argued that Describe being unbuilt *"is also why two of D11's shipped preferences govern
+nothing"*. `Steps` now has a consumer; `TickSteps` still does not, and
+[`DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`](DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md)
+records it as probably belonging in the removed column rather than as blocked on this. The premise
+expired and the conclusion only half-survived, which is why it is written out rather than deleted.
 
 ## Why it earns its place
 

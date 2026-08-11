@@ -16,7 +16,12 @@ A wall tablet in the kitchen and a few phones. The primary user is seven years o
   **unstyled**.
 - **Layout** — `Source/Varde/<Module>/<Feature>/<Slice>/`, and the namespace mirrors that path
   exactly. There is no `Features/` folder. Modules: `Household`, `Chores`, `Rewards`,
-  `Progression`, `Identity`, `Kitchen`, `Planning`, `Common`.
+  `Progression`, `Identity`, `Kitchen`, `Planning`, `Calendar`, `Notifications`, `Routines`,
+  `Common`. ⚠️ This list named eight modules until 2026-08-11 and **`Calendar`, `Notifications` and
+  `Routines` were missing from it** — 161 `.cs` files between them, one of them the module that owns
+  the only reducers and the only reactor in the tree. Read it as the roster it is: an agent looking
+  for the worked example of a pattern reaches for the module list first, and three modules absent
+  from it are three worked examples that cannot be found.
 - **A slice's React surface lives in the slice folder**, beside its `.cs` and its generated `.ts`
   proxy.
 

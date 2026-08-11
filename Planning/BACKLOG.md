@@ -93,10 +93,9 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   spec protects the `RuleFor(command => command)` form: it does not.
   **Record → [`backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md`](backlog/DEFECT-PLATFORM-an-omitted-field-answers-in-english.md).**
 
-- 🟠 **A child cannot reach her own notification settings.** The screen is mounted parent-only while
-  `Set` is `[Roles(Child, Parent, Administrator)]` and a preference really does filter her inbox.
-  Needs a ruling: a `/house/*` mount, a member picker on the parent screen, or narrow the command.
-  Leaving the command open and the route closed is the one state that is definitely wrong.
+- ✅ **A child can now reach her own notification settings.** Ruled by mounting: `/house/inbox/settings`,
+  `requires='member'`. The parent shell keeps its own route to the same page. Verified in a browser as
+  Emily — the seeded household's only child — not by reading.
   **Record → [`backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md`](backlog/IDEA-PEOPLE-a-child-cannot-reach-her-own-notification-settings.md).**
 
 - ✅ **The second integrator pass is done.** The date logic turned out to be in five modules, not
@@ -117,10 +116,9 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
 
 ## Do now — blocked on nothing
 
-- 🟠 **Kitchen and Routines still carry a `[Flags]` enum on an event**, so an undeclared combination —
-  "surf and turf", "jul og bursdag" — writes fine and throws on read, taking the projection with it.
-  Chores is fixed; the same shape is owed for the other two. ⚠️ Landing it invalidates every
-  `DishRegistered` and `RoutineDefined` already stored — see the record below it.
+- ✅ **No `[Flags]` enum reaches an event or a read model any more.** All three masks ride an `int`
+  concept — `ChoreSchedule`, `DishProteins`, `DishOccasions`, `RoutineDays` — each with a
+  `…nobody_named` projection spec beside it that goes red if somebody simplifies it back.
   **Record → [`backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md`](backlog/FLAGS-ENUMS-STILL-ON-EVENTS.md).**
 
 - 🟠 **Changing an event property's type makes every event already stored unreadable**, and the two
@@ -128,8 +126,10 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   exception and reads exactly like a projection bug.
   **Record → [`backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md).**
 
-- 🟡 **The frontend has still never been served against the running API.** The backend boots, seeds,
-  serves real projections and now has a live smoke check over HTTP; no browser has loaded a page.
+- ✅ **The frontend has been served against the running API.** ⚠️ This row said *"no browser has loaded
+  a page"* while the *Observed live* section two screens above opened with *"the first run that ever
+  loaded a page in a browser"* — the same file, both claims, the index disagreeing with itself. The
+  record was corrected on the day and the row was not.
   **Record → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).**
 
 - 🟠 **Dependencies are behind, Cratis included** — Chronicle is two minors back, and four analyzer
@@ -160,14 +160,16 @@ the spec that proves each one goes red.
 
 ## Defects — the code does the wrong thing, none of it reproduced
 
-- 🟠 **A chore can only be replaced, never changed, and replacing it mints a second payable copy.**
-  `Chores/` has `Define`, `Complete`, `Decline`, `Retire` and no edit; re-defining mints a fresh
-  `ChoreId`, which is the key the once-a-day guard reads. Blocked on nothing.
+- ✅ **A chore can be changed.** `Chores/Amend` amends in place, so the `ChoreId` the once-a-day guard
+  reads survives a reprice. `Chores/` now holds `Define`, `Amend`, `Describe`, `Complete`, `Decline`,
+  `Retire`, `Board`, `Catalog` and `Ceiling`.
   → [`backlog/DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md`](backlog/DEFECT-CHORES-a-chore-can-only-be-replaced-never-changed.md)
 
-- 🟠 **Nine of `MemberPreferences`' twelve dimensions have no consumer anywhere**, so [D11](Decisions/DECIDED-D11-the-streak-defaults-off.md)
-  shipped settings a member can change that do nothing. Three of the nine have no representation to
-  switch to. Blocked on nothing; the record carries a dependency-ordered build plan.
+- 🟡 **Three of `MemberPreferences`' twelve dimensions still have no consumer**, each for a different
+  reason: `TimeDisplay` cannot be built today, `ShowMoneyWaiting` is genuinely open, `TickSteps`
+  probably belongs in the removed column. Nine now have a control and a consumer.
+  → [`backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`](backlog/DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md)
+  ⚠️ Two records describe this one defect and only that one is corrected; the other is superseded.
   → [`backlog/DEFECT-PEOPLE-preferences-nothing-can-honour.md`](backlog/DEFECT-PEOPLE-preferences-nothing-can-honour.md)
 
 - 🟠 **`docker compose down -v` is the repository's printed recovery for an empty board, and for one
@@ -214,10 +216,12 @@ D15 refuses.
 
 ## Blocked on a ruling
 
-- 🟡 **Unconditional ukelønn is not modelled.** [D2](Decisions/DECIDED-D2-plikt-vs-oppdrag.md) splits
-  duties from paid jobs, but the fuller expression — a weekly allowance arriving regardless of
-  chores, with Oppdrag on top — needs an amount and a cadence. Research suggests ~30 kr/week for
-  ages 6–8. Blocked on the owner.
+- 🔵 **Unconditional ukelønn is refused, not blocked.** The owner ruled on it; every other number in
+  Varde records **an act**, and an accrual records the passage of time. ⚠️ This row said *"blocked on
+  the owner"* after the owner had answered, which is the one wording that invites an agent to go and
+  ask again. It has a standing invitation in D2's own Scope and is ranked first of five in the
+  ideation report, so read the refusal before proposing it.
+  → [`backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md`](backlog/REFUSED-MONEY-ukelonn-as-an-accruing-balance.md)
 
 - 🟡 **Seasons are not built.** A ~12-week arc resetting the level but never money or badges. The
   research argues it fixes the deceleration treadmill, the week-4 novelty cliff and the return cost
@@ -225,10 +229,9 @@ D15 refuses.
   [D3](Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md), which as written forbids the
   reset.
 
-- 🟡 **Payday is four separate acts of remembering** — settlement is one member at a time with a
-  free-text amount and no moment in the week that means payday. Blocked on the D3 question the
-  record raises itself: one screen showing every child's balance is the closest thing to a
-  leaderboard the app would contain.
+- ✅ **Payday is one confirm for the whole household.** The D3 question was answered by the ordering:
+  `Queue` sorts by role then name, never by amount, because arranging the household by what each is
+  owed is a ranking.
   → [`backlog/IDEA-CHORES-payday-is-four-conversations-instead-of-one.md`](backlog/IDEA-CHORES-payday-is-four-conversations-instead-of-one.md)
 
 - 🟡 **A chore belonging to somebody who is away is offered to nobody**, and the table still has to
@@ -298,9 +301,8 @@ D15 refuses.
 
 ## The household — kitchen, lists, tasks, calendar
 
-- 🟠 **The registry knows which dinners make themselves and nothing ever asks it** —
-  `Attention.MakesItself` ships with no query that filters by it, though `KITCHEN.md` §4 calls it
-  "the tag a tired parent filters by on a Tuesday". Blocked on nothing.
+- ✅ **Something asks the registry which dinners make themselves.** `Kitchen/Tonight` —
+  `WhatMakesItself`, all three roles, drawn as `<TonightPanel/>` under the meal week's header.
   → [`backlog/IDEA-HOME-what-can-we-eat-tonight.md`](backlog/IDEA-HOME-what-can-we-eat-tonight.md)
 
 - 🟠 **The calendar can say what is on today; it cannot say what is next** — `IHouseholdClock` only
@@ -353,9 +355,9 @@ D15 refuses.
 
 ## People — routines, surfaces and the member lifecycle
 
-- 🟡 **Nothing in the model says where a job starts or what finished looks like** — `Chores/Describe`
-  is specified in `NEURODIVERGENCE.md` §3.2/§5.2 and unbuilt, which is also why two of D11's shipped
-  preferences govern nothing. Blocked on nothing.
+- ✅ **The model says where a job starts and what finished looks like.** `Chores/Describe` is built in
+  full — the command, the rationale field, `DescribeChoreDialog.tsx`, `describeChoreState.ts` and its
+  specs — and reachable from `Chores/Catalog/ChoresPage.tsx:10`.
   → [`backlog/IDEA-PEOPLE-the-first-move-and-what-finished-looks-like.md`](backlog/IDEA-PEOPLE-the-first-move-and-what-finished-looks-like.md)
 
 - 🟡 **Nobody ever leaves, and the picker is the first thing a child sees** — `MemberJoinedHousehold`
@@ -391,9 +393,11 @@ D15 refuses.
   real household's data exists.
   → [`backlog/IDEA-PLATFORM-the-restore-has-never-been-run.md`](backlog/IDEA-PLATFORM-the-restore-has-never-been-run.md)
 
-- 🟠 **No gate has ever rendered a component** — 52 `.tsx` files, none displayed by anything; the CSS
-  layer order, `resolve.dedupe` and the websocket queries are all unchecked. Blocked on nothing. One
-  browser path, not a suite.
+- 🟡 **No gate in the *phase workflow* renders a component** — the CSS layer order, `resolve.dedupe`
+  and the observable queries are unchecked by `compile`/`lint`/`test`/`build`. ⚠️ Two thirds of this
+  row expired: `node scripts/browser-check.mjs` exists and has been the deciding instrument several
+  times, and the count was **52 `.tsx` files** against **126** today. The transport is
+  Server-Sent Events, not the websocket this row named.
   → [`backlog/IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md`](backlog/IDEA-PLATFORM-one-browser-path-the-gates-cannot-reach.md)
 
 - 🟠 **A tap that meets a dropped connection is simply lost**, on the device most likely to have a
@@ -443,17 +447,20 @@ D15 refuses.
 The four reports in [`agent-reports/`](agent-reports/) carry findings that never became a file.
 Listed so curation does not lose them; the report section *is* the record.
 
-- 🟠 **Rewards is the money module and it is almost entirely unspecced** — `Claim` (6 rules), `Offer`
-  (5 rules + a constraint) and `Queue`'s arithmetic have no specs, and `MemberStanding` never sees a
-  `RewardClaimed` in any spec. → `agent-reports/research-spec-false-greens.md` §1.
+- ✅ **Rewards is specced.** `Claim/when_claiming_a_reward/`, `Catalog/Offer/when_offering_a_reward/`,
+  `Queue/for_PayoutQueueEntry/`, `Queue/for_payoutQueueState/` and `Showcase/for_RewardShowcase/` all
+  exist — ten `when_*` folders across the module. → `agent-reports/research-spec-false-greens.md` §1.
 
-- 🟠 **All 60 rejection specs use the blanket `ShouldHaveValidationErrors()`**, which also passes
-  when a different rule fires *and* when the validator throws. Mechanical, and the highest-leverage
-  item anywhere on this page. → `agent-reports/research-spec-false-greens.md` §2.
+- 🟡 **Nine blanket `ShouldHaveValidationErrors()` assertions are back**, seven of them in slices
+  written *after* the 60 were swept to 0: four in `Chores/Describe`, two in `Chores/Amend`, one in
+  `Rewards/PayOut`. ⚠️ The sweep held for a day because the *instruction* was never changed —
+  `.ai/rules/specs.md`, `add-slice` and `write-specs` all still prescribed the blanket form until
+  2026-08-11. All three are corrected; the nine call sites are not.
+  → `agent-reports/research-spec-false-greens.md` §2.
 
-- 🟠 **The savings bar shrinks when a parent hands a child cash** — `Showcase.cs:182` computes
-  `spendable / price`. Ruled by [D14](Decisions/DECIDED-D14-a-savings-bar-measures-total-ever-earned.md);
-  a fix is in flight in a separate session and `Rewards/Showcase/` still has no spec folder at all.
+- ✅ **The savings bar measures total ever earned** ([D14](Decisions/DECIDED-D14-a-savings-bar-measures-total-ever-earned.md)),
+  live-verified in both directions, and `Rewards/Showcase/for_RewardShowcase/` exists — this row said
+  it had no spec folder at all.
 
 - 🟠 **Nine deployment gaps have no record here** — ephemeral Data Protection keys signing everyone
   out on restart, no log rotation, no healthcheck or deterministic boot, CI never run, no post-deploy

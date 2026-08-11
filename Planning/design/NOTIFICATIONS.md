@@ -74,9 +74,19 @@ whole thing composable.
 
 ### Reducers, and why this module has the first ones in the tree
 
-`.ai/rules/slice.md` says there is no `IReducerFor<T>` anywhere in `Source/`, and
-that adding one is a decision to raise rather than a pattern to invent silently.
-**This is that decision, raised.** Three independent reasons, each sufficient:
+⚠️ **The premise this section opened with has expired, and the decision it records still stands.**
+It read: *"`.ai/rules/slice.md` says there is no `IReducerFor<T>` anywhere in `Source/`, and that
+adding one is a decision to raise rather than a pattern to invent silently. This is that decision,
+raised."* `slice.md` no longer says that — it lists **Reduction** as one of the slice types and names
+this module's four files as the worked examples, and `Household/Periods/Register` has since added a
+fifth. The rule caught up with the decision.
+
+**Keep reading it as the decision, not as the permission.** *Why* a reducer is right here is the
+durable half, and it is the argument to reuse the next time projection attributes look almost
+sufficient — the three reasons below are each independently sufficient, and reason 1 in particular is
+a *correctness* argument rather than a convenience one.
+
+Three independent reasons, each sufficient:
 
 1. **Two of the four events carry no id of their own.** A member can claim the
    same reward twice and be settled twice. A `[ChildrenFrom<RewardClaimed>]`

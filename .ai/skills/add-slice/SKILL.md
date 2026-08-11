@@ -73,7 +73,10 @@ Mandatory. `<Slice>/when_<behaviour>/`, `#if DEBUG`, one class per file. Follow
 Minimum for a State Change slice:
 
 - [ ] happy path — `.Execute()`, exhaustive event assertion, `ShouldHaveTailSequenceNumber` pinned
-- [ ] one rejection per validator rule — `.Validate()`, `ShouldNotBeSuccessful` + `ShouldHaveValidationErrors`
+- [ ] one rejection per validator rule — `.Validate()`, `ShouldNotBeSuccessful` **plus the rule named**
+      (`ShouldHaveValidationErrorFor(<Module>Messages.<Key>)`). ⚠️ Never the blanket
+      `ShouldHaveValidationErrors()`; it stays green when a different rule fires and when the
+      validator throws — see [`.ai/rules/specs.md`](../../rules/specs.md)
 - [ ] the ownership rule, if the command names a member in its payload
 - [ ] a constraint violation spec via `EventScenario`, if there is a constraint
 - [ ] **every spec sets the caller's role** with `.AsRole` / `.AsMember`, rejections included
@@ -107,4 +110,5 @@ Put the screen in the slice folder, build it from `Components`, localize every w
 | Adding `[ChildrenFrom<T>]` next to an `[AddFrom<T>]` of the same event | the children silently stay empty; split the read model |
 | `RuleFor(c => c.Amount.Value)` | throws out of the validator on an omitted field instead of rejecting |
 | Skipping `.AsRole` in a rejection spec | false green: denied before the rule runs, and the assertions still half-pass |
+| A bare `ShouldHaveValidationErrors()` | false green: also passes when another rule fires and when the validator throws |
 | Splitting one behaviour across two files "for tidiness" | a slice is one file; the folder is the unit |

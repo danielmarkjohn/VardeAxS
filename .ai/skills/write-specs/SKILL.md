@@ -98,8 +98,12 @@ Happy path:
   nothing.
 - Pin the tail. Zero-based: one event is `0`.
 
-Rejection: `ShouldNotBeSuccessful()` **and** `ShouldHaveValidationErrors()`. Both — the first alone
-passes for authorization failures too.
+Rejection: `ShouldNotBeSuccessful()` **and the rule you meant, by name** —
+`ShouldHaveValidationErrorFor(<Module>Messages.<Key>)` or `ShouldHaveValidationErrorBecauseOf(…)`.
+Both assertions — the first alone passes for authorization failures too. ⚠️ **Never the blanket
+`ShouldHaveValidationErrors()`**: it also passes when a different rule fires and when the validator
+throws, which has already produced a green spec against a rule that never ran. See
+[`.ai/rules/specs.md`](../../rules/specs.md) for the account and the census.
 
 Projection: assert every property including `Id`, plus a spec that projects the **creating event
 alone**, because that is the state a brand-new member hits on first load.
@@ -124,6 +128,7 @@ look fine.
 - [ ] `.AsRole` / `.AsMember` on every command spec
 - [ ] `.WithToday` wherever the date matters
 - [ ] event assertions `async Task` and awaited
+- [ ] every rejection names its rule — no bare `ShouldHaveValidationErrors()`
 - [ ] tail sequence pinned
 - [ ] rules about money or repetition driven from `Events(…)`, not `ReadModel(…)`
 - [ ] no `[Fact]` on a `given/` base

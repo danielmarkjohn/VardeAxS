@@ -89,8 +89,34 @@ file unreadable on its own.
 ### Command specs
 
 **`.Execute()` for the happy path, `.Validate()` for a rejection.** `Validate` runs authorization
-and validation and stops — no handler, no append. A rejection spec asserts both
-`ShouldNotBeSuccessful()` **and** `ShouldHaveValidationErrors()`.
+and validation and stops — no handler, no append. A rejection spec asserts `ShouldNotBeSuccessful()`
+**and the rule that was supposed to fire, by name**:
+
+```csharp
+[Fact] void should_not_succeed() => _result.ShouldNotBeSuccessful();
+
+[Fact] void should_refuse_to_pay_a_second_time_for_one_car() =>
+    _result.ShouldHaveValidationErrorFor(ChoresMessages.Complete_AlreadyDoneByAnother);
+```
+
+⚠️ **This rule said `ShouldHaveValidationErrors()` — the blanket form — and that instruction did real
+damage.** The blanket assertion also passes when a *different* rule fires and when the validator
+**throws**: Arc catches a throwing validator and refuses the command with a generic message, so the
+spec is green against a rule that never ran. That is not hypothetical here — it is exactly how the
+already-done-by-another rule shipped green while `IReadModels.GetInstances` was throwing
+`GrainNotAvailableInTestScenario` underneath it (`Chores/Complete/when_completing_a_chore/and_a_sibling_already_did_this_shared_chore_today.cs`
+carries the account in its own comments).
+
+A session converted all **60** blanket assertions to named ones and **none of them failed when
+converted**, which is what made the sweep look like tidying rather than a rule change. The rule text
+here was not updated with it, so the pattern came straight back: **nine blanket assertions stand in
+the tree today**, seven of them in slices written after the sweep — four in `Chores/Describe`, two in
+`Chores/Amend`, one in `Rewards/PayOut`. Against 94 `ShouldHaveValidationErrorFor` and 30
+`ShouldHaveValidationErrorBecauseOf`, so the corpus convention is unambiguous and this file was the
+last place still teaching the old one.
+
+**The lesson is about where a convention lives.** Sweeping the call sites is the visible half; the
+instruction that generates new call sites is the half that decides whether the sweep holds.
 
 ⚠️ **Every command spec must set the caller's role, including rejection specs.** Use
 `.AsRole(MemberRole.Parent)` or `.AsMember(memberId, MemberRole.Child)` from

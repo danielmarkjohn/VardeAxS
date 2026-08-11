@@ -44,9 +44,12 @@ command serialization; duplicate React crashes hooks outright. Do not remove ent
 - Prefer `undefined` to `null`. ⚠️ **This is a convention, not a gate.** `eslint-plugin-no-null` is
   imported and registered in `eslint.config.mjs:125`, and the `no-null/no-null` rule is **never
   switched on** — a planted `export const lintProbe = null;` passes `yarn lint` clean. This file
-  claimed the plugin "is enabled", which was true of the import and false of the enforcement. Turning
-  it on is a real change: fourteen files reference `null` today. Until somebody does, treat it as a
-  preference a reviewer enforces.
+  claimed the plugin "is enabled", which was true of the import and false of the enforcement.
+  ⚠️ Turning it on is a real change, and a **growing** one: this line said *fourteen files reference
+  `null` today* and the count is **41** hand-written `.ts`/`.tsx` files as of 2026-08-11. The
+  enforcement half is still true — `no-null/no-null` appears in no `rules` block — but the sentence
+  arguing "it is a small change" no longer does, and that half is the one somebody will act on. Until
+  somebody does, treat it as a preference a reviewer enforces.
 - Never `export default` except where a module genuinely *is* one thing (`App`, the locale trees,
   `strings`).
 - `import type { … }` for type-only imports.

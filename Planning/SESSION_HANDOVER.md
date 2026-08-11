@@ -1,11 +1,26 @@
 # Session handover
 
-Last updated: **2026-08-10**, during the fourth working session. The third session's theme was
+⚠️ **This file describes session four and stopped there.** Session five ran on 2026-08-11 — the
+`/house/*` door, the sensory preferences, `Chores/Amend`, the minutes calculator, the weekly ceiling,
+household periods, the parent home, draft persistence, `Kitchen/Tonight`, the reachability audit and
+four research passes — and none of it is written up below. [`NEXT-WAVE.md`](NEXT-WAVE.md)'s in-flight
+table is the record of that wave until this file is rewritten. Corrections made against session five
+are marked inline; **everything unmarked is the state on 2026-08-10.**
+
+Written: **2026-08-10**, during the fourth working session. The third session's theme was
 *Varde has been seen, and it did not work*; this one's is **the instruments were lying**. Three
 separate checks this session reported a clean result they were structurally incapable of failing:
-a grep whose pattern matched nothing anywhere, a `curl` against a query that answers over a
-websocket, and an app connected to a different project's event store while reporting itself healthy.
-Each is now a rule in [`../.ai/rules/general.md`](../.ai/rules/general.md).
+a grep whose pattern matched nothing anywhere, a `curl` against a query that answers over a stream
+`curl` cannot read, and an app connected to a different project's event store while reporting itself
+healthy. Each is now a rule in [`../.ai/rules/general.md`](../.ai/rules/general.md).
+
+⚠️ **This paragraph and the table in §2d both said *websocket*, and the transport is Server-Sent
+Events.** `@cratis/arc.react`'s `Arc` defaults `queryTransportMethod` to
+`QueryTransportMethod.ServerSentEvents` and `.frontend/App.tsx` passes no transport prop, so the
+default ships. Corrected in place rather than deleted, because the *lesson* survives the premise
+exactly: `curl` still cannot read an observable query. What changes is anything reasoning about
+proxying, buffering, timeouts or reconnection — an `EventSource` reconnects on rules a websocket does
+not. See [`../.ai/rules/general.md`](../.ai/rules/general.md), which carries the measurement.
 
 > Read `Planning/README.md` for how this folder works, then `BACKLOG.md`, then
 > [`NEXT-WAVE.md`](NEXT-WAVE.md) for what to do.
@@ -130,7 +145,7 @@ measured instead of reasoning.
 |---|---|---|
 | `grep -c "roles: \[\]" → 0` proves a route is locked | It is the shorthand every agent report uses | The substring occurs **nowhere** in the repository; it returns 0 for a broken fix too |
 | A private static on a read model is a live HTTP route | Arc really does emit it into the proxy | `private` keeps it out of the endpoint table — those nine answered **404** |
-| `curl` shows an empty household | The status was 200 and the body was empty | An observable query answers **202** and delivers over a websocket |
+| `curl` shows an empty household | The status was 200 and the body was empty | An observable query answers **202** and delivers over a separate stream — **Server-Sent Events**, not the websocket this row said until 2026-08-11 |
 | Two screens clip below the fold on kiosk | `PageShell`'s own docs say so, and it is true inside a shell | `#root` is `min-height: 100dvh`; the document scrolls. 1096 of 1096 px |
 | `IconButton` may render 26 × 44 | `px-0 aspect-square` with no width is genuinely ambiguous | Square at every size: 44, 64, 88 |
 | `eslint-plugin-no-null` is enabled | The import is right there | The rule is never switched on |
@@ -228,15 +243,27 @@ which D12 had permitted on the server and the form had refused.
 
 ## 6. What needs you
 
-Six items, none an agent's call — all listed with their reasoning in
-[`NEXT-WAVE.md`](NEXT-WAVE.md) §4. The two that matter most:
+Items none of which is an agent's call — the live list is
+[`NEXT-WAVE.md`](NEXT-WAVE.md) §2, and §4 holds the ones already refused. The one that matters most:
 
 1. **`UX.md` §4.1 contradicts D3** — per-member XP bars on the shared kitchen kiosk ranks household
-   members against each other, on a wall.
-2. **A child cannot reach her own notification settings**, though the command permits her.
+   members against each other, on a wall. ⚠️ Still open: §4.1 has since been corrected to leave two
+   *other* questions explicit (what a levels-off tile shows, and whether the signed-out board may
+   serve per-member progress at all), but its rule 2 still specifies the progress row, and the D3
+   ranking objection is not written into the document either way.
 
-Plus one action only you can take: **rename the GitHub repository to `woksin/Varde`**, or `publish.yml`
-keeps pushing an image `deploy/docker-compose.yml` will not pull.
+⚠️ **Two items were discharged and this section was not told.** Both are corrected here rather than
+cut, because a *"what needs you"* list that holds finished work is worse than one that is short: the
+owner reads it as the outstanding set.
+
+- ~~**A child cannot reach her own notification settings.**~~ **Closed.** `HouseShell.tsx:453` mounts
+  `NotificationSettingsPage` at `inboxSettingsRoute` behind `requires='member'`, and the comment
+  above it records why the *route* was the mistake rather than the page — `mayChooseQuietHours`
+  already hid the one parent-only control. The parent shell keeps its own route to the same screen.
+- ~~**Rename the GitHub repository to `woksin/Varde`.**~~ **Done**, and §2's own table already said so
+  two hundred lines above this one — the file contradicted itself. `gh repo view` answers
+  `woksin/Varde`, and `woksin/HomeApp` resolves to it. The working *directory* stays `HomeApp` on
+  purpose; see [`backlog/RENAME-TO-VARDE.md`](backlog/RENAME-TO-VARDE.md).
 
 ---
 
@@ -255,6 +282,12 @@ keeps pushing an image `deploy/docker-compose.yml` will not pull.
 ---
 
 ## 8. Environment state at wrap-up
+
+⚠️ **This section describes the machine at the end of session four (2026-08-10) and nothing since.**
+It is the one part of this file with a shelf life measured in hours rather than days, and the last
+line has been false all through 2026-08-11 — waves of agents have run in worktrees off this checkout
+and one of them has had the app up. **Read it as a record of a moment, never as the current state**;
+`./scripts/dev.sh ports` and `git worktree list` are the live answers.
 
 - **Docker is down**, the isolated stack's volume removed. Nothing of Varde's is running.
 - ⚠️ **A different repository's stack must be left alone** — compose project `ada`, from `hive/Ada`,

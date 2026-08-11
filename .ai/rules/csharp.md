@@ -18,12 +18,21 @@ habit, and the reasons.
 Roslynator, Meziantou and the two Cratis analyzer packages. **Every analyzer finding is a warning,
 and the build gate is zero warnings** — so a warning is a failure, not advice.
 
-Two suppressions exist, both project-wide in `Source/Varde/Varde.csproj` with the reason written
-beside them: `ARC0006` (this project deliberately injects non-nullable must-exist read models into
-validators) and `MA0036` (fires on the `Program` class the compiler synthesizes for top-level
-statements). **Add a third only by editing that `NoWarn` and writing the reason there.** There is no
-`#pragma warning disable` anywhere in `Source/Varde`, and adding one hides the finding from the file
-that is supposed to record the decision.
+**Four** suppressions exist, all project-wide in `Source/Varde/Varde.csproj` with the reason written
+beside them — read the comment block above `<NoWarn>` rather than this list, which is a pointer and
+decays:
+
+- `ARC0006` — this project deliberately injects non-nullable must-exist read models into validators.
+- `MA0036` — fires on the `Program` class the compiler synthesizes for top-level statements.
+- `SA1204` — source-generated `[LoggerMessage]` partials are static by requirement.
+- `IDE0032` — its advice would reintroduce the crash `MemberStanding`'s explicit backing fields exist
+  to prevent.
+
+⚠️ This paragraph said *"two suppressions"* and named the first two; `SA1204` and `IDE0032` had been
+added underneath it. **Add the next one only by editing that `NoWarn` and writing the reason there.**
+There is no `#pragma warning disable` anywhere in `Source/Varde` — still true, and checked with the
+pattern proven against a planted control first — and adding one hides the finding from the file that
+is supposed to record the decision.
 
 ## Style
 

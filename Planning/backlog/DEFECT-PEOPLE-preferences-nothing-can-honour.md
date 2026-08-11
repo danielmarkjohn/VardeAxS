@@ -1,4 +1,20 @@
-# Twelve member preferences ship, and three of them do anything
+# Twelve member preferences shipped, and three of them did anything
+
+⚠️ **Superseded by [`DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`](DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md),
+which describes the same defect, was written later, and is the one that has been kept current.** Nine
+of the twelve now have a control **and** a consumer; three remain open, each for a different reason.
+Go there for the live table.
+
+Kept under README rule 5, and kept for one specific thing the survivor does not carry: the
+**backend-caller census** below (`grep -n "preferences\."` across every consumer) is the instrument
+that found this, and it is reusable. ⚠️ Its findings are the part that expired — read the method, not
+the results.
+
+⚠️ **Two records for one defect is itself the finding.** The index pointed at this one, which nobody
+had corrected, while the corrected one was linked from `SESSION_HANDOVER.md` and from no index at
+all. A record that is right and unreachable loses to a record that is wrong and indexed.
+
+## The filing, 2026-08-11
 
 🟠 **[D11](../Decisions/DECIDED-D11-the-streak-defaults-off.md) landed `MemberPreferences` with
 twelve dimensions. Nine have no consumer anywhere in the tree, and three of those have nothing to

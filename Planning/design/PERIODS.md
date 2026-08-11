@@ -20,8 +20,16 @@ label: she learns the board is not really about her.
 |---|---|
 | **Module** | `Household` |
 | **Feature** | `Periods` |
-| **Slices** | `Household/Periods/Declare` (State Change) · `Household/Periods/Withdraw` (State Change) · `Household/Periods/Register` (Reduction) |
+| **Slices** | `Household/Periods/Declare` (State Change) · `Household/Periods/Withdraw` (State Change) · `Household/Periods/Register` (Reduction) · `Household/Periods/Today` (Composed View) |
 | **Pure arithmetic** | `Household/Periods/Periods.cs` — a static class at the feature root, specced under `for_Periods/when_*/` |
+
+⚠️ **This table named three slices and the feature has four.** `Household/Periods/Today` —
+`PeriodToday`, a Composed View, with `PeriodBanner.tsx` and `periodBannerState.ts` — landed with the
+rest and is the one carrying the decision most likely to be undone by accident: **it exposes
+`EmptiesTheDay` and `SuppressesAfterSchool` and deliberately **not** `Kind`.** Its `<remarks>` say
+why, and the reasoning belongs in this document as much as in the file: sending the kind invites a
+banner to branch on it, which is the same rule decided twice, in the language least able to specify
+it — and that is how a board comes to clear itself during a påske the household spent at home.
 
 ### The fact, and whose stream it lands on
 

@@ -1,8 +1,25 @@
-# A child cannot reach her own notification settings
+# A child could not reach her own notification settings
+
+✅ **Closed 2026-08-11, and the ruling this record asked for was "mount it in the household shell".**
+`HouseShell.tsx:450` routes `inboxSettingsRoute` — `/house/inbox/settings` — behind
+`requires='member'`, so any signed-in member reaches it; the parent shell keeps its own route to the
+same screen, because quiet hours is a household policy and a parent looks for it in the parent shell.
+Verified by signing in as Emily and looking, not by reading: her four switches, with the quiet-hours
+pickers correctly absent.
+
+⚠️ **The diagnosis in this record was right and its sizing was wrong in the useful direction.** It
+framed the choice as three options — a `/house/*` mount, a member picker on the parent screen, or
+narrowing the command. The page needed **no change at all**: `NotificationSettingsPage` already
+passed `mayChooseQuietHours(member.role)` into its view, which draws the pickers for a parent and a
+read-only line for everybody else. The Kitchen pattern was already implemented on the screen; the
+route was the only thing wrong. That is the tell to look for next time — **when a command's roles and
+a route's roles disagree, read the page before assuming the page is the work.**
+
+Found 2026-08-10 while building the Notifications surface; the filing follows unchanged.
+
+## The filing, 2026-08-10
 
 🟠 **The server lets her; the routing does not.** Needs a ruling, not a patch.
-
-Found 2026-08-10 while building the Notifications surface.
 
 ## What it is
 

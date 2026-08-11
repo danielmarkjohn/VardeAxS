@@ -1,4 +1,20 @@
-# A chore can only be replaced, never changed — and replacing it mints a second payable copy
+# A chore could only be replaced, never changed — and replacing it minted a second payable copy
+
+✅ **Closed by `Chores/Amend`.** The slice amends a definition in place, so the `ChoreId` the
+once-a-day guard keys on survives a reprice. `Amend.cs`, `AmendChoreDialog.tsx`, `amendChoreState.ts`,
+`when_amending_a_chore/`, plus projection specs under `for_ChoreDefinition/` and `for_MemberStanding/`
+— the last of which is where the load-bearing constraint lives: an amendment **must not reach a past
+completion**, because `ChoreCompleted` copies title, kind, reward and level as they stood that day.
+
+⚠️ **The record is kept and its opening was wrong in a way worth keeping.** *"`Chores/` holds
+`Define`, `Complete`, `Decline` and `Retire`, and nothing else"* was an absence claim about a folder,
+which is the shape most certain to expire — the folder now holds nine slices. The *money* reasoning
+below is what earned the fix and is still the reason `Amend` must never be re-implemented as
+retire-and-redefine behind a friendlier button.
+
+The original filing follows unchanged.
+
+## The filing, 2026-08-07
 
 🟠 **There is no command that edits a chore.** `Chores/` holds `Define`, `Complete`, `Decline` and
 `Retire`, and nothing else. To raise «Vaske bilen» from 15 kr to 20 kr a parent must retire it and

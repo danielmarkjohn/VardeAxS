@@ -1,4 +1,17 @@
-# No gate has ever rendered a component — one browser path, not a suite
+# No gate had ever rendered a component — one browser path, not a suite
+
+✅ **Largely discharged: `node scripts/browser-check.mjs` exists**, is listed in
+[`../../.ai/rules/general.md`](../../.ai/rules/general.md) as one of the three gates that run the
+application, and has since been the deciding instrument several times — it is what settled the kiosk
+padding measurement and what proved the `/house/*` door as Emily rather than by reading. 🟡 **What
+survives** is this record's real argument: it is not part of the phase workflow, so nothing *makes*
+anyone run it, and the record's own closing warning applies to itself — *"discharged by one person
+looking once, and then it silently rots."*
+
+⚠️ **Two numbers and one word below have expired.** The `.tsx` count was **52** and is **126**; the
+transport is **Server-Sent Events**, not the websocket this record names four times; and "no gate has
+ever rendered a component" was true when filed and is not now. Corrected where it changes the
+argument and left where it does not.
 
 🟠 **`scripts/smoke.sh` closed the gap between "the specs pass" and "the application works". It left
 a second gap exactly the same shape, one layer up, and the pieces sitting in it are the ones this
@@ -34,11 +47,13 @@ cosmetic:
   `@cratis/fundamentals` produce two `Guid` class identities, which silently breaks `Guid` command
   serialization."* Every command in this app carries a `Guid`. Only a command dispatched from a real
   bundle in a real browser can catch that.
-- **The observable queries.** `Chores/Catalog` and `Household/Members/Listing` return `ISubject`,
-  which Arc serves over a websocket. `scripts/smoke.sh` says so in its own comments — over plain
-  HTTP `AllMembers` answers `isReady:false` with null data, which is why the script reads member ids
-  out of Mongo instead. **The websocket path is exercised by no gate at all**, and it is the path the
-  member picker — the first screen anybody sees — depends on.
+- **The observable queries.** Ten slices return `ISubject`, which Arc serves over **Server-Sent
+  Events** — ⚠️ this record said *websocket* throughout; the server offers both and the client picks
+  SSE, see [`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+  §1.1. `scripts/smoke.sh` says so in its own comments — over plain HTTP `AllMembers` answers
+  `isReady:false` with null data, which is why the script reads member ids out of Mongo instead.
+  **The streaming path is exercised by no gate in the phase workflow**, and it is the path the member
+  picker — the first screen anybody sees — depends on.
 - **`app.MapFallbackToFile("/index.html")`**, `UseDefaultFiles`, `UseStaticFiles`, and whether the
   Vite bundle in `wwwroot` is actually the thing served. The Dockerfile's `!**/out/**/wwwroot`
   re-include in `/.dockerignore` exists because getting this wrong ships *a backend with no UI*, and
@@ -62,7 +77,8 @@ one layer out, running the real thing.
 
 The same argument applies unchanged one layer further out. The frontend's specs drive pure functions
 with data the spec placed there. Everything between those functions and a child's finger — the
-bundle, the cascade, the proxy, the websocket, the cookie — is currently covered by nothing.
+bundle, the cascade, the proxy, the SSE hub, the cookie — is covered by nothing the phase workflow
+runs.
 
 Because this is a solo project with no reviewer. A blank white page after a deploy is the one
 failure that stops the household using the app completely, and the person who finds it is the child
@@ -92,7 +108,7 @@ code), `package.json`, `.github/workflows/build.yml`, and `scripts/` if it is dr
 Against the same running stack `scripts/smoke.sh` already assumes, with the same seeded household.
 Six assertions, not sixty:
 
-1. the member picker paints and lists three avatars — proves the websocket query, the bundle and the
+1. the member picker paints and lists three avatars — proves the streaming query, the bundle and the
    cascade all worked
 2. tapping Emily and entering `1234` signs in — proves the cookie round trip
 3. the board shows chores with visible, styled cards — a screenshot on failure is the whole
@@ -120,9 +136,11 @@ before the first one has ever gone red, it is growing wrong.
 ## What would make it a bad idea
 
 **Building a component-test layer instead.** jsdom plus a rendering library would let every one of
-the 52 components be asserted, and it would catch **none** of the six things listed above: not the
-cascade (no real CSS engine), not the bundle (no bundler), not the websocket, not the cookie, not
-the proxy against a real server, not `MapFallbackToFile`. It would test the layer that
+the components be asserted — 52 when this was written, 126 now, which only sharpens the point — and
+it would catch **none** of the six things listed above: not the cascade (no real CSS engine), not the
+bundle (no bundler), not the SSE hub, not the cookie, not the proxy against a real server, not
+`MapFallbackToFile`. ⚠️ And jsdom is worse than inert here: `checkVisibility()` answers `true` for a
+`display:none` subtree, which has already produced a green spec for a filter that did not exist. It would test the layer that
 [specs.md](../../.ai/rules/specs.md) already argues does not need testing, at the cost of a whole
 second testing idiom to maintain, and it would feel like progress.
 

@@ -55,8 +55,16 @@ D3 (no punishments, scores or leaderboards) is the one to watch, and only if som
 
 `Routines/Rehearsal/` — **no backend change for the walkthrough itself.** The command, the validator
 (empty and retired routines already refused, and someone else's child already refused) and
-`RoutineRehearsed` all stay exactly as they are. The work is the React surface and its state module,
-plus `Locales/{en,no}/routines.ts`, which does not exist yet.
+`RoutineRehearsed` all stay exactly as they are. The work is the React surface and its state module.
+
+⚠️ This paragraph said the work also included `Locales/{en,no}/routines.ts`, *"which does not exist
+yet"*. **Both files exist** and are among the larger locale modules in either tree — the Routines
+surface was built out around them. The walkthrough is still unbuilt: `Routines/Rehearsal/` holds
+`Rehearsal.cs`, its proxy, `index.ts` and `when_rehearsing_a_routine/`, and **no `.tsx` and no state
+module**. The item stands; only its shopping list shrank. ⚠️ There *is* now a control — the
+reachability audit records *"Walk through it out loud"* inside *"The whole plan"* on `/house/routines`
+— which is this record's whole complaint made reachable: the one-tap button now exists on the child's
+own screen rather than only the parent's, which makes the walkthrough more worth building, not less.
 
 **The open question this record does not answer, and should not:**
 [`ROUTINES.md`](../design/ROUTINES.md) §6.3 asks whether a plan that has changed substantially since
@@ -80,9 +88,9 @@ asserting no command was dispatched, and `.../and_the_last_sentence_has_been_sho
 was. Mutation: remove the last-step guard and the first spec goes red. The backend specs that exist
 (`Routines/Rehearsal/when_rehearsing_a_routine/`) already cover the refusals and need no change.
 
-**Size by:** no new slice. One React surface and one state module in `Routines/Rehearsal/`, one new
-locale module in both trees. Plus, *if* the owner rules on staleness, one changed event and one
-changed read model in `Routines/Catalog`.
+**Size by:** no new slice. One React surface and one state module in `Routines/Rehearsal/`, and keys
+added to the `routines` locale module that now exists in both trees. Plus, *if* the owner rules on
+staleness, one changed event and one changed read model in `Routines/Catalog`.
 
 ## What would make this a bad idea
 

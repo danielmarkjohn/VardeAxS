@@ -1,4 +1,24 @@
-# Kitchen and Routines still carry a `[Flags]` enum on an event
+# Kitchen and Routines carried a `[Flags]` enum on an event
+
+✅ **Closed.** All three modules now carry the mask as an `int` concept on events and read models —
+`Chores.ChoreSchedule`, `Kitchen.DishProteins`, `Kitchen.DishOccasions`, `Routines.RoutineDays`.
+`DishRegistered`, `DishTagged` and `RoutineDefined` name the concept, not the enum. Each has a
+`…nobody_named` projection spec beside it whose header comment tells the next reader to watch it go
+red before "simplifying" the concept back:
+`Kitchen/Registry/for_Dish/when_a_dish_is_registered/and_it_is_built_on_two_proteins_nobody_named.cs`,
+`…/and_it_suits_two_occasions_nobody_named.cs` and
+`Routines/Catalog/for_Routine/when_a_routine_is_defined/and_it_runs_on_two_days_nobody_named.cs`.
+
+**Kept under README rule 5**, because the closure is the least interesting half. What outlives it is
+the mechanism — `Enum.IsDefined` is the wrong question to ask about a flags enum — and the
+**event-shape cost**, which is what made this expensive rather than fiddly and which has moved on to
+the *next* such change rather than away:
+[`EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md).
+
+⚠️ The original filing follows unchanged, including its `Home.*` namespaces — this predates the
+rename to Varde, and the verbatim exception text is quoted from the run that produced it.
+
+## The filing, 2026-08-07
 
 🟠 A chore scheduled "mandager og onsdager" could be written and never read again. **Chores is
 fixed.** `Kitchen.MainIngredient`, `Kitchen.Occasion` and `Chores.Weekdays`-on-`Routines` still carry

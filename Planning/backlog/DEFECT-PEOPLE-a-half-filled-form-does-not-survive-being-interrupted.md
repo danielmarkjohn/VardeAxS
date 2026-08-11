@@ -1,9 +1,28 @@
-# A parent gets called away for ninety seconds and loses the form
+# A parent got called away for ninety seconds and lost the form
+
+✅ **Closed.** `Components/formDrafts.ts` is the pure half — no React, no DOM, no storage, no clock —
+with `useFormDraft.ts` as the thin adapter, `DraftNotice.tsx` and `CommandForm/CommandDraftNotice.tsx`
+as the surfaces, and four `for_formDrafts/when_*` folders plus `for_useFormDraft/` specifying it.
+Consumed by `AddMemberDialog.tsx:64` and `DefineChoreDialog.tsx`.
+
+⚠️ **One line below is now the opposite of the truth and is the most useful thing in the record:**
+*"There is no `sessionStorage` anywhere, and no draft store of any kind."* There is one, and the
+decisions it encodes are exactly the ones this record could not have predicted — `formDrafts.ts`
+refuses to write the PIN field at all, and its own comments argue that storage keeps things forever
+and `localStorage` on a **shared** kitchen tablet is weaker than that, not stronger. A draft store
+for a household device is not the same object as a draft store for a laptop, and that distinction was
+made at implementation time rather than here.
+
+The three mechanisms of loss below are unchanged and still correct — they are why the fix had to
+survive an unmount, a navigation *and* a sign-out, rather than only the timer everyone reaches for
+first.
+
+Established 2026-08-10 by reading; the filing follows unchanged.
+
+## The filing, 2026-08-10
 
 🟠 **The design corpus predicted this, called it the highest-value item in its section, and listed it
 third of "if only three things get built". Nobody had checked. It is real.**
-
-Established 2026-08-10 by reading; see *what is not verified* below.
 
 ## What happens
 

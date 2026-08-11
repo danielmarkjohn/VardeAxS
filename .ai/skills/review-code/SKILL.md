@@ -57,7 +57,11 @@ Cite the numbers observed. A gate not run is reported as *not run*, never as pas
 - [ ] `.AsRole` / `.AsMember` on **every** command spec, rejections included.
 - [ ] Event assertions are `async Task` and awaited; predicates assert every meaningful property;
       tail sequence pinned; zero-based.
-- [ ] Rejections assert `ShouldNotBeSuccessful` **and** `ShouldHaveValidationErrors`.
+- [ ] Rejections assert `ShouldNotBeSuccessful` **and name the rule that fired** —
+      `ShouldHaveValidationErrorFor(…)` / `ShouldHaveValidationErrorBecauseOf(…)`. ⚠️ **Flag a bare
+      `ShouldHaveValidationErrors()` as blocking.** It also passes when a different rule fires and
+      when the validator throws. This checklist prescribed the blanket form until 2026-08-11, so
+      expect to find it in code written before then — nine call sites remain.
 - [ ] Constraint specs use `EventScenario` and assert the constraint's `Name`.
 - [ ] Projection specs assert every property and include the creating-event-alone case.
 - [ ] **A rule about money or repeated action is driven from `Events(…)`, not a hand-seeded
@@ -97,6 +101,12 @@ Cite the numbers observed. A gate not run is reported as *not run*, never as pas
 - [ ] No PrimeReact theme import.
 - [ ] Child-usable controls at `size='child'`; both surfaces and both themes handled.
 - [ ] No `any`; barrel imports from `Components`.
+- [ ] ⚠️ **A new command or query can be reached by the role it admits.** Name the screen, the
+      control, and the role of the person who taps it. A command whose `[Roles]` include `Child` and
+      whose only screen is mounted in `AppShell` is unreachable by a child — `resolveAccess` refuses
+      her before the route's own `requires` is read. **No gate here can see this**, which is why it
+      is a review item: the specs pass, the build passes, and `smoke.sh` proves the route answers.
+      See `.ai/rules/general.md`, *a decision is not landed until a person can reach it*.
 
 ## Universal — `.ai/rules/general.md`
 

@@ -59,9 +59,16 @@ table does not list, that is a design decision to raise, not a pattern to invent
 ⚠️ **Two claims in this paragraph have now expired, and the second one expired three lines below the
 correction of the first.**
 
-`IReducerFor<T>` does exist, and this file said for a long time that it did not. Four files use it,
-all in `Notifications`: `Inbox/NotificationLog.cs`, `Inbox/ReadReceipts.cs`, `Preferences/Preferences.cs`
-and `Preferences/QuietHours/QuietHours.cs`.
+`IReducerFor<T>` does exist, and this file said for a long time that it did not. **Five files use it**:
+`Notifications/Inbox/NotificationLog.cs`, `Notifications/Inbox/ReadReceipts.cs`,
+`Notifications/Preferences/Preferences.cs`, `Notifications/Preferences/QuietHours/QuietHours.cs` and
+`Household/Periods/Register/Register.cs` (`HouseholdPeriodsReducer`).
+
+⚠️ **And the correction itself decayed within the day.** It read *"four files, all in
+`Notifications`"* — true when written, and false as soon as `Household/Periods` landed a reducer of
+its own. A count *and* a scope are two claims, and the scope is the one that hurts: an agent working
+outside `Notifications` reads "all in `Notifications`" as "not a pattern for me". Take the count as
+"several, and check", and `Household/Periods/Register` as the proof that the pattern travels.
 
 **And a reactor exists too** — `Notifications/Delivery/NotificationReactor.cs:39`, `[Reactor] public
 class NotificationReactor(INotificationDispatcher dispatcher) : IReactor`, fully documented, with
@@ -154,10 +161,18 @@ wrong money or an empty screen.
    In development the answer is `docker compose down -v && docker compose up -d` — reseed, do not
    debug. Recognise it by the message: `An element of type 'String' cannot be converted to a
    'System.Int32'` out of `EventConverter.ResolveContent`. `scripts/smoke.sh` prints that instruction
-   when the board check fails, so the next person does not have to know this. Before a real
-   deployment the same change is a migration; there is no production data yet, which is the only
-   reason the remaining conversions in `Kitchen` and `Routines` are still cheap —
-   `Planning/backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md` carries the measurement.
+   when the board check fails, so the next person does not have to know this. ⚠️ Reseeding is
+   `./scripts/dev.sh reset`, which is scoped to this project's volumes; a bare `docker compose` in
+   this checkout is what [`general.md`](general.md) warns reaches a neighbouring project's stack.
+   Before a real deployment the same change is a migration; there is no production data yet.
+
+   ⚠️ **This paragraph used to end *"which is the only reason the remaining conversions in `Kitchen`
+   and `Routines` are still cheap"*. There are none remaining.** All three masks now ride an `int`
+   concept on their events — `Chores.ChoreSchedule`, `Kitchen.DishProteins`, `Kitchen.DishOccasions`
+   and `Routines.RoutineDays` — each with a `…nobody_named` projection spec beside it that goes red
+   if somebody "simplifies" it back. `Planning/backlog/EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`
+   carries the original measurement and is worth reading before the *next* event-shape change, which
+   is what it is now for.
 
    `Serialization/FlagsEnums.cs` fixes the *command* side process-wide, and its `<remarks>` records
    what was measured about the alternatives: the converter cannot be installed into the Cratis spec
@@ -209,7 +224,9 @@ wrong money or an empty screen.
     other wrong, and the wrong one **fails silently** — Mongo answers a database that does not exist
     with zero rows rather than an error, so every observable query settles on an empty set with every
     gate green. Keep the places that depend on that second connection to the ones that cannot avoid
-    it. There are nine today, all `Observe()`.
+    it. There are **ten** today, all `Observe()` — this line said nine until 2026-08-11 and
+    `Chores/Describe` made it ten. The number is a tripwire rather than a fact: it is here so that a
+    count taken before adding an eleventh is a decision rather than an accident.
 
     ⚠️ **`Cratis:MongoDB:DirectConnection` is load-bearing in development, and the port is ignored
     without it.** The `cratis/chronicle:*-development` image initiates its bundled Mongo as a

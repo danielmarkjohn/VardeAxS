@@ -1,4 +1,22 @@
-# Payday is four separate acts of remembering, and remembering is the thing that runs out
+# Payday was four separate acts of remembering, and remembering is the thing that runs out
+
+✅ **Shipped.** The whole household settles under a single confirm — `Rewards/Queue/payoutQueueState.ts:132`
+(*"Payday — settling the whole household in one act"*), specced in
+`for_payoutQueueState/when_settling_everyone/and_the_whole_household_is_on_one_page.ts` and
+`for_PayoutQueueEntry/when_working_out_what_a_parent_still_owes/and_two_children_and_a_grown_up_are_all_owed_something.cs`.
+
+**The D3 question this record raised was answered by the ordering, not by dropping the screen.**
+`Queue.cs:60` records the reversal in its own words: sorting by amount *"stopped being defensible once
+the whole household is on screen at once"*. The list is **role, then name** — never by what each is
+owed, because arranging four people by their balance is the ranking D3 refuses, and putting them on
+one page is precisely what makes the sort key load-bearing rather than cosmetic.
+
+⚠️ Not everything below shipped: the Vipps hand-off is unbuilt and this record already said it
+*"cannot be gate-verified"*. Read the scoping as the record of a decision, not as open work.
+
+The filing follows unchanged.
+
+## The filing, 2026-08-07
 
 🟡 **Settlement is one member at a time, with a free-text amount, and no moment in the week that
 means "payday".** [`BACKLOG.md`](../BACKLOG.md) already carries the row — *"a weekly payday batch

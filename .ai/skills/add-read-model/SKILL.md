@@ -76,8 +76,21 @@ public static async Task<IEnumerable<BoardEntry>> ForMember(
 ```
 
 - **`readModels.GetInstances<T>()`, never an injected `IMongoCollection<T>`** for a one-shot read.
-  An Arc-injected collection resolves against the default namespace and a `Find` returns nothing —
-  no error, an empty screen. Filtering in memory is fine here: a household has tens of rows.
+  Filtering in memory is fine here: a household has tens of rows.
+
+  ⚠️ **The reason given here was withdrawn and this file kept it.** It said *"an Arc-injected
+  collection resolves against the default namespace and a `Find` returns nothing"*. That mechanism is
+  wrong in both halves — the collection resolves to exactly where Chronicle writes, and a one-shot
+  `Find` through it does return rows. The **real** reason is that the two reads travel different
+  configuration: `GetInstances<T>` rides the Chronicle gRPC connection, an injected collection opens
+  its own MongoDB connection, and an app can have one correct and the other silently wrong. Mongo
+  answers a database that does not exist with zero rows rather than an error, so every observable
+  query settles empty with every gate green. [`slice.md`](../../rules/slice.md) invariant 11 owns this
+  and carries the full correction — **read it there, not here.**
+
+  This is what [`../../README.md`](../../README.md) means by *one owner per fact*: the rule was
+  corrected, the skill restating it was not, and a restated fact becomes two facts the moment one is
+  edited.
 - **`GetInstanceById<T>()` takes a `ReadModelKey`** — pass `id.Value.ToString()`.
 - A projection that has not caught up must render as an empty/new state, not crash. Treat a null
   instance as a real branch.
@@ -105,6 +118,9 @@ brand-new-member path and the one where a null default is either right or a cras
 
 ## Step 6 — Sweep the consumers
 
-Changing a read model's shape changes its generated proxy. Check every composed view that reads it
-(`Chores/Board`, `Progression/Profile`, `Rewards/Queue`, `Rewards/Showcase`, `Kitchen/Calendar`,
-`Planning/Tasks/Board`) and every `.tsx` that imports it.
+Changing a read model's shape changes its generated proxy. Check every composed view that reads it —
+`Chores/Board`, `Chores/Ceiling`, `Progression/Profile`, `Rewards/Queue`, `Rewards/Showcase`,
+`Kitchen/Calendar`, `Kitchen/Tonight`, `Planning/Tasks/Board`, `Household/Periods/Today` — and every
+`.tsx` that imports it. ⚠️ That list is a starting point and grows with the app; grep for the type
+rather than trusting it, **by import path and not by type name**, because two slices are called `Set`,
+two `Complete`, two `Add`, two `Clear`, two `Retire`, two `Withdraw`, two `Register` and two `Define`.

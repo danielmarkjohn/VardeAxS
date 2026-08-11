@@ -11,7 +11,9 @@
 ## What was observed
 
 A browser at `/` rendered the sign-in member picker as **"Nobody lives here yet"** with three members
-in the store. Both `AllMembers` and `AllChores` delivered `data: []` over the websocket, with
+in the store. Both `AllMembers` and `AllChores` delivered `data: []` over the observable stream — **Server-Sent Events**, which this record and the
+corpus both called a websocket until 2026-08-11; the server offers both and the client picks SSE —
+with
 `isSuccess:true isReady:true`, while `scripts/smoke.sh` passed 12/12 and a signed-in child's board
 rendered perfectly.
 
@@ -104,5 +106,6 @@ wrong inference about their scope. **The observations were right; the conclusion
 not, and the A/B run is what settled it.**
 
 **Still true and still worth acting on:** no gate here reaches an injected MongoDB connection. A
-smoke check that opens the members websocket anonymously and asserts a non-empty frame would have
-caught this on the day it appeared, and belongs in `smoke.sh` regardless.
+smoke check that opens the members stream anonymously and asserts a non-empty frame would have
+caught this on the day it appeared, and belongs in `smoke.sh` regardless. ⚠️ Write it against **SSE**
+— a plain `EventSource`-shaped read, not a socket upgrade.

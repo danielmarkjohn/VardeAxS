@@ -9,11 +9,28 @@ description: How a slice's React surface is built — generated proxies, command
 # React
 
 A slice's screen lives **in the slice folder**, beside `<Slice>.cs` and the generated `<Slice>.ts`.
-Two files above it hold no feature code of their own:
+**Three files above it hold the routing**, and which one a screen is mounted in decides who can reach
+it:
 
-- `.frontend/App.tsx` — the Arc client and the provider stack, and nothing else.
-- `Source/Varde/AppShell.tsx` — the router and the navigation, with its access rules in the pure
-  `appShellState.ts` beside it. A new screen is mounted here, by the slice that owns it.
+| File | Mounts | Who gets there |
+|---|---|---|
+| `.frontend/App.tsx` | the Arc client, the provider stack, **and the three child surfaces** — `/` `BoardPage`, `/progress` `ProfilePage`, `/rewards` `ShowcasePage` — plus the two shells as descendant routes | any signed-in member |
+| `Source/Varde/AppShell.tsx` | `/parent/*`, with its access rules in the pure `appShellState.ts` | **Parent and Administrator only** — `resolveAccess` refuses a child outright, before the route's own `requires` is consulted |
+| `Source/Varde/HouseShell.tsx` | `/house/*` — the household's shared week, with `houseShellState.ts` beside it | any signed-in member, child included |
+
+⚠️ **This section said there were two files, that `App.tsx` held "the Arc client and the provider
+stack, and nothing else", and that "a new screen is mounted here" in `AppShell`.** All three were
+wrong in the same direction, and the direction is the dangerous one: an agent following it mounts a
+screen a child needs in the one shell that refuses children, ships it green, and the defect is
+invisible to every gate — the specs pass, the build passes, `smoke.sh` proves the route answers. That
+is the exact shape [`general.md`](general.md) records as *a decision is not landed until a person can
+reach it*, and a brief reasoning from the old text here already produced it once: `AppShell` was
+called *"the shell a child actually gets"* on the true observation that it only navigates to
+`parentPathTo(…)` — true **because it is the parent shell**.
+
+**So mounting a screen is a decision about the reader, not a place to put a line.** Name the role of
+the person who taps it first, then pick the file. [D13](../../Planning/Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md)
+is why there are two shells and why they share nothing.
 
 ## Three files, three jobs
 

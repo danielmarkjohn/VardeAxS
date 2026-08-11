@@ -47,8 +47,22 @@ pure and specifiable without a server or a DOM. What is left in the view is mark
 in the page is the query, the command and the timers. `Chores/Catalog` and `Rewards/Queue` follow the
 same three-file shape; a dialog with its own local logic gets it too (`DefineChoreDialog.tsx`).
 
-Then mount the page from the router in `Source/Varde/AppShell.tsx`, adding its access requirement to
-`appShellState.ts`. `.frontend/App.tsx` holds the Arc client and the provider stack only.
+Then mount the page — and ⚠️ **which router you mount it in is the decision, not the boilerplate.**
+There are three, and picking the wrong one ships a screen the person it was built for cannot open:
+
+| Mount in | For a screen belonging to | Access |
+|---|---|---|
+| `Source/Varde/AppShell.tsx` + `appShellState.ts` | a parent: the economy, authoring, settlement | **Parent and Administrator only** — `resolveAccess` refuses a child outright |
+| `Source/Varde/HouseShell.tsx` + `houseShellState.ts` | the whole household: calendar, meals, lists, tasks, routines, inbox | any signed-in member, child included |
+| `.frontend/App.tsx` | a child's own three surfaces — `/`, `/progress`, `/rewards` | any signed-in member |
+
+This step said *"mount the page from the router in `AppShell.tsx`"* and that `App.tsx` held *"the Arc
+client and the provider stack only"*. Both were wrong, and the resulting defect is the one this
+project keeps producing: a command that permits a child, a screen that works, and no door — invisible
+to every gate, because the specs pass, the build passes and the route answers over HTTP. **Name the
+role of the person who taps it, then pick the file.** See
+[`.ai/rules/react.md`](../../rules/react.md) and
+[D13](../../../Planning/Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md).
 
 ## Step 3 — Wire the data
 
