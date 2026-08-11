@@ -373,7 +373,20 @@
   /* ── Text ── */
   --home-text-primary: #1B2138;
   --home-text-secondary: #4B5573;
-  --home-text-tertiary: #6B7492;   /* 4.6:1 on --home-surface — the floor */
+  /*
+   * The quietest text in the light theme, and the one that has to clear AA on every surface a card
+   * can be — not just on white.
+   *
+   * ⚠ It was #6B7492, annotated "4.6:1 on --home-surface — the floor". That number was correct and
+   * the conclusion was not: white is the ONE surface it passed on. Measured across every light
+   * background this token can sit on, it failed 15 of 16 — 4.28 on --home-canvas, and 3.84–4.12 on
+   * the eight member tints and the five state tints. On the child's own board that was the
+   * "Gjort i dag" divider, every ticked routine step, and every muted coin on a done or locked card.
+   *
+   * #5F6884 clears 4.5:1 on all sixteen (5.53 on surface, 5.11 on canvas, 4.61 worst case on
+   * --home-member-plum-soft). Check every surface before changing it, not just the white one.
+   */
+  --home-text-tertiary: #5F6884;
   --home-text-inverse: #FFFFFF;
 
   /* ── Borders ── */

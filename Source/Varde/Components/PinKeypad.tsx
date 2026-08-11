@@ -106,8 +106,15 @@ export const PinKeypad = ({
         'home-focus-ring'
     );
 
+    // `role='group'` is what makes the label stick. A bare <div> maps to `generic`, and a screen
+    // reader drops the accessible name of a generic element entirely — so the keypad announced as
+    // twelve unrelated buttons with nothing saying what they belonged to.
     return (
-        <div className={cn('flex flex-col items-center gap-6', className)} aria-label={ariaLabel ?? pin.label}>
+        <div
+            className={cn('flex flex-col items-center gap-6', className)}
+            role='group'
+            aria-label={ariaLabel ?? pin.label}
+        >
             {/* Progress dots — the only feedback that a digit registered. */}
             <div
                 className={cn('flex items-center gap-4', error && 'animate-home-shake')}
