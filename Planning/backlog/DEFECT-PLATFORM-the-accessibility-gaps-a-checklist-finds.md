@@ -76,7 +76,28 @@ silently restructure the outline the first time an inline panel was made roomier
 each matching its `--spacing-tap*` token exactly. No 26 × 44 box exists and nothing was changed.
 `scripts/measure-iconbutton.mjs` is committed so this is re-measured rather than re-reasoned.
 
-## Still open, with the call sites named
+## ✅ Rows 1, 5 and 6 closed, 2026-08-11
+
+**Row 1 — the skip link skips something now.** `<main>` stays where it is as the landmark; the target
+moved to a `#content` region below the chrome, declared **three times, once per owner** — both shells
+and `App.tsx` — because D13 keeps the shells independent and forbids the shared helper. The child's
+routes are wrapped one at a time, since two nested elements sharing an id resolve to the outer one.
+Proven with a known-positive control: reverted to the old target, focus fell to `BODY` and the next
+Tab reached the first nav pill. The label is `skipToContent` now — *"the board"* was true of one
+screen out of sixteen.
+
+**Row 5 — the refused routine tick is announced**, copying `Components/Field.tsx:66–70`, the precedent
+that pairs `role='alert'` with the `errorText` token. ⚠️ There are **28** such sites, not 26, and
+`Chores/Board/BoardView.tsx:255` uses `role='status'` instead — the one remaining odd one out, left
+alone.
+
+**Row 6 — all eleven whole-page empty states carry the `h1` their screens never had**, and the three
+`h3` card titles are `h2`. ⚠️ Ten line numbers still matched; `ChoresView`'s had moved 156 → 226, so
+each site was checked rather than patched by number.
+
+## Still open
+
+
 
 **Eleven `EmptyState` call sites want `headingLevel='h1'`** — they are the whole page, so there is
 currently no `h1` at all. Three are states a household sits in: `AppShell.tsx:136` (refusal),

@@ -121,7 +121,15 @@ The primary user is seven, on a wall tablet, standing up. These are functional r
 - **Light and dark.** The theme is applied at module load by `DesignSystem/useTheme`, before the
   first render, so nothing paints in the wrong palette and corrects itself a frame later. Never read
   or hard-code a colour; see [`frontend.md`](frontend.md).
-- **A skip link and a real `<main>`** exist in `App.tsx`. Keep headings ordered and give every
+- **A skip link and a real `<main>`** exist in `App.tsx` — but the link's target is **not** `<main>`.
+  `<main>` wraps the chrome as well as the content, so pointing the link at it lands the reader
+  *above* the navigation the link exists to jump past. The target is a `#content` region with
+  `tabIndex={-1}`, declared **three times: once in each shell and once in `App.tsx`** for the surfaces
+  it draws itself. ⚠️ Not a shared helper —
+  [D13](../../Planning/Decisions/DECIDED-D13-a-second-shell-for-the-shared-household.md) keeps the two
+  shells independent, for the same reason `parentPathTo` and `housePathTo` are separate. And the
+  child's routes are wrapped one at a time rather than together, because two nested elements sharing
+  one id resolve to the outer one. Keep headings ordered and give every
   icon-only control an accessible name — `IconButton` requires `label`.
 - **Never render a raw string.** Every word comes from `strings`; see
   [`localization.md`](localization.md).
