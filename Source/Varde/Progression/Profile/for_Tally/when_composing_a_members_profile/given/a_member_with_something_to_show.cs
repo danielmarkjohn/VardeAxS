@@ -65,8 +65,14 @@ public abstract class a_member_with_something_to_show : Specification
     /// </summary>
     /// <param name="showLevels">Whether she is in the levelling game.</param>
     /// <param name="showStreak">Whether she has taken the streak on.</param>
+    /// <param name="showMoneyWaiting">Whether she wants the money still owed to her on her own
+    /// screens. Optional and defaulted to what a child gets before she changes anything, so the specs
+    /// that are not about it do not have to name it.</param>
     /// <returns>The settings to compose against.</returns>
-    protected MemberPreferences Preferences(bool showLevels, bool showStreak) =>
+    protected MemberPreferences Preferences(
+        bool showLevels,
+        bool showStreak,
+        bool showMoneyWaiting = true) =>
         new(
             Emily,
             CelebrationLevel.Quiet,
@@ -79,7 +85,7 @@ public abstract class a_member_with_something_to_show : Specification
             ShowLevels: showLevels,
             ShowStreak: showStreak,
             ShowLockedWork: true,
-            ShowMoneyWaiting: true,
+            ShowMoneyWaiting: showMoneyWaiting,
             TickSteps: false);
 
     static CompletionEntry Completion(ChoreTitle title, DateOnly on) =>
