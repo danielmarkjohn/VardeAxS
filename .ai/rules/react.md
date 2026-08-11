@@ -203,3 +203,17 @@ whose "not answered" and "answered with nothing" are the same value has pushed t
 every screen that will ever read it. `hasResolved` picking `celebration > 0` as its probe — because
 the resolver never returns `CelebrationLevel.None` — is the worked example of choosing a field that
 *cannot* be confused.
+
+⚠️ **The sharpest instance is not a default value at all — it is a layout rule.** `ParentHomePage`
+draws **only the rows that have something in them**, which is a good rule and the right one for a
+screen answering *what needs me*. Block one of its three inputs and the money row draws normally
+while the unread row **and the badge that counts it simply are not there** — no spinner, no notice,
+no error, permanently. Nothing rendered a wrong value; the screen rendered *fewer true things* and
+gave the reader no way to know a row was missing rather than empty.
+
+**So the question is wider than "what does the default render as".** It is: **can a person tell the
+difference between *this is not here* and *this did not arrive*?** A conditional row, a collapsed
+section, a hidden badge and an omitted column all fail that test the same way a `?? 0` does, and they
+fail it more quietly, because there is no wrong text on screen to notice. ⚠️ **Any rule of the form
+*"draw it only if there is something to draw"* needs to know whether the query answered** — and note
+that the better the rule is, the more completely it hides the failure.
