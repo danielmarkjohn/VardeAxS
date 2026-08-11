@@ -35,7 +35,59 @@ Everything below is ordered by *what unblocks the most other work*, not by size.
 
 Do not start any of these; take a brief from the next section instead.
 
-Dispatched 2026-08-11, wave two — all five in worktrees off `53b2be3`, with disjoint file lists:
+### Wave three, dispatched 2026-08-11 off `70df063` — eleven agents
+
+⚠️ **Landing a wave updates the ledger and not the brief. This section is the brief.** Written as the
+wave ran rather than after it, because that is the failure §1 records twice in one day.
+
+| | What | State |
+|---|---|---|
+| A | Drove the six `/parent/*` screens **nobody had ever opened**, Norwegian, three viewports, two themes, as Administrator *and* Parent | ✅ merged — [report](agent-reports/2026-08-11-the-parent-screens-nobody-has-opened.md) |
+| B | Drove the child's three screens and the household shell, same matrix, as Emily | ✅ merged — [report](agent-reports/2026-08-11-the-child-and-household-screens-nobody-has-opened.md) |
+| C | **D19's unbuilt half — the reader's voice.** `Components/choreUtterance.ts`, `speech.ts`, `useSpeech.ts`, a speaker on `CardWithAnswers`, and a structural gate that fails the build if a second module composes the sentence | ✅ merged |
+| D | **The refusal is now one thing** — the `Notifications` four moved from 500-and-an-English-constant to a localized 400 | ✅ merged |
+| E | **The first backup restore this project has ever run** | ✅ merged — [report](agent-reports/2026-08-11-the-restore-run-for-the-first-time.md) |
+| F | Research: what the app owes a child who stops using it. **Recommends building nothing**, and earned it | ✅ merged — [report](agent-reports/2026-08-11-what-the-app-owes-a-child-who-stops.md) |
+| G | Phase 0 design for the owner's theming request | ✅ merged — [`design/THEMES.md`](design/THEMES.md) |
+| H | Six screens moved off `Progression/Profile.Everyone` onto `AllMembers` | ✅ merged; **browser verification still outstanding** |
+| I | The wall-tablet board, which shows a child no whole card | ⏳ running |
+| J | The reconnect that signs the household out permanently | ⏳ running |
+| K | Building the `Look` axis from G's design | ⏳ running |
+
+### What this wave found that no gate could see
+
+Every one of these came from **running the app**, and none was visible to any of the seven gates.
+
+| | Finding |
+|---|---|
+| 🔴 | **A Chronicle reconnect signs the household out and never recovers.** `/me` lets an `RpcException` escape → 500; the client collapses every non-2xx to `undefined`; that reads as `'anonymous'`. Measured **still signed out 20 s after the outage lifted, with no retry ever reaching the server** — the effect has `[]` deps. ⚠️ And the picker then reads **«Ingen bor her ennå»**, *the sentence this corpus flags as the wrong-database symptom*, produced by something else entirely |
+| 🔴 | **The deployment stack cannot start Chronicle at all.** The image exits on boot — *"No TLS certificate is configured"* — and **crash-loops while `docker compose ps` reports `running`**, because it has no healthcheck. ⚠️ This disproves `deploy/README.md`'s own top suspect: it named the client connection string, and the client never gets the chance |
+| 🔴 | **The wall tablet is unusable for the child it was designed for.** At 1024×600, chrome takes **475 px of 600 — 79%** — and the card region collapses to **110 px holding 2465 px**. Zero whole cards; *Premier* and *Jeg er ferdig* entirely below the fold. ⚠️ `BoardView.tsx:413–428` concludes 1280×800 is "unchanged", which is true of *whether the floor binds* and false of *whether a child can use the screen* |
+| 🟠 | **The first backup on every fresh stack failed** — the one dump whose purpose is to prove the path works. `backup` waited on mongo *healthy*, which answers before `rs.initiate()`, so `--oplog` had no oplog. Then it slept 24 hours. Fixed, and **verified by mutation** |
+| 🟠 | **Every Notifications 500 leaked an `exceptionStackTrace`**, and all four sent `Content-Language: nb-NO` while answering in English — the response *advertised* the household's language and delivered the other one |
+| 🟠 | **Four of six parent screens spin for ever when a query dies**; `/parent/home` and `/parent/tasks` show a retry, which is the positive control proving it is a gap rather than a platform limit |
+| 🟠 | **A restored store pays a child three times for one chore**, for about a minute — see [`backlog/DUPLICATE-COMPLETION-LIVE.md`](backlog/DUPLICATE-COMPLETION-LIVE.md), reopened |
+| 🟡 | `/parent/household` renders member colours as **hardcoded English** on a `nb-NO` screen, and the hash **collides** — Mamma and Emily both read `Grass`. Settled by two-direction mutation: the lint gate *can* catch the JSX-literal form and is structurally blind to the shipping one |
+| 🟡 | `Toggle.tsx:65` truncates its label unconditionally; `ShowcasePage.tsx:257` overflows so a child reads **«Sparemå»** in light and the full word in dark; `/progress` has **no outage handling at all** |
+
+### What the wave taught about the corpus itself
+
+- ⚠️ **Two roadmap rows in §"three open items" had decayed, and one had decayed before it was
+  written.** Both were settled by opening the record they cited and reading its **first line**.
+- ⚠️ **`Upkeep` was missing from the module roster** — 30 `.cs` files, five slices — and the roster
+  had been corrected *that same day* for three other omissions. **A roster corrected once is not a
+  roster verified.**
+- ⚠️ **`WeeklyCeilingNote.tsx` has never existed** and was named as shipped in two documents, having
+  survived a pass auditing one of them.
+- ⚠️ **`rtk` mangles git hashes**, on the one command every brief opens with. And **two briefs this
+  wave named commits that have never existed**, written from memory — both caught by the agents.
+- ⚠️ **The probe list in `general.md` was wrong twice, in opposite directions.** It now names no
+  expected rule at all.
+- ⚠️ **`/health/ready` has been read as a correctness signal three separate times.**
+- ⛔ **At most one Varde stack runs on this machine at a time** — ruled by the owner after this wave
+  brought four up at once. Port isolation makes concurrency *possible*, which is the trap.
+
+### Wave two, dispatched 2026-08-11 off `53b2be3` — all five in worktrees, disjoint file lists
 
 | | What | Files it holds |
 |---|---|---|
