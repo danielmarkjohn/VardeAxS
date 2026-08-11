@@ -13,7 +13,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import type { Guid } from '@cratis/fundamentals';
 
-import { fetchCurrentMember, postSignIn, postSignOut, type CurrentMember, type SignInOutcome } from './identityApi';
+import { IdentityUnreachable } from './IdentityUnreachable';
+import {
+    fetchCurrentMember,
+    nextProbeDelayMs,
+    postSignIn,
+    postSignOut,
+    type CurrentMember,
+    type SignInOutcome,
+} from './identityApi';
 
 /** Where the app is in the "who is this" question. */
 export type IdentityStatus =
@@ -22,7 +30,17 @@ export type IdentityStatus =
     /** Nobody is signed in. The member picker owns the screen. */
     | 'anonymous'
     /** Somebody is signed in and {@link IdentityState.member} is set. */
-    | 'signed-in';
+    | 'signed-in'
+    /**
+     * The server could not say who is looking at the tablet, and the app is asking again.
+     *
+     * ⚠ **A consumer of {@link useIdentity} never sees this**, because {@link IdentityProvider}
+     * draws {@link IdentityUnreachable} in place of its children while it holds. It is in the union
+     * anyway, because the state is real and hiding it is how it got collapsed into `'anonymous'` in
+     * the first place. Anything that ever does branch on `status` must not read *not `'checking'`*
+     * as *resolved*.
+     */
+    | 'unknown';
 
 /** What {@link useIdentity} hands back. */
 export interface IdentityState {
@@ -55,23 +73,80 @@ export interface IdentityProviderProps {
  * for thirty days), so rendering the member picker while `/me` is in flight would flash the sign-in
  * screen at a child who is already signed in, every single time the tablet wakes — and she would
  * tap it, because it is the screen she has learned to tap.
+ *
+ * ── The fourth state, and why it had to be added ─────────────────────────────────────────────────
+ *
+ * The paragraph above was the whole design, and it had a hole the exact size of a Chronicle
+ * reconnect. `/me` answered `500` while the event store was between connections; every non-2xx
+ * became `undefined`; `undefined` means nobody; and a signed-in parent was dropped onto the member
+ * picker, which in that same window reads «Ingen bor her ennå». The effect had `[]` dependencies,
+ * so **it never asked again** — measured still on the picker twenty seconds after the outage
+ * lifted, with no request ever reaching the server. Only a manual reload got the household back.
+ *
+ * Each of the three layers involved is fixed where it lives, because each was independently able to
+ * cause it: the endpoint now answers `503` rather than letting the exception escape, the client
+ * reads a status code instead of a boolean, and this effect asks again.
+ *
+ * ── Why this one does retry on a timer, when the rest of the app deliberately does not ───────────
+ *
+ * `NoAnswerScreen` carries the standing rule — *the recovery is a person tapping, and never a retry
+ * loop* — and it is right for the screens it was written for. The reason is that a screen showing
+ * *data* while it quietly re-queries looks identical whether it is working or not, which is how the
+ * underlying defect survived unnoticed.
+ *
+ * Neither half of that holds here. This screen shows no data, only the fact of the outage, and it
+ * **never clears the notice to re-ask** — the words stay on the tablet for as long as the house is
+ * unreachable and go away the moment it is not, so nothing is ever hidden by the attempt. And the
+ * thing being recovered is the app's ability to render at all: the alternative to asking again is a
+ * kitchen tablet nobody touches until morning, which is the defect this whole change exists to
+ * remove, merely on a longer fuse. The schedule backs off to a ceiling ({@link nextProbeDelayMs})
+ * so a server that is trying to come back is not hammered while it does.
+ *
+ * ⚠ **Recovery is only ever a re-ask.** Nothing on this path may adopt a member from anywhere but a
+ * fresh `200` off the server — no cached copy, no cookie read in the browser, no "we were signed in
+ * a moment ago, carry on". Identity is the server's to state, and a recovery path is exactly where
+ * that would be convenient to forget.
  */
 export const IdentityProvider = ({ children }: IdentityProviderProps) => {
     const [status, setStatus] = useState<IdentityStatus>('checking');
     const [member, setMember] = useState<CurrentMember | undefined>(undefined);
+    const [attempt, setAttempt] = useState(0);
+    const unansweredRef = useRef(0);
 
     useEffect(() => {
         let cancelled = false;
+        let timer = 0;
 
-        void fetchCurrentMember().then(current => {
+        void fetchCurrentMember().then(outcome => {
             if (cancelled) return;
-            setMember(current);
-            setStatus(current ? 'signed-in' : 'anonymous');
+
+            if (outcome.kind === 'unknown') {
+                unansweredRef.current += 1;
+                setStatus('unknown');
+                timer = window.setTimeout(
+                    () => setAttempt(previous => previous + 1),
+                    nextProbeDelayMs(unansweredRef.current)
+                );
+                return;
+            }
+
+            unansweredRef.current = 0;
+            setMember(outcome.kind === 'signed-in' ? outcome.member : undefined);
+            setStatus(outcome.kind === 'signed-in' ? 'signed-in' : 'anonymous');
         });
 
         return () => {
             cancelled = true;
+            window.clearTimeout(timer);
         };
+    }, [attempt]);
+
+    const askAgain = useCallback(() => {
+        // Back to the first delay rather than onward to the next: a person asking is not evidence
+        // that the house has got further away. The bump re-runs the effect immediately, and its
+        // cleanup drops whatever attempt was already scheduled.
+        unansweredRef.current = 0;
+        setAttempt(previous => previous + 1);
     }, []);
 
     const signIn = useCallback(async (memberId: Guid, pin: string): Promise<SignInOutcome> => {
@@ -95,6 +170,14 @@ export const IdentityProvider = ({ children }: IdentityProviderProps) => {
         () => ({ status, member, signIn, signOut }),
         [status, member, signIn, signOut]
     );
+
+    // Above the context rather than inside a consumer, and that placement is the decision. Every
+    // screen below this either needs a member or is the member picker, so there is nothing under
+    // here that can draw an honest pixel while the question is open — and the picker is the
+    // specific wrong answer this state exists to stop being given.
+    if (status === 'unknown') {
+        return <IdentityUnreachable onTryAgain={askAgain} />;
+    }
 
     return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
 };
