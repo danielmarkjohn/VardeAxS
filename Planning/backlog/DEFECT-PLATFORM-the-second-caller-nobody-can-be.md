@@ -4,6 +4,16 @@
 needs two screens. Fourteen validators in this tree admit more than one, seven of them have a screen
 for exactly one — and the missing one is the *helping* caller every time.
 
+> ✅ **The 🔴 row in this file was settled on 2026-08-11 — read
+> [*Settled: the inbox query*](#settled-2026-08-11--the-inbox-query-and-three-more-with-it) at the
+> bottom before acting on the query section.** The audit was right, the request was made, and four
+> queries are now guarded. **The reading was also incomplete in the direction that matters**: the
+> file called `Notifications/Inbox.ForMember` the single 🔴 and put
+> `Household/Members/Preferences.ForMember` at 🟡 for saying the same thing. There was a **third**
+> query with the identical defect — `Notifications/Preferences.ForMember`, one folder from the one
+> that was flagged — and it was missed because it was never read: the tier table classifies the
+> queries it looked at, and nothing recorded which of the 57 were looked at at all.
+
 Audited **2026-08-11** at commit **`5e9f8a3`**, against every `[Command]` and every static query
 method in `Source/Varde`. This is the sweep proposed as §8.3 of
 [`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md).
@@ -212,6 +222,11 @@ anywhere in `Source/`, and that `Profile.ForMember` takes `IMemberSession` expli
 be redundant if the framework injected identity into `MemberId` parameters. **Settle it by mutation
 before fixing it**: sign in as one child and request another member's inbox.
 
+> ✅ **Settled exactly that way on 2026-08-11, and the audit was right.** The request was made, and
+> the answer to it is at the bottom of this file. Recording the outcome beside the prediction rather
+> than editing the prediction away: this is the paragraph that got the next agent to run the check
+> instead of trusting the reading, and it worked.
+
 ## List one — absences fixable without a new decision
 
 Each of these needs a control on a screen that already exists, and none of them renders anything new
@@ -333,3 +348,159 @@ Three method notes for the next run:
   two exists because for five of the seven I do not think that question is mine.
 - **Whether other agents have landed callers since `5e9f8a3`.** Six were working while this ran.
   Re-running the enumeration costs minutes; re-running the reasoning does not.
+
+---
+
+## Settled 2026-08-11 — the inbox query, and three more with it
+
+Worked at commit **`20588e4`**. Everything in this section **was run**: `dotnet build -c Debug` and
+`-c Release` (0 warnings, 0 errors), `dotnet test` (1577 passed), `yarn compile`/`lint:ci`/`test`
+(1178 passed)/`build`, three spec-level mutations, and **real signed-in HTTP requests against a
+running stack on this project's own ports**. That is the difference between this section and the one
+above it, and the section above it said so in advance.
+
+### The prediction held, and the request is the evidence
+
+Signed in as **Emily (Child, PIN 1234)** on the seeded development household and asked for
+**Mamma's** inbox — `GET /api/notifications/inbox/for-member?memberId=<Mamma>`.
+
+| Code | Answer to a Child asking for a Parent's inbox |
+|---|---|
+| Before (rule reinstated as a control, app rebuilt and restarted) | **HTTP 200**, `isSuccess: true`, `data.unreadCount: 45`, and Mamma's forty-five notices in full — chore titles, reward names, amounts, dates |
+| After | **HTTP 500**, `isSuccess: false`, `hasExceptions: true`, **no `data` field at all**, message *"These notifications belong to another member of the household…"* |
+
+The 45-notice response is the known-positive: it is what proves the request is an instrument rather
+than a ritual. It was produced by reinstating the defect (`session.IsSignedIn` in place of the real
+disjunction), rebuilding, restarting and issuing the identical request — not by reasoning about what
+the old code would have done.
+
+⚠️ **`curl` was the right client here and that is worth writing down**, because the standing warning
+says it cannot read an observable query. These four are not observable: all four return
+`Task<TReadModel>`, so they answer 200 with the whole envelope inline. The check is the **return
+type**, not the module. `Household/Members/Listing.AllMembers` in the same tree returns
+`ISubject<…>` and would have needed a browser.
+
+### What was fixed
+
+| Query | Was | Now |
+|---|---|---|
+| `Notifications/Inbox.MemberInbox.ForMember` | the 🔴 row above | takes `IMemberSession`, refuses unless `session.Is(memberId) \|\| session.IsParent` |
+| `Notifications/Inbox.UnreadNotifications.CountForMember` | inherited the hole | guarded by composition — forwards the session, states no rule of its own |
+| `Notifications/Digest.NotificationDigest.ForMember` | inherited the hole, **and is the query the inbox screen actually calls** | same |
+| `Notifications/Preferences.MemberNotificationPreferences.ForMember` | **not in this file at all** | its own guard |
+
+`MarkAllRead.Provide` composes the inbox too, so it carries the session as well. Its validator makes
+the refusal unreachable on that path, which is the point rather than a redundancy: the read side now
+asks the write side's question in the write side's words.
+
+### The fourth one is the finding this file did not have
+
+`Notifications/Preferences.MemberNotificationPreferences.ForMember` carried
+
+> Own settings, or a parent reading a child's. A member's notification settings say nothing about
+> anybody else and carry no balance, but they are still a personal choice rather than a household
+> noticeboard.
+
+with **no `IMemberSession` in the signature** — the same defect as the 🔴 row, in the same module,
+one folder away. It is not in the tier table above, and the tier table is not wrong: it never
+claimed to be a census. **A table that classifies what it examined, with no record of what it
+examined, reads exactly like a table that classifies everything.** The next sweep should list all 57
+query methods and mark each one, so an omission looks like an omission.
+
+Two independent queries in one module asserting the same rule nobody had written is also the more
+useful shape of the lesson: **a sentence about who may read something reads as a decision that was
+made.** Whoever wrote the second had read the first and had no reason to doubt it.
+
+### What a refused read returns, and why not an empty one
+
+**A thrown `NotificationsBelongToAnotherMember`.** Weighed against the two quieter options and both
+lose for the same reason:
+
+- **An empty inbox** is a value these queries legitimately return — *"an empty inbox is the honest
+  answer rather than a crash"* for an unknown member. Reusing it makes *"you may not see this"*
+  indistinguishable from *"there is nothing to see"*, which is the class of defect this project was
+  bitten by twice on 2026-08-11.
+- **`null`** looks distinguishable in C# and is not on the wire. The generated proxy declares
+  `readonly defaultValue: MemberInbox = {} as any`, so a null result reaches the browser as an object
+  shaped like a real one with nothing in it. Verified by reading the generated `Profile.ts`, whose
+  `ForMember` returns `MemberProfile?` and whose proxy is byte-identical in shape to a non-nullable
+  one.
+
+An exception cannot be mistaken for data by anything: Arc turns it into a query result with
+`isSuccess: false` and **no `data` field**, which is what the transcript above shows.
+
+⚠️ **The cost, stated plainly: the refusal answers HTTP 500.** Semantically it should be 403. Arc
+maps any exception out of a query performer through `QueryResult.FromException`, and there is no
+supported way for a query method to produce `QueryResult.Unauthorized` from inside. Not fixed here,
+and the alternative is real but unproven:
+
+> **`QueryValidator<T>` exists and is the mechanism Arc provides for this.** A validator declared
+> against a type named `{ReadModel}{Query}Parameters` — e.g. `MemberInboxForMemberParameters` — is
+> run by `Cratis.Arc.Queries.Filters.FluentValidationFilter` before the query, so a refusal would
+> come back as `isValid: false` with a **localized** message, through exactly the channel
+> `MarkReadValidator` already uses. There are **zero** `QueryValidator` in `Source/Varde` today, so
+> this is an unproven pattern in this tree. It was not taken because it needs one validator per
+> published query — four here — which reintroduces the copies the composition guard removes, and
+> because a validator that silently fails to resolve its parameters type is precisely the defect
+> being fixed. **If somebody takes it: keep the composition guard as the backstop, and prove each
+> validator fires by mutation before believing it.**
+
+### Every query method, classified — 57, not 56
+
+The count above says 56. It is **57**, confirmed twice: an enumeration of every `[Roles]`/
+`[AllowAnonymous]` attribute followed by a `public static` declaration, and independently by the
+proxy generator's own `Found 52 commands and 57 queries` in the Release build log. The instrument was
+proved on two controls before any absence was believed — it had to find `Profile.ForMember` **with**
+a session (the known positive) and `Inbox.ForMember` **without** one (the known defect). It found
+both, and exactly one query with a session across all 57.
+
+| Class | Count | Queries |
+|---|---|---|
+| Guarded by the session | 5 | the four fixed above, plus `Progression/Profile.ForMember` — whose session decides *presentation* (`Tally.AsSeenBy`), not access |
+| **Personal, unguarded, documents a rule it does not have** | **1** | `Household/Members/Preferences.ForMember` — **left alone deliberately, see below** |
+| Personal-shaped, open, and the code says so in its own `<remarks>` | 10 | `Chores/Board.ForMember`, `Rewards/Showcase.ForMember`, `Routines/Today.ForMember`, `Planning/Tasks/Board.ForMember` and `.ForHousehold`, `Calendar/Week.ForMember`, `Calendar/Agenda.ForMember`, `Calendar/Day.TodayForMember` and `.ForMemberOn`, `Calendar/Upcoming.ForMember` |
+| Takes a `MemberId`, open, but its `<remarks>` never says so | 1 | `Routines/Catalog.RoutinesFor` — consistent with `Routines/Today`'s stated position (*"nothing on it that belongs to one person alone"*), just not restated. The weakest of the open ones; a sentence would settle it |
+| Parent/Admin only by `[Roles]` | 4 | `Rewards/Queue.Outstanding`, `Chores/Ceiling.AsPublished`, `Upkeep/Rounds.Everything`, `Kitchen/Suggestions.For` |
+| Anonymous on purpose | 1 | `Household/Members/Listing.AllMembers` — paints the picker before anyone is signed in, and its `<remarks>` argue why `RequiresPin` may only ever be a boolean |
+| Household-wide, no member parameter | 35 | catalogues, registers, the calendar week/day/agenda household forms, the kitchen queries, periods, lists |
+
+**The three tiers in the section above hold, and the middle one is where the remaining work is.**
+The distinction that matters is not *"does it take a `MemberId`"* — sixteen do and eleven of those
+are deliberately open — but **does the code say what the remarks say.**
+
+### The one still open, and why it was not touched here
+
+🟡 **`Household/Members/Preferences.MemberPreferences.ForMember` (`Preferences.cs:273`)** — the 🟡
+row above, still true, and now the only one of its kind. Two reasons it was left:
+
+1. `Household/` was held by another agent in this session.
+2. **It cannot take the same fix.** It has four in-C# callers — `Progression/Profile.ForMember`,
+   `Rewards/Claim`, `Rewards/Showcase.ForMember` and `Chores/Ceiling.AsPublished` — established by
+   grep with `Rewards/Showcase` as the known positive. `Ceiling` reads it in a loop over **every**
+   member, and `Claim` reads the claimant's from inside a validator. An in-method guard of the shape
+   used in `Notifications` would refuse all four. The Notifications queries had no C# callers at all
+   except the ones inside their own module, which is the only reason the guard could live at the
+   composition point there.
+
+   **So this one needs the query-validator route, or a split**: an unguarded composition helper for
+   the four C# callers and a guarded published query beside it. `Tally` and `Arrears` are the
+   precedent for moving a method off a read model to change what reaches the wire.
+
+### What this section did not check
+
+- **The 500.** Not corrected, and the `QueryValidator` alternative above is **read from Arc's XML
+  documentation, not run.** No `QueryValidator` was written, so nothing here establishes that the
+  `{ReadModel}{Query}Parameters` convention resolves in this project.
+- **`scripts/smoke.sh` and `scripts/production-reachability.sh`** were not run. The authorization
+  fallback policy is installed only outside Development, and everything above was measured in
+  Development.
+- **No screen was driven through a refusal.** `node scripts/browser-check.mjs` was run and passed,
+  which says React mounts; it does not say what `InboxView` renders when `isSuccess` is false. It
+  cannot be reached from any screen today — every caller sends `useSignedInMember()` — so this is a
+  gap in coverage rather than a live defect.
+- **The 35 household-wide queries were classified by their parameter list and their `<remarks>`, not
+  by reading every body.** A query with no `MemberId` cannot leak one member's data *to a parameter*,
+  but one that composes something personal internally would not be caught by that reasoning.
+- **Only one child exists in the seed.** The live refusal was proved with a Child asking for a
+  **Parent's** inbox, which takes the identical code path (`session.Is` false, `session.IsParent`
+  false). Sibling-against-sibling is covered at the spec level, where two children exist.
