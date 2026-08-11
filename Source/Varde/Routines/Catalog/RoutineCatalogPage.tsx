@@ -1,17 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 
+import { ArcContext } from '@cratis/arc.react';
 import type { CommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
+import { EmptyState, NoAnswerScreen } from 'Components';
+import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { AllChores } from '../../Chores/Catalog/Catalog';
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
+import { useQueryReach } from '../../useQueryReach';
 import { Rehearse } from '../Rehearsal/Rehearsal';
 import { Retire } from '../Retire/Retire';
 import { AllRoutines } from './Catalog';
-import { buildCatalog, type RoutinePlan } from './routineCatalogState';
+import { buildCatalog, catalogGate, type RoutinePlan } from './routineCatalogState';
 import { RoutineCatalogView } from './RoutineCatalogView';
 import { RoutineEditor } from './RoutineEditor';
 
@@ -31,11 +35,16 @@ import { RoutineEditor } from './RoutineEditor';
 export const RoutineCatalogPage = () => {
     // Only for scoping a kept form draft to whoever is typing it.
     const { member } = useIdentity();
+    const { surface } = useSurfaceMode();
+    const { reconnectQueries } = useContext(ArcContext);
     const [routinesResult] = AllRoutines.use();
     const [membersResult] = AllMembers.use();
     const [choresResult] = AllChores.use();
     const [retire] = Retire.use();
     const [rehearse] = Rehearse.use();
+
+    /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
+    const [attempt, setAttempt] = useState(0);
 
     const [includeRetired, setIncludeRetired] = useState(false);
     const [editing, setEditing] = useState<RoutinePlan | undefined>(undefined);
@@ -133,6 +142,56 @@ export const RoutineCatalogPage = () => {
               .flatMap(group => group.routines)
               .find(candidate => candidate.id === editing.id) ?? editing
         : undefined;
+
+    /*
+     * ── When the house stops answering ───────────────────────────────────────────────────────────
+     *
+     * All three queries ride the same SSE hub, so a hub that is gone is gone for all of them — and
+     * `buildCatalog` turns that silence into `[]`, which {@link isCatalogBare} then reports as a
+     * catalogue holding nothing. Measured on this screen with the hub blocked: one «Ingen rutiner
+     * ennå.» over a household with two real routines, and the member sections gone.
+     *
+     * ⚠ No latch is needed around `isPerforming` here, and only because these are observables:
+     * `useObservableQuery` builds every delivered result with `isPerforming: false` and there is no
+     * re-perform to raise it again, so the flag falls once and stays down. A snapshot query would
+     * need `BoardPage`'s ref latch instead.
+     */
+    const isWaiting =
+        routinesResult.isPerforming || membersResult.isPerforming || choresResult.isPerforming;
+    const reach = useQueryReach(isWaiting, undefined, attempt);
+    const hasAnswered = !isWaiting;
+
+    /*
+     * `reconnectQueries` is the only recovery an observable has — there is no re-perform to call.
+     * `attempt` is what lets the deadline start again; without it the notice would redraw in the
+     * frame it was tapped, because the subscription is still out and `isWaiting` never goes false.
+     */
+    const onTryAgain = useCallback(() => {
+        setAttempt(count => count + 1);
+        reconnectQueries?.();
+    }, [reconnectQueries]);
+
+    const gate = catalogGate({
+        hasAnswered,
+        hasGroups: groups.length > 0,
+        unreachable: reach === 'unreachable',
+    });
+
+    // `AppShell` supplies the page shell; these are only what goes inside it.
+    if (gate === 'waiting') {
+        return (
+            <EmptyState
+                icon='clock'
+                title={strings.app.loading}
+                size='lg'
+                headingLevel='h1'
+            />
+        );
+    }
+
+    if (gate === 'noAnswer') {
+        return <NoAnswerScreen surface={surface} onTryAgain={onTryAgain} />;
+    }
 
     return (
         <>
