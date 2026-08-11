@@ -125,7 +125,15 @@ export const RoutineTodayView = ({
              */}
             <PageHeader title={t.title} size={kiosk ? 'md' : 'lg'} />
 
-            {error && <p className={errorText}>{error}</p>}
+            {/* `role='alert'`, the same shape every other refusal in the app takes — see
+                `Components/Field`. Without it a refused tick is announced to nobody: the sentence
+                appears above a step that visibly did not move, which is the one combination a
+                screen-reader member cannot tell apart from the app having done nothing at all. */}
+            {error && (
+                <p role='alert' className={errorText}>
+                    {error}
+                </p>
+            )}
 
             {/* Large where it is the whole screen, small where the rest of the day is still under
                 it. On a bare day it stands in for the ordinary empty state rather than sitting
