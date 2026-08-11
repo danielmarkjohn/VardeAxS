@@ -57,10 +57,17 @@ public static class IcsWriter
     /// Stable for the life of the entry means this value is effectively frozen once a phone has
     /// subscribed. A client keys its stored copy on the whole UID, so changing the domain does not
     /// rename anything — it makes every entry in the feed arrive as a new one, leaving the old copies
-    /// behind with no way to reach them. It could be changed during the rename to Varde only because
-    /// <c>MapCalendarFeedEndpoints</c> is not called from <c>Program.cs</c> yet, so no feed has ever
-    /// been served and no client holds a UID under the previous domain. Once the endpoints are
-    /// mapped that window is shut.
+    /// behind with no way to reach them.
+    /// </para>
+    /// <para>
+    /// ⚠️ <b>That window is now shut. Do not change this value.</b> It could be changed during the
+    /// rename to Varde only because the feed was unreachable — this paragraph used to say
+    /// <i>"<c>MapCalendarFeedEndpoints</c> is not called from <c>Program.cs</c> yet, so no feed has
+    /// ever been served"</i>, and closed by naming its own expiry: <i>"once the endpoints are mapped
+    /// that window is shut."</i> <c>Program.cs</c> calls it, unconditionally, beside
+    /// <c>MapIdentityEndpoints</c>. The condition was met and the paragraph was not revisited, which
+    /// left the file telling a reader the domain was still safe to change at exactly the point it had
+    /// stopped being so.
     /// </para>
     /// </remarks>
     public const string UidDomain = "varde.local";

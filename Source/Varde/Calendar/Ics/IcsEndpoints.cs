@@ -19,10 +19,19 @@ namespace Varde.Calendar.Ics;
 /// <c>Planning/design/CALENDAR.md</c> §5 for what blocks it.
 /// </para>
 /// <para>
-/// <b>These endpoints are not mapped yet.</b> Mapping them is one line in <c>Program.cs</c>
-/// — <c>app.MapCalendarFeedEndpoints();</c> beside <c>app.MapIdentityEndpoints();</c> — and
-/// <c>Program.cs</c> was outside the scope this module was built under. Recorded in the brief rather
-/// than done quietly.
+/// <b>These endpoints are mapped.</b> <c>Program.cs</c> calls
+/// <c>app.MapCalendarFeedEndpoints();</c> unconditionally, beside <c>app.MapIdentityEndpoints();</c>
+/// and before <c>UseCratis</c>, for the wire reason above. Mounting them is safe because the feed is
+/// off by default: with no <c>Household:CalendarFeedKey</c> configured the check fails before a read
+/// model is touched and both routes answer 404.
+/// </para>
+/// <para>
+/// ⚠️ This paragraph said <i>"these endpoints are not mapped yet"</i>, and was written when that was
+/// true — <c>Program.cs</c> was outside the scope this module was built under. It stayed after the
+/// line was added, because the commit that mounted them documented the decision in <c>Program.cs</c>
+/// and never came back here. The consequence was not cosmetic: it is the premise
+/// <see cref="IcsWriter.UidDomain"/> rested on for still being safe to change, and that is no longer
+/// true — a subscriber now holds UIDs under it.
 /// </para>
 /// </remarks>
 public static class IcsEndpoints
