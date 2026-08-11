@@ -68,14 +68,15 @@ const toneClasses: Record<EmptyStateTone, string> = {
  * best moment of the day.
  *
  * **The title is a heading, and `'h2'` is the default because that is what is
- * right most often.** This component is used two ways. Most of the time — 45 of
- * the 51 call sites — it is a panel inside a page that already carries an `h1`
- * through `<PageHeader>`, and there `h2` is both correct and never a skip,
- * whether the section around it is titled or not. The other six are the whole
- * page: the two shells' refusal states, their "checking…" states, the app's
- * first paint, and a list that does not exist. Those want `headingLevel='h1'`,
- * because the empty state is the only thing on the screen and a page with no
- * `h1` gives a screen-reader user nothing to land on.
+ * right most often.** This component is used two ways. 40 of the 51 call sites
+ * are a panel inside a page that already carries an `h1` through
+ * `<PageHeader>`, and there `h2` is both correct and never a skip, whether the
+ * section around it is titled or not. The other eleven are the whole page and
+ * want `headingLevel='h1'`, because the empty state is the only thing on the
+ * screen and a page with no `h1` gives a screen-reader member nothing to land
+ * on. Three of those eleven are states a household actually sits in — the two
+ * shells' refusals and a list that does not exist — and eight are the moment
+ * before a query answers.
  *
  * It was a `<p>` until 2026-08-11, which is how three of those six came to have
  * no `h1` at all. Tying the level to `size` instead was considered and dropped:
