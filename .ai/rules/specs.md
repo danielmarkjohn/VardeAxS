@@ -240,3 +240,10 @@ A passing spec proves the suite is green. It does not prove the spec *can* go re
 cannot fail is worse than none — it converts an unchecked area into a checked-looking one. Plant the
 regression, watch the intended spec go red and check *which* one did, then edit the code back by
 hand. Never `git checkout`, `git stash` or `git reset` to undo it.
+
+⚠️ **jsdom has no layout, and `checkVisibility()` answers `true` for everything** — including a
+`display:none` subtree. Measured: a spec asserting that a hidden button is filtered out of a focus
+ring passed while the filter did not exist. An assertion that rests on jsdom's answer to a layout
+question holds whether the code is right or wrong, which is the most expensive kind of green. Assert
+on the platform's answer only where the platform is the thing under test; otherwise construct the
+case so the rule is decidable without layout.

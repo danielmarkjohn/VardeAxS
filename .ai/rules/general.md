@@ -222,6 +222,15 @@ names the owning compose project for exactly this reason.
 database is empty" sent this session chasing a seeder that was working. Use
 `scripts/browser-check.mjs` — a real browser is the only client that can see an observable query.
 
+⚠️ **Chrome refuses to connect to some ports, and answers as if the page were empty.** 5060 and
+5061 are on its blocked list, so with the app bound there `curl` returns 200 while every browser gate
+reports a blank page — `ERR_UNSAFE_PORT`, which does not surface as a network failure in the
+harness. Pick a port outside the blocked set in `.env`; the range this project uses is fine.
+
+⚠️ **Two agents sharing a CDP port photograph each other's browser.** `browser-check.mjs` defaults to
+9333, so a second concurrent run attaches to the first agent's Chrome. It timed out rather than
+returning a wrong answer, which was luck. Set `CDP_PORT` when anything else may be running.
+
 **`rtk` rewrites command output and mangles build logs.** Any command whose output you intend to
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.

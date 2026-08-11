@@ -41,7 +41,12 @@ command serialization; duplicate React crashes hooks outright. Do not remove ent
 - Single quotes, 4-space indent, semicolons, 90-column print width (Prettier).
 - `interface` for props and public shapes, `type` for unions and mapped types.
 - No `any` — `@typescript-eslint/no-explicit-any` is an error. Reach for `unknown` and narrow.
-- Prefer `undefined` to `null` (`eslint-plugin-no-null` is enabled).
+- Prefer `undefined` to `null`. ⚠️ **This is a convention, not a gate.** `eslint-plugin-no-null` is
+  imported and registered in `eslint.config.mjs:125`, and the `no-null/no-null` rule is **never
+  switched on** — a planted `export const lintProbe = null;` passes `yarn lint` clean. This file
+  claimed the plugin "is enabled", which was true of the import and false of the enforcement. Turning
+  it on is a real change: fourteen files reference `null` today. Until somebody does, treat it as a
+  preference a reviewer enforces.
 - Never `export default` except where a module genuinely *is* one thing (`App`, the locale trees,
   `strings`).
 - `import type { … }` for type-only imports.
