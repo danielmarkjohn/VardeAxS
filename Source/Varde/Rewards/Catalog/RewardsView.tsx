@@ -115,14 +115,16 @@ const RewardCards = ({
                             )}
                         >
                             <div className='flex flex-wrap items-center gap-3'>
-                                <h3
+                                {/* An `h2`, not an `h3`. The `PageHeader`'s `h1` is the page's
+                                    only other heading, so an `h3` here skipped a level. */}
+                                <h2
                                     className={cn(
                                         'text-home-title-s font-semibold text-home-text-primary',
                                         reward.isWithdrawn && 'line-through decoration-2'
                                     )}
                                 >
                                     {reward.title}
-                                </h3>
+                                </h2>
                                 <span className='inline-flex items-center rounded-home-pill bg-home-primary-50 px-3 py-1 text-home-caption font-bold text-home-primary-700'>
                                     {strings.rewards.kind[rewardKindKey(reward.kind)].name}
                                 </span>

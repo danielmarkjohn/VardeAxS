@@ -1,7 +1,14 @@
 const app = {
     /** Produktnavnet. Et merkenavn, så det er likt på begge språk. */
     name: 'Home',
-    skipToBoard: 'Hopp til tavla',
+    /**
+     * Hopplenken — det første en som bruker tastatur eller bryter kommer til på enhver skjerm.
+     *
+     * Den sa *«Hopp til tavla»* mens den pekte på `<main>`, og begge deler var feil. Nå lander den i
+     * innholdet under den menyen skjermen tegner, og det innholdet er tavla på én av seksten
+     * skjermer — ellers er det utbetalingene, handlelista, middagen i kveld eller morgenrutinen.
+     */
+    skipToContent: 'Hopp til innholdet',
     /** Vises mens appen spør serveren om hvem som er logget inn. */
     loading: 'Et øyeblikk …',
     /** De tre stedene et barn kan gå. Skrevet i jeg-form — alt tre er hennes. */

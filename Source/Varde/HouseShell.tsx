@@ -131,9 +131,46 @@ const InboxBadge = ({ memberId }: { memberId: Guid }) => {
 const Refused = () => {
     const copy = strings.app.house.gate.signedOut;
     return (
-        <EmptyState icon='lock' tone='locked' size='lg' title={copy.title} description={copy.description} />
+        <EmptyState
+            icon='lock'
+            tone='locked'
+            size='lg'
+            headingLevel='h1'
+            title={copy.title}
+            description={copy.description}
+        />
     );
 };
+
+/**
+ * Where the skip link lands on every household screen.
+ *
+ * ⚠ **`id='content'` is a contract with the anchor in `.frontend/App.tsx`, and the string is
+ * written out here rather than imported.** The link used to point at `<main>`, which opens above
+ * this shell entirely — so activating it on `/house/today` put focus at a spot whose very next Tab
+ * was the first pill in the row directly above it. It skipped nothing, on every screen that had
+ * anything to skip.
+ *
+ * `AppShell` opens an identical region of its own, and the duplication is decision D13: the two
+ * shells stay independent, which is why `housePathTo` and `parentPathTo` are two functions rather
+ * than one. A shared wrapper would be the same coupling wearing a different hat. Exactly one shell
+ * is mounted at a time, and this component appears three times in one shell but never twice in one
+ * render, so the id is unique in the document — which matters, because `getElementById` answers with
+ * the first in document order and a nested pair would silently resolve to the outer one.
+ *
+ * `tabIndex={-1}` is load-bearing. A `<div>` is not focusable, and a fragment link to a
+ * non-focusable element moves only the sequential-focus starting point — invisible, inconsistent
+ * between browsers, and discarded the moment anything else takes focus.
+ *
+ * The classes reproduce the column the routes used to sit directly in: `RoutineTodayView` and its
+ * neighbours render a fragment, and their pieces were spaced by the `gap-5` on `PageShell`'s inner
+ * column.
+ */
+const Content = ({ children }: { children: ReactNode }) => (
+    <div id='content' tabIndex={-1} className='flex flex-col gap-5'>
+        {children}
+    </div>
+);
 
 /**
  * One routed screen, with its access gate in front of it.
@@ -185,7 +222,14 @@ export const HouseShell = () => {
     if (status === 'checking') {
         return (
             <PageShell variant={variant}>
-                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+                <Content>
+                    <EmptyState
+                        icon='clock'
+                        size='lg'
+                        headingLevel='h1'
+                        title={strings.common.checking}
+                    />
+                </Content>
             </PageShell>
         );
     }
@@ -193,7 +237,9 @@ export const HouseShell = () => {
     if (access !== 'allowed') {
         return (
             <PageShell variant={variant}>
-                <Refused />
+                <Content>
+                    <Refused />
+                </Content>
             </PageShell>
         );
     }
@@ -228,100 +274,102 @@ export const HouseShell = () => {
                 <DeviceSettingsButton />
             </div>
 
-            <Routes>
-                <Route
-                    index
-                    element={landing ? <Navigate to={landing} replace /> : <Refused />}
-                />
-                <Route
-                    path={housePaths.today}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <AgendaPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.calendar}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <CalendarWeekPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={`${housePaths.calendar}/:eventId`}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <EventDetailPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.upcoming}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <UpcomingPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.meals}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <MealWeekPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.usually}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <UsuallyPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.lists}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <ListsPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={`${housePaths.lists}/:listId`}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <ListDetailPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.routines}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <RoutineTodayPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={housePaths.inbox}
-                    element={
-                        <Screen member={member} requires='member'>
-                            <InboxPage />
-                        </Screen>
-                    }
-                />
+            <Content>
+                <Routes>
+                    <Route
+                        index
+                        element={landing ? <Navigate to={landing} replace /> : <Refused />}
+                    />
+                    <Route
+                        path={housePaths.today}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <AgendaPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.calendar}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <CalendarWeekPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={`${housePaths.calendar}/:eventId`}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <EventDetailPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.upcoming}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <UpcomingPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.meals}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <MealWeekPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.usually}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <UsuallyPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.lists}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <ListsPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={`${housePaths.lists}/:listId`}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <ListDetailPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.routines}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <RoutineTodayPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={housePaths.inbox}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <InboxPage />
+                            </Screen>
+                        }
+                    />
 
-                {/* A stale bookmark or a hand-typed path. Nobody in this house meets a 404. */}
-                <Route
-                    path='*'
-                    element={
-                        landing ? <Navigate to={housePathTo(landing)} replace /> : <Refused />
-                    }
-                />
-            </Routes>
+                    {/* A stale bookmark or a hand-typed path. Nobody in this house meets a 404. */}
+                    <Route
+                        path='*'
+                        element={
+                            landing ? <Navigate to={housePathTo(landing)} replace /> : <Refused />
+                        }
+                    />
+                </Routes>
+            </Content>
         </PageShell>
     );
 };

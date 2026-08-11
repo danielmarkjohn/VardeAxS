@@ -223,14 +223,17 @@ const ChoreCards = ({
                             className={cn('flex flex-col gap-4', chore.isRetired && 'opacity-55')}
                         >
                             <div className='flex flex-wrap items-center gap-3'>
-                                <h3
+                                {/* An `h2`, not an `h3`. The page's only other heading is the
+                                    `h1` the `PageHeader` draws, so an `h3` here skipped a level
+                                    for every screen reader on the catalogue. */}
+                                <h2
                                     className={cn(
                                         'text-home-title-s font-semibold text-home-text-primary',
                                         chore.isRetired && 'line-through decoration-2'
                                     )}
                                 >
                                     {chore.title}
-                                </h3>
+                                </h2>
                                 <KindChip kind={chore.kind} />
                                 {chore.isRetired && (
                                     <span className='rounded-home-pill bg-home-locked-soft px-3 py-1 text-home-caption font-bold text-home-locked-ink'>
