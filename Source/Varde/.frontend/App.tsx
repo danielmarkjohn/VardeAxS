@@ -1,9 +1,11 @@
 import { Arc } from '@cratis/arc.react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { EmptyState, PageShell } from 'Components';
+import { EmptyState, NoAnswerNotice, PageShell } from 'Components';
 import { HomeComponentsProvider, useAmbientState, useSurfaceMode } from 'DesignSystem';
 import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
+
+import { useHubReach } from '../useHubReach';
 
 import { AppShell } from '../AppShell';
 import { BoardPage } from '../Chores/Board/BoardPage';
@@ -116,6 +118,58 @@ const ChildSurface = ({ children }: { children: ReactNode }) => (
 );
 
 /**
+ * What the house says when it has stopped saying anything.
+ *
+ * ⚠ **This is the only thing in the application that can see the live connection die**, and the
+ * failure it covers is the quietest one there is. Every observable query rides a single shared SSE
+ * hub; when that hub drops, the screens drawn from it keep showing what they last heard, for ever,
+ * with nothing on them changed. Measured against a stopped server: the member picker showed the same
+ * three faces at t+10 s, t+45 s and t+120 s with the clock above them ticking correctly. Measured
+ * again with the hub blocked and the server *healthy* and a fourth member really added: still three
+ * faces, no spinner, no error, permanent. See [`hubReachState`](../hubReachState.ts).
+ *
+ * ── Why it lives here and not on a screen ────────────────────────────────────────────────────────
+ *
+ * One connection, one counter, one moment at which every live screen dies together — so this is one
+ * statement about the *house*, drawn in the same place whatever is underneath it, per the shape
+ * [D3](../../../Planning/Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) asks for: it
+ * says something about the building, never about a person. Inside `<main>` rather than above it so a
+ * screen reader listing landmarks finds it where the content is, and first so it is in the same
+ * place on the picker, the child's board and both shells.
+ *
+ * ── Why these words and not a whole screen ───────────────────────────────────────────────────────
+ *
+ * A notice, beside what is already drawn, because there **is** something already drawn and it is
+ * still the best the household has — yesterday's meal plan is worth more than an error page. The
+ * whole-page `NoAnswerScreen` is for the other failure, where nothing ever arrived, and the two must
+ * not wear the same words: `stale` adds *«Det som står på skjermen kan være gammelt.»*, which is the
+ * honest sentence for data that was true four minutes ago and is the one thing the cold-outage
+ * screens must never say. That variant has existed since the day the notice was written and has
+ * never rendered until now.
+ *
+ * The child's register, always, and for the reason `NoAnswerScreen` already gives: the shared line
+ * says *hjemmeserveren*, and the person most likely to be standing in front of the wall tablet is
+ * seven. A parent reading «Får ikke kontakt med huset» loses nothing.
+ */
+const HouseConnection = () => {
+    const { reach, tryAgain } = useHubReach();
+    const { surface } = useSurfaceMode();
+
+    if (reach !== 'unreachable') return undefined;
+
+    return (
+        <div className='px-4 pt-3'>
+            <NoAnswerNotice
+                stale
+                message={strings.common.noAnswer.child.line}
+                onTryAgain={tryAgain}
+                size={surface === 'kiosk' ? 'kiosk' : 'child'}
+            />
+        </div>
+    );
+};
+
+/**
  * What the app shows once it knows who is looking at it.
  *
  * Three states rather than two, and the third one is load-bearing: while `/api/identity/me` is in
@@ -146,6 +200,8 @@ const Shell = () => {
             </a>
 
             <main id='main' className='flex min-h-0 flex-1 flex-col'>
+                <HouseConnection />
+
                 {status === 'checking' ? (
                     <SkipTarget>
                         <PageShell variant={surface}>

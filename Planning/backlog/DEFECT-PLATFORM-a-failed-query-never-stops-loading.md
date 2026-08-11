@@ -512,12 +512,34 @@ all — and stop claiming an empty result. The words exist in both languages alr
 
 **The other two open items from the research are separate records and were not started here:**
 
-- **§10.3 — the observable screens die at ~15 minutes and look identical.** SSE, one shared hub, one
-  shared reconnect counter, 100 attempts with a 10 s ceiling, abandonment announced by a
-  `console.log`. `<Arc>` accepts an `observableQueryDiagnostics` prop carrying `isConnected` and
-  nothing in `Source/Varde` subscribes. **Untouched by both passes** — `useQueryReach` watches
-  one-shot queries, and an observable that has delivered once and gone stale is not "still
-  performing".
+- ✅ **§10.3 — the observable screens die at ~15 minutes and look identical. Filed and closed on
+  2026-08-11 as
+  [`DEFECT-PLATFORM-a-live-screen-dies-at-fifteen-minutes-and-looks-healthy.md`](DEFECT-PLATFORM-a-live-screen-dies-at-fifteen-minutes-and-looks-healthy.md)**,
+  a sibling rather than another pass here: this record's defect is a wait that never ends, so a
+  deadline on the wait is the instrument; that one is a wait that ended *correctly* followed by
+  silence, so there is nothing to time and the transport itself has to be read.
+
+  **Three claims in the paragraph below were checked by running them, and two were wrong.** The
+  original text is kept, because the decay is the lesson.
+
+  ⚠️ **`<Arc>` does not accept an `observableQueryDiagnostics` prop** — `ArcProps` has no such field;
+  `<Arc>` constructs the diagnostics itself and puts it on `ArcContext`. Minor.
+  ⚠️ **And that diagnostics object cannot see the hub in this application at all.** Its multiplexer
+  accessor closes over `@cratis/arc.react`'s module instance of `ObservableQueryMultiplexer.js` while
+  the generated proxies populate a different one, so every snapshot reports `connections: []` and
+  `isConnected: false` **on a perfectly healthy house**. Measured in the browser:
+  `arcMux=0` beside `myMux=[{"index":0,"isConnected":true,"queryCount":1}]`. An indicator built on
+  the instrument this record recommends would have said the house was unreachable, always — and its
+  healthy-house control **passes**, because a stuck `false` draws nothing when the notice is drawn on
+  `false` being wrong. The working reading is `getSharedMultiplexer()` imported directly.
+  ✅ **The ~15-minute figure is right and is now measured**: `Reconnect: abandoned after 100 attempts`
+  at **916.7 s**, against 914.5 s derived. The counter climbs monotonically, 1 → 100.
+
+  The original paragraph: *SSE, one shared hub, one shared reconnect counter, 100 attempts with a 10 s
+  ceiling, abandonment announced by a `console.log`. `<Arc>` accepts an `observableQueryDiagnostics`
+  prop carrying `isConnected` and nothing in `Source/Varde` subscribes.* **Untouched by both passes** —
+  `useQueryReach` watches one-shot queries, and an observable that has delivered once and gone stale is
+  not "still performing".
 
   ⚠️ The second pass adds one observation that sharpens it rather than solving it: three separate
   screens now carry a comment saying *"every observable query in this application currently resolves
@@ -539,7 +561,15 @@ all — and stop claiming an empty result. The words exist in both languages alr
   `Reconnect: attempt 1 in 1000ms for '…/.cratis/queries/sse'` — ⚠️ **the counter resets to 1 each
   cycle rather than climbing**, which is not the "100 attempts then abandon" the research describes.
   It may mean the retry never abandons at all, or that abandonment lives one layer up. Either way the
-  ~15-minute figure is now doubly unverified, and it was already unverified. It is a `console.log`
+  ~15-minute figure is now doubly unverified, and it was already unverified.
+
+  ⚠️ **That observation was real and its cause was not what it looked like — corrected 2026-08-11 by
+  staging it.** The block pattern was `*/.cratis/queries/sse/*`, **with the trailing slash**, which
+  matches `/subscribe` and `/unsubscribe` and **not the stream itself**. So the `EventSource` connected
+  normally, `onopen` fired, `_policy.reset()` ran (`ServerSentEventHubConnection.ts:200`), and only the
+  subscribe POST was blocked — which is exactly a counter that returns to 1 every cycle. Drop the
+  trailing slash and it climbs 1 → 100 and abandons at **916.7 s**, measured. **The instrument was one
+  character out**, and the reading it produced was the one that made a correct figure look doubtful. It is a `console.log`
   with no subscriber callback behind it, so **no deadline and no screen can see it** — `isPerforming`
   is long false by then. `<Arc>` accepts `observableQueryDiagnostics` carrying `isConnected` and
   nothing in `Source/Varde` subscribes; that remains the only instrument that would reach it.
