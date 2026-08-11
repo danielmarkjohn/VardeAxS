@@ -18,7 +18,8 @@ import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { ChoreKind } from '../ChoreKind';
-import { WeeklyCeilingNote } from '../Ceiling/WeeklyCeilingNote';
+import { WeeklyCeilingView } from '../Ceiling/WeeklyCeilingView';
+import type { CeilingNote } from '../Ceiling/weeklyCeilingState';
 import type { ChoreDefinition } from './Catalog';
 import { countChores, isUnassigned, orderedChores } from './choresPageState';
 
@@ -36,6 +37,16 @@ export interface ChoresViewProps {
      * kept by software, against a job nobody set them.
      */
     describedChoreIds: ReadonlySet<string>;
+    /**
+     * What the published board can pay in a week, already decided.
+     *
+     * ⚠ Arrives as a prop rather than being read by the note itself, and it has to stay that way.
+     * The figure has to follow the catalogue — a note that lags the row a parent just edited is a
+     * ceiling describing the board as it was — and the catalogue's push lives one level up, in
+     * `ChoresPage`. Reading the query down here again would also put two consumers of one generated
+     * query class on one page, and one of them would silently hold the default.
+     */
+    ceiling: CeilingNote;
     /** Opens the description form for a chore. */
     onDescribe: (choreId: string) => void;
     /**
@@ -46,7 +57,7 @@ export interface ChoresViewProps {
      * completion history.
      */
     onAmend: (choreId: string) => void;
-    /** Which surface this is being drawn on. `kiosk` gets cards instead of the table. */
+    /** Which surface this is being drawn on. Only `desktop` gets the table; see {@link ChoreCards}. */
     surface: SurfaceMode;
     /** The query has not answered yet. */
     isLoading: boolean;
@@ -205,7 +216,21 @@ const AmendButton = ({ choreId, title, size, onAmend }: AmendButtonProps) => (
 );
 
 /**
- * The catalogue as one card per chore — the wall tablet's shape.
+ * The catalogue as one card per chore — the shape for every surface that is not a desktop.
+ *
+ * ⚠ **This said "the wall tablet's shape", and the condition selecting it said `surface === 'kiosk'`,
+ * and between them they left the phone drawing the desktop table.** `getStoredSurfaceMode()` defaults
+ * to `'phone'`, so that was not an exotic case — it is what an unconfigured device gets. Measured at
+ * 390 px, in Norwegian: the **Endre** control of the first row sat at **x ≈ 865 inside a 356 px
+ * scroller** holding 1240 px of table, and swiping fully right revealed nine identical
+ * `Endre / Beskriv / Legg bort` groups with no chore names beside them, because the title column had
+ * scrolled away. The page itself did not overflow (`body.scrollWidth` 390), so the failure was
+ * contained and unusable rather than visibly broken.
+ *
+ * The reasoning below was always an argument about **narrowness**, and the phone is narrower than
+ * the kiosk by a factor of three; it simply named the one surface it had been measured on, and the
+ * condition was written to match the name rather than the argument. So the test is now "is this a
+ * desktop" — the table is the desktop's shape and nothing else's.
  *
  * ── Why the table is not simply narrower here ────────────────────────────────────────────────────
  *
@@ -244,7 +269,9 @@ const AmendButton = ({ choreId, title, size, onAmend }: AmendButtonProps) => (
  * The desktop keeps the table, unchanged. The condition for deleting this component is now a
  * number rather than a hope: the table has to fit 1178 px at the kiosk root, which means losing
  * 85 px of column — retiring a column, or narrowing the cells, not widening the shell, because the
- * shell has already given everything it has.
+ * shell has already given everything it has. ⚠ That condition would retire the *kiosk's* use of
+ * these cards and not the phone's: 1240 px of table has never had anywhere to go in 356 px, and no
+ * column diet closes that gap.
  */
 const ChoreCards = ({
     rows,
@@ -372,6 +399,7 @@ export const ChoresView = ({
     chores,
     membersById,
     describedChoreIds,
+    ceiling,
     onDescribe,
     onAmend,
     surface,
@@ -386,7 +414,9 @@ export const ChoresView = ({
     const c = strings.parent.chores;
     const counts = countChores(chores);
     const rows = orderedChores(chores, showRetired);
-    const kiosk = surface === 'kiosk';
+    // The table is the desktop's shape and nothing else's — see `ChoreCards` for the measurements
+    // behind that, on both of the surfaces this now covers.
+    const table = surface === 'desktop';
 
     return (
         <div className='flex flex-col gap-5'>
@@ -421,8 +451,11 @@ export const ChoresView = ({
             </Toolbar>
 
             {/* What this board commits the household to, said where the committing happens. Owned
-                by `Chores/Ceiling` and self-contained — one import, one line. */}
-            <WeeklyCeilingNote />
+                by `Chores/Ceiling`; the figure is read and decided in `ChoresPage` so that it
+                follows the catalogue rather than lagging it. Nothing is drawn until the first
+                answer lands — a ceiling flicking from 0 to 240 is the one thing this note may never
+                do, because the wrong number is the reassuring one. */}
+            {!ceiling.isWaiting && <WeeklyCeilingView note={ceiling} />}
 
             {problems.length > 0 && (
                 <div role='alert' className='flex flex-col gap-1'>
@@ -451,7 +484,7 @@ export const ChoresView = ({
                 />
             )}
 
-            {rows.length > 0 && kiosk && (
+            {rows.length > 0 && !table && (
                 <ChoreCards
                     rows={rows}
                     membersById={membersById}
@@ -463,7 +496,7 @@ export const ChoresView = ({
                 />
             )}
 
-            {rows.length > 0 && !kiosk && (
+            {rows.length > 0 && table && (
                 <Card padding='none' className='overflow-hidden'>
                     <div className='overflow-x-auto'>
                         <table className='w-full border-collapse'>

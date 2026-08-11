@@ -1,5 +1,5 @@
 import { useDialog } from '@cratis/arc.react/dialogs';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
@@ -12,6 +12,8 @@ import {
     type AmendChoreDialogProps,
 } from '../Amend/AmendChoreDialog';
 import { canBeAmended } from '../Amend/amendChoreState';
+import { AsPublished } from '../Ceiling/Ceiling';
+import { readCeiling } from '../Ceiling/weeklyCeilingState';
 import { AllDescriptions } from '../Describe/Describe';
 import {
     DescribeChoreDialog,
@@ -54,6 +56,27 @@ export const ChoresPage = () => {
      * stream rather than off a refetch this component has to remember to trigger.
      */
     const [descriptionsResult] = AllDescriptions.use();
+    /*
+     * ⚠ The weekly ceiling is read **here**, and not inside the note that draws it, for two separate
+     * reasons that happen to have the same answer.
+     *
+     * The first is the trigger. `AllChores` is observable and pushes; `AsPublished` is a one-shot
+     * composed read, so left alone the two disagree at exactly the moment the figure exists for.
+     * Measured on `/parent/chores` before this line: raising a chore from 10 kr to 17 kr repainted
+     * its row off the change stream in **504 ms** while the note went on saying **160 kr** for the
+     * fifteen seconds it was watched — the true figure was **209 kr**, and only a reload produced
+     * it. A parent adjusts a price, watches the row change, and reads a ceiling describing the
+     * board as it was. That is worse than showing no ceiling at all: the number's whole purpose is
+     * to bound what the household has committed to *while the committing is happening*, and a stale
+     * one is trusted precisely because it looks live.
+     *
+     * The second is that only one component on a page may call a given generated query class — the
+     * other silently receives the default value, which for this query is `{}` and renders as
+     * nothing. The note used to call it itself and was documented as safe to mount exactly once;
+     * making it follow the board needs the catalogue's data, which lives here, so the query comes up
+     * to meet it and the answer goes down as a prop.
+     */
+    const [ceilingResult, rereadCeiling] = AsPublished.use();
     const [retire] = Retire.use();
 
     const [showRetired, setShowRetired] = useState(true);
@@ -74,6 +97,35 @@ export const ChoresPage = () => {
         object,
         AmendChoreDialogProps
     >(AmendChoreDialog);
+
+    /*
+     * The board's push drives the re-read. Define, Amend and Retire all land in `AllChores`, so
+     * every way a parent can move the ceiling from this screen arrives here as a new array.
+     *
+     * ⚠ Keyed on the catalogue's data wholesale, deliberately, and **not** on a digest of the terms
+     * the arithmetic actually consumes. A digest would re-read less often and would be a second
+     * list obliged to agree with `Reckoning.From` forever; the day somebody added a field to the
+     * server's sum and not to the digest, the symptom would be this exact defect again, silently,
+     * and no gate in this repository can see it. Re-reading after a rename costs one small query
+     * and cannot be wrong.
+     *
+     * `rereadCeiling` is deliberately not a dependency: the hook hands back a fresh closure on
+     * every render, so depending on it would re-read on every render.
+     */
+    useEffect(() => {
+        void rereadCeiling();
+    }, [choresResult.data]);
+
+    /*
+     * Decided here rather than in the view, so every rule about what the figure *means* — whether
+     * there is anything worth saying, whether the second figure adds anything, what a figure that
+     * has not arrived yet counts as — stays in the pure module that is specced without a DOM.
+     */
+    const ceiling = readCeiling({
+        ceiling: ceilingResult.data,
+        isPerforming: ceilingResult.isPerforming,
+        isSuccess: ceilingResult.isSuccess,
+    });
 
     const members = membersResult.data;
 
@@ -188,6 +240,7 @@ export const ChoresPage = () => {
                 chores={choresResult.data}
                 membersById={membersById}
                 describedChoreIds={describedChoreIds}
+                ceiling={ceiling}
                 onDescribe={onDescribe}
                 onAmend={onAmend}
                 surface={surface}
