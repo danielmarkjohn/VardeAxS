@@ -83,8 +83,8 @@
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs — og MemberPreferencesForMemberValidator, som verner lesingen av de samme innstillingene med samme regel. Sier hvem innstillingene hører til, ikke hva leseren ikke får lov til.</comment>
   </data>
   <data name="Preferences_CelebrationMustBeChosen" xml:space="preserve">
-    <value>En feiring er full, rolig eller stille</value>
-    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+    <value>En feiring er alt, roligere eller stille</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Det sto «full, rolig eller stille», oversatt rett fra enum-navnene i den engelske linja. «Full» betyr beruset på norsk, så setningen leste som en påstand om den som feiret. De tre ordene her er nå de samme som står på selve bryteren — `household.preferences.sensory.celebration` sier «Alt», «Roligere» og «Stille» — så avvisningen navngir valgene leseren nettopp så.</comment>
   </data>
   <data name="Preferences_MotionMustBeChosen" xml:space="preserve">
     <value>Bevegelse følger systemet eller er dempet</value>
@@ -95,12 +95,12 @@
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
   </data>
   <data name="Preferences_TimeDisplayMustBeChosen" xml:space="preserve">
-    <value>Tid vises som holdepunkt, holdepunkt med klokkeslett, eller klokkeslett</value>
+    <value>Tid vises som holdepunkt, holdepunkt med klokkeslett eller klokkeslett</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
   </data>
   <data name="Preferences_StepsMustBeChosen" xml:space="preserve">
-    <value>Trinn vises alltid, ved trykk, eller aldri</value>
-    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+    <value>Steg vises alltid, ved trykk eller aldri</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. «Steg» og ikke «Trinn»: hele resten av huset sier «steg» om det samme — `Describe_TooManySteps`, `AddStep_TooManySteps`, `routines.plan.steps` og `chores.boardSettings.steps` — og to ord om én ting er to ting for den som leser.</comment>
   </data>
   <data name="Preferences_BoardOrderMustBeChosen" xml:space="preserve">
     <value>Tavla følger husets rekkefølge eller sin egen</value>
