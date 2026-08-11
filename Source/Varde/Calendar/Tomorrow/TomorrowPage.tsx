@@ -4,7 +4,7 @@ import { EmptyState, NoAnswerScreen } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
-import { Everyone } from '../../Progression/Profile/Profile';
+import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useQueryReach } from '../../useQueryReach';
 import { ForHousehold } from './Tomorrow';
 import { TomorrowView } from './TomorrowView';
@@ -32,27 +32,33 @@ import { buildTomorrow, hasAnswered } from './tomorrowState';
  * **It offers no action.** Nothing here is tappable except the chrome above it. A bedtime screen
  * that can change the day is a bedtime screen somebody stays on.
  *
- * The member list comes from `Progression`'s `Everyone`, which is what `AgendaPage` and the week
- * both use — a plain snapshot carrying the same `name` and `avatar`. Nothing depends on it: an empty
- * list degrades to no avatar at all, never to the wrong one, so it is deliberately **not** part of
- * the wait below.
+ * The member list comes from `Household`'s `AllMembers`, which is what `AgendaPage` and the week both
+ * use — an id, a name, an avatar and a role, and nothing else. Nothing depends on it: an empty list
+ * degrades to no avatar at all, never to the wrong one, so it is deliberately **not** part of the
+ * wait below.
+ *
+ * ⚠ This read `Progression`'s `Everyone` until 2026-08-11. It was the one of the five that never
+ * carried the retracted "observable queries settle empty" claim itself — it simply followed the
+ * screens that did, which is how a wrong reason outlives every copy of the sentence stating it. See
+ * `AgendaPage`: `Everyone` ships every member's level, streak, earnings and outstanding balance, and
+ * this screen draws a face.
  */
 export const TomorrowPage = () => {
     const { surface } = useSurfaceMode();
 
     const [tomorrow, refresh] = ForHousehold.use();
-    const [profiles] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
 
     const day = useMemo(() => buildTomorrow(tomorrow.data), [tomorrow.data]);
 
     const members = useMemo(
         () =>
-            (profiles.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
-                avatar: profile.avatar,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
+                avatar: member.avatar,
             })),
-        [profiles.data]
+        [householdMembers.data]
     );
 
     /*

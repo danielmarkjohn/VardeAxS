@@ -6,7 +6,7 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { eventDetailPathTo } from '../../houseShellState';
-import { Everyone } from '../../Progression/Profile/Profile';
+import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { UpcomingPanel } from './UpcomingPanel';
 
 /**
@@ -34,27 +34,30 @@ const upcomingDays = 14;
  * still takes a `memberId` for the phone layout `CALENDAR.md` §3 anticipates; nothing here passes
  * one.
  *
- * The member list comes from `Progression`'s `Everyone` rather than `Household`'s `AllMembers`; an
- * empty list here degrades to no avatar rather than to the wrong one.
+ * The member list comes from `Household`'s `AllMembers`; an empty list here degrades to no avatar
+ * rather than to the wrong one.
  *
- * ⚠ The reason this used to give — *"every observable query currently resolves empty"* — has not been
- * true since 2026-08-10 and was already false when it was written. See `AgendaPage` for the
- * measurement and for why the wrong reason travelled further than the right one.
+ * ⚠ The reason this used to give for reading `Progression`'s `Everyone` instead — *"every observable
+ * query currently resolves empty"* — has not been true since 2026-08-10 and was already false when it
+ * was written. A first pass retracted the sentence and left the query standing; this one moved it,
+ * because `Everyone` carries every member's level, streak, earnings and outstanding balance and this
+ * screen draws a face. See `AgendaPage` for the measurement, and for why the wrong reason travelled
+ * further than the right one.
  */
 export const UpcomingPage = () => {
     const { surface } = useSurfaceMode();
     const navigate = useNavigate();
 
-    const [profiles] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
 
     const members = useMemo(
         () =>
-            (profiles.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
-                avatar: profile.avatar,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
+                avatar: member.avatar,
             })),
-        [profiles.data]
+        [householdMembers.data]
     );
 
     return (

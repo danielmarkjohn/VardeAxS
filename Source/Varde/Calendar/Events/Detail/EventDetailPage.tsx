@@ -8,7 +8,7 @@ import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { houseReturnFrom, readHouseOrigin } from '../../../houseShellState';
-import { Everyone } from '../../../Progression/Profile/Profile';
+import { AllMembers } from '../../../Household/Members/Listing/Listing';
 import { useQueryReach } from '../../../useQueryReach';
 import { Cancel } from '../Cancel/Cancel';
 import { RecurEventSheet } from '../Recur/RecurEventSheet';
@@ -38,6 +38,11 @@ import { buildEventDetail, buildMoves } from './eventDetailState';
  * was already false when it was written. See `AgendaPage` for the measurement. Asking one entry of a
  * one-entry query remains the right call; the justification was borrowed from a defect that had
  * already been closed.
+ *
+ * The member list is a separate question and it moved: it comes from `Household`'s `AllMembers`,
+ * which carries an id, a name, an avatar and a role. `Progression`'s `Everyone` — read here until
+ * 2026-08-11 on the strength of the same retracted sentence — also carries every member's level,
+ * streak, earnings and outstanding balance, none of which this screen draws.
  *
  * The cancel command is offered to everybody and refused by the server where it should be — a child
  * may call off her own entries and not her sister's, and that rule reads `IMemberSession` on the
@@ -73,7 +78,7 @@ export const EventDetailPage = () => {
 
     const [detail, refreshDetail] = EventById.when(isReadable).use({ calendarEvent });
     const [log] = ChangesTo.when(isReadable).use({ calendarEvent });
-    const [profiles] = Everyone.use();
+    const [householdMembers] = AllMembers.use();
     const [cancel] = Cancel.use();
 
     const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -90,12 +95,12 @@ export const EventDetailPage = () => {
 
     const members = useMemo(
         () =>
-            (profiles.data ?? []).map(profile => ({
-                memberId: profile.memberId,
-                name: profile.name,
-                avatar: profile.avatar,
+            (householdMembers.data ?? []).map(member => ({
+                memberId: member.id,
+                name: member.name,
+                avatar: member.avatar,
             })),
-        [profiles.data]
+        [householdMembers.data]
     );
 
     const callOff = async () => {
