@@ -163,12 +163,21 @@ const DescribeButton = ({ choreId, title, described, size, onDescribe }: Describ
  *
  * ── Why the table is not simply narrower here ────────────────────────────────────────────────────
  *
- * The table is the right thing on a desktop and it is measurably wrong on the kiosk. Both parent
- * screens are drawn by `AppShell` into `PageShell variant='phone'`, whose content column is capped
- * at 38 rem; at the kiosk root font size that is 760 px, while every cell is set 25 % larger than
- * on a desktop. Measured at 1280x800: the table's intrinsic width is 1114 px in a 758 px box, so
- * 356 px sat outside it — *Dager* cut in half, *Hvem* and the whole actions column gone. The retire
- * control was not merely hard to reach, it was off the screen.
+ * The table is the right thing on a desktop and it is measurably wrong on the kiosk, because every
+ * cell is set 25 % larger there than on a desktop and the columns cannot answer for it.
+ *
+ * ⚠ **The original reason given here has expired, and the conclusion survived it.** This said the
+ * parent screens were drawn into `PageShell variant='phone'`, whose column is 38 rem — 760 px at the
+ * kiosk root — and that the table's intrinsic 1114 px left 356 px outside the box. That column is
+ * gone: `parentShellVariantFor` maps the kiosk surface to `'wall'` and `PageShell` gives `'wall'`
+ * 100 %, so the box is 1178 px at 1280x800.
+ *
+ * It is still not enough, and the table has grown in the meantime. **Measured by rendering the table
+ * on the kiosk surface and reading the wrapper: 1263 px of table in a 1178 px box, 85 px behind a
+ * sideways scroll** — the rightmost column, which is the one carrying the controls. Half the reason
+ * is that the description column arrived after the first measurement. So the release condition this
+ * comment used to name is met and the answer is unchanged; the arithmetic is written out above so
+ * the next reader can re-run it rather than re-derive it.
  *
  * Three ways out were considered.
  *
@@ -186,8 +195,10 @@ const DescribeButton = ({ choreId, title, described, size, onDescribe }: Describ
  * adult can hit. It costs vertical scrolling, which this surface already does and which is the one
  * direction a person does scroll.
  *
- * The desktop keeps the table, unchanged. If `PageShell` ever grows a content width for the kiosk
- * surface, the table becomes viable here again and this component can go.
+ * The desktop keeps the table, unchanged. The condition for deleting this component is now a
+ * number rather than a hope: the table has to fit 1178 px at the kiosk root, which means losing
+ * 85 px of column — retiring a column, or narrowing the cells, not widening the shell, because the
+ * shell has already given everything it has.
  */
 const ChoreCards = ({
     rows,

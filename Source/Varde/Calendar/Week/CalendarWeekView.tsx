@@ -230,20 +230,23 @@ const WeekStrip = ({
  * **Phone and desktop stack the week**: seven full-width day cards, scrolled. Both read well and
  * neither is touched by anything below.
  *
- * **The kiosk gets a strip of seven tiles and one day open underneath.** It is tempting to
- * "simplify" this back to `grid-cols-7`, so here is what happens when you do. `data-surface='kiosk'`
- * puts the root font at 20px, and `HouseShell` gives every `/house/*` screen the **phone**
- * `PageShell`, whose column is `38rem` — 760 CSS px at that root. Seven columns of that is ~100px
- * each while every word in them got a quarter bigger, which is how the headings came to read
- * "Mon 10 Augus" stacked on top of "Tue 11 Augus". ⚠ It is not a narrow-viewport problem and a
- * breakpoint will not fix it: measured identically broken at 1920×1080, because the cap is in rem
- * and the rem is what grew.
+ * **The kiosk gets a strip of seven tiles and one day open underneath.**
  *
- * Stacking the week the way the phone does was the other candidate and it loses on this surface: at
- * 20px a day card is ~240px tall, so seven of them is roughly twice the height of the tablet and the
- * household would have to scroll a wall-mounted screen to reach Thursday. The strip keeps every day
- * one tap away and nothing below the fold. Horizontal scrolling was rejected outright — a scrollbar
- * is undiscoverable to somebody walking past a kitchen board.
+ * ⚠ **The width argument that used to stand here has expired; the conclusion has not.** It said
+ * `HouseShell` gave every `/house/*` screen the phone `PageShell` and its 38 rem — 760 CSS px at the
+ * 20px kiosk root — so seven columns came to ~100px each and the headings read "Mon 10 Augus"
+ * stacked on "Tue 11 Augus". `houseShellVariantFor` maps the kiosk surface to `'wall'` now and
+ * `PageShell` gives `'wall'` 100 %, so the column is 1178 px at 1280x800 and a seventh of it is
+ * 155 px. Sibling evidence rather than a guess: the same seven columns were rendered on the kiosk
+ * surface in `MealWeekView`, whose tiles are the same width, and dish names and tag chips spilled
+ * out of their tiles into the next column. 155 px is more than 100 px and still not a column.
+ *
+ * What actually decides it here is the other candidate. Stacking the week the way the phone does
+ * loses on this surface, and that was re-measured rather than re-asserted: forcing the stack on the
+ * kiosk gives a page **2374 px tall against an 800 px viewport**, so the household would scroll a
+ * wall-mounted screen past two full screens to reach Thursday. The strip keeps every day one tap
+ * away and nothing below the fold. Horizontal scrolling was rejected outright — a scrollbar is
+ * undiscoverable to somebody walking past a kitchen board.
  */
 export const CalendarWeekView = ({
     days,
