@@ -151,10 +151,16 @@ in the worktree's own copy also works — it wins the tie instead of cancelling 
 files, because the removal runs at `CoreCompile` and `-getItem` is evaluation-only. It detects the
 *problem*; only a mutation confirms the *fix*.
 
-✅ **The collision announces itself, and this is the cheapest detector there is.** It emits its own
-named diagnostic — `warning MultipleGlobalAnalyzerKeys: … It has been unset`, naming **both** files.
-Look for that string before reaching for any of the machinery below: it is a positive signal in a
-situation whose defining danger is that every other signal reads as clean.
+✅ **The collision sometimes announces itself, and when it does it is the cheapest detector there is.**
+It can emit its own named diagnostic — `warning MultipleGlobalAnalyzerKeys: … It has been unset`,
+naming **both** files. One agent measured **300** of them; look for that string first.
+
+⚠️ **But its absence proves nothing, and this correction is a day old.** Two agents hit a live
+collision on the same commit and **only one saw the diagnostic** — the other measured 16,447
+suppressed warnings with no `MultipleGlobalAnalyzerKeys` line anywhere in the log, and said the
+warning *count* was the only thing that gave it away. So a clean grep for it is not a clean tree.
+This is the rule about proving a pattern before believing an empty result, applied to the detector
+that rule recommends: **use it as a positive signal only, never as an all-clear.**
 
 **Probe by planting `static readonly int _probe = 1;` in any type and rebuilding.** Measured here,
 that yields **seven** diagnostics together — `CS0414`, `RCS1187`, `RCS1213`, `SA1201`, `CA1802`,
