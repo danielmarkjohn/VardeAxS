@@ -16,13 +16,13 @@ describe('when offering the owner picker and nobody has taken the job on', () =>
 
     it('should offer everybody in the household after it', () => {
         expect(options.slice(1)).toEqual([
-            { value: 'member-1', label: 'Sindre' },
             { value: 'member-2', label: 'Emily' },
+            { value: 'member-1', label: 'Sindre' },
         ]);
     });
 
-    it('should keep the order the server sent the members in', () => {
-        expect(options.map(option => option.label)).toEqual(['Ingen ennå', 'Sindre', 'Emily']);
+    it('should fall back to name when no member carries a role', () => {
+        expect(options.map(option => option.label)).toEqual(['Ingen ennå', 'Emily', 'Sindre']);
     });
 
     it('should still offer nobody when the member list has not arrived', () => {

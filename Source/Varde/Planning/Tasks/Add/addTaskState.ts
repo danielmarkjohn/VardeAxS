@@ -142,6 +142,15 @@ export interface MemberLike {
     readonly memberId: { toString(): string };
     /** What the member is shown as. */
     readonly name: string;
+    /**
+     * What the member is allowed to do, as `MemberRole`'s numeric value — ascending is
+     * `Child`, `Parent`, `Administrator`.
+     *
+     * Structural and optional on purpose. This interface exists so the task sheets do not
+     * couple to any one query's shape, and a member without a role still sorts — after the
+     * ones that have one, rather than throwing.
+     */
+    readonly role?: number;
 }
 
 /** One choice in an owner picker. */
@@ -160,18 +169,40 @@ export interface OwnerOption {
  * a household has to do is not assigned to anybody when it is first noticed, and the picker should
  * not imply otherwise by making the unowned case the awkward one at the bottom.
  *
- * The members arrive in the order the server sent them and stay in it.
+ * **The members are ordered by role and then by name, and the order is decided here rather
+ * than taken from the server.** Ascending role puts the child first, which is what the
+ * picker is most often used for: the commonest thing a household does with this control is
+ * hand a task to the youngest person in it.
+ *
+ * ⚠️ This used to read *"the members arrive in the order the server sent them and stay in
+ * it"*, and that was load-bearing without saying so. These sheets were fed by
+ * `Progression/Profile.Everyone`, which sorts by role then name **deliberately** — see the
+ * deliberate-absences section of `domain.md`, where that ordering is recorded as a decision
+ * rather than an accident. When the sheets were moved onto `Household/Members/Listing.AllMembers`
+ * to stop shipping every member's earnings into a child's browser, the ordering came with the
+ * old query and nobody noticed: measured live, the child moved from **first to last**.
+ *
+ * The lesson is worth more than the sort. **A behaviour that lives in whichever query happens
+ * to feed a component is not a decision, it is a side effect** — and it survives exactly until
+ * someone changes the query for an unrelated and correct reason. Ordering a picker is a
+ * property of the picker, so it is stated here where the picker is.
  *
  * @param members The household's members.
  * @param nobodyLabel What the unowned choice reads as, from `strings`.
- * @returns The choices, nobody first.
+ * @returns The choices, nobody first, then by role and name.
  */
 export const ownerOptions = (
     members: readonly MemberLike[] = [],
     nobodyLabel: string
 ): readonly OwnerOption[] => [
     { value: '', label: nobodyLabel },
-    ...members.map(member => ({ value: member.memberId.toString(), label: member.name })),
+    ...[...members]
+        .sort(
+            (left, right) =>
+                (left.role ?? Number.MAX_SAFE_INTEGER) - (right.role ?? Number.MAX_SAFE_INTEGER) ||
+                left.name.localeCompare(right.name)
+        )
+        .map(member => ({ value: member.memberId.toString(), label: member.name })),
 ];
 
 /**
