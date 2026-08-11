@@ -4,6 +4,7 @@ import type { Guid } from '@cratis/fundamentals';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
+import { BoardShapingSection } from './BoardShapingSection';
 import { MemberPreferencesView } from './MemberPreferencesView';
 import { ForMember } from './Preferences';
 import { Set as SetPreferences } from './Set/Set';
@@ -12,6 +13,7 @@ import {
     hasResolved,
     withGameSetting,
     type GameSetting,
+    type PreferencesLike,
 } from './memberPreferencesState';
 
 /** Props for {@link MemberPreferencesCard}. */
@@ -58,17 +60,17 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
 
     const current = preferences.data;
 
-    const choose = useCallback(
-        async (setting: GameSetting, on: boolean) => {
-            // The switches are disabled until the query has answered, so this cannot normally fire
-            // early — but the guard stays, because the failure it prevents is a whole record posted
-            // with every field undefined.
-            if (!hasResolved(current)) return;
-
+    /**
+     * Posts a whole record.
+     *
+     * Shared by every control on this screen rather than one per panel, so there is exactly one
+     * place that knows the twelve assignments below have to be twelve. The panels differ in which
+     * dimension they move; none of them differs in what a save is.
+     */
+    const save = useCallback(
+        async (wanted: PreferencesLike) => {
             setIsSaving(true);
             setProblems([]);
-
-            const wanted = withGameSetting(current, setting, on);
 
             // ⚠ All twelve dimensions, every time. `Set` replaces the whole record rather than
             // applying a delta, so the nine this screen does not offer have to be sent back exactly
@@ -103,16 +105,42 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
 
             await refreshRef.current();
         },
-        [current, memberId, setPreferences]
+        [memberId, setPreferences]
+    );
+
+    const choose = useCallback(
+        async (setting: GameSetting, on: boolean) => {
+            // The switches are disabled until the query has answered, so this cannot normally fire
+            // early — but the guard stays, because the failure it prevents is a whole record posted
+            // with every field undefined.
+            if (!hasResolved(current)) return;
+
+            await save(withGameSetting(current, setting, on));
+        },
+        [current, save]
     );
 
     return (
-        <MemberPreferencesView
-            rows={gameSettingRows(current)}
-            isLoading={preferences.isPerforming}
-            isSaving={isSaving}
-            problems={problems}
-            onChoose={(setting, on) => void choose(setting, on)}
-        />
+        <>
+            <MemberPreferencesView
+                rows={gameSettingRows(current)}
+                isLoading={preferences.isPerforming}
+                isSaving={isSaving}
+                problems={problems}
+                onChoose={(setting, on) => void choose(setting, on)}
+            />
+
+            {/* The second panel, mounted here rather than inside `MemberPreferencesView` because
+                this is where the record and the save already are. Drawing it from the view would
+                mean threading both of them through a component whose whole job is that it decides
+                nothing. Its own controls carry the `hasResolved` guard, so it cannot post an
+                unanswered record either. */}
+            <BoardShapingSection
+                preferences={current}
+                isSaving={isSaving}
+                problems={problems}
+                onChange={wanted => void save(wanted)}
+            />
+        </>
     );
 };
