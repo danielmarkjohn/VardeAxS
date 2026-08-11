@@ -66,11 +66,14 @@ cookie on the kitchen tablet must not override what the app is showing.
 ## Frontend — `Source/Varde/Locales/`
 
 `en/` and `no/`, **one file per module**, mirroring the backend layout so a string is looked for where
-its feature lives. `ls Source/Varde/Locales/en/` is the roster — it is thirteen modules today, and
-this line enumerated seven of them (`app`, `common`, `household`, `identity`, `chores`, `rewards`,
-`progression`) long after `calendar`, `kitchen`, `notifications`, `parent`, `planning` and `routines`
-had joined them. A parenthetical list of files is a claim that expires the next time a module lands;
-the directory is the answer.
+its feature lives. ⚠️ **`ls Source/Varde/Locales/en/` is the roster; do not trust a number written
+here.** This sentence said *thirteen* and there are **fourteen** — `upkeep` landed the same day, so
+the line expired within hours of the paragraph that exists to warn that counts expire.
+
+And before that it enumerated seven of them (`app`, `common`, `household`, `identity`, `chores`,
+`rewards`, `progression`) long after `calendar`, `kitchen`, `notifications`, `parent`, `planning` and
+`routines` had joined them. **A parenthetical list of files is a claim that expires the next time a
+module lands, and so is a count — the directory is the answer.**
 
 ```tsx
 import strings from 'Strings';
