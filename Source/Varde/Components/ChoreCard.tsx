@@ -1,6 +1,7 @@
-import strings, { format } from 'Strings';
+import strings from 'Strings';
 
 import { Avatar } from './Avatar';
+import { choreFirstMoveCue, choreUtterance } from './choreUtterance';
 import { cn } from './cn';
 import { CoinAmount } from './CoinAmount';
 import { Icon, type IconName } from './Icon';
@@ -209,9 +210,7 @@ export const ChoreCard = ({
      * through.
      */
     const cue =
-        firstMove && status !== 'done' && status !== 'locked'
-            ? format(strings.chores.card.firstMove, { move: firstMove })
-            : undefined;
+        status !== 'done' && status !== 'locked' ? choreFirstMoveCue(firstMove) : undefined;
 
     const body = (
         <>
@@ -374,22 +373,14 @@ export const ChoreCard = ({
             type='button'
             onClick={onComplete}
             disabled={busy}
-            aria-label={
-                // A Plikt announces no money either. The spoken name is the only channel a blind
-                // child has, so it must not describe a reward the screen deliberately withholds.
-                //
-                // The first move is appended rather than templated into either sentence, because it
-                // is already a complete phrase with its own framing word and it is optional on both
-                // branches — four locale keys for one suffix would be four sentences to keep in step.
-                [
-                    reward === undefined
-                        ? format(strings.chores.card.completeActionWithoutReward, { title, experience })
-                        : format(strings.chores.card.completeAction, { title, experience, reward }),
-                    cue,
-                ]
-                    .filter(Boolean)
-                    .join(' ')
-            }
+            // Composed in `choreUtterance` and nowhere else, because the board's read-aloud control
+            // speaks the very same sentence. Two compositions of one sentence is how the spoken card
+            // and the announced card come to disagree; see that module, and D19.
+            //
+            // Safe to call unconditionally here: this branch is `actionable`, which already excludes
+            // `done` and `locked`, so `choreUtteranceApplies` holds and the cue above is exactly the
+            // one the sentence appends.
+            aria-label={choreUtterance({ title, experience, reward, firstMove })}
             className={cn(
                 shared,
                 transitionBase,

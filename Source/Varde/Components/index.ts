@@ -8,6 +8,7 @@
  */
 
 /* ── Utilities ── */
+export * from './choreUtterance';
 export * from './cn';
 export * from './formDrafts';
 export * from './homeTwMergeTokens';
