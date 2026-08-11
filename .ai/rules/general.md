@@ -196,7 +196,11 @@ then read *"`SA1202` is not among them — the rule that fires is `SA1201`"*, st
 correction. A later agent planted the probe in a `Notifications` type and measured **six**
 diagnostics, **including `SA1202` and not `SA1201`.** Both readings are correct; the pair are the
 member-ordering rules and **which one fires depends on where you plant the field**, not on whether
-enforcement is on. So the file has now been specifically wrong about this list twice, in opposite
+enforcement is on. ⚠️ **A third agent then measured six with *neither* of them firing** — `CS0414`,
+`CA1802`, `CA1823`, `IDE0051`, `RCS1187`, `RCS1213` — on a tree where enforcement was demonstrably in
+force and the build was genuinely 0/0. So the ordering pair is not merely interchangeable; **it can
+be absent altogether**, and an agent waiting for either one would have concluded the configuration
+was cancelled on a perfectly healthy tree. So the file has now been specifically wrong about this list twice, in opposite
 directions, while its own meta-lesson was right both times. **Do not name an expected rule at all —
 count the diagnostics.** A correction that replaces one wrong checklist with another wrong checklist
 teaches the next agent to check the list.
