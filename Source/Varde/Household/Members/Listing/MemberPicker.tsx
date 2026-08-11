@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { ArcContext } from '@cratis/arc.react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 
 import {
     Avatar,
     cn,
     DeviceSettingsButton,
     EmptyState,
+    NoAnswerScreen,
     PageShell,
     PinKeypad,
     pressable,
@@ -15,6 +17,7 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { useIdentity } from '../../../Identity/IdentityContext';
+import { useQueryReach } from '../../../useQueryReach';
 import { AmbientClock } from './AmbientClock';
 import { AllMembers, type Member } from './Listing';
 import { restingLayoutFor } from './restingState';
@@ -105,17 +108,71 @@ const facesGap: Record<AvatarSize, string> = {
  *     `DeviceSettingsPanel` the shells use, so there is one copy of those controls again — and it
  *     now renders while the household is still empty, which is the one moment somebody genuinely
  *     needs the language switch and could not reach it.
+ *
+ * ── The house not answering, which on this screen locks everybody out ────────────────────────────
+ *
+ * Every other screen's failure strands one person on one page. This one is the door, so its failure
+ * strands the whole household everywhere, on a wall tablet with no address bar to retype and no
+ * browser chrome to reload from. It arrives twice, by two different transports, and both were silent
+ * until they were staged:
+ *
+ *   • **The member list never arrives.** `AllMembers` is an **observable** query, so it does not ride
+ *     the one-shot path `queryReachState.ts` was written against — it rides the shared SSE hub at
+ *     `/.cratis/queries/sse`. The symptom is nevertheless identical, and for the same structural
+ *     reason: `useObservableQuery` only ever leaves `QueryResultWithState.initial(defaultValue)`
+ *     inside its subscription callback, so a stream that never delivers a first message leaves the
+ *     hook reporting `isSuccess: true, hasExceptions: false, isPerforming: true` for ever. Measured
+ *     with the hub blocked: **«Finner alle …» at t+3 s, t+10 s and t+25 s, no member tiles, no error,
+ *     no exception, and the only controls on the screen the skip link and the gear.** So
+ *     `useQueryReach` does cover this, and the reason it does is worth keeping: not because an
+ *     observable behaves like a one-shot, but because both of them move their state in exactly one
+ *     place and neither has an else.
+ *
+ *     ⚠ What it does **not** cover is a stream that delivered once and died afterwards — the ~15
+ *     minute reconnect abandonment. `isPerforming` is already false by then and no deadline can see
+ *     it. On this screen that case is the benign one: the faces are already drawn, they do not change,
+ *     and signing in is a separate POST that does not touch the hub.
+ *
+ *   • **The sign-in itself cannot reach the server.** That is not a query at all, and it used to be
+ *     the crueller of the two. See {@link MemberPicker}'s `choose`.
+ *
+ * ⚠ **Recovery here may never be a control that looks like signing in.** A *Prøv igjen* that
+ * re-subscribes is honest; a keypad drawn over a dead network is a door handle painted on a wall. And
+ * a transport failure must never be reported as a wrong code — telling a seven-year-old that the
+ * number she just typed is wrong, when the network is down and nobody checked it, is worse than
+ * saying nothing at all.
  */
 export const MemberPicker = () => {
     const [members] = AllMembers.use();
     const { signIn } = useIdentity();
     const { surface } = useSurfaceMode();
+    const { reconnectQueries } = useContext(ArcContext);
 
     const [selected, setSelected] = useState<Member | undefined>(undefined);
     const [pin, setPin] = useState('');
     const [error, setError] = useState<string | undefined>(undefined);
     const [busy, setBusy] = useState(false);
     const [lockedOut, setLockedOut] = useState(false);
+
+    /**
+     * The house did not answer a sign-in, so there is nothing to type a code into.
+     *
+     * Separate from `error`, which is what the *server* said — this is what happened instead of the
+     * server saying anything, and the two must not share a slot. See `commandProblems.ts` for the
+     * same line drawn around a command.
+     */
+    const [houseSilent, setHouseSilent] = useState(false);
+
+    /**
+     * Which attempt at reaching the house this is.
+     *
+     * It is `useQueryReach`'s `waitKey`, and without it *Prøv igjen* would be a control that cannot
+     * work: the subscription is still out, so `isWaiting` never goes false, so the elapsed clock is
+     * never reset and the notice she just tapped to clear redraws itself instantly. Every *Try again*
+     * verified before this one was tapped after the outage had been lifted, which is the one order
+     * that hides it.
+     */
+    const [attemptCount, setAttemptCount] = useState(0);
 
     const ordered = useMemo(
         () =>
@@ -133,7 +190,26 @@ export const MemberPicker = () => {
         setPin('');
         setError(undefined);
         setLockedOut(false);
+        setHouseSilent(false);
     }, []);
+
+    /**
+     * Asks the house again, for whichever of the two transports gave up.
+     *
+     * `reconnectQueries` is Arc's own recovery for an observable query and the only one there is:
+     * `AllMembers.use()` hands back no re-perform, because a subscription is not something you call
+     * again — it tears down every subscription, drops the shared multiplexer, and bumps the version
+     * the hooks' effects depend on so they re-subscribe through a fresh connection.
+     *
+     * ⚠ It is a person tapping, never a timer. A picker that re-subscribed on a loop would look
+     * identical whether the house was there or not, which is how the whole family of defects this
+     * belongs to stayed invisible.
+     */
+    const tryAgain = useCallback(() => {
+        setHouseSilent(false);
+        setAttemptCount(count => count + 1);
+        reconnectQueries?.();
+    }, [reconnectQueries]);
 
     const attempt = useCallback(
         async (member: Member, digits: string) => {
@@ -152,10 +228,22 @@ export const MemberPicker = () => {
         [signIn]
     );
 
+    /**
+     * Whether an outcome means the house never answered, rather than that it refused.
+     *
+     * The whole of the distinction this screen has to make. `wrong-pin` and `locked-out` are the
+     * server's own verdicts, already localized, and are rendered exactly as they arrived — rewriting
+     * one would be re-implementing a server rule in the browser. `unavailable` is the other thing
+     * entirely: nobody checked anything. It has to be said differently because it *is* different, and
+     * because the alternative is accusing a child of mistyping a code that was never looked at.
+     */
+    const isSilence = (outcome: { kind: string }): boolean => outcome.kind === 'unavailable';
+
     const choose = useCallback(
         async (member: Member) => {
             setError(undefined);
             setLockedOut(false);
+            setHouseSilent(false);
             setPin('');
             // Pin her face at the top first, so the transition to the keypad is one movement rather
             // than a blank pause followed by a screen change.
@@ -176,6 +264,19 @@ export const MemberPicker = () => {
             const outcome = await attempt(member, '');
             if (outcome.kind === 'signed-in') return;
 
+            // ⚠ The house not answering is NOT a reason to draw a keypad. This branch used to fall
+            // into the one below, which sets the message to `undefined` for everything that is not a
+            // lockout — so a member with no code at all, tapping her face during an outage, met a
+            // PIN keypad with nothing written on it: a demand for a number she does not have, on
+            // behalf of a server that was never asked. Staged and confirmed in a browser with
+            // `/api/identity/sign-in` blocked, on a member whose credential had genuinely been
+            // cleared. D12's member, at D12's wall.
+            if (isSilence(outcome)) {
+                setSelected(undefined);
+                setHouseSilent(true);
+                return;
+            }
+
             // Reaching here means the server disagrees with the flag — the projection is behind, or
             // her code was set from another device a moment ago. A wrong-PIN message would accuse
             // her of mistyping one she never typed, so the keypad simply appears; a lockout she has
@@ -189,12 +290,38 @@ export const MemberPicker = () => {
         async (digits: string) => {
             if (!selected) return;
             const outcome = await attempt(selected, digits);
-            if (outcome.kind !== 'signed-in') setError(outcome.message);
+            if (outcome.kind === 'signed-in') return;
+
+            // Same distinction one step later, and the keypad has to go for the same reason it must
+            // not appear above: a live keypad over a dead network is a control that looks like a way
+            // in and is not. She gets the one sentence that is true — the house is not answering —
+            // and the tap that asks it again.
+            if (isSilence(outcome)) {
+                setSelected(undefined);
+                setPin('');
+                setHouseSilent(true);
+                return;
+            }
+
+            setError(outcome.message);
         },
         [attempt, selected]
     );
 
     const loading = members.isPerforming && !members.hasData;
+
+    /*
+     * ⚠ The waiting expression is `loading`, which is `isPerforming && !hasData`, and the second half
+     * is what keeps this from crying wolf on the screen it matters most on. Once the faces have been
+     * drawn once they are drawn for good, so the sixteen hours this screen spends as a thing in a
+     * kitchen can never produce the notice — only a household that has never seen the list can.
+     */
+    const reach = useQueryReach(loading, undefined, attemptCount);
+
+    // Two roads to one screen: the list never arrived, or a sign-in found nobody home. What a person
+    // standing at the tablet needs to be told is identical, so it is said in one place, once.
+    const silent = houseSilent || reach === 'unreachable';
+
     const layout = restingLayoutFor(surface, ordered.length);
 
     // The question is a heading, not the screen. Wherever the clock is drawing, "Hvem er det?"
@@ -255,7 +382,16 @@ export const MemberPicker = () => {
                             <AmbientClock scale={layout.clock} showsDate={layout.showsDate} />
                         )}
 
-                        {loading ? (
+                        {/* Checked before `loading`, and that order is the fix rather than a
+                            preference: on this path `isPerforming` stays true for ever, so the
+                            loading state is the one that would win and go on winning. */}
+                        {silent ? (
+                            <NoAnswerScreen
+                                surface={surface}
+                                headingLevel='h2'
+                                onTryAgain={tryAgain}
+                            />
+                        ) : loading ? (
                             <EmptyState
                                 icon='users'
                                 title={strings.identity.picker.loading}
@@ -313,7 +449,7 @@ export const MemberPicker = () => {
                             </div>
                         )}
 
-                        {layout.showsHint && !loading && ordered.length > 0 && (
+                        {layout.showsHint && !loading && !silent && ordered.length > 0 && (
                             <p className='text-center text-home-body-l text-home-text-secondary'>
                                 {strings.identity.picker.hint}
                             </p>
