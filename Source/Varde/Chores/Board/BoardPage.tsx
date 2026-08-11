@@ -282,7 +282,12 @@ export const BoardPage = () => {
     if (!hasLoaded(profile.data)) {
         return (
             <PageShell variant={surface}>
-                <EmptyState icon='clock' title={strings.app.loading} size='lg' />
+                <EmptyState
+                    icon='clock'
+                    title={strings.app.loading}
+                    size='lg'
+                    headingLevel='h1'
+                />
             </PageShell>
         );
     }

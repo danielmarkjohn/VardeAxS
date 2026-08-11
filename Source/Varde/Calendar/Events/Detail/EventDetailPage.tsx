@@ -96,7 +96,12 @@ export const EventDetailPage = () => {
 
     if (isReadable && !view.exists && detail.isPerforming) {
         return (
-            <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            <EmptyState
+                icon='clock'
+                size='lg'
+                headingLevel='h1'
+                title={strings.common.checking}
+            />
         );
     }
 

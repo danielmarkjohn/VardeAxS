@@ -93,7 +93,12 @@ export const CalendarWeekPage = () => {
     const hasArrived = Array.isArray(week.data?.days);
     if (!hasArrived && week.isPerforming) {
         return (
-            <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            <EmptyState
+                icon='clock'
+                size='lg'
+                headingLevel='h1'
+                title={strings.common.checking}
+            />
         );
     }
 

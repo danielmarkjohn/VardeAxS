@@ -200,6 +200,7 @@ export const ListDetailPage = () => {
             <EmptyState
                 icon={list.isPerforming ? 'clock' : 'basket'}
                 size='lg'
+                headingLevel='h1'
                 title={
                     list.isPerforming
                         ? strings.planning.list.loading

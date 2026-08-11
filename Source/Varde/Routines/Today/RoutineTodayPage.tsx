@@ -171,7 +171,14 @@ export const RoutineTodayPage = () => {
     // screen, because blanking the plan she is standing in front of is worse than a stale tick.
     if (today.isPerforming && today.data.length === 0) {
         // `HouseShell` supplies the page shell; this is only what goes inside it.
-        return <EmptyState icon='clock' title={strings.app.loading} size='lg' />;
+        return (
+            <EmptyState
+                icon='clock'
+                title={strings.app.loading}
+                size='lg'
+                headingLevel='h1'
+            />
+        );
     }
 
     return (

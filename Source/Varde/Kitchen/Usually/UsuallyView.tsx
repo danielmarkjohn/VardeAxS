@@ -99,9 +99,11 @@ const NothingOnIt = ({ loading }: { loading: boolean }) => (
 /** One of the three lists that need no input. */
 const MemoryColumn = ({ list }: { list: MemoryList }) => (
     <Card padding='sm' className='flex flex-col gap-3'>
-        <h3 className='text-home-body-l font-bold text-home-text-primary'>
+        {/* An `h2`, not an `h3`. The `PageHeader` below draws the route's `h1` and nothing else
+            on this screen is a heading, so an `h3` here skipped a level. */}
+        <h2 className='text-home-body-l font-bold text-home-text-primary'>
             {strings.kitchen.usually[list.key]}
-        </h3>
+        </h2>
 
         {list.dishes.length === 0 ? (
             <NothingOnIt loading={list.loading} />
@@ -135,9 +137,9 @@ const OccasionColumn = ({ occasion }: { occasion: OccasionMemory }) => {
     return (
         <Card padding='sm' className='flex flex-col gap-3'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
-                <h3 className='text-home-body-l font-bold text-home-text-primary'>
+                <h2 className='text-home-body-l font-bold text-home-text-primary'>
                     {format(usually.forOccasion, { occasion: asked })}
-                </h3>
+                </h2>
 
                 <Button
                     variant='secondary'

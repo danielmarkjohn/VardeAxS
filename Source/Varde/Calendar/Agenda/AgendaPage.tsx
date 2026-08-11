@@ -77,7 +77,12 @@ export const AgendaPage = () => {
     const hasArrived = Array.isArray(agenda.data?.days);
     if (!hasArrived && agenda.isPerforming) {
         return (
-            <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+            <EmptyState
+                icon='clock'
+                size='lg'
+                headingLevel='h1'
+                title={strings.common.checking}
+            />
         );
     }
 
