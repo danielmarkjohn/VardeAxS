@@ -1,7 +1,8 @@
 # Calendar — design brief
 
-> **Status:** design contract — everything in §1–§4 is BUILT (`Source/Varde/Calendar/`), except the
-> iCalendar feed endpoints, which are written but still not mapped (§5.1, re-checked 2026-08-10).
+> **Status:** design contract — everything in §1–§4 is BUILT (`Source/Varde/Calendar/`), **and so is
+> the iCalendar feed**: `Program.cs:271` calls `app.MapCalendarFeedEndpoints()` unconditionally
+> (§5.1, corrected 2026-08-11).
 > **The React surface §5.6 was written to say was missing is now built.** Written 2026-08-06; §5.5
 > and §5.6 and the `[Flags]` note in §1 re-measured against the tree on 2026-08-10 and rewritten.
 > The rest of §5 is still open, and each item names the decision that blocks it.
@@ -334,15 +335,32 @@ wrong date in front of a child.
 
 Each item names the decision that blocks it. None is a known defect; all are scope.
 
-**5.1 — The iCalendar feed endpoints are written but not mapped.** *Still true on 2026-08-10:
-`Program.cs` maps `MapIdentityEndpoints()` and nothing else from this module.*
-`Source/Varde/Calendar/Ics/IcsEndpoints.cs` is complete — `MapCalendarFeedEndpoints()` with
-`/api/calendar/feed/household.ics` and `/api/calendar/feed/member/{memberId}.ics`, gated on a
-configured shared secret and answering 404 when none is set. Mapping it is **one line in
-`Program.cs`** — `app.MapCalendarFeedEndpoints();` beside `app.MapIdentityEndpoints();` — and
-`Program.cs` was outside the scope this module was built under.
-*Blocked on:* nothing technical. Recorded here rather than done quietly, the same way
-`HOUSEHOLD.md` §5.2 records the Planning module's `.resx` gap.
+**5.1 — ✅ Closed. The iCalendar feed endpoints are mapped.** `Program.cs:271` calls
+`app.MapCalendarFeedEndpoints()` unconditionally, and `Source/Varde/Calendar/Ics/IcsEndpoints.cs`
+serves `/api/calendar/feed/household.ics` and `/api/calendar/feed/member/{memberId}.ics`, gated on a
+configured shared secret and answering 404 when none is set. Off by default is what makes mounting
+them safe.
+
+⚠️ **This item read *"written but not mapped"* until 2026-08-11, and it carried a dated re-check —
+*"Still true on 2026-08-10: `Program.cs` maps `MapIdentityEndpoints()` and nothing else from this
+module"*.** It was already false when that line was written. It is the third dated verification note
+in this corpus to fail on the same day, and the pattern is now recorded in
+[`../../.ai/rules/general.md`](../../.ai/rules/general.md): **naming a method is not running it**, and
+a note that names one reads as stronger evidence than a bare claim while being no fresher.
+
+⚠️ **The stale claim had teeth, in `Source/`.** `Calendar/Ics/IcsWriter.cs` justified changing
+`UidDomain` during the Varde rename *because* these endpoints were unmapped, and closed by naming its
+own expiry — *"once the endpoints are mapped that window is shut."* So the tree was telling a reader
+the UID domain was still safe to change at exactly the point it had stopped being so, and changing it
+makes every entry arrive in every subscriber's calendar as a brand new one. Corrected in `c6875a4`.
+The commit that mounted the endpoints wrote a twenty-line comment in `Program.cs` explaining itself
+and left both dependent files behind. **No gate can see that: a comment has no callers.**
+
+⚠️ **Still genuinely open, and it is the part that matters:** [`../NEXT-WAVE.md`](../NEXT-WAVE.md) §3
+records that **no calendar client has ever subscribed to this feed.** The guard is verified against a
+live Production run — no key 404, wrong key 404, right key 200 `text/calendar` — but every claim
+about Google and Apple *accepting the output* is from documentation, not a device. Mapped is not
+consumed.
 
 The secret deserves its own note. A subscription client is a background fetcher with no session and
 no way to be given one, so it cannot carry the household cookie and the feed cannot sit behind the

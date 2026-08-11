@@ -49,18 +49,32 @@ Source/Varde/<Module>/<Slice>/              ← when the module has no feature l
 | **State View** | Projects events into a stored, queryable read model | `[ReadModel]` with projection attributes + static query method(s) | `Chores/Catalog`, `Progression/Standing` |
 | **Composed View** | A shape-only read model assembled in the query method from other read models | `[ReadModel]` with **no** projection wiring + a static query method that composes it | `Chores/Board`, `Progression/Profile`, `Rewards/Queue` |
 | **Reduction** | Folds events into a read model in C#, rather than declaratively through projection attributes | `[ReadModel]` + `IReducerFor<T>` | `Notifications/Preferences/QuietHours`, `Notifications/Inbox/NotificationLog` |
-| **Reaction** | A reactor observing events to cause a side effect or append a follow-up fact | `IReactor` | **none in this tree** |
+| **Reaction** | A reactor observing events to cause a side effect or append a follow-up fact | `[Reactor]` + `IReactor` | `Notifications/Delivery/NotificationReactor` |
 
-There is no reactor, no fluent `IProjectionFor<T>`, no `[Passive]` read model and no aggregate root
-anywhere in `Source/`. If a task seems to need one, that is a design decision to raise, not a pattern
-to copy from elsewhere — say so rather than inventing the first one silently.
+There is no fluent `IProjectionFor<T>` in `Source/`. ⚠️ `[Passive]` and `AggregateRoot` also return
+nothing, but that grep has **no known-positive control** — nobody has been able to construct one — so
+treat those two as *not verified* rather than *not present*. If a task seems to need a pattern this
+table does not list, that is a design decision to raise, not a pattern to invent silently.
 
-⚠️ **`IReducerFor<T>` does exist, and this file said for a long time that it did not.** Four files use
-it, all in `Notifications`: `Inbox/NotificationLog.cs`, `Inbox/ReadReceipts.cs`,
-`Preferences/Preferences.cs` and `Preferences/QuietHours/QuietHours.cs`. The claim was written when it
-was true and never revisited, which made it worse than a gap — an agent reaching for the right
-pattern would have been told to raise a design decision instead of reading the four worked examples
-sitting in the tree.
+⚠️ **Two claims in this paragraph have now expired, and the second one expired three lines below the
+correction of the first.**
+
+`IReducerFor<T>` does exist, and this file said for a long time that it did not. Four files use it,
+all in `Notifications`: `Inbox/NotificationLog.cs`, `Inbox/ReadReceipts.cs`, `Preferences/Preferences.cs`
+and `Preferences/QuietHours/QuietHours.cs`.
+
+**And a reactor exists too** — `Notifications/Delivery/NotificationReactor.cs:39`, `[Reactor] public
+class NotificationReactor(INotificationDispatcher dispatcher) : IReactor`, fully documented, with
+`[OnceOnly]` handlers for `ChoreCompleted`, claims and payouts. Read it as the worked example. Its
+`<remarks>` are worth the detour on their own: it is the class where a nagging notification *would* be
+added, so it is the class that has to say no.
+
+**The pattern is what matters, not the two instances.** A "none in this tree" claim is the shape most
+certain to expire, because building the first one is exactly what a later agent does — and the cost is
+not a gap but an inversion: an agent reaching for the right pattern is told to raise a design decision
+instead of reading the worked example sitting in the tree. This file carried the corrected version of
+that mistake immediately above an uncorrected instance of it for weeks. **Before trusting any
+absence stated here, grep for it.**
 
 **Reach for a reducer when the fold needs C# the projection attributes cannot express** — a
 conditional, a merge with a default, anything where "what the new state is" is a function of the old
