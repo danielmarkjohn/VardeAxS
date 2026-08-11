@@ -16,7 +16,15 @@ const planning = {
         lists: 'Lists',
         /** One list, opened from the pill above. */
         list: 'List',
-        /** The `/parent/tasks` pill — the household task board. */
+        /**
+         * The task-board pill, drawn in both shells.
+         *
+         * It said *"the `/parent/tasks` pill"* and that was the whole defect in one line: `Add`,
+         * `Complete` and `Reopen` are open to a child by their own remarks, and the parent shell was
+         * the only place any of them could be tapped. There is a `/house/tasks` pill now; the parent
+         * one stays, because handing work out is a different act from writing down that the bike is
+         * broken.
+         */
         tasks: 'Tasks',
     },
 

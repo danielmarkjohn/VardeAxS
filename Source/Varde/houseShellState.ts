@@ -30,6 +30,14 @@ import { isParent, type ShellMember } from './appShellState';
  * and `UsuallyPage` was rendered as a footer panel underneath the meal week because `HouseShell`
  * was not its module's file to edit. `upcoming` is the long view of the calendar and `usually` the
  * long view of the kitchen.
+ *
+ * `tasks` is the ninth, and it is here because `Planning/Tasks/Add`, `Complete` and `Reopen` are all
+ * `[Roles(Child, Parent, Administrator)]` and every one of them says so in its own remarks —
+ * `Add.cs`: *"Open to everyone. A child who writes «fikse sykkelen min» has done the household a
+ * favour."* The only screen was `/parent/tasks`, so she could not write one, tick one or undo a
+ * mistaken tick. `TaskBoardPage` needed nothing: `canManage` already wraps Drop and Reassign, which
+ * are the two genuinely parent-only commands on it. The parent shell keeps its own route — handing
+ * work out is a different act from noticing that the bike is broken.
  */
 export const housePaths = {
     today: 'today',
@@ -37,6 +45,7 @@ export const housePaths = {
     meals: 'meals',
     calendar: 'calendar',
     lists: 'lists',
+    tasks: 'tasks',
     inbox: 'inbox',
     upcoming: 'upcoming',
     usually: 'usually',
@@ -151,6 +160,7 @@ export interface HouseNavItem {
         | 'meals'
         | 'usually'
         | 'lists'
+        | 'tasks'
         | 'routines'
         | 'inbox';
     /** The `Icon` name drawn beside the label. */
@@ -161,6 +171,7 @@ export interface HouseNavItem {
         | 'utensils'
         | 'star'
         | 'basket'
+        | 'list'
         | 'repeat'
         | 'inbox';
     /** What the screen requires. */
@@ -180,7 +191,12 @@ export interface HouseNavItem {
  * still has to be done. Routines is second because it is the one screen a seven-year-old opens by
  * herself every single morning, and it used to be seventh. Meals is third because *"what's for
  * dinner"* is the most-asked question in the house and has to be answerable by whoever is standing
- * at the tablet. Calendar, Lists and Inbox follow.
+ * at the tablet. Calendar, Lists, Tasks and Inbox follow.
+ *
+ * Tasks sits directly after Lists because the two are the same reflex — something has to be got, or
+ * something has to be done — and a household that has just written *melk* on a list is one tap from
+ * writing *ring rørleggeren*. Ahead of Inbox, because a list of undone work is opened more often
+ * than a record of finished work.
  *
  * **The two long views come last.** `upcoming` and `usually` answer questions nobody asks daily —
  * what is coming further out than this week, what this house has a history of eating — and they
@@ -194,6 +210,7 @@ export const houseNavItems: readonly HouseNavItem[] = [
     { path: housePaths.meals, labelKey: 'meals', icon: 'utensils', requires: 'member' },
     { path: housePaths.calendar, labelKey: 'calendar', icon: 'calendar', requires: 'member' },
     { path: housePaths.lists, labelKey: 'lists', icon: 'basket', requires: 'member' },
+    { path: housePaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'member' },
     { path: housePaths.inbox, labelKey: 'inbox', icon: 'inbox', requires: 'member' },
     { path: housePaths.upcoming, labelKey: 'upcoming', icon: 'arrow-right', requires: 'member' },
     { path: housePaths.usually, labelKey: 'usually', icon: 'star', requires: 'member' },

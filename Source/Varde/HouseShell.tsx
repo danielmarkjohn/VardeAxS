@@ -30,6 +30,7 @@ import { InboxPage } from './Notifications/Inbox/InboxPage';
 import { NotificationSettingsPage } from './Notifications/Preferences/NotificationSettingsPage';
 import { ListDetailPage } from './Planning/Lists/Detail/ListDetailPage';
 import { ListsPage } from './Planning/Lists/Detail/ListsPage';
+import { TaskBoardPage } from './Planning/Tasks/Board/TaskBoardPage';
 import { RoutineTodayPage } from './Routines/Today/RoutineTodayPage';
 import type { ShellMember } from './appShellState';
 
@@ -71,6 +72,8 @@ const labelFor = (labelKey: HouseNavItem['labelKey']): string => {
             return strings.kitchen.nav.usually;
         case 'lists':
             return strings.planning.nav.lists;
+        case 'tasks':
+            return strings.planning.nav.tasks;
         case 'routines':
             return strings.routines.nav.routines;
         case 'inbox':
@@ -390,6 +393,24 @@ export const HouseShell = () => {
                         element={
                             <Screen member={member} requires='member'>
                                 <ListDetailPage />
+                            </Screen>
+                        }
+                    />
+                    {/* The household's undone work, open to everybody.
+
+                        ⚠ `Add`, `Complete` and `Reopen` are all
+                        `[Roles(Child, Parent, Administrator)]` and each one argues for it in its own
+                        remarks — `Add.cs`: *"A child who writes «fikse sykkelen min» has done the
+                        household a favour, and the cost of a line nobody wanted is that somebody
+                        drops it."* `/parent/tasks` was the only screen, so she could do none of the
+                        three. This page needed no change: `canManage` already wraps Drop and
+                        Reassign, the two commands that really are Parent-only. Gating the route was
+                        the mistake, exactly as it was for the notification settings above. */}
+                    <Route
+                        path={housePaths.tasks}
+                        element={
+                            <Screen member={member} requires='member'>
+                                <TaskBoardPage />
                             </Screen>
                         }
                     />
