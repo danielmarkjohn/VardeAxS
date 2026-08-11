@@ -30,6 +30,14 @@ const chores = {
         /** Samme, for en plikt. En plikt gir ingen penger, så teksten nevner ingen heller. */
         completeActionWithoutReward: '{title}. Ikke gjort ennå. {experience} erfaring.',
         experienceSuffix: 'xp',
+        /**
+         * Det første grepet, tegnet på kortet uten at noe må åpnes.
+         *
+         * ⚠ Ordet «Først:» settes på her og skrives ikke av en voksen — se den engelske kommentaren.
+         * Det er en brøkdel av en setning med vilje: den som står fast i starten leser ikke en
+         * setning.
+         */
+        firstMove: 'Først: {move}',
         /*
          * `outgrown: 'fra et tidligere nivå'` sto her — se den engelske kommentaren for hele
          * begrunnelsen. Kort: teksten hørte til en `outgrown`-prop som betydde «hun har passert

@@ -110,4 +110,32 @@
     <value>Den oppgaven står på tavla til noen andre</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. Den eneste regelen «ikke i dag» har, og den eneste den noen gang kan få: en avvisning som kan avvises er ikke gratis.</comment>
   </data>
+  <data name="Describe_ChoreMustBeOnTheBoard" xml:space="preserve">
+    <value>Den oppgaven er tatt av tavla, så ingen ville lest dette</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Til en voksen. Sier hvorfor arbeidet ville vært bortkastet, ikke at det er forbudt.</comment>
+  </data>
+  <data name="Describe_TooManySteps" xml:space="preserve">
+    <value>En oppgave kan ha høyst {0} steg</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Til en voksen. Tallet er ChoreSteps.Most.</comment>
+  </data>
+  <data name="Describe_StepCannotBeBlank" xml:space="preserve">
+    <value>Et av stegene er tomt. Skriv det, eller ta det bort</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Til en voksen. En tom linje midt i lista leser som et steg noen glemte.</comment>
+  </data>
+  <data name="Describe_StepTooLong" xml:space="preserve">
+    <value>Et steg må være {0} tegn eller kortere, så det får plass på én linje</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Til en voksen, med grunnen til grensa. Tallet er StepText.MaximumLength.</comment>
+  </data>
+  <data name="FirstMove_TooLong" xml:space="preserve">
+    <value>Det første grepet må være {0} tegn eller kortere</value>
+    <comment>FirstMoveValidator — Chores/ChoreDescription.cs. Tallet er FirstMove.MaximumLength.</comment>
+  </data>
+  <data name="DoneLooksLike_TooLong" xml:space="preserve">
+    <value>Hvordan ferdig ser ut må være {0} tegn eller kortere</value>
+    <comment>DoneLooksLikeValidator — Chores/ChoreDescription.cs. Tallet er DoneLooksLike.MaximumLength.</comment>
+  </data>
+  <data name="WhyItMatters_TooLong" xml:space="preserve">
+    <value>Grunnen må være {0} tegn eller kortere</value>
+    <comment>WhyItMattersValidator — Chores/ChoreDescription.cs. Tallet er WhyItMatters.MaximumLength.</comment>
+  </data>
 </root>

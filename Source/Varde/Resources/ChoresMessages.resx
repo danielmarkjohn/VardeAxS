@@ -110,4 +110,32 @@
     <value>That chore is on somebody else's board</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. The only rule the decline has, and the only one it may ever have: a decline that can be refused is not free. Same wording as Complete_MustBeOwnChore because it is the same fact about the same mis-tap.</comment>
   </data>
+  <data name="Describe_ChoreMustBeOnTheBoard" xml:space="preserve">
+    <value>That chore has been retired, so nobody would read this</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Parent-facing. Says why the work would be wasted rather than forbidding it, because the parent has done nothing wrong — they are describing something that stopped appearing.</comment>
+  </data>
+  <data name="Describe_TooManySteps" xml:space="preserve">
+    <value>A chore can hold {0} steps at most</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Parent-facing. States the cap and nothing about the parent. The number is ChoreSteps.Most, substituted invariantly through LocalizedMessage.With.</comment>
+  </data>
+  <data name="Describe_StepCannotBeBlank" xml:space="preserve">
+    <value>One of the steps is empty. Write it or take it out</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Parent-facing. A blank line in the middle of a list reads on the card as a step somebody forgot, not as one that is not there.</comment>
+  </data>
+  <data name="Describe_StepTooLong" xml:space="preserve">
+    <value>A step must be {0} characters or fewer, so it fits on one line</value>
+    <comment>DescribeValidator — Chores/Describe/Describe.cs. Parent-facing, and it gives the reason for the cap: the step has to be legible at a glance on a wall tablet. The number is StepText.MaximumLength.</comment>
+  </data>
+  <data name="FirstMove_TooLong" xml:space="preserve">
+    <value>The first move must be {0} characters or fewer</value>
+    <comment>FirstMoveValidator — Chores/ChoreDescription.cs. The number is FirstMove.MaximumLength.</comment>
+  </data>
+  <data name="DoneLooksLike_TooLong" xml:space="preserve">
+    <value>What finished looks like must be {0} characters or fewer</value>
+    <comment>DoneLooksLikeValidator — Chores/ChoreDescription.cs. The number is DoneLooksLike.MaximumLength.</comment>
+  </data>
+  <data name="WhyItMatters_TooLong" xml:space="preserve">
+    <value>The reason must be {0} characters or fewer</value>
+    <comment>WhyItMattersValidator — Chores/ChoreDescription.cs. The number is WhyItMatters.MaximumLength.</comment>
+  </data>
 </root>
