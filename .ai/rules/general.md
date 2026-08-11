@@ -479,6 +479,30 @@ wins.
   gates and eight live verifications all agreed, and all eight shared one unexamined assumption about
   *when* the tap happened. A verification you always perform the same way tests one path, however
   many times you run it.
+- ⚠️ **`/health/ready` means "the process is listening", and this project has now read it as "the
+  application is correct" three separate times.** Each cost differently and none was a bug in the
+  endpoint:
+  - It answers **204 while the app is connected to an entirely different project's database** — the
+    port trap above. Health is green, React mounts, and the only symptom is *"Nobody lives here yet."*
+  - The seeder waited on it and waited on the wrong thing —
+    [`../../Planning/backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md`](../../Planning/backlog/DEFECT-PLATFORM-the-seeder-waits-on-the-wrong-signal.md).
+  - ⚠️ **It answers before the read models have caught up**, found 2026-08-11 by the first restore this
+    project ever ran: for roughly thirty seconds after a cold start, `Chores/Complete`'s refusal rule
+    reads a projection that has not settled and **the same chore is completed and paid three times.**
+    Reproduced on two independent restores; zero failures thirty seconds later.
+
+  **So `ready` is a liveness signal being used as a correctness signal.** The general form is the one
+  the bullets above keep circling: *an instrument that answers cheaply gets trusted for questions it
+  was never measuring.* Before gating anything on a health check, say **what it actually asserts** —
+  and if the answer is "the process is up", it cannot stand in for "the data is right", "the store is
+  ours", or "the projections are current".
+
+  ⚠️ Note the shape of the third one especially: **a closure is a claim about a *condition*, not only
+  about a code path.** `DUPLICATE-COMPLETION-LIVE.md` was correctly closed as *"not reproducible on
+  current code"* — true of a warm, settled store, which is the only kind anyone had tested. The code
+  never changed. Somebody simply entered a state nobody had entered before. **When closing a defect,
+  write down which condition you closed it in**; most of this backlog does not, and `smoke.sh` cannot
+  catch this one because it only ever runs warm.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
 - ⚠️ **A verification note in a planning document is a claim about the code, and it decays.** It is
