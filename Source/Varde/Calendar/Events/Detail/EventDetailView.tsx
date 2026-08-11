@@ -34,6 +34,10 @@ export interface EventDetailViewProps {
     readonly onConfirmCancel: (confirming: boolean) => void;
     /** Calls the entry off. */
     readonly onCancel: () => void;
+    /** Opens the sheet that moves the entry to another day or time. */
+    readonly onMove: () => void;
+    /** Opens the sheet that changes when the entry comes back. */
+    readonly onRecur: () => void;
 }
 
 /** One labelled fact about the entry. */
@@ -67,6 +71,8 @@ export const EventDetailScreen = ({
     onBack,
     onConfirmCancel,
     onCancel,
+    onMove,
+    onRecur,
 }: EventDetailViewProps) => {
     const kiosk = surface === 'kiosk';
     const copy = strings.calendar.event;
@@ -202,14 +208,44 @@ export const EventDetailScreen = ({
                             </div>
                         </Card>
                     ) : (
-                        <Button
-                            variant='secondary'
-                            size='child'
-                            iconLeft='x'
-                            onClick={() => onConfirmCancel(true)}
-                        >
-                            {strings.calendar.cancel.title}
-                        </Button>
+                        /*
+                         * Three things can be done to an entry that is still on, and all three are
+                         * offered to everybody. Which of them *this* member may do to *this* entry is
+                         * a validator rule reading `IMemberSession`, answered in the household's
+                         * language — a copy of that rule here would be a second rule that has to
+                         * agree forever, and only one of the two is translated.
+                         *
+                         * Moving leads, because it is what a household does most: the surgery rang
+                         * and offered Tuesday. Calling it off stays last and stays quiet.
+                         */
+                        <>
+                            <Button
+                                variant='primary'
+                                size='child'
+                                iconLeft='arrow-right'
+                                onClick={onMove}
+                            >
+                                {strings.calendar.move.open}
+                            </Button>
+                            <Button
+                                variant='secondary'
+                                size='child'
+                                iconLeft='repeat'
+                                onClick={onRecur}
+                            >
+                                {detail.repeats
+                                    ? strings.calendar.recur.open
+                                    : strings.calendar.recur.start}
+                            </Button>
+                            <Button
+                                variant='secondary'
+                                size='child'
+                                iconLeft='x'
+                                onClick={() => onConfirmCancel(true)}
+                            >
+                                {strings.calendar.cancel.title}
+                            </Button>
+                        </>
                     )}
                 </div>
             )}

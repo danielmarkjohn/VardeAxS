@@ -202,6 +202,60 @@ const calendar = {
         refused: 'That did not come off. Try again.',
     },
 
+    /**
+     * Moving an entry to another day or time.
+     *
+     * A move keeps the entry's identity, so nothing here may suggest re-entering it: the dentist
+     * that slipped to Tuesday is the same appointment, and the calendar has to be able to tell that
+     * apart from having booked twice.
+     */
+    move: {
+        /** The control on the entry's own screen. States the new world, as the cancel one does. */
+        open: 'It is on another day',
+        /** The sheet's own title. */
+        title: 'When is it now',
+        /** Said under the fields, because a move is the one edit that changes nothing else. */
+        hint: 'It keeps its name, its place and whose it is.',
+        day: 'Which day',
+        startsAt: 'Starts',
+        endsAt: 'Ends',
+        /** Clearing both times makes it all-day — the same rule the schedule sheet states. */
+        noTime: 'No time — all day',
+        /** Why the submit control is not live: nothing is actually different yet. */
+        unchanged: 'It is still on the same day, at the same time.',
+        save: 'Move it',
+        saving: 'Moving it',
+        refused: 'It did not move. Try again.',
+    },
+
+    /**
+     * Changing when an entry comes back.
+     *
+     * ⚠ The pattern is replaced whole, never merged, and {@link recur.hint} is what says so. A
+     * household that reads this form as "add a Thursday" and finds the fortnightly interval gone has
+     * been misled by the form rather than by the server.
+     */
+    recur: {
+        /** The control, when the entry already comes back. */
+        open: 'Change when it comes back',
+        /** The control, when it does not come back yet. */
+        start: 'Make it come back',
+        /** The sheet's own title. */
+        title: 'When does it come back',
+        /** Said every time. See the note above: this is the whole rule, not the part that changed. */
+        hint: 'This sets the whole pattern at once.',
+        /** Under the choice, when it is set to just once. The entry keeps its own single day. */
+        offHint: 'It stays on its own day.',
+        repeat: 'Does it come back',
+        repeatDays: 'Which days',
+        until: 'Until',
+        /** Why the submit control is not live. */
+        unchanged: 'It already comes back like this.',
+        save: 'Save it',
+        saving: 'Saving it',
+        refused: 'The pattern did not change. Try again.',
+    },
+
     upcoming: {
         title: 'Coming up',
         /** Nothing at all in the window. */
