@@ -7,6 +7,7 @@ import strings from 'Strings';
 
 import { isParent } from '../../../appShellState';
 import { commandProblemsOrFallback } from '../../../commandProblems';
+import { useQueryReach } from '../../../useQueryReach';
 import { useSignedInMember } from '../../../Identity/IdentityContext';
 import { Everyone } from '../../../Progression/Profile/Profile';
 import { AddTaskSheet } from '../Add/AddTaskSheet';
@@ -178,12 +179,23 @@ export const TaskBoardPage = () => {
         await reload();
     }, [closed, reload, reopen]);
 
+    /*
+     * ⚠ The scope toggle is in the wait key, not just in the waiting expression. Switching board
+     * starts a second query while the first is still out — `when()` disables one and enables the
+     * other, and `isPerforming` never touches false between them — so without it the incoming board
+     * would inherit the outgoing board's elapsed clock and could announce the house unreachable
+     * before it had asked. See `useQueryReach`.
+     */
+    const reach = useQueryReach(board.isPerforming, undefined, `${memberId.toString()}:${scope}`);
+
     return (
         <TaskBoardView
             groups={groups}
             scope={scope}
             locale={locale}
             loading={board.isPerforming && (entries?.length ?? 0) === 0}
+            hasNoAnswer={reach === 'unreachable'}
+            onTryAgain={() => void reload()}
             canManage={isParent(member.role)}
             ownerNames={ownerNames}
             problems={problems}

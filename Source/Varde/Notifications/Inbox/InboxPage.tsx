@@ -6,6 +6,7 @@ import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
 import { inboxSettingsPath } from '../../houseShellState';
+import { useQueryReach } from '../../useQueryReach';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { MarkAllRead } from '../MarkAllRead/MarkAllRead';
 import { MarkRead } from '../MarkRead/MarkRead';
@@ -134,11 +135,28 @@ export const InboxPage = () => {
         await refreshRef.current({ memberId: member.memberId });
     }, [markAllRead, member.memberId]);
 
+    /*
+     * ⚠ The empty inbox on this screen **celebrates** — a tick, a `tone='celebrate'`, «Alt er lest».
+     * That is the right thing to draw for a member who has read everything and exactly the wrong
+     * thing to draw for a member whose digest never arrived, and the two are the same value:
+     * `NotificationDigest.ForMember` defaults to an empty digest, so an outage and an emptied inbox
+     * are indistinguishable. The existing `isLoading` guard holds it back — but only because
+     * `isPerforming` never goes false on that path, which is the defect propping up the guard rather
+     * than the guard working. `hasNoAnswer` is what makes the suppression deliberate, and it is also
+     * the only thing that ends the «Ser etter …» underneath it.
+     */
+    const reach = useQueryReach(result.isPerforming, undefined, member.memberId.toString());
+
     return (
         <InboxView
             digest={result.data}
             locale={locale}
             isLoading={result.isPerforming}
+            hasNoAnswer={reach === 'unreachable'}
+            // ⚠ `memberId` again, never bare — see the note on `refreshRef` above. A bare refetch
+            // resolves to the query's `{}` default without issuing a request, so the recovery
+            // control would clear the notice while fetching nothing.
+            onTryAgain={() => void refreshRef.current({ memberId: member.memberId })}
             clearingKey={clearingKey}
             isClearingAll={isClearingAll}
             problems={problems}
