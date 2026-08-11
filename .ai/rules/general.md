@@ -389,6 +389,35 @@ pronounces a household's own words, and whether it carries over a kitchen. *Spee
 *count* — warnings, errors, spec totals — must run as `rtk proxy <cmd>`. A warning count read off a
 filtered build log is not a measurement.
 
+⚠️ **And it mangles `git` output, including commit hashes — which makes it a trap on the one command
+every brief opens with.** Measured on 2026-08-11, twice, by two agents independently, with a
+known-positive/known-negative pair on the same tree:
+
+```
+git log --oneline -1 5bc58aa            → fc25616 Say on Everyone who it is for…   ← WRONG COMMIT
+rtk proxy git log --oneline -1 5bc58aa  → 5bc58aa Merge the sixth screen off…      ← correct
+```
+
+**It is not a stale answer — it is a different real commit**, which is far worse, because a plausible
+hash and a real subject line read as a correct result. The same filter also returned a **pre-merge**
+`HEAD` immediately after a merge that had demonstrably succeeded. `git rev-parse --short HEAD` was
+correct under both, so the corruption is not uniform and **spot-checking one git command proves
+nothing about the next**.
+
+Why this one is expensive out of proportion to its size: **every agent brief in this project opens
+with a version check** — *"run `git log --oneline -1`; it must show `<commit>` or later"* — because
+worktrees are cut ~185 commits behind. So the guard against the most frequent trap here is itself
+routed through the tool most likely to lie about it. **Run every version check, merge confirmation
+and hash comparison as `rtk proxy git …`.**
+
+⚠️ **The related failure is not `rtk`'s and must not be blamed on it: a coordinator can simply invent
+a hash.** Two briefs on 2026-08-11 named commits — `9c15bd2`, `c9e30ec` — that **have never existed
+in this repository**, written from memory rather than read from `git log`. Both agents caught it and
+said so, which is the only reason it cost nothing. **Read the hash immediately before writing it
+down**, and when you receive one, verify it against the tree rather than trusting it — a precise,
+authoritative-looking reference from a coordinator is exactly the shape this project has been burned
+by three separate times today.
+
 Chrome is installed, so the frontend can be driven headless over the DevTools protocol when
 something needs to be seen rather than inferred. Chrome's own `--screenshot` flag hangs when
 combined with `--virtual-time-budget`; `Page.captureScreenshot` over the protocol is the form that
