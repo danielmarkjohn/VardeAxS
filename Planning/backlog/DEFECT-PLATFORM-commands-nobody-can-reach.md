@@ -478,3 +478,28 @@ enumeration's own list below, which still stands for everything it was about.
 - **Whether five other agents have landed callers since `c92b4e0`.** They were working on member
   preferences, chore authoring and a chore board query while this ran. Any row here that they touch
   is out of date, and re-running costs minutes.
+
+## ⚠️ `TaskBoardPage` is dual-mounted, and its own docstring denied it
+
+Recorded 2026-08-11 by an agent measuring what a child's browser receives.
+
+`Planning/Tasks/Board/TaskBoardPage.tsx`'s module docstring claimed it lives at `/parent/tasks`
+*"rather than in the household shell"*. **False** — `HouseShell.tsx:456` mounts it at `/house/tasks`
+with `requires='member'`, so a child reaches it. One component serves two audiences.
+
+**Why this belongs in this file rather than in a commit message.** The audit's question is *does a
+`.tsx` import this proxy*, and a **dual mount is invisible to it** — one importer, two doors, two
+roles. That is the same blind spot as the second-caller axis, arriving from the opposite direction:
+there, one command had two authorized callers and one screen; here, one screen has two audiences and
+the file says it has one.
+
+⚠️ **And the sentence was load-bearing in the worst way.** It is exactly what an agent reasoning
+about *who sees this data* reads first, and it said "no children" about a child-reachable screen.
+An agent trusting it would conclude that anything the board renders is parent-only. Something did:
+the same screen was pulling every member's level, streak, earnings and **owed** into that browser to
+render a name. **A comment about routing became a comment about audience, and nothing type-checks a
+claim about who is standing in front of the tablet.**
+
+⚠️ Two agents traced this screen today by **type name** and by **import path**; only the second is
+reliable — two different slices in this tree are both called `Set`, and an import-path grep here
+returned eight files where six were real call sites. Count call sites, not imports.
