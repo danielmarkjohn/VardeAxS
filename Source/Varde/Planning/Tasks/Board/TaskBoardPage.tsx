@@ -16,6 +16,8 @@ import { Complete } from '../Complete/Complete';
 import { Drop } from '../Drop/Drop';
 import { ReassignTaskSheet } from '../Reassign/ReassignTaskSheet';
 import { Reopen } from '../Reopen/Reopen';
+import { MoveTaskSheet, type MovableTask } from '../Reschedule/MoveTaskSheet';
+import { openingDayFor } from '../Reschedule/moveTaskState';
 import { ForHousehold, ForMember } from './Board';
 import { TaskBoardView, type TaskScope } from './TaskBoardView';
 import { buildTaskBoard, taskIdOf, type TaskCard } from './taskBoardState';
@@ -85,6 +87,7 @@ export const TaskBoardPage = () => {
     const [closed, setClosed] = useState<ClosedTask | undefined>(undefined);
     const [adding, setAdding] = useState(false);
     const [reassigning, setReassigning] = useState<ReassignTarget | undefined>(undefined);
+    const [moving, setMoving] = useState<MovableTask | undefined>(undefined);
 
     // `useQuery` hands back a fresh `perform` closure on every render, so both are held in a ref
     // rather than in a dependency array.
@@ -179,6 +182,23 @@ export const TaskBoardPage = () => {
         await reload();
     }, [closed, reload, reopen]);
 
+    /**
+     * Opens the move sheet on one task.
+     *
+     * The day it opens on is resolved here rather than inside the sheet, so the sheet takes a plain
+     * `'YYYY-MM-DD'` and stays free of how a `DateOnly` arrives on the wire — the same split every
+     * other sheet on this board uses, and the reason `openingDayFor` is specced without a server.
+     */
+    const openMove = useCallback(
+        (card: TaskCard) =>
+            setMoving({
+                id: card.id,
+                title: card.entry.title,
+                day: openingDayFor(card.entry.due),
+            }),
+        []
+    );
+
     /*
      * ⚠ The scope toggle is in the wait key, not just in the waiting expression. Switching board
      * starts a second query while the first is still out — `when()` disables one and enables the
@@ -206,6 +226,7 @@ export const TaskBoardPage = () => {
             }}
             onNewTask={() => setAdding(true)}
             onComplete={card => void close(card, 'complete')}
+            onMove={openMove}
             onDrop={card => void close(card, 'drop')}
             onReassign={card =>
                 setReassigning({
@@ -230,6 +251,14 @@ export const TaskBoardPage = () => {
                         members={members}
                         onClose={() => setReassigning(undefined)}
                         onReassigned={() => void reload()}
+                    />
+                    {/* ⚠ The way off an overdue band that is not a lie, and the only one a child
+                        has: `Drop` is parent-only, so before this existed a task she wrote down and
+                        did not get to went red and stayed red. */}
+                    <MoveTaskSheet
+                        task={moving}
+                        onClose={() => setMoving(undefined)}
+                        onMoved={() => void reload()}
                     />
                 </>
             }

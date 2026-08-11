@@ -182,6 +182,33 @@ const planning = {
         /** Reverses both `Complete` and `Drop`. */
         reopen: 'Put it back',
         reassign: 'Hand it to someone',
+
+        /**
+         * Moving a task's day, and the way off an overdue band that is not a lie.
+         *
+         * ⚠ **Everybody gets this control, not only a parent.** `Drop` is parent-only, so before
+         * `Tasks/Reschedule` existed a child who wrote something down and did not get to it had no
+         * exit at all — the row simply went red and stayed red. The words avoid "postpone" and
+         * "delay" in both languages for the same reason the module carries no count of moves: a
+         * household saying when it now expects to get to something is not confessing to anything.
+         */
+        move: 'Another day',
+        /** The sheet's own heading. */
+        moveTitle: 'When is it wanted',
+        /** Label on the date box. Deliberately the same words as `due` on the add sheet. */
+        moveDay: 'Wanted by',
+        /**
+         * The line under the box, drawn only while the box is empty.
+         *
+         * States what saving will do rather than warning about it. Most of what a household writes
+         * down genuinely has no day, and a screen that treats losing a date as a mistake is a screen
+         * that turns every note into a deadline eventually.
+         */
+        moveClears: 'Saving now leaves it with no day at all, so it can never be late.',
+        /** Under the save control while nothing has changed, so a disabled button is not silent. */
+        moveUnchanged: 'That is the day it already has.',
+        /** Confirms the sheet. */
+        moveSave: 'Move it',
         /** Heading of the reassign sheet. */
         reassignTitle: 'Hand it to someone',
         reassignTo: 'Who should have it',
@@ -196,6 +223,7 @@ const planning = {
         dropFailed: 'That could not be set aside.',
         reopenFailed: 'That could not be put back.',
         reassignFailed: 'That could not be handed on.',
+        moveFailed: 'That could not be moved.',
     },
 } as const;
 

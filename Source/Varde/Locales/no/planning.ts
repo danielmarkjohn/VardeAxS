@@ -118,6 +118,21 @@ const planning = {
         reassignTitle: 'Gi den til noen',
         reassignTo: 'Hvem skal ha den',
         handBack: 'Den som rekker den',
+
+        /**
+         * Å flytte dagen til en oppgave — se den engelske kommentaren.
+         *
+         * ⚠ Ordene «utsett» og «forsink» står med vilje ikke her. Et hus som sier når det regner med
+         * å rekke noe, innrømmer ingenting.
+         */
+        move: 'En annen dag',
+        moveTitle: 'Når ønskes den gjort',
+        moveDay: 'Ønskes gjort innen',
+        /** Sier hva lagring gjør, ikke at det er farlig — se den engelske kommentaren. */
+        moveClears: 'Lagrer du nå, står den uten dag, og da kan den aldri bli for sein.',
+        moveUnchanged: 'Det er dagen den har fra før.',
+        moveSave: 'Flytt den',
+
         actions: 'Hva som skal skje med {title}',
 
         addFailed: 'Det kunne ikke skrives ned.',
@@ -125,6 +140,7 @@ const planning = {
         dropFailed: 'Den kunne ikke legges til side.',
         reopenFailed: 'Den kunne ikke settes tilbake.',
         reassignFailed: 'Den kunne ikke gis videre.',
+        moveFailed: 'Den kunne ikke flyttes.',
     },
 } as const;
 
