@@ -658,23 +658,67 @@ owed=$(owed_for "$EMILY_ID")
 if [ -n "$owed" ] && [ "$owed" -gt 0 ]; then
     info "Emily is owed $owed kr"
 
-    over=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":$((owed + 1))}")
+    over=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":$((owed + 1)),\"kind\":\"Cash\"}")
     if echo "$over" | refused_by_validation; then
         pass "settling $((owed + 1)) kr is refused: \"$(echo "$over" | jq -r '.validationResults[0].message')\""
     else
         fail "settling more than is owed is refused" "$(echo "$over" | verdict)"
     fi
 
+    # A payload with no settlement kind is what a phone left open on an older bundle sends, and the
+    # honest answer is a refusal: filing it under a guess would have the app assert that coins
+    # changed hands when nobody said so. This one is checked over real HTTP rather than only in the
+    # harness because the enum crosses a JSON boundary on the way in — an absent property and an
+    # unrecognised one are the same thing to a validator and very different things to a serializer.
+    unsaid=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":1}")
+    if echo "$unsaid" | refused_by_validation; then
+        pass "settling without saying how is refused: \"$(echo "$unsaid" | jq -r '.validationResults[0].message')\""
+    else
+        fail "settling without saying how is refused" "$(echo "$unsaid" | verdict)"
+        info "An unsaid kind reaching the event store records a handover nobody asserted."
+    fi
+
     # The refusal above is necessary but not sufficient, and this is the asymmetry that matters: if
     # the injected MemberStanding arrived as a default rather than materialized, Owed() would be 0 and
     # *every* payout would be refused — the rule would look like it was working while actually failing
     # closed on every real settlement. Only an accepted payout tells the two apart.
-    ok=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":1}")
+    ok=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":1,\"kind\":\"Cash\"}")
     if echo "$ok" | accepted; then
         pass "settling 1 kr is accepted, so the standing is materialized rather than defaulted"
     else
         fail "settling 1 kr is accepted" "$(echo "$ok" | verdict)"
         info "Refusing a payout well inside the balance is the fail-closed shape of this defect."
+    fi
+
+    # The reason the settlement kind exists: the queue used to rot on the Saturdays when nobody had
+    # coins. Recorded end to end rather than only in the harness, and the balance is read again
+    # afterwards — a kind that quietly failed to discharge the debt would leave the child chased for
+    # money the household has already set aside for her. ONE POT: this must move the balance by
+    # exactly as much as the cash settlement above did.
+    before=$(owed_for "$EMILY_ID")
+    saved=$(post /api/rewards/pay-out "{\"memberId\":\"$EMILY_ID\",\"amount\":1,\"kind\":\"Savings\"}")
+    if echo "$saved" | accepted; then
+        pass "settling 1 kr into savings is accepted, so the queue can be cleared without coins"
+    else
+        fail "settling 1 kr into savings is accepted" "$(echo "$saved" | verdict)"
+    fi
+
+    # Polled rather than slept: the projection is asynchronous, and a fixed pause is either wasted
+    # time or a flake depending on the machine. Bounded, so a settlement that never lands fails the
+    # check instead of hanging the suite.
+    after=""
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        after=$(owed_for "$EMILY_ID")
+        [ "${after:-x}" != "${before:-y}" ] && break
+        sleep 1
+    done
+
+    if [ -n "$before" ] && [ -n "$after" ] && [ "$after" -eq $((before - 1)) ]; then
+        pass "money put away comes off the one balance exactly as coins do ($before → $after)"
+    else
+        fail "money put away comes off the one balance exactly as coins do" \
+            "owed went from '${before:-<empty>}' to '${after:-<empty>}', expected $((${before:-0} - 1))"
+        info "A settlement kind that does not discharge the debt is a second pot, and two pots disagree."
     fi
 else
     info "Emily is owed nothing, so the payout rules cannot be checked"

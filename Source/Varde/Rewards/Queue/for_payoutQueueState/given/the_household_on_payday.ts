@@ -1,3 +1,4 @@
+import { SettlementKind } from '../../../RewardId';
 import type { PaydayEntryLike, PaydaySettlement, SettlementOutcome } from '../../payoutQueueState';
 
 /**
@@ -33,14 +34,17 @@ export const aSaturdayMorning: readonly PaydayEntryLike[] = [
  * One member's attempt, after the fact.
  *
  * @param name What they are shown as, doubling as their id.
- * @param amount What the parent said changed hands.
+ * @param amount What the parent said was settled.
  * @param outcome What became of it.
  * @param problems What the server said, if anything.
+ * @param kind How the parent said they settled it. Coins unless a spec is about the alternative,
+ * which is also the row's own default.
  * @returns One attempted settlement.
  */
 export const attempted = (
     name: string,
     amount: number,
     outcome: SettlementOutcome,
-    problems: readonly string[] = []
-): PaydaySettlement => ({ memberId: name.toLowerCase(), name, amount, outcome, problems });
+    problems: readonly string[] = [],
+    kind: SettlementKind = SettlementKind.cash
+): PaydaySettlement => ({ memberId: name.toLowerCase(), name, amount, outcome, problems, kind });

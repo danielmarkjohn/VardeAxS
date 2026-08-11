@@ -74,11 +74,42 @@ const rewards = {
         notARanking: 'Not a scoreboard. The order is role and then name, and never how much is owed.',
 
         amountHelp:
-            'Starts at the whole balance. Hand over less and the rest stays in the queue. Clear it to nothing to leave somebody out today.',
+            'Starts at the whole balance. Settle less and the rest stays in the queue. Clear it to nothing to leave somebody out today.',
 
-        /** Singular spelled out, so it never reads "1 people". */
-        confirmOne: 'Record what was handed over to 1 person',
-        confirmMany: 'Record what was handed over to {count} people',
+        /**
+         * How the debt was discharged — the choice that lets the queue be cleared on a Saturday when
+         * there is no cash in the house.
+         *
+         * ⚠ **Neither option may sound like the app did anything.** It records what a parent says
+         * they did: coins out of a wallet, or money put somewhere it stays hers. Nothing here is a
+         * payment method the app then carries out, and no word suggesting one — "transfer", "send",
+         * "deposit" — belongs in this block.
+         *
+         * ⚠ **This is not a record of what she spent it on, and must never grow into one.** The two
+         * options answer "where is the money now", never "what did she buy". A third option naming a
+         * purchase would turn the payout screen into a child's spending history.
+         *
+         * Translated normally, unlike `kind` above: those are catalogue nouns the family argues
+         * about by name, while these two are parent-only chrome with no household noun behind them.
+         */
+        settledAs: {
+            label: 'How it was settled',
+            /** The default. Every row starts here, so the ordinary Saturday costs no extra taps. */
+            cash: 'Coins',
+            savings: 'Put away',
+            /** Names the concrete places, so "put away" is not left as an abstraction. */
+            help: 'Put away means the sparegris, an account or an envelope — still hers, just not in her hand.',
+        },
+
+        /**
+         * "Settlement" rather than "handover": a row can now be money put away rather than coins
+         * changing hands, and the button covers both. It still records rather than pays — that part
+         * is the one this wording may never lose.
+         *
+         * Singular spelled out, so it never reads "1 people".
+         */
+        confirmOne: 'Record the settlement for 1 person',
+        confirmMany: 'Record the settlements for {count} people',
         /** The confirm is absent rather than a no-op that reports a payday happened. */
         confirmNone: 'Nothing to record',
         recording: 'Recording…',
@@ -97,9 +128,15 @@ const rewards = {
         outcome: {
             heading: 'What was written down',
             /** Never "payday complete" — the app did not complete anything, a parent did. */
-            allRecorded: 'All {count} handovers are written down. {total} kr in total.',
-            someRecorded: '{count} of {total} handovers are written down. {amount} kr in total.',
+            allRecorded: 'All {count} settlements are written down. {total} kr in total.',
+            someRecorded: '{count} of {total} settlements are written down. {amount} kr in total.',
             noneRecorded: 'Nothing was written down.',
+            /**
+             * Printed only when both kinds were used, so an ordinary all-coins payday reads exactly
+             * as it did before. A batch summary and nothing more — the app keeps no running total of
+             * what has been put away, because it never learns when any of it comes back out.
+             */
+            splitByKind: '{cash} kr as coins, {savings} kr put away.',
             refusedHeading: 'These were turned down, so nothing was written down for them',
             /** Safe to send again: the server declined before it wrote anything. */
             retry: 'Try these again',

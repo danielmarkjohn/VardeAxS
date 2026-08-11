@@ -15,6 +15,7 @@ import {
     NumberInput,
     PageHeader,
     PlainList,
+    SegmentedControl,
     Toolbar,
 } from 'Components';
 import strings, { format, type Locale } from 'Strings';
@@ -24,6 +25,7 @@ import {
     breakdownExplainsBalance,
     clampSettlement,
     defaultSettlement,
+    defaultSettlementChoice,
     formatDay,
     outstandingFor,
     paydayOrder,
@@ -31,6 +33,7 @@ import {
     type PaydayAccount,
     type PaydayLine,
     type PaydaySettlement,
+    type SettlementChoice,
     type SettlementOutcome,
 } from './payoutQueueState';
 
@@ -44,6 +47,8 @@ export interface PayoutQueueViewProps {
     isLoading: boolean;
     /** What the parent has typed per member id. An absent entry means the whole balance. */
     amounts: Readonly<Record<string, number>>;
+    /** How the parent says they settled, per member id. An absent entry means coins. */
+    choices: Readonly<Record<string, SettlementChoice>>;
     /** Who today's payday covers and for how much, in row order. */
     plan: readonly PaydayLine[];
     /** What became of the last batch. */
@@ -54,8 +59,10 @@ export interface PayoutQueueViewProps {
     isSettling: boolean;
     /** The member whose settlement is in flight, if any. */
     settlingMemberId?: string;
-    /** A parent changed what they are handing over to one member. */
+    /** A parent changed what they are settling with one member. */
     onAmountChange: (memberId: string, amount: number) => void;
+    /** A parent changed how they say they settled with one member. */
+    onChoiceChange: (memberId: string, choice: SettlementChoice) => void;
     /** Records what a parent says they handed over, one member at a time, in the given order. */
     onSettle: (lines: readonly PaydayLine[]) => void;
 }
@@ -79,27 +86,35 @@ const outcomeIcon = (outcome: SettlementOutcome) =>
  * button teaches that they are different things, which invites settling one at a time out of habit.
  * That habit is the thing this screen exists to replace. Clearing the amount to nothing is how one
  * member is left out.
+ *
+ * The row carries two inputs, and the second one costs nothing when it is not needed: every row
+ * starts on coins, so an ordinary Saturday is still amount-and-confirm. The alternative is there for
+ * the Saturdays the queue used to rot on, when nobody in the house has cash.
  */
 const QueueRow = ({
     entry,
     locale,
     amount,
+    choice,
     outcome,
     problems,
     isSettling,
     isInFlight,
     isPlanned,
     onAmountChange,
+    onChoiceChange,
 }: {
     entry: PayoutQueueEntry;
     locale: Locale;
     amount: number;
+    choice: SettlementChoice;
     outcome?: SettlementOutcome;
     problems: readonly string[];
     isSettling: boolean;
     isInFlight: boolean;
     isPlanned: boolean;
     onAmountChange: (memberId: string, amount: number) => void;
+    onChoiceChange: (memberId: string, choice: SettlementChoice) => void;
 }) => {
     const p = strings.parent.payouts;
     const d = strings.rewards.payday;
@@ -213,21 +228,39 @@ const QueueRow = ({
 
             {unsettled.length === 0 && <p className={helperText}>{p.breakdownMissing}</p>}
 
-            <Field label={p.amountLabel} description={d.amountHelp} className='min-w-[14rem]'>
-                {({ id }) => (
-                    <NumberInput
-                        id={id}
-                        value={amount}
-                        onChange={value => onAmountChange(memberId, clampSettlement(value, owed))}
-                        min={0}
-                        max={owed}
-                        suffix={` ${strings.common.kroner}`}
-                        disabled={isSettling}
-                        invalid={problems.length > 0}
-                        className='max-w-[14rem]'
+            <div className='flex flex-wrap items-start gap-x-8 gap-y-4'>
+                <Field label={p.amountLabel} description={d.amountHelp} className='min-w-[14rem]'>
+                    {({ id }) => (
+                        <NumberInput
+                            id={id}
+                            value={amount}
+                            onChange={value => onAmountChange(memberId, clampSettlement(value, owed))}
+                            min={0}
+                            max={owed}
+                            suffix={` ${strings.common.kroner}`}
+                            disabled={isSettling}
+                            invalid={problems.length > 0}
+                            className='max-w-[14rem]'
+                        />
+                    )}
+                </Field>
+
+                {/* Both options visible, never a dropdown: the alternative has to be discoverable
+                    without a tap, or the parent who needs it goes on not clearing the queue. It
+                    records how the money moved and selects nothing the app performs. */}
+                <div className='flex flex-col gap-2'>
+                    <SegmentedControl
+                        label={d.settledAs.label}
+                        value={choice}
+                        options={[
+                            { value: 'cash', label: d.settledAs.cash },
+                            { value: 'savings', label: d.settledAs.savings },
+                        ]}
+                        onChange={next => onChoiceChange(memberId, next)}
                     />
-                )}
-            </Field>
+                    <p className={helperText}>{d.settledAs.help}</p>
+                </div>
+            </div>
 
             {problems.length > 0 && (
                 <div role='alert' className='flex flex-col gap-1'>
@@ -279,6 +312,18 @@ const Outcome = ({
                             amount: account.recordedTotal,
                         })}
             </p>
+
+            {/* Only when both were used. An all-coins payday reads exactly as it did before this
+                choice existed, and the split is about this batch alone — the app keeps no running
+                total of what has been put away, because it never learns when any comes back out. */}
+            {account.recordedInMoreThanOneWay && (
+                <p className='text-home-body-s text-home-text-secondary'>
+                    {format(d.outcome.splitByKind, {
+                        cash: account.recordedByKind.cash,
+                        savings: account.recordedByKind.savings,
+                    })}
+                </p>
+            )}
 
             {account.refused.length > 0 && (
                 <div className='flex flex-col gap-2'>
@@ -351,12 +396,14 @@ export const PayoutQueueView = ({
     locale,
     isLoading,
     amounts,
+    choices,
     plan,
     account,
     settlements,
     isSettling,
     settlingMemberId,
     onAmountChange,
+    onChoiceChange,
     onSettle,
 }: PayoutQueueViewProps) => {
     const p = strings.parent.payouts;
@@ -411,12 +458,14 @@ export const PayoutQueueView = ({
                             amounts[memberId] ?? defaultSettlement(entry),
                             outstandingFor(entry)
                         )}
+                        choice={choices[memberId] ?? defaultSettlementChoice}
                         outcome={settlement?.outcome}
                         problems={settlement?.problems ?? []}
                         isSettling={isSettling}
                         isInFlight={settlingMemberId === memberId}
                         isPlanned={planned.has(memberId)}
                         onAmountChange={onAmountChange}
+                        onChoiceChange={onChoiceChange}
                     />
                 );
             })}
@@ -452,10 +501,14 @@ export const PayoutQueueView = ({
                     account={account}
                     onRetry={lines =>
                         onSettle(
+                            // The kind travels with the retry. Re-sending a settlement the parent
+                            // recorded as put away, as coins, would file a different assertion than
+                            // the one they made — and they would never see that it happened.
                             lines.map(line => ({
                                 memberId: line.memberId,
                                 name: line.name,
                                 amount: line.amount,
+                                kind: line.kind,
                             }))
                         )
                     }
