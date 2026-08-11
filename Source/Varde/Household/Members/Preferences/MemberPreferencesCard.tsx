@@ -1,18 +1,24 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { Guid } from '@cratis/fundamentals';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { MemberPreferencesView } from './MemberPreferencesView';
-import { ForMember } from './Preferences';
+import { useMemberPresentation } from './MemberPresentationContext';
 import { Set as SetPreferences } from './Set/Set';
 import {
     gameSettingRows,
     hasResolved,
     withGameSetting,
     type GameSetting,
+    type PreferencesLike,
 } from './memberPreferencesState';
+import {
+    sensorySettingRows,
+    withSensoryChoice,
+    type SensoryChoice,
+} from './memberPresentationState';
 
 /** Props for {@link MemberPreferencesCard}. */
 export interface MemberPreferencesCardProps {
@@ -21,7 +27,7 @@ export interface MemberPreferencesCardProps {
 }
 
 /**
- * The way in to decision D11: the member's own switches for the levelling game.
+ * The way in to decision D11 and to the sensory settings: the member's own switches.
  *
  * ── Whose screen this belongs on ─────────────────────────────────────────────────────────────────
  *
@@ -37,41 +43,38 @@ export interface MemberPreferencesCardProps {
  * A parent can still change a child's, because the validator says so — but through the child's own
  * screen, in front of her, rather than out of a console she never sees.
  *
+ * ── Why this does not run the query itself ───────────────────────────────────────────────────────
+ *
+ * ⚠ **It used to, and it must not any more.** Two components calling one generated query class on
+ * the same page leave one of them holding the query's default value, and which one loses is not
+ * ours to choose. The moment `MemberPresentationProvider` started reading `ForMember` to paint the
+ * app, a second `ForMember.use` here would have been that defect — with the settings panel as the
+ * likely loser, showing a member switches that did not describe her own settings. The provider owns
+ * the one call; this reads what it got and asks it to re-read after a save.
+ *
  * ── Why every save refetches ─────────────────────────────────────────────────────────────────────
  *
  * `ForMember` is a snapshot that resolves the defaults at query time, so the value a switch lands on
  * is the server's answer rather than an optimistic guess. It also matters here more than usual: a
  * member who has never changed anything has no stored document at all, so the first tap turns a
- * resolved set of defaults into a real record, and the refetch is what proves it landed.
+ * resolved set of defaults into a real record, and the refetch is what proves it landed — and it is
+ * the refetch that repaints the app, because the provider applies the attributes from the same
+ * value this panel is drawn from.
  */
 export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) => {
-    const [preferences, refreshPreferences] = ForMember.use({ memberId });
+    const { preferences: current, isLoading, refresh } = useMemberPresentation();
     const [setPreferences] = SetPreferences.use();
 
     const [isSaving, setIsSaving] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
 
-    // `PerformQuery` is a fresh closure every render, so the callback below reaches it through a ref
-    // rather than closing over it and being rebuilt each time.
-    const refreshRef = useRef(refreshPreferences);
-    refreshRef.current = refreshPreferences;
-
-    const current = preferences.data;
-
-    const choose = useCallback(
-        async (setting: GameSetting, on: boolean) => {
-            // The switches are disabled until the query has answered, so this cannot normally fire
-            // early — but the guard stays, because the failure it prevents is a whole record posted
-            // with every field undefined.
-            if (!hasResolved(current)) return;
-
+    const save = useCallback(
+        async (wanted: PreferencesLike) => {
             setIsSaving(true);
             setProblems([]);
 
-            const wanted = withGameSetting(current, setting, on);
-
             // ⚠ All twelve dimensions, every time. `Set` replaces the whole record rather than
-            // applying a delta, so the nine this screen does not offer have to be sent back exactly
+            // applying a delta, so the ones this screen does not offer have to be sent back exactly
             // as they arrived or they are reset to whatever the payload happened to carry. This is
             // the reason the command is read before it is written.
             setPreferences.memberId = memberId;
@@ -101,18 +104,39 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
                 );
             }
 
-            await refreshRef.current();
+            await refresh();
         },
-        [current, memberId, setPreferences]
+        [memberId, refresh, setPreferences]
+    );
+
+    const choose = useCallback(
+        async (setting: GameSetting, on: boolean) => {
+            // The switches are disabled until the query has answered, so this cannot normally fire
+            // early — but the guard stays, because the failure it prevents is a whole record posted
+            // with every field undefined.
+            if (!hasResolved(current)) return;
+            await save(withGameSetting(current, setting, on));
+        },
+        [current, save]
+    );
+
+    const chooseSensory = useCallback(
+        async (choice: SensoryChoice) => {
+            if (!hasResolved(current)) return;
+            await save(withSensoryChoice(current, choice));
+        },
+        [current, save]
     );
 
     return (
         <MemberPreferencesView
             rows={gameSettingRows(current)}
-            isLoading={preferences.isPerforming}
+            sensoryRows={sensorySettingRows(current)}
+            isLoading={isLoading}
             isSaving={isSaving}
             problems={problems}
             onChoose={(setting, on) => void choose(setting, on)}
+            onChooseSensory={choice => void chooseSensory(choice)}
         />
     );
 };

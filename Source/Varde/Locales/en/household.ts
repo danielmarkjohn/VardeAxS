@@ -248,6 +248,53 @@ const household = {
             nothingLocked: 'Nothing is locked while levels are off.',
         },
 
+        /**
+         * The sensory half of the panel — how much the app moves and how saturated it is.
+         *
+         * A second group under its own heading rather than three more rows in the first, because the
+         * two ask different questions. The switches above are about what a member wants to be part
+         * of; these are about what a member can take today, and they are the ones somebody reaches
+         * for mid-afternoon with a headache. Every word here is about the app rather than about the
+         * person: there is no "sensitive", no "calm mode", nothing that labels the member on a
+         * screen in a shared kitchen where they do not choose who reads it.
+         */
+        sensory: {
+            heading: 'How this looks and moves',
+            /** First person, like the rest of the panel. An offer, not a prompt. */
+            hint: 'I can turn the app down on a day when it is too much.',
+
+            celebration: {
+                label: 'Finishing something',
+                /**
+                 * States what changes, never what is lost. `Still` keeps the tick and the bar — it
+                 * removes the movement and nothing else — so the description must not read as
+                 * "turn off the reward".
+                 */
+                description: 'How much moves when I finish something.',
+                full: 'Everything',
+                quiet: 'Quieter',
+                still: 'Still',
+            },
+            motion: {
+                label: 'Movement',
+                /**
+                 * "Even less" is doing real work: this setting can only ever reduce further than the
+                 * device already does, and phrasing it as a plain on/off would imply it could put
+                 * movement back — which it cannot, and must not appear to.
+                 */
+                description: 'Even less movement than this device already asks for.',
+                fromSystem: 'Follow the device',
+                reduced: 'Less',
+            },
+            palette: {
+                label: 'Colours',
+                /** "The same screen" is the promise: nothing moves, nothing disappears. */
+                description: 'The same screen with the colour turned down.',
+                standard: 'Usual',
+                lowStimulus: 'Softer',
+            },
+        },
+
         /** The panel before the member's settings have arrived. */
         loading: 'Getting your settings…',
         /** A switch the server refused, when it said nothing useful about why. */

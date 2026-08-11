@@ -73,7 +73,9 @@ export const LevelBadge = ({
                 'shadow-home-md ring-home-level-ring',
                 ringSizes[size],
                 containerSizes[size],
-                celebrating && 'animate-home-pop',
+                /* Same hook as the chore card's status disc, so a level-up and a completion obey one
+                   setting rather than two. See `tokens.css` section 7. */
+                celebrating && 'home-celebrate-pop animate-home-pop',
                 className
             )}
         >

@@ -144,6 +144,10 @@
    * Every one of these is non-blocking: they animate transform/opacity only,
    * never layout, and none of them gates the next interaction. */
   --animate-home-pop: home-pop 420ms var(--ease-home-spring) both;
+  /* The same beat without the 1.04 overshoot — what `Celebration: Quiet` swaps in. It is not
+   * "smaller pop": the overshoot is the startle, and a scale that only ever approaches 1 removes it
+   * while keeping the arrival. Section 7 does the swapping; nothing reaches for this by name. */
+  --animate-home-pop-quiet: home-pop-quiet 320ms var(--ease-home-out) both;
   --animate-home-check: home-check 320ms var(--ease-home-out) both;
   --animate-home-rise: home-rise 900ms var(--ease-home-out) both;
   --animate-home-shake: home-shake 380ms var(--ease-home-in-out) both;
@@ -156,6 +160,11 @@
   @keyframes home-pop {
     0%   { transform: scale(0.86); opacity: 0; }
     60%  { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1);    opacity: 1; }
+  }
+
+  @keyframes home-pop-quiet {
+    0%   { transform: scale(0.94); opacity: 0; }
     100% { transform: scale(1);    opacity: 1; }
   }
 
@@ -245,54 +254,54 @@
   --color-home-border-focus: var(--home-border-focus);
 
   /* ── Primary accent ramp (blueberry) ── */
-  --color-home-primary-50: var(--home-primary-50);
-  --color-home-primary-100: var(--home-primary-100);
-  --color-home-primary-200: var(--home-primary-200);
-  --color-home-primary-300: var(--home-primary-300);
-  --color-home-primary-400: var(--home-primary-400);
-  --color-home-primary-500: var(--home-primary-500);
-  --color-home-primary-600: var(--home-primary-600);
-  --color-home-primary-700: var(--home-primary-700);
-  --color-home-primary-800: var(--home-primary-800);
-  --color-home-primary-900: var(--home-primary-900);
+  --color-home-primary-50: var(--home-primary-50-lowered, var(--home-primary-50));
+  --color-home-primary-100: var(--home-primary-100-lowered, var(--home-primary-100));
+  --color-home-primary-200: var(--home-primary-200-lowered, var(--home-primary-200));
+  --color-home-primary-300: var(--home-primary-300-lowered, var(--home-primary-300));
+  --color-home-primary-400: var(--home-primary-400-lowered, var(--home-primary-400));
+  --color-home-primary-500: var(--home-primary-500-lowered, var(--home-primary-500));
+  --color-home-primary-600: var(--home-primary-600-lowered, var(--home-primary-600));
+  --color-home-primary-700: var(--home-primary-700-lowered, var(--home-primary-700));
+  --color-home-primary-800: var(--home-primary-800-lowered, var(--home-primary-800));
+  --color-home-primary-900: var(--home-primary-900-lowered, var(--home-primary-900));
   --color-home-primary-on: var(--home-primary-on);
 
   /* ── Status tones. Always paired with an icon — see UX.md. ── */
-  --color-home-done-fill: var(--home-done-fill);
-  --color-home-done-ink: var(--home-done-ink);
-  --color-home-done-soft: var(--home-done-soft);
-  --color-home-done-border: var(--home-done-border);
+  --color-home-done-fill: var(--home-done-fill-lowered, var(--home-done-fill));
+  --color-home-done-ink: var(--home-done-ink-lowered, var(--home-done-ink));
+  --color-home-done-soft: var(--home-done-soft-lowered, var(--home-done-soft));
+  --color-home-done-border: var(--home-done-border-lowered, var(--home-done-border));
 
-  --color-home-due-fill: var(--home-due-fill);
-  --color-home-due-ink: var(--home-due-ink);
-  --color-home-due-soft: var(--home-due-soft);
-  --color-home-due-border: var(--home-due-border);
+  --color-home-due-fill: var(--home-due-fill-lowered, var(--home-due-fill));
+  --color-home-due-ink: var(--home-due-ink-lowered, var(--home-due-ink));
+  --color-home-due-soft: var(--home-due-soft-lowered, var(--home-due-soft));
+  --color-home-due-border: var(--home-due-border-lowered, var(--home-due-border));
 
-  --color-home-overdue-fill: var(--home-overdue-fill);
-  --color-home-overdue-ink: var(--home-overdue-ink);
-  --color-home-overdue-soft: var(--home-overdue-soft);
-  --color-home-overdue-border: var(--home-overdue-border);
+  --color-home-overdue-fill: var(--home-overdue-fill-lowered, var(--home-overdue-fill));
+  --color-home-overdue-ink: var(--home-overdue-ink-lowered, var(--home-overdue-ink));
+  --color-home-overdue-soft: var(--home-overdue-soft-lowered, var(--home-overdue-soft));
+  --color-home-overdue-border: var(--home-overdue-border-lowered, var(--home-overdue-border));
 
-  --color-home-locked-fill: var(--home-locked-fill);
-  --color-home-locked-ink: var(--home-locked-ink);
-  --color-home-locked-soft: var(--home-locked-soft);
-  --color-home-locked-border: var(--home-locked-border);
+  --color-home-locked-fill: var(--home-locked-fill-lowered, var(--home-locked-fill));
+  --color-home-locked-ink: var(--home-locked-ink-lowered, var(--home-locked-ink));
+  --color-home-locked-soft: var(--home-locked-soft-lowered, var(--home-locked-soft));
+  --color-home-locked-border: var(--home-locked-border-lowered, var(--home-locked-border));
 
   /* ── Progression: experience, level, streak, money ── */
-  --color-home-xp-from: var(--home-xp-from);
-  --color-home-xp-to: var(--home-xp-to);
+  --color-home-xp-from: var(--home-xp-from-lowered, var(--home-xp-from));
+  --color-home-xp-to: var(--home-xp-to-lowered, var(--home-xp-to));
   --color-home-xp-track: var(--home-xp-track);
-  --color-home-xp-edge: var(--home-xp-edge);
-  --color-home-xp-ink: var(--home-xp-ink);
-  --color-home-level-fill: var(--home-level-fill);
-  --color-home-level-ring: var(--home-level-ring);
+  --color-home-xp-edge: var(--home-xp-edge-lowered, var(--home-xp-edge));
+  --color-home-xp-ink: var(--home-xp-ink-lowered, var(--home-xp-ink));
+  --color-home-level-fill: var(--home-level-fill-lowered, var(--home-level-fill));
+  --color-home-level-ring: var(--home-level-ring-lowered, var(--home-level-ring));
   --color-home-level-on: var(--home-level-on);
-  --color-home-streak-fill: var(--home-streak-fill);
-  --color-home-streak-ink: var(--home-streak-ink);
-  --color-home-streak-soft: var(--home-streak-soft);
-  --color-home-coin-fill: var(--home-coin-fill);
-  --color-home-coin-ink: var(--home-coin-ink);
-  --color-home-coin-soft: var(--home-coin-soft);
+  --color-home-streak-fill: var(--home-streak-fill-lowered, var(--home-streak-fill));
+  --color-home-streak-ink: var(--home-streak-ink-lowered, var(--home-streak-ink));
+  --color-home-streak-soft: var(--home-streak-soft-lowered, var(--home-streak-soft));
+  --color-home-coin-fill: var(--home-coin-fill-lowered, var(--home-coin-fill));
+  --color-home-coin-ink: var(--home-coin-ink-lowered, var(--home-coin-ink));
+  --color-home-coin-soft: var(--home-coin-soft-lowered, var(--home-coin-soft));
   --color-home-coin-on: var(--home-coin-on);
 
   /* ── Per-member identity colours ───────────────────────────────────────────
@@ -300,45 +309,45 @@
    * four roles: `fill` (solid — avatar ring, chips), `on` (text ON the fill),
    * `ink` (the hue as text on canvas/surface), `soft` (tinted background).
    * Colour is ALWAYS redundant here: avatar picture + name are shown too. */
-  --color-home-member-sky-fill: var(--home-member-sky-fill);
+  --color-home-member-sky-fill: var(--home-member-sky-fill-lowered, var(--home-member-sky-fill));
   --color-home-member-sky-on: var(--home-member-sky-on);
-  --color-home-member-sky-ink: var(--home-member-sky-ink);
-  --color-home-member-sky-soft: var(--home-member-sky-soft);
+  --color-home-member-sky-ink: var(--home-member-sky-ink-lowered, var(--home-member-sky-ink));
+  --color-home-member-sky-soft: var(--home-member-sky-soft-lowered, var(--home-member-sky-soft));
 
-  --color-home-member-grass-fill: var(--home-member-grass-fill);
+  --color-home-member-grass-fill: var(--home-member-grass-fill-lowered, var(--home-member-grass-fill));
   --color-home-member-grass-on: var(--home-member-grass-on);
-  --color-home-member-grass-ink: var(--home-member-grass-ink);
-  --color-home-member-grass-soft: var(--home-member-grass-soft);
+  --color-home-member-grass-ink: var(--home-member-grass-ink-lowered, var(--home-member-grass-ink));
+  --color-home-member-grass-soft: var(--home-member-grass-soft-lowered, var(--home-member-grass-soft));
 
-  --color-home-member-sun-fill: var(--home-member-sun-fill);
+  --color-home-member-sun-fill: var(--home-member-sun-fill-lowered, var(--home-member-sun-fill));
   --color-home-member-sun-on: var(--home-member-sun-on);
-  --color-home-member-sun-ink: var(--home-member-sun-ink);
-  --color-home-member-sun-soft: var(--home-member-sun-soft);
+  --color-home-member-sun-ink: var(--home-member-sun-ink-lowered, var(--home-member-sun-ink));
+  --color-home-member-sun-soft: var(--home-member-sun-soft-lowered, var(--home-member-sun-soft));
 
-  --color-home-member-flame-fill: var(--home-member-flame-fill);
+  --color-home-member-flame-fill: var(--home-member-flame-fill-lowered, var(--home-member-flame-fill));
   --color-home-member-flame-on: var(--home-member-flame-on);
-  --color-home-member-flame-ink: var(--home-member-flame-ink);
-  --color-home-member-flame-soft: var(--home-member-flame-soft);
+  --color-home-member-flame-ink: var(--home-member-flame-ink-lowered, var(--home-member-flame-ink));
+  --color-home-member-flame-soft: var(--home-member-flame-soft-lowered, var(--home-member-flame-soft));
 
-  --color-home-member-ocean-fill: var(--home-member-ocean-fill);
+  --color-home-member-ocean-fill: var(--home-member-ocean-fill-lowered, var(--home-member-ocean-fill));
   --color-home-member-ocean-on: var(--home-member-ocean-on);
-  --color-home-member-ocean-ink: var(--home-member-ocean-ink);
-  --color-home-member-ocean-soft: var(--home-member-ocean-soft);
+  --color-home-member-ocean-ink: var(--home-member-ocean-ink-lowered, var(--home-member-ocean-ink));
+  --color-home-member-ocean-soft: var(--home-member-ocean-soft-lowered, var(--home-member-ocean-soft));
 
-  --color-home-member-berry-fill: var(--home-member-berry-fill);
+  --color-home-member-berry-fill: var(--home-member-berry-fill-lowered, var(--home-member-berry-fill));
   --color-home-member-berry-on: var(--home-member-berry-on);
-  --color-home-member-berry-ink: var(--home-member-berry-ink);
-  --color-home-member-berry-soft: var(--home-member-berry-soft);
+  --color-home-member-berry-ink: var(--home-member-berry-ink-lowered, var(--home-member-berry-ink));
+  --color-home-member-berry-soft: var(--home-member-berry-soft-lowered, var(--home-member-berry-soft));
 
-  --color-home-member-plum-fill: var(--home-member-plum-fill);
+  --color-home-member-plum-fill: var(--home-member-plum-fill-lowered, var(--home-member-plum-fill));
   --color-home-member-plum-on: var(--home-member-plum-on);
-  --color-home-member-plum-ink: var(--home-member-plum-ink);
-  --color-home-member-plum-soft: var(--home-member-plum-soft);
+  --color-home-member-plum-ink: var(--home-member-plum-ink-lowered, var(--home-member-plum-ink));
+  --color-home-member-plum-soft: var(--home-member-plum-soft-lowered, var(--home-member-plum-soft));
 
-  --color-home-member-honey-fill: var(--home-member-honey-fill);
+  --color-home-member-honey-fill: var(--home-member-honey-fill-lowered, var(--home-member-honey-fill));
   --color-home-member-honey-on: var(--home-member-honey-on);
-  --color-home-member-honey-ink: var(--home-member-honey-ink);
-  --color-home-member-honey-soft: var(--home-member-honey-soft);
+  --color-home-member-honey-ink: var(--home-member-honey-ink-lowered, var(--home-member-honey-ink));
+  --color-home-member-honey-soft: var(--home-member-honey-soft-lowered, var(--home-member-honey-soft));
 
   /* ── Shadows ── */
   --shadow-home-xs: var(--home-shadow-xs);
@@ -835,5 +844,203 @@ html[data-surface='kiosk'][data-ambient='asleep']::after {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 7. Per-member presentation.
+ *
+ * `data-motion`, `data-celebration` and `data-palette` on <html>, set by
+ * `Household/Members/Preferences/MemberPresentationContext.tsx` from the
+ * signed-in member's own `MemberPreferences`. They join `data-theme`,
+ * `data-surface` and `data-ambient` above rather than becoming a second
+ * mechanism — see the note at the top of `useTheme.ts`.
+ *
+ * WHY ATTRIBUTES AND NOT PROPS: the surfaces that have to obey these are
+ * `ChoreCard`, `LevelBadge` and `XpBar`, and every one of them is rendered from
+ * a slice folder that this layer does not own. Threading a `celebration` prop
+ * down would mean editing every board, every profile and every showcase that
+ * ever draws one, and one missed call site is a member whose setting works
+ * everywhere except the screen she uses most. An attribute on the root reaches
+ * all of them at once and cannot be forgotten. The one dimension that is NOT
+ * here is `TimeDisplay`, because it changes what text exists rather than how it
+ * is painted — CSS cannot answer it, and it is read from React instead.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/*
+ * ── Motion ───────────────────────────────────────────────────────────────────
+ *
+ * ⚠ THIS COMPOSES WITH THE OS RULE ABOVE; IT MUST NEVER FIGHT IT. The guarantee
+ * is structural rather than a matter of care: the attribute is written ONLY for
+ * `MotionPreference.Reduced` and removed for `FromSystem`, and there is no
+ * `html[data-motion='standard']` rule anywhere in this file. So the only thing a
+ * member preference can ever do to motion is add a second reason to flatten it.
+ * A rule keyed on a "standard" value would be a way to re-enable motion the
+ * machine's owner switched off, on a wall tablet with one OS setting and four
+ * users. Do not add one.
+ *
+ * The declarations are a deliberate copy of the `prefers-reduced-motion` block
+ * rather than a shared selector list: the two answer different questions and one
+ * of them must keep working if the other is ever changed.
+ */
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-motion='reduced'] .home-kiosk-drift {
+  animation: none;
+}
+
+/*
+ * ── Celebration ──────────────────────────────────────────────────────────────
+ *
+ * Four marker classes, carried by the components that celebrate a completion.
+ * They are hooks, not styling — the animation still comes from the `animate-*`
+ * utility beside them, and these rules only take it away.
+ *
+ *   .home-celebrate-pop    the status disc / level badge arriving
+ *   .home-celebrate-draw   the tick sweeping itself on
+ *   .home-celebrate-float  the "+18 xp" leaving the card
+ *   .home-celebrate-fill   the experience bar filling
+ *
+ * ⚠ NOTHING IS EVER TAKEN AWAY WITHOUT THE STATE STILL CHANGING. `Still` means
+ * the tick appears rather than draws and the bar jumps rather than fills; it
+ * never means the member loses the confirmation that her tap worked. That is the
+ * whole reason the float is the first thing to go and the only thing removed
+ * outright: it is the one beat that carries no information the card and the
+ * header do not already show.
+ *
+ * A descendant selector on an attribute beats a single utility class on
+ * specificity, so these win without `!important` — which matters, because the OS
+ * block above uses `!important` and has to stay able to out-reduce all of this.
+ */
+html[data-celebration='quiet'] .home-celebrate-float,
+html[data-celebration='still'] .home-celebrate-float {
+  display: none;
+}
+
+html[data-celebration='quiet'] .home-celebrate-pop {
+  animation: var(--animate-home-pop-quiet);
+}
+
+html[data-celebration='still'] .home-celebrate-pop,
+html[data-celebration='still'] .home-celebrate-draw {
+  animation: none;
+}
+
+/* The sweep is a `stroke-dashoffset` animation, so stopping it mid-definition
+ * would leave the tick hidden behind its own dash. Pinning the offset to zero is
+ * what makes "no animation" mean "already drawn". */
+html[data-celebration='still'] .home-celebrate-draw {
+  stroke-dashoffset: 0;
+}
+
+html[data-celebration='still'] .home-celebrate-fill {
+  transition: none;
+}
+
+/*
+ * ── Palette ──────────────────────────────────────────────────────────────────
+ *
+ * `LowStimulus` is the same layout and the same tokens at reduced chroma. It is
+ * expressed as a chroma multiplier in OKLCH rather than as a second set of
+ * hand-picked colours, and the reason is contrast: `l` and `h` are carried
+ * through untouched, so every ratio measured against the light and dark themes
+ * above moves only as far as chroma alone moves relative luminance. A parallel
+ * palette would be a second thing to keep in contrast-check forever, and the
+ * first pair of values to drift would be the ones nobody looks at.
+ *
+ * Each `--home-*-lowered` is read by the matching `@theme inline` alias in
+ * section 2 as `var(--home-x-lowered, var(--home-x))`. Nothing is defined here
+ * when the attribute is absent, so the fallback is the ordinary token and the
+ * standard palette costs no indirection at all.
+ *
+ * ⚠ The `@supports` guard is what makes an unsupported browser degrade to the
+ * standard palette instead of to nothing. Relative colour syntax that fails to
+ * parse is invalid at computed-value time, which for `background-color` is
+ * `transparent` rather than "the previous declaration" — so without the guard a
+ * browser without it would render an app with no fills.
+ *
+ * Not everything is reached: the `--p-*` / `--cratis-*` bridge in `useTheme.ts`
+ * points at the raw tokens, so PrimeReact's own chrome keeps the standard
+ * palette. That is a known gap rather than a decision, and it is small because
+ * the widgets Varde draws itself are the ones a child sees.
+ */
+@supports (color: oklch(from white l c h)) {
+  html[data-palette='lowStimulus'] {
+    /* One number for the whole palette. Low enough that a saturated fill stops
+     * shouting, high enough that the four status tones and the eight member
+     * hues stay tellable apart — they are still redundant with an icon and a
+     * name, but a palette that collapses them to grey would make colour a lie
+     * rather than a quieter truth. */
+    --home-low-chroma: 0.4;
+
+    --home-done-fill-lowered: oklch(from var(--home-done-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-done-ink-lowered: oklch(from var(--home-done-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-done-soft-lowered: oklch(from var(--home-done-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-done-border-lowered: oklch(from var(--home-done-border) l calc(c * var(--home-low-chroma)) h);
+    --home-due-fill-lowered: oklch(from var(--home-due-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-due-ink-lowered: oklch(from var(--home-due-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-due-soft-lowered: oklch(from var(--home-due-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-due-border-lowered: oklch(from var(--home-due-border) l calc(c * var(--home-low-chroma)) h);
+    --home-overdue-fill-lowered: oklch(from var(--home-overdue-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-overdue-ink-lowered: oklch(from var(--home-overdue-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-overdue-soft-lowered: oklch(from var(--home-overdue-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-overdue-border-lowered: oklch(from var(--home-overdue-border) l calc(c * var(--home-low-chroma)) h);
+    --home-locked-fill-lowered: oklch(from var(--home-locked-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-locked-ink-lowered: oklch(from var(--home-locked-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-locked-soft-lowered: oklch(from var(--home-locked-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-locked-border-lowered: oklch(from var(--home-locked-border) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sky-fill-lowered: oklch(from var(--home-member-sky-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sky-ink-lowered: oklch(from var(--home-member-sky-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sky-soft-lowered: oklch(from var(--home-member-sky-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-grass-fill-lowered: oklch(from var(--home-member-grass-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-grass-ink-lowered: oklch(from var(--home-member-grass-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-grass-soft-lowered: oklch(from var(--home-member-grass-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sun-fill-lowered: oklch(from var(--home-member-sun-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sun-ink-lowered: oklch(from var(--home-member-sun-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-sun-soft-lowered: oklch(from var(--home-member-sun-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-flame-fill-lowered: oklch(from var(--home-member-flame-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-flame-ink-lowered: oklch(from var(--home-member-flame-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-flame-soft-lowered: oklch(from var(--home-member-flame-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-ocean-fill-lowered: oklch(from var(--home-member-ocean-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-ocean-ink-lowered: oklch(from var(--home-member-ocean-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-ocean-soft-lowered: oklch(from var(--home-member-ocean-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-berry-fill-lowered: oklch(from var(--home-member-berry-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-berry-ink-lowered: oklch(from var(--home-member-berry-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-berry-soft-lowered: oklch(from var(--home-member-berry-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-plum-fill-lowered: oklch(from var(--home-member-plum-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-plum-ink-lowered: oklch(from var(--home-member-plum-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-plum-soft-lowered: oklch(from var(--home-member-plum-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-member-honey-fill-lowered: oklch(from var(--home-member-honey-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-member-honey-ink-lowered: oklch(from var(--home-member-honey-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-member-honey-soft-lowered: oklch(from var(--home-member-honey-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-xp-from-lowered: oklch(from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h);
+    --home-xp-to-lowered: oklch(from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h);
+    --home-xp-edge-lowered: oklch(from var(--home-xp-edge) l calc(c * var(--home-low-chroma)) h);
+    --home-xp-ink-lowered: oklch(from var(--home-xp-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-level-fill-lowered: oklch(from var(--home-level-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-level-ring-lowered: oklch(from var(--home-level-ring) l calc(c * var(--home-low-chroma)) h);
+    --home-streak-fill-lowered: oklch(from var(--home-streak-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-streak-ink-lowered: oklch(from var(--home-streak-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-streak-soft-lowered: oklch(from var(--home-streak-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-coin-fill-lowered: oklch(from var(--home-coin-fill) l calc(c * var(--home-low-chroma)) h);
+    --home-coin-ink-lowered: oklch(from var(--home-coin-ink) l calc(c * var(--home-low-chroma)) h);
+    --home-coin-soft-lowered: oklch(from var(--home-coin-soft) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-50-lowered: oklch(from var(--home-primary-50) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-100-lowered: oklch(from var(--home-primary-100) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-200-lowered: oklch(from var(--home-primary-200) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-300-lowered: oklch(from var(--home-primary-300) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-400-lowered: oklch(from var(--home-primary-400) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-500-lowered: oklch(from var(--home-primary-500) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-600-lowered: oklch(from var(--home-primary-600) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-700-lowered: oklch(from var(--home-primary-700) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-800-lowered: oklch(from var(--home-primary-800) l calc(c * var(--home-low-chroma)) h);
+    --home-primary-900-lowered: oklch(from var(--home-primary-900) l calc(c * var(--home-low-chroma)) h);
   }
 }

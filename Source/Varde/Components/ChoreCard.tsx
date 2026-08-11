@@ -222,7 +222,13 @@ export const ChoreCard = ({
                     'inline-flex items-center justify-center shrink-0 rounded-home-pill border-2',
                     size.disc,
                     visuals.disc,
-                    celebrating && 'animate-home-pop'
+                    /* `home-celebrate-pop` is a hook, not a style: it carries no animation of its
+                       own, and `tokens.css` section 7 uses it to swap the overshoot out for a plain
+                       arrival, or to remove the beat entirely, according to the member's own
+                       `Celebration` tier. The tier reaches here as an attribute on <html> rather
+                       than as a prop, because every board, profile and showcase that draws a card
+                       would otherwise have to remember to pass it. */
+                    celebrating && 'home-celebrate-pop animate-home-pop'
                 )}
             >
                 {busy ? (
@@ -262,10 +268,13 @@ export const ChoreCard = ({
                         strokeLinecap='round'
                         strokeLinejoin='round'
                     >
+                        {/* The sweep survives every tier but `Still`, where section 7 pins the
+                            offset to zero so the tick is simply already there. A member who cannot
+                            take the motion must not thereby lose the confirmation that she tapped. */}
                         <path
                             d='M20 6 9 17l-5-5'
                             strokeDasharray='32'
-                            className='animate-home-check'
+                            className='home-celebrate-draw animate-home-check'
                         />
                     </svg>
                 ) : (
@@ -325,11 +334,17 @@ export const ChoreCard = ({
             )}
 
             {/* The floating reward. Purely decorative — the numbers above are the
-                record, this is only the moment of being told. */}
+                record, this is only the moment of being told.
+
+                Which is exactly why `home-celebrate-float` marks it as the first
+                thing to go: free-floating text crossing a large kitchen display
+                is the most aversive motion class in the app and it carries
+                nothing the card and the header do not already show. Section 7
+                removes it outright at `Quiet` and below. */}
             {celebrating && (
                 <span
                     aria-hidden='true'
-                    className='pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 animate-home-rise text-home-title-m font-bold text-home-xp-ink home-tnum drop-shadow-sm'
+                    className='home-celebrate-float pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 animate-home-rise text-home-title-m font-bold text-home-xp-ink home-tnum drop-shadow-sm'
                 >
                     +{experience} {strings.chores.card.experienceSuffix}
                 </span>

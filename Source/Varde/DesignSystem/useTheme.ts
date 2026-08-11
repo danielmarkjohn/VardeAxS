@@ -3,16 +3,29 @@
  * Theme, surface mode and the PrimeReact/Cratis variable bridge.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Three separate axes live here, and they are deliberately independent:
+ * Six separate axes live here, and they are deliberately independent:
  *
- *   data-theme    'light' | 'dark'                  — which palette is active
- *   data-surface  'phone' | 'kiosk' | 'desktop'     — how big everything is
- *   data-ambient  'awake' | 'dim' | 'asleep'        — always-on display state
+ *   data-theme        'light' | 'dark'                  — which palette is active
+ *   data-surface      'phone' | 'kiosk' | 'desktop'     — how big everything is
+ *   data-ambient      'awake' | 'dim' | 'asleep'        — always-on display state
+ *   data-motion       'reduced', or absent              — one member's motion floor
+ *   data-celebration  'full' | 'quiet' | 'still'        — one member's completion tier
+ *   data-palette      'lowStimulus', or absent          — one member's chroma
  *
  * They are attributes on <html> rather than React context because tokens.css
  * keys off them, and because the kiosk has to be able to change `data-ambient`
  * on a timer without re-rendering the board (a re-render at 02:00 that lands
  * mid-CSS-animation is exactly the kind of thing that burns a pixel).
+ *
+ * ⚠ The first three are DEVICE-scoped and the last three are MEMBER-scoped, and
+ * that difference is the whole reason the last three exist. A wall tablet has one
+ * theme, one size and one idle timer, which is right — it is one piece of
+ * furniture. It also has four people, and only one of them may need the app
+ * turned down today. The values come from `MemberPreferences` and are applied by
+ * `Household/Members/Preferences/MemberPresentationContext.tsx`; the appliers
+ * live here because the tokens they drive live next door in `tokens.css`, and a
+ * second place that writes attributes onto <html> is how two of them come to
+ * disagree.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -193,6 +206,54 @@ export const applyAmbientState = (state: AmbientState): void => {
     if (!canUseDom()) return;
     document.documentElement.setAttribute('data-ambient', state);
 };
+
+/** How much a completion is allowed to move on screen, as `tokens.css` spells it. */
+export type CelebrationTier = 'full' | 'quiet' | 'still';
+
+const setOrRemove = (attribute: string, value: string | undefined): void => {
+    if (!canUseDom()) return;
+    const root = document.documentElement;
+    if (value === undefined) root.removeAttribute(attribute);
+    else root.setAttribute(attribute, value);
+};
+
+/**
+ * Asks for less motion than the operating system already asks for.
+ *
+ * ⚠ **Takes a boolean rather than a preference, and the asymmetry is the point.**
+ * `true` writes `data-motion='reduced'`; `false` REMOVES the attribute rather
+ * than writing a "standard" value, because there is no such value and there must
+ * never be one. A member preference is an additional reason to flatten motion; it
+ * is never a way to re-enable motion the machine's owner has switched off, and a
+ * wall tablet has one OS setting and four users. The rule in `tokens.css`
+ * section 7 keys on `'reduced'` alone, so an absent attribute simply leaves the
+ * `prefers-reduced-motion` block to answer on its own.
+ *
+ * @param reduced Whether this member wants motion reduced regardless of the OS.
+ */
+export const applyMotionPreference = (reduced: boolean): void =>
+    setOrRemove('data-motion', reduced ? 'reduced' : undefined);
+
+/**
+ * Sets how much a completion is allowed to move.
+ *
+ * @param tier The tier in force, or `undefined` while the member's settings are
+ * still in flight — which leaves the attribute off and the components animating
+ * at their authored `full` tier, so this is only ever passed `undefined` when
+ * something else has already ruled out a completion happening.
+ */
+export const applyCelebrationTier = (tier: CelebrationTier | undefined): void =>
+    setOrRemove('data-celebration', tier);
+
+/**
+ * Pulls the chroma out of every identity, status and progression colour.
+ *
+ * @param lowStimulus Whether this member wants the quieter palette. `false`
+ * removes the attribute, which costs nothing: the `@theme inline` aliases fall
+ * back to the ordinary tokens when no `--home-*-lowered` value is defined.
+ */
+export const applyPalette = (lowStimulus: boolean): void =>
+    setOrRemove('data-palette', lowStimulus ? 'lowStimulus' : undefined);
 
 /**
  * Applies the persisted (or system) theme and surface mode before React's first

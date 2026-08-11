@@ -107,8 +107,12 @@ export const XpBar = ({
             >
                 {/* The ring is inset rather than a border so that a zero-width fill draws nothing
                     at all: a `border` keeps its own width and would leave a mark on an empty bar. */}
+                {/* `home-celebrate-fill` is the hook `tokens.css` section 7 uses to make the bar
+                    jump rather than travel at `Celebration: Still`. The width still changes — the
+                    bar is the one element a child who cannot yet read numbers reads, so it may lose
+                    its motion and never its answer. */}
                 <div
-                    className='h-full rounded-home-pill bg-linear-to-r from-home-xp-from to-home-xp-to inset-ring-2 inset-ring-home-xp-edge transition-[width] duration-[var(--home-duration-celebrate)] ease-home-out'
+                    className='home-celebrate-fill h-full rounded-home-pill bg-linear-to-r from-home-xp-from to-home-xp-to inset-ring-2 inset-ring-home-xp-edge transition-[width] duration-[var(--home-duration-celebrate)] ease-home-out'
                     style={{ width: `${percent}%` }}
                 >
                     {animated && (

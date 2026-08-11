@@ -1,12 +1,19 @@
-import { Card, EmptyState, Toggle, errorText, helperText } from 'Components';
+import { Card, EmptyState, SegmentedControl, Toggle, errorText, helperText } from 'Components';
 import strings from 'Strings';
 
 import type { GameSetting, GameSettingRow } from './memberPreferencesState';
+import type {
+    SensoryChoice,
+    SensorySetting,
+    SensorySettingRow,
+} from './memberPresentationState';
 
 /** Props for {@link MemberPreferencesView}. */
 export interface MemberPreferencesViewProps {
     /** The switches to draw, in the order they are drawn. Empty until the settings arrive. */
     readonly rows: readonly GameSettingRow[];
+    /** The sensory rows to draw, in the order they are drawn. Empty until the settings arrive. */
+    readonly sensoryRows: readonly SensorySettingRow[];
     /** The settings query has not answered yet. */
     readonly isLoading: boolean;
     /** A switch is in flight, so none of them responds. */
@@ -15,10 +22,12 @@ export interface MemberPreferencesViewProps {
     readonly problems: readonly string[];
     /** Records that the member does, or does not, want this part of the game. */
     readonly onChoose: (setting: GameSetting, on: boolean) => void;
+    /** Records how loud the member wants the app to be. */
+    readonly onChooseSensory: (choice: SensoryChoice) => void;
 }
 
 /**
- * The member's own switches for the levelling game.
+ * The member's own switches: the levelling game, and how loud the app is allowed to be.
  *
  * Drawn on the member's own progress screen — the screen showing the level badge, the experience bar
  * and the streak — so the switch sits beside the thing it governs and the effect of a tap is visible
@@ -27,13 +36,23 @@ export interface MemberPreferencesViewProps {
  * The panel is always in the same place at the bottom of the screen, never behind a disclosure and
  * never announced. A settings control that moves, or that has to be revealed, cannot be navigated
  * from memory — and one the app offers unprompted is a question nobody asked to be asked.
+ *
+ * ── Two groups, under two headings ───────────────────────────────────────────────────────────────
+ *
+ * The switches in the first card answer "what do I want to be part of"; the rows in the second
+ * answer "how much can I take today". Keeping them apart is what lets somebody find the second group
+ * without reading the first, which is the whole point of it — the afternoon you need to turn the app
+ * down is not an afternoon for reading a settings screen top to bottom. Neither group ever changes
+ * shape between visits, and the refusals sit under both because either half can be refused.
  */
 export const MemberPreferencesView = ({
     rows,
+    sensoryRows,
     isLoading,
     isSaving,
     problems,
     onChoose,
+    onChooseSensory,
 }: MemberPreferencesViewProps) => {
     const copy = strings.household.preferences;
 
@@ -48,6 +67,39 @@ export const MemberPreferencesView = ({
                 return copy.streak;
             case 'comingSoon':
                 return copy.comingSoon;
+        }
+    };
+
+    const sensoryWordingFor = (setting: SensorySetting) => {
+        switch (setting) {
+            case 'celebration':
+                return copy.sensory.celebration;
+            case 'motion':
+                return copy.sensory.motion;
+            case 'palette':
+                return copy.sensory.palette;
+        }
+    };
+
+    // One lookup for all seven choices rather than one per row, which is what the flat
+    // `SensoryChoice` union buys: adding a tier is a compile error here, in the one place that has
+    // to name it, rather than an unlabelled segment on a tablet.
+    const choiceLabel = (choice: SensoryChoice): string => {
+        switch (choice) {
+            case 'full':
+                return copy.sensory.celebration.full;
+            case 'quiet':
+                return copy.sensory.celebration.quiet;
+            case 'still':
+                return copy.sensory.celebration.still;
+            case 'fromSystem':
+                return copy.sensory.motion.fromSystem;
+            case 'reduced':
+                return copy.sensory.motion.reduced;
+            case 'standard':
+                return copy.sensory.palette.standard;
+            case 'lowStimulus':
+                return copy.sensory.palette.lowStimulus;
         }
     };
 
@@ -87,17 +139,49 @@ export const MemberPreferencesView = ({
                         />
                     );
                 })}
-
-                {problems.length > 0 && (
-                    <div role='alert' className='flex flex-col gap-1'>
-                        {problems.map(problem => (
-                            <p key={problem} className={errorText}>
-                                {problem}
-                            </p>
-                        ))}
-                    </div>
-                )}
             </Card>
+
+            <h2 className='text-home-title-s font-bold text-home-text-primary'>
+                {copy.sensory.heading}
+            </h2>
+
+            <Card padding='md' className='flex flex-col gap-4'>
+                <p className={helperText}>{copy.sensory.hint}</p>
+
+                {sensoryRows.map(row => {
+                    const wording = sensoryWordingFor(row.setting);
+
+                    return (
+                        <div key={row.setting} className='flex flex-col gap-1'>
+                            <SegmentedControl
+                                label={wording.label}
+                                value={row.choice}
+                                /* `child`, because a seven-year-old is who reaches for this on the
+                                   afternoon it matters. Density is bought with layout here, never
+                                   with target size. */
+                                size='child'
+                                disabled={isSaving}
+                                options={row.choices.map(choice => ({
+                                    value: choice,
+                                    label: choiceLabel(choice),
+                                }))}
+                                onChange={onChooseSensory}
+                            />
+                            <p className={helperText}>{wording.description}</p>
+                        </div>
+                    );
+                })}
+            </Card>
+
+            {problems.length > 0 && (
+                <div role='alert' className='flex flex-col gap-1'>
+                    {problems.map(problem => (
+                        <p key={problem} className={errorText}>
+                            {problem}
+                        </p>
+                    ))}
+                </div>
+            )}
         </section>
     );
 };
