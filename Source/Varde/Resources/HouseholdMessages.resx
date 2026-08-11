@@ -94,6 +94,10 @@
     <value>The palette is standard or low stimulus</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
   </data>
+  <data name="Preferences_LookMustBeChosen" xml:space="preserve">
+    <value>Pick one of the four looks</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
   <data name="Preferences_TimeDisplayMustBeChosen" xml:space="preserve">
     <value>Time shows as an anchor, an anchor with a clock, or a clock</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>

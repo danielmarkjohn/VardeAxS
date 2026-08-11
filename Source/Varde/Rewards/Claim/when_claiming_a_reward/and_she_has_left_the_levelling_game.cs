@@ -32,6 +32,7 @@ public class and_she_has_left_the_levelling_game : given.a_child_spending_what_s
                 CelebrationLevel.Quiet,
                 MotionPreference.FromSystem,
                 Palette.Standard,
+                Look.Blueberry,
                 TimeDisplay.Anchor,
                 StepVisibility.OnTap,
                 BoardCap.Default,

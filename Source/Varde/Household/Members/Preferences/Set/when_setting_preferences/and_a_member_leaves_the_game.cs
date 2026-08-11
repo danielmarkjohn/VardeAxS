@@ -17,6 +17,7 @@ public class and_a_member_leaves_the_game : Specification
             CelebrationLevel.Still,
             MotionPreference.Reduced,
             Palette.LowStimulus,
+            Look.Blueberry,
             TimeDisplay.Anchor,
             StepVisibility.Never,
             BoardCap.Default,

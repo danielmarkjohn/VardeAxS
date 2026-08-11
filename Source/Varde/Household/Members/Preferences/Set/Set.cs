@@ -21,6 +21,7 @@ namespace Varde.Household.Members.Preferences.Set;
 /// <param name="Celebration">How much a completion is allowed to move on screen.</param>
 /// <param name="Motion">Whether to reduce motion beyond what the operating system asks for.</param>
 /// <param name="Palette">How saturated the colours are.</param>
+/// <param name="Look">Which colours the app is drawn in.</param>
 /// <param name="TimeDisplay">Whether time reads as a routine anchor, a clock, or both.</param>
 /// <param name="Steps">When a chore's steps are on screen.</param>
 /// <param name="BoardCap">How many cards the member wants on the board at once.</param>
@@ -37,6 +38,7 @@ public record Set(
     CelebrationLevel Celebration,
     MotionPreference Motion,
     Palette Palette,
+    Look Look,
     TimeDisplay TimeDisplay,
     StepVisibility Steps,
     BoardCap BoardCap,
@@ -56,6 +58,7 @@ public record Set(
             Celebration,
             Motion,
             Palette,
+            Look,
             TimeDisplay,
             Steps,
             BoardCap,
@@ -81,6 +84,19 @@ public class SetValidator : CommandValidator<Set>
     /// <c>Notifications/Preferences/Set</c> use. Turning a young child's celebration down after
     /// watching her flinch at it is a legitimate thing for a parent to do, and none of these fields
     /// can take anything away from her.
+    /// <para>
+    /// ⚠ <b>That justification does <i>not</i> carry to <see cref="Varde.Household.Members.Preferences.Look"/>,
+    /// and no screen may be built for a parent choosing a child's look.</b> A look is taste. A parent
+    /// picking her daughter's taste for her is the one shape that turns this feature into the
+    /// opposite of what it is for — the whole point is that it is hers.
+    /// </para>
+    /// <para>
+    /// <b>The validator stays wide, so this absence is remembered rather than structural</b>, and the
+    /// standing reachability audit is blind to it by its own method: <c>Set</c> already has a
+    /// <c>.tsx</c> caller, so it is recorded as closed while one of its two admitted shapes has no
+    /// screen. This note is the only thing standing between that and somebody finding a "gap" and
+    /// helpfully filling it. It is deliberate. Leave it unbuilt.
+    /// </para>
     /// </remarks>
     public SetValidator(IMemberSession session)
     {
@@ -101,6 +117,15 @@ public class SetValidator : CommandValidator<Set>
         RuleFor(command => command.Palette)
             .NotEqual(Palette.None)
             .WithMessage(_ => HouseholdMessages.Preferences_PaletteMustBeChosen);
+
+        // ⚠ This rule is only safe because MemberPreferences.Look normalises None away on the way
+        // out. Every MemberPresentationSet already in the store predates the field and carries no
+        // look, so without that accessor the panel would read None, send None back — Set replaces
+        // the whole record — and this rule would refuse every member who has ever saved a
+        // preference, over a field she never touched. Read that accessor before touching either.
+        RuleFor(command => command.Look)
+            .NotEqual(Look.None)
+            .WithMessage(_ => HouseholdMessages.Preferences_LookMustBeChosen);
 
         RuleFor(command => command.TimeDisplay)
             .NotEqual(TimeDisplay.None)
@@ -142,6 +167,7 @@ public class SetValidator : CommandValidator<Set>
 /// <param name="Celebration">How much a completion is allowed to move on screen.</param>
 /// <param name="Motion">Whether to reduce motion beyond what the operating system asks for.</param>
 /// <param name="Palette">How saturated the colours are.</param>
+/// <param name="Look">Which colours the app is drawn in.</param>
 /// <param name="TimeDisplay">Whether time reads as a routine anchor, a clock, or both.</param>
 /// <param name="Steps">When a chore's steps are on screen.</param>
 /// <param name="BoardCap">How many cards the member wants on the board at once.</param>
@@ -156,6 +182,7 @@ public record MemberPresentationSet(
     CelebrationLevel Celebration,
     MotionPreference Motion,
     Palette Palette,
+    Look Look,
     TimeDisplay TimeDisplay,
     StepVisibility Steps,
     BoardCap BoardCap,

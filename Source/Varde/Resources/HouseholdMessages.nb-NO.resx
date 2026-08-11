@@ -94,6 +94,10 @@
     <value>Fargene er vanlige eller dempede</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
   </data>
+  <data name="Preferences_LookMustBeChosen" xml:space="preserve">
+    <value>Velg ett av de fire fargevalgene</value>
+    <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>
+  </data>
   <data name="Preferences_TimeDisplayMustBeChosen" xml:space="preserve">
     <value>Tid vises som holdepunkt, holdepunkt med klokkeslett eller klokkeslett</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs.</comment>

@@ -75,6 +75,75 @@ public enum Palette
 }
 
 /// <summary>
+/// Which colours a member's app is drawn in.
+/// </summary>
+/// <remarks>
+/// <b>A separate axis from <see cref="Palette"/>, and the separation is the whole design rather than
+/// a naming preference.</b> <see cref="Palette"/> is a <i>chroma</i> axis whose job is to turn
+/// stimulus <b>down</b> — it is <i>"the same layout and the same tokens at reduced chroma"</i>, and
+/// the locale says it in a child's words: «Samme skjerm med fargen skrudd ned.» A pink is decoration
+/// and points the other way. Fusing them into one enum would mean a member cannot have <b>calm</b>
+/// and <b>pink</b> at the same time, so a child who needs low stimulus would be offered a choice
+/// between her sensory need and her taste. That is the shape <c>DECIDED-D19</c> refused for sound —
+/// two answers, because these are two machines — and it is refused here for the same reason.
+/// <para>
+/// So <see cref="Look"/> says <b>which</b> colours and <see cref="Palette"/> says <b>how much</b> of
+/// them. They compose with no new mechanism: <c>tokens.css</c> section 8 redefines the <i>raw</i>
+/// <c>--home-*</c> tokens and section 7 derives its quieted values <i>from</i> those, so the quiet
+/// palette quiets whatever the look chose.
+/// </para>
+/// <para>
+/// <b>The name is <c>Look</c> rather than <c>Theme</c>, and that collision is real.</b>
+/// <c>DesignSystem/useTheme.ts</c> already exports <c>type Theme = 'light' | 'dark'</c> and already
+/// writes <c>data-theme</c>; a second <c>Theme</c> would be two types with one name in one frontend.
+/// It would also break the flat <c>SensoryChoice</c> union in <c>memberPresentationState.ts</c>,
+/// whose seven member names are globally distinct by constraint rather than by accident.
+/// </para>
+/// <para>
+/// ⚠ <b>Every look is free, for everyone, from day one, and none may ever become unlockable.</b> Not
+/// at level 5, not seasonally, not tied to a streak. A locked look a child can see and cannot have is
+/// a visible ranking, which <c>DECIDED-D3</c> refuses; and <c>DECIDED-D1</c>'s ladder gates
+/// <i>work</i>, so putting a look on it is a new mechanic wearing the ladder's clothes rather than an
+/// extension of it. <c>NEURODIVERGENCE.md</c> §3.10 names the harm exactly: the interest as
+/// <b>lever</b> rather than <b>medium</b>, where <i>"on the day you are least able to perform, the
+/// thing that would have helped you is withdrawn."</i> A member's colours are a regulation resource
+/// on a bad day and must not be contingent on a good one. There is no <c>LookOffering</c> and there
+/// must not be one.
+/// </para>
+/// <para>
+/// The four are named for things in the world that are that colour — never for a person, an age or a
+/// taste — which is the rule <c>memberColors.ts</c> already follows with <c>sky</c>, <c>grass</c>,
+/// <c>berry</c> and <c>plum</c>. A colour name ages with the member who picked it; a stereotype is
+/// something she would outgrow publicly, on a screen in the kitchen, in front of her family.
+/// </para>
+/// <para>
+/// The set is closed at four because it has to be measured. <c>scripts/measure-contrast.mjs</c> walks
+/// every look against both themes and both palettes, and an arbitrary colour cannot carry a contrast
+/// guarantee — which is the same answer <c>NEURODIVERGENCE.md</c> §3.7 gives from the other
+/// direction: <i>"an open field is more expensive than three options."</i> The app already spends
+/// thirteen hues on member identity and status, leaving room for roughly three more accents at safe
+/// separation, so there is no colour picker and must not be one.
+/// </para>
+/// </remarks>
+public enum Look
+{
+    /// <summary>Unset — see <see cref="MemberPreferences.Look"/>, which never answers this.</summary>
+    None = 0,
+
+    /// <summary>Blåbær. The app as it has always been — the accent the base tokens define.</summary>
+    Blueberry = 1,
+
+    /// <summary>Rose. The pink.</summary>
+    Rose = 2,
+
+    /// <summary>Fjord. A cold blue-green.</summary>
+    Fjord = 3,
+
+    /// <summary>Sand. A warm near-neutral.</summary>
+    Sand = 4,
+}
+
+/// <summary>
 /// Whether a member reads time as a routine anchor, a clock, or both.
 /// </summary>
 /// <remarks>
@@ -212,6 +281,7 @@ public record BoardCap(int Value) : ConceptAs<int>(Value)
 /// <param name="Celebration">How much a completion is allowed to move on screen.</param>
 /// <param name="Motion">Whether to reduce motion beyond what the operating system asks for.</param>
 /// <param name="Palette">How saturated the colours are.</param>
+/// <param name="Look">Which colours the app is drawn in. Normalised on the way out — see the property.</param>
 /// <param name="TimeDisplay">Whether time reads as a routine anchor, a clock, or both.</param>
 /// <param name="Steps">When a chore's steps are on screen.</param>
 /// <param name="BoardCap">How many cards the member wants on the board at once.</param>
@@ -229,6 +299,7 @@ public record MemberPreferences(
     CelebrationLevel Celebration,
     MotionPreference Motion,
     Palette Palette,
+    Look Look,
     TimeDisplay TimeDisplay,
     StepVisibility Steps,
     BoardCap BoardCap,
@@ -239,6 +310,39 @@ public record MemberPreferences(
     bool ShowMoneyWaiting,
     bool TickSteps)
 {
+    readonly Look _look = Look;
+
+    /// <summary>
+    /// Gets which colours the app is drawn in.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ <b>Normalised on the way out, and this accessor is the whole migration.</b> Every
+    /// <c>MemberPresentationSet</c> already in the store was written before this field existed, so it
+    /// carries no <c>look</c> — and an absent property materializes as the enum's zero,
+    /// <see cref="Look.None"/>, not as a sensible default. This is the same problem
+    /// <c>MemberStanding</c>'s four totals solve the same way, and for the same reason: a parameter
+    /// default cannot do it, because materialization also assigns through <c>init</c>.
+    /// <para>
+    /// <b>The hazard it removes is on the SAVE, not on the read, which is what makes it sharp.</b>
+    /// <c>Set</c> replaces the whole record and the panel sends back what it was given. So without
+    /// this, a member with a stored preference would read <see cref="Look.None"/>, send
+    /// <see cref="Look.None"/>, and be refused by <c>SetValidator</c>'s <c>NotEqual</c> rule — every
+    /// member who has ever saved a preference becomes unable to save <i>any</i> preference, told off
+    /// about a field she never touched. The build is green, every spec is green, and it bites the
+    /// first person who moves a switch.
+    /// </para>
+    /// <para>
+    /// Because the normalisation happens here, the validator rule downstream is safe to add and the
+    /// panel never sees a value that is not a real look. Never having chosen a look and having chosen
+    /// Blåbær are the same fact about a member, so they are the same value here.
+    /// </para>
+    /// </remarks>
+    public Look Look
+    {
+        get => _look is Look.None ? Look.Blueberry : _look;
+        init => _look = value;
+    }
+
     /// <summary>
     /// The preferences in force for a member, whether or not they have ever changed one.
     /// </summary>
@@ -466,6 +570,11 @@ public static class Presentation
             CelebrationLevel.Quiet,
             MotionPreference.FromSystem,
             Palette.Standard,
+
+            // Blåbær rather than a per-role or per-age guess. A look is taste, and the app does not
+            // hold an opinion about whose taste is whose — the default is simply the app as it has
+            // always looked, for everybody, until somebody says otherwise.
+            Look.Blueberry,
             isAdult ? TimeDisplay.AnchorWithClock : TimeDisplay.Anchor,
             StepVisibility.OnTap,
             BoardCap.Default,
