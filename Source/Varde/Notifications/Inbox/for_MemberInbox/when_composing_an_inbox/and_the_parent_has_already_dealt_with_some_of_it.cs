@@ -39,7 +39,7 @@ public class and_the_parent_has_already_dealt_with_some_of_it : Specification
 
     async Task Because()
     {
-        _inbox = await MemberInbox.ForMember(_mum, _household.Reading, new FakeMemberSession(_mum, MemberRole.Parent));
+        _inbox = await MemberInbox.ForMember(_mum, _household.Reading);
 
         var claimsTurnedOff = new MemberNotificationPreferences(
             _mum,
@@ -47,8 +47,7 @@ public class and_the_parent_has_already_dealt_with_some_of_it : Specification
 
         _withClaimsTurnedOff = await MemberInbox.ForMember(
             _mum,
-            _household.WithPreferences(claimsTurnedOff).Reading,
-            new FakeMemberSession(_mum, MemberRole.Parent));
+            _household.WithPreferences(claimsTurnedOff).Reading);
     }
 
     [Fact] void should_leave_only_what_is_still_waiting() => Assert.Single(_inbox.Unread);

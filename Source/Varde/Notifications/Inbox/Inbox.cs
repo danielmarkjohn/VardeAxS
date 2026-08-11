@@ -72,9 +72,7 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
     /// </summary>
     /// <param name="memberId">The member whose inbox to build.</param>
     /// <param name="readModels">Reads the household's notification logs, the member list, and this member's preferences and receipts.</param>
-    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
     /// <returns>What that member has been told and not yet dealt with.</returns>
-    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
     /// Own inbox, or a parent reading a child's. <paramref name="memberId"/> names <i>whose</i> inbox
     /// is wanted and never who may have it — the same split every command in this module makes, and
@@ -83,7 +81,7 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
     /// <see cref="Notified.Reaches"/> then decides what the reader it admits can see.
     /// <para>
     /// ⚠️ <b>This paragraph asserted that rule for as long as the query has existed, and the rule was
-    /// not there.</b> The signature took no <see cref="IMemberSession"/> at all: the reader was looked
+    /// not there.</b> The signature took no <c>IMemberSession</c> at all: the reader was looked
     /// up from <paramref name="memberId"/>, which is the caller's own input, so any signed-in member
     /// could read any other's inbox by asking for it — including one child reading another's, which
     /// is the exact threat the PIN exists for and the one that actually occurs in a family. The
@@ -96,19 +94,18 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
     /// a claim about the code, not a description of it</b>, and this one was worth less than the ten
     /// seconds it would have cost to look at the parameter list underneath it.
     /// </para>
+    /// <para>
+    /// <b>The rule now lives in <see cref="MemberInboxForMemberValidator"/> rather than in this body.</b>
+    /// It was a session check here that threw, which Arc turns into HTTP <b>500</b> with an English
+    /// constant — measured — because an exception out of a query body is all Arc offers from in there.
+    /// A <c>QueryValidator</c> refuses <b>400</b>, <c>isValid: false</c>, localized per request,
+    /// through the same channel a command rejection already travels. Same rule, same words, an answer
+    /// the household can read. See that validator for what a refusal must never be mistaken for.
+    /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-    public static async Task<MemberInbox> ForMember(MemberId memberId, IReadModels readModels, IMemberSession session)
+    public static async Task<MemberInbox> ForMember(MemberId memberId, IReadModels readModels)
     {
-        // The refusal is stated here, at the one place the lines are assembled, rather than on each
-        // query that publishes them: CountForMember and NotificationDigest.ForMember are composed from
-        // this method, so they inherit it by construction. A rule restated once per caller is a rule
-        // that is one new caller away from being wrong, and both of those callers were exactly that.
-        if (!(session.Is(memberId) || session.IsParent))
-        {
-            throw new NotificationsBelongToAnotherMember();
-        }
-
         // GetInstances rather than an injected IMongoCollection: an Arc-injected collection resolves
         // read models against the default namespace, so a one-shot Find returns nothing. The
         // filtering is small enough to do in memory — a household has a handful of members and a few
@@ -167,6 +164,76 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
 }
 
 /// <summary>
+/// The arguments <see cref="MemberInbox.ForMember"/> is called with over HTTP.
+/// </summary>
+/// <param name="MemberId">The member whose inbox was asked for.</param>
+/// <remarks>
+/// <b>The name is a convention, not a choice, and getting it wrong fails silently.</b> Arc looks for
+/// <c>{ReadModel}{Query}Parameters</c> first and <c>{Query}Parameters</c> second, and binds whichever
+/// it finds only if that type has a public property of matching name <i>and</i> type for every one of
+/// the query's own arguments — injected dependencies excluded. When nothing matches, the validation
+/// filter quietly falls back to validating each argument on its own, which runs the concept
+/// validators and <b>not</b> the rule beside this type. So a rename of the query method, of the read
+/// model, or of the one property here unwires the guard without breaking the build.
+/// <para>
+/// The prefixed form is deliberate: several read models in this tree publish a query called
+/// <c>ForMember</c>, so the bare name is ambiguous across the assembly.
+/// </para>
+/// </remarks>
+public record MemberInboxForMemberParameters(MemberId MemberId);
+
+/// <summary>
+/// Decides whether the caller may read the inbox they asked for.
+/// </summary>
+/// <remarks>
+/// Own inbox, or a parent reading a child's — the same disjunction <c>MarkReadValidator</c> and
+/// <c>MarkAllReadValidator</c> already state on the write side, so the read side asks the question the
+/// write side asks, in the same words. A sibling is refused: both children hold
+/// <see cref="MemberRole.Child"/>, so the role gate admits them equally and only the session tells
+/// them apart.
+/// <para>
+/// <b>A refusal must stay distinguishable from an empty answer, and that is the whole reason this is
+/// a refusal at all.</b> The queries it guards answer an unknown member with an empty inbox — "an
+/// empty inbox is the honest answer rather than a crash" — so emptiness is a value they legitimately
+/// return. Reusing it for a refusal would make "you may not see this" indistinguishable from "there
+/// is nothing to see", and the generated client makes that worse rather than better: a query's
+/// <c>defaultValue</c> stands in for a null result, so a refusal returned as <see langword="null"/>
+/// reaches the browser as an object shaped exactly like a real one with nothing in it. Nothing that
+/// renders an inbox can tell an inbox that is empty from an inbox it was refused.
+/// </para>
+/// <para>
+/// <b>It carries no member id.</b> The id the caller asked for is the caller's own input and telling
+/// them back what they already sent proves nothing; the id that matters is the signed-in one, which
+/// belongs in the log beside the request rather than in a message that travels to the browser.
+/// </para>
+/// <para>
+/// ⚠️ <b>This replaced a <c>NotificationsBelongToAnotherMember</c> thrown from the query body, and the
+/// difference was measured rather than reasoned.</b> Signed in as a child asking for a parent's inbox,
+/// the throwing form answered <b>HTTP 500</b>, <c>hasExceptions: true</c>, an English constant in
+/// <c>exceptionMessages</c> and <b>a stack trace naming the method</b> — under a
+/// <c>Content-Language: nb-NO</c> header, so the response advertised Norwegian and delivered English.
+/// Arc routes every query exception through <c>QueryResult.FromException</c> and offers no way to
+/// produce an authorization verdict from inside a query body. This form answers <b>400</b>,
+/// <c>isValid: false</c>, no data, no stack trace, and the sentence in the language the request asked
+/// for.
+/// </para>
+/// </remarks>
+public class MemberInboxForMemberValidator : QueryValidator<MemberInboxForMemberParameters>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MemberInboxForMemberValidator"/> class.
+    /// </summary>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
+    // The whole parameter rather than its .Value, and the concept is never dereferenced in the
+    // selector: a request that omits memberId leaves it null, and a selector reaching through it
+    // throws out of the validator instead of producing the refusal the caller should have got.
+    public MemberInboxForMemberValidator(IMemberSession session) =>
+        RuleFor(parameters => parameters.MemberId)
+            .Must(memberId => session.Is(memberId) || session.IsParent)
+            .WithMessage(_ => NotificationsMessages.Inbox_MustBeOwnInbox);
+}
+
+/// <summary>
 /// How many notices are waiting for one member.
 /// </summary>
 /// <remarks>
@@ -189,9 +256,7 @@ public record UnreadNotifications(MemberId MemberId, int Count)
     /// </summary>
     /// <param name="memberId">The member.</param>
     /// <param name="readModels">Reads everything the composition needs.</param>
-    /// <param name="session">Who is asking, handed straight to the composition that decides.</param>
     /// <returns>The count.</returns>
-    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
     /// Named <c>CountForMember</c> rather than the more natural <c>ForMember</c> because
     /// <see cref="MemberInbox"/> in this same namespace already has one. The proxy generator emits
@@ -199,16 +264,61 @@ public record UnreadNotifications(MemberId MemberId, int Count)
     /// namespace land in the same <c>.ts</c> file as two classes with the same name — a duplicate
     /// identifier that fails the frontend compile while the backend builds perfectly happily.
     /// <para>
-    /// The session is forwarded rather than checked again. Counting the inbox by composing it is what
-    /// keeps a badge saying four from standing beside a list holding three, and it is what kept this
-    /// query from being a second hole to find: while <see cref="MemberInbox.ForMember"/> read a member
-    /// id it was handed, so did the number on every nav badge.
+    /// Counted by composing the inbox rather than by a cheaper count of its own, which is what keeps a
+    /// badge saying four from standing beside a list holding three — and it is what kept this query
+    /// from being a second hole to find: while <see cref="MemberInbox.ForMember"/> read a member id it
+    /// was handed, so did the number on every nav badge.
+    /// </para>
+    /// <para>
+    /// ⚠️ <b>The ownership rule is <i>not</i> inherited from that composition any more, and this is the
+    /// one place in the module where that matters.</b> It used to be: the session was forwarded, the
+    /// check happened once where the lines are assembled, and every publishing query got it by
+    /// construction. A <c>QueryValidator</c> cannot work that way — Arc binds it to the arguments of
+    /// <b>one published route</b> by name, so each route needs its own. <see cref="MemberInboxForMemberValidator"/>
+    /// does not guard this one; <see cref="UnreadNotificationsCountForMemberValidator"/> does, and it
+    /// exists because deleting it would reopen the badge while the inbox stayed shut.
     /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<UnreadNotifications> CountForMember(
         MemberId memberId,
-        IReadModels readModels,
-        IMemberSession session) =>
-        new(memberId, (await MemberInbox.ForMember(memberId, readModels, session)).UnreadCount);
+        IReadModels readModels) =>
+        new(memberId, (await MemberInbox.ForMember(memberId, readModels)).UnreadCount);
+}
+
+/// <summary>
+/// The arguments <see cref="UnreadNotifications.CountForMember"/> is called with over HTTP.
+/// </summary>
+/// <param name="MemberId">The member whose unread count was asked for.</param>
+/// <remarks>
+/// Named <c>{ReadModel}{Query}Parameters</c> because that is what Arc goes looking for, and a
+/// mismatch unwires the guard beside it in silence rather than failing the build — see
+/// <see cref="MemberInboxForMemberParameters"/> for the full mechanism.
+/// </remarks>
+public record UnreadNotificationsCountForMemberParameters(MemberId MemberId);
+
+/// <summary>
+/// Decides whether the caller may count the inbox they asked about.
+/// </summary>
+/// <remarks>
+/// The same rule as <see cref="MemberInboxForMemberValidator"/>, reusing its message rather than
+/// minting a second one: a household is entitled to one answer to "whose notices are these" rather
+/// than three that happen to agree.
+/// <para>
+/// <b>A count is not a lesser thing to leak than the list.</b> The badge is the one number on screen
+/// all the time, so an unguarded count answers "how many things is your father dealing with" on every
+/// poll — and while the inbox read a member id it was handed, so did this. Guarding the list and not
+/// the count would leave the cheapest surface open.
+/// </para>
+/// </remarks>
+public class UnreadNotificationsCountForMemberValidator : QueryValidator<UnreadNotificationsCountForMemberParameters>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UnreadNotificationsCountForMemberValidator"/> class.
+    /// </summary>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
+    public UnreadNotificationsCountForMemberValidator(IMemberSession session) =>
+        RuleFor(parameters => parameters.MemberId)
+            .Must(memberId => session.Is(memberId) || session.IsParent)
+            .WithMessage(_ => NotificationsMessages.Inbox_MustBeOwnInbox);
 }

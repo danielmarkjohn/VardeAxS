@@ -45,7 +45,7 @@ public class and_four_completions_become_one_line : Specification
                     "bear",
                     [Completed(6, "Måke snø", _saturday)]));
 
-    async Task Because() => _digest = await NotificationDigest.ForMember(_mum, _household.Reading, new FakeMemberSession(_mum, MemberRole.Parent));
+    async Task Because() => _digest = await NotificationDigest.ForMember(_mum, _household.Reading);
 
     [Fact] void should_still_count_every_notice() => Assert.Equal(7, _digest.UnreadCount);
 

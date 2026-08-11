@@ -48,9 +48,7 @@ public record MemberNotificationPreferences(MemberId Id, IEnumerable<Notificatio
     /// </summary>
     /// <param name="memberId">The member whose settings to read.</param>
     /// <param name="readModels">Reads the member and their stored choices.</param>
-    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
     /// <returns>Every kind, with the answer that currently applies.</returns>
-    /// <exception cref="NotificationsBelongToAnotherMember">Thrown when the caller is neither the member nor a parent.</exception>
     /// <remarks>
     /// Returns every kind rather than only the stored ones, because a settings screen has to render a
     /// row per kind whether or not anybody has touched it — and the row has to show the answer that
@@ -61,26 +59,26 @@ public record MemberNotificationPreferences(MemberId Id, IEnumerable<Notificatio
     /// household noticeboard.
     /// </para>
     /// <para>
-    /// ⚠️ <b>That paragraph stood here with no <see cref="IMemberSession"/> in the signature</b>, found
+    /// ⚠️ <b>That paragraph stood here with no <c>IMemberSession</c> in the signature</b>, found
     /// beside the identical claim on <c>MemberInbox.ForMember</c> and corrected in the same change.
     /// Two independent queries in one module asserting the same absent rule is not two oversights: a
     /// sentence about who may read something reads as a decision that was made, so the second one was
     /// written by somebody who had read the first and had no reason to doubt it. The rule is the
     /// disjunction <c>SetValidator</c> next door already enforces on the write side — the settings a
-    /// member cannot change were, until now, settings anybody could read.
+    /// member cannot change were, until then, settings anybody could read.
+    /// </para>
+    /// <para>
+    /// <b>The rule now lives in <see cref="MemberNotificationPreferencesForMemberValidator"/> rather
+    /// than in this body</b>, refusing 400 and localized where the session check here threw and Arc
+    /// turned it into 500 with an English constant. Same rule, same words as the write side, an answer
+    /// the household can read.
     /// </para>
     /// </remarks>
     [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
     public static async Task<MemberNotificationPreferences> ForMember(
         MemberId memberId,
-        IReadModels readModels,
-        IMemberSession session)
+        IReadModels readModels)
     {
-        if (!(session.Is(memberId) || session.IsParent))
-        {
-            throw new NotificationsBelongToAnotherMember();
-        }
-
         var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
         var stored = await readModels.GetInstanceById<MemberNotificationPreferences>(memberId.Value.ToString())
             ?? Answers.Unspoken(memberId);
@@ -94,6 +92,53 @@ public record MemberNotificationPreferences(MemberId Id, IEnumerable<Notificatio
                     .Select(kind => new NotificationPreference(kind, stored.WantsToHearAbout(kind, role)))
             ]);
     }
+}
+
+/// <summary>
+/// The arguments <see cref="MemberNotificationPreferences.ForMember"/> is called with over HTTP.
+/// </summary>
+/// <param name="MemberId">The member whose settings were asked for.</param>
+/// <remarks>
+/// Named <c>{ReadModel}{Query}Parameters</c> because that is what Arc goes looking for, and a
+/// mismatch unwires the guard beside it in silence rather than failing the build — see
+/// <c>MemberInboxForMemberParameters</c> for the full mechanism.
+/// </remarks>
+public record MemberNotificationPreferencesForMemberParameters(MemberId MemberId);
+
+/// <summary>
+/// Decides whether the caller may read the notification settings they asked for.
+/// </summary>
+/// <remarks>
+/// <b>The same rule as <c>SetValidator</c> next door, in the same words</b> — deliberately, and it
+/// reuses that rule's message rather than minting a second one. The settings a member cannot change
+/// were, until a guard existed, settings anybody could read, and a household is entitled to one
+/// answer to "whose are these" rather than two that happen to agree.
+/// <para>
+/// ⚠️ <b>Empty and <see langword="null"/> were both unavailable as refusals, and not for the reason
+/// they look unavailable.</b> Empty is a value this query legitimately returns — a member who has
+/// never chosen anything gets the defaults filled in. And <see langword="null"/> only looks
+/// distinguishable in C#: the generated proxy stands a default value in for a null result, and that
+/// default is an empty object literal, so a refusal returned as nothing at all reaches the browser
+/// shaped like a real answer with nothing in it.
+/// </para>
+/// <para>
+/// ⚠️ <b>This replaced a throw from the query body, measured at HTTP 500 with an English constant and
+/// a stack trace</b> under a <c>Content-Language: nb-NO</c> header. Arc routes every query exception
+/// through <c>QueryResult.FromException</c>, so a body check cannot produce anything better from in
+/// there.
+/// </para>
+/// </remarks>
+public class MemberNotificationPreferencesForMemberValidator
+    : QueryValidator<MemberNotificationPreferencesForMemberParameters>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MemberNotificationPreferencesForMemberValidator"/> class.
+    /// </summary>
+    /// <param name="session">Who is asking. The only thing that decides whether they may have it.</param>
+    public MemberNotificationPreferencesForMemberValidator(IMemberSession session) =>
+        RuleFor(parameters => parameters.MemberId)
+            .Must(memberId => session.Is(memberId) || session.IsParent)
+            .WithMessage(_ => NotificationsMessages.Preferences_MustBeOwnPreferences);
 }
 
 /// <summary>
