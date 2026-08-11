@@ -43,6 +43,19 @@ const app = {
             /** Accessible name for the household navigation landmark. */
             label: 'The whole house',
             /**
+             * The way in, drawn on the child's own three screens.
+             *
+             * The same three words as the landmark above, and deliberately so: the door and the
+             * room behind it have to be recognisably the same place, or the second is not
+             * obviously what the first opened. It is the plainest description of what is through
+             * there — the calendar, this week's dinners, the lists, the morning routine and her
+             * inbox are not "planning" or "the household", they are the house.
+             *
+             * First person is wrong here, unlike the three destinations above. Those are hers;
+             * this one is everybody's, which is the whole reason it exists.
+             */
+            enter: 'The whole house',
+            /**
              * Accessible name for the unread count on the Inbox pill.
              *
              * The badge is a number in a circle, which says nothing out loud; this is the sentence

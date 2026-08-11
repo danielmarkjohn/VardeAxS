@@ -27,6 +27,11 @@ const app = {
     house: {
         nav: {
             label: 'Hele huset',
+            /**
+             * Veien inn, tegnet på barnets egne tre skjermer. Med vilje de samme ordene som
+             * `label` over — se den engelske kommentaren.
+             */
+            enter: 'Hele huset',
             unread: '{count} venter',
         },
 
