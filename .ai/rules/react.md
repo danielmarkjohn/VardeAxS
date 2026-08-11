@@ -179,3 +179,27 @@ every spec passes, and the defect lives entirely in what the router resolves at 
 vanished from the DOM while the row showed 28. Which one loses is not yours to choose, and the
 variant where the *row* loses is the same bug with the information missing instead of the indicator.
 **Call the query once, high enough to cover every consumer, and pass the value down.**
+
+⚠️ **A query's default value is a sentence your screen says when it knows nothing — and the dangerous
+defaults are the ones indistinguishable from a real, ordinary answer.** Four instances landed in a
+single day, all found by *running* the app and none visible to any gate:
+
+| Screen | Default | What a person read |
+|---|---|---|
+| `ShowcasePage` | `data.spendable ?? 0` | **«Du har 0 kr»** to a child with 55 kr saved, on the screen she opened to check exactly that |
+| `Chores/Board` | `[]` | a complete header over «Ingenting står på tavla i dag» — indistinguishable from a quiet Saturday |
+| `Routines/Today` | `[]` | «nothing runs today» — indistinguishable from a quiet Sunday |
+| `MemberPreferencesCard` | `{}` | **«Det ble ikke lagret»** over a save the server had accepted and the board had already obeyed |
+
+⚠️ **A spinner is honest; a confident wrong answer is not.** So the question to ask of every query on a
+screen is not *"does it handle loading"* but **"what does its default render as, and could a person
+mistake that for the truth?"** Where the answer is yes, the screen must be able to tell *no answer*
+from *an answer of nothing* — that is what `useQueryReach` and the `hasResolved`-style guards exist
+for, and note that three of the four above had their **empty state guarded correctly** already, which
+is precisely why nobody looked at the line above it.
+
+⚠️ And the shape recurs at the *slice* level too, so it is not only a rendering concern: a read model
+whose "not answered" and "answered with nothing" are the same value has pushed the ambiguity into
+every screen that will ever read it. `hasResolved` picking `celebration > 0` as its probe — because
+the resolver never returns `CelebrationLevel.None` — is the worked example of choosing a field that
+*cannot* be confused.
