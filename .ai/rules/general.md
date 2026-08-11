@@ -192,6 +192,14 @@ project skips compilation, no analyzer runs, and the build cheerfully reports ze
 reading is not evidence of a clean tree — it is evidence that nothing was checked. This is how the
 trap above was nearly dismissed.
 
+⚠️ **And `-t:Rebuild` is not itself the proof — measured on 2026-08-11, a `-t:Rebuild` run reported
+`0 Warning(s)` in 2.58 seconds.** Forcing `-v:n` and checking that `CoreCompile` actually appeared
+took the same command to 22 seconds and surfaced **two real `RCS1190` warnings** the fast run had
+hidden. So the flag expresses an intention and the log records what happened. **Confirm `CoreCompile`
+ran before believing any warning count**, and treat a suspiciously fast build as the tell — a clean
+result that arrives too quickly is the same non-measurement in a better disguise, and it agrees with
+you, which is why it is believed.
+
 ⚠️ **An agent worktree can be cut from a commit hundreds behind `main`, and nothing warns you.**
 Measured: four worktrees dispatched in one batch all came out at `253a910` — 185 commits and eleven
 months behind a `main` sitting at `791b7fa`. Inside such a tree there is no `Source/`, no `.ai/` and
@@ -326,12 +334,32 @@ wins.
 - ⚠️ **A stale rule does not merely fail to prevent a defect — it manufactures one, and at scale.**
   This is the sharper form of the rule above and the most expensive thing found on 2026-08-11.
   A previous session swept **60** blanket `ShouldHaveValidationErrors()` assertions to **0** — the
-  false green that asserts a command was rejected without asserting *why*, so it passes when the wrong
-  rule fires. **The corpus was never corrected**, so [`specs.md`](specs.md) and the `add-slice`,
-  `write-specs` **and `review-code`** instructions went on prescribing the blanket form. Nine are back
-  in the tree, **seven of them written after the sweep**, by agents doing exactly as they were told.
+  form that asserts a command was rejected without asserting *why*, so it passes when the wrong rule
+  fires. **The corpus was never corrected**, so [`specs.md`](specs.md) and the `add-slice`,
+  `write-specs` **and `review-code`** instructions went on prescribing the blanket form. **Seven came
+  back**, every one written after the sweep, by agents doing exactly as they were told.
   ⚠️ And because the *reviewer's* checklist prescribed it too, review could not catch it: the
   generator and the filter had the same defect.
+
+  ⚠️ **Two corrections to this paragraph, both from the agent that fixed it, and both worth keeping.**
+  It said *nine*; nine was a count of **grep hits**, two of which are comment prose inside the very
+  file recording how the blanket form once shipped green over a throwing validator — the assertions
+  are seven, which is what `specs.md`'s own breakdown already summed to. And it called them **false
+  greens**, which they were not: each of the seven already carried a named
+  `ShouldHaveValidationErrorFor` in a separate `[Fact]` beside it, so the blanket call was a redundant
+  *third* assertion and **no spec in this tree was asserting rejection without naming its rule.** The
+  defect was real and smaller than first recorded. Counting lines is not counting occurrences, and a
+  bad pattern *present* is not the same as a bad pattern *load-bearing* — establish which before
+  writing the severity down, because the severity is what the next reader acts on.
+
+  The mutation that settled it is the reusable part: swap each named rule's message key for another in
+  the same validator, so the rule still fires with the **wrong message**. The blanket assertions all
+  stayed green; the named ones all went red. Then add an always-firing extra rule — both stay green,
+  which is what proves the named assertions are *specific* rather than merely present. **Two
+  mutations, in opposite directions, are what distinguishes a real assertion from a decorative one.**
+  The durable half is `Source/Varde/for_specDiscipline/`, which now fails the build on the blanket
+  form by file and line — and deliberately skips comment lines, because a gate forbidding the writing
+  down of this account would delete the reason the gate exists.
 
   So the cost of a wrong rule is not one mistake, it is one mistake **per agent that reads it, forever**
   — and every instance looks correct in review, because it matches the documented pattern. **A rule

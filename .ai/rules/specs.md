@@ -109,14 +109,30 @@ carries the account in its own comments).
 
 A session converted all **60** blanket assertions to named ones and **none of them failed when
 converted**, which is what made the sweep look like tidying rather than a rule change. The rule text
-here was not updated with it, so the pattern came straight back: **nine blanket assertions stand in
-the tree today**, seven of them in slices written after the sweep — four in `Chores/Describe`, two in
+here was not updated with it, so the pattern came straight back: **seven** stood in the tree on
+2026-08-11, every one in a slice written after the sweep — four in `Chores/Describe`, two in
 `Chores/Amend`, one in `Rewards/PayOut`. Against 94 `ShouldHaveValidationErrorFor` and 30
-`ShouldHaveValidationErrorBecauseOf`, so the corpus convention is unambiguous and this file was the
+`ShouldHaveValidationErrorBecauseOf`, so the corpus convention was unambiguous and this file was the
 last place still teaching the old one.
 
+⚠️ **This paragraph said *nine*, and the breakdown beside it summed to seven** — the file contradicted
+itself in adjacent sentences. Nine was a count of **grep hits**, two of which are the comment prose
+above recording the original defect. Counting lines is not counting occurrences.
+
+⚠️ **And the seven were not the false green this section describes.** Each already carried a named
+`ShouldHaveValidationErrorFor` in a separate `[Fact]` beside it, so the blanket call was a redundant
+*third* assertion, and **no spec in this tree was asserting rejection without naming its rule.** Real,
+and smaller than it was written up as. Settled by mutation: swapping a rule's message key for another
+in the same validator — the rule still fires, with the wrong message — left every blanket assertion
+green and turned every named one red.
+
+**All seven are gone, and `Source/Varde/for_specDiscipline/` now fails the build on the blanket form**,
+naming file and line. It skips comment lines on purpose: a gate that forbade writing this account down
+would delete the reason the gate exists, and it failed on its own first run for exactly that reason.
+
 **The lesson is about where a convention lives.** Sweeping the call sites is the visible half; the
-instruction that generates new call sites is the half that decides whether the sweep holds.
+instruction that generates new call sites is the half that decides whether the sweep holds. This
+section is now enforced rather than merely stated — which is the only form that survives.
 
 ⚠️ **Every command spec must set the caller's role, including rejection specs.** Use
 `.AsRole(MemberRole.Parent)` or `.AsMember(memberId, MemberRole.Child)` from
