@@ -318,6 +318,99 @@ const chores = {
     },
 
     /*
+     * ── Helping with somebody else's board ───────────────────────────────────────────────────────
+     *
+     * `Chores/Decline` and `Chores/Complete` both admit a parent acting for a child, and the decline
+     * validator calls that second caller the point of the feature: it removes the demand without the
+     * child having to pick up a tablet to do it. These are the words on that screen.
+     *
+     * ⚠ **Every string here is about today and about a chore. None of them is about her.** No
+     * "how she is doing", no "still to do" with a number in it, no praise and no concern. The screen
+     * offers two answers and both take a card off her board, so the copy has nothing to summarise —
+     * and a sentence that summarised would be the first thing on it a person could read as a verdict.
+     *
+     * ⚠ The two visible labels are deliberately the SAME WORDS the child reads on her own card.
+     * A household should have one name for one act; a parent saying «Ikke i dag» on her behalf is
+     * saying what she would have said, which is what makes it help rather than an override.
+     */
+    helping: {
+        /**
+         * The control on every card of `/parent/family`, and the only way in.
+         *
+         * ⚠ "Help", never "Manage", "Review", "Check" or "Board". The first three name a thing done
+         * *to* a person and the fourth names a place to look at one; this is a door to two controls
+         * that remove work, and the label has to promise that and not more.
+         */
+        open: 'Help today',
+        /** Spoken name of that control. The visible label is identical on every card. */
+        openAction: 'Help {name} today',
+
+        /**
+         * The heading of the helping screen.
+         *
+         * Her board, named as hers. Not "Emily" alone, which would make the page about the person
+         * rather than about the day, and not "Emily's chores", which is a list of things she owes.
+         */
+        title: '{name}’s board today',
+        /**
+         * The one line under it, and it is the whole instruction.
+         *
+         * Two verbs, both of them subtractive, in the order the controls are drawn. It says nothing
+         * about why a person might be doing this — a low-capacity day needs no account given of it,
+         * which is the same reason `Chores/Decline` asks for no reason.
+         */
+        subtitle: 'Take away what is not happening today, or tick off what is done.',
+        /** The back control, which goes to the household screen this was opened from. */
+        back: 'Back to the family',
+
+        /** The second answer. «Ikke i dag» is the first, and it is `board.notToday` verbatim. */
+        done: 'Done',
+        /**
+         * The spoken names of the two answers.
+         *
+         * They carry the chore AND the person, which no other control in the app has to: this is the
+         * one screen where the answer is about somebody who is not holding the device, and a screen
+         * reader announcing "not today" four times over would give a helper no way to tell whose day
+         * she was changing. Each contains its visible label verbatim so voice control still works.
+         */
+        notTodayAction: '{title}. Not today, for {name}.',
+        doneAction: '{title}. Done, for {name}.',
+
+        /** Nothing is left standing. Says what is true and offers no reading of why. */
+        nothingStanding: 'Nothing is standing on {name}’s board.',
+        /**
+         * ⚠ The same sentence the child's own empty board uses, and deliberately so. It is about the
+         * board rather than about her, so it is true whether the day was cleared, finished or never
+         * had anything on it — and telling those apart is a count of refusals in a friendly voice.
+         */
+        nothingStandingHint: 'The board fills up again tomorrow.',
+
+        /**
+         * A decline the server refused — a flat network, in practice, since no rule can refuse one.
+         *
+         * States where things ended up and asks for nothing, exactly as `board.declineFailed` does.
+         */
+        declineFailed: 'That did not work. The card is still there.',
+        /** A completion the server refused. Unlike a decline, real rules can and do refuse this. */
+        completionFailed: 'That did not work. The chore is still on the board.',
+
+        /** A member id in the URL that nobody in the household has. */
+        unknownMember: {
+            title: 'Nobody here by that name',
+            description: 'Go back to the family screen and pick somebody.',
+        },
+
+        /**
+         * The footnote, and it is load-bearing in the same way `parent.family.notARanking` is.
+         *
+         * It states the two properties this screen must keep — today only, and nothing recorded
+         * about it — so that the next person to open the file knows a summary line was refused
+         * rather than forgotten.
+         */
+        notAReport: 'Today only. Nothing here is counted, and nothing is kept about how the day went.',
+    },
+
+    /*
      * ── The member's own board shape ─────────────────────────────────────────────────────────────
      *
      * The two settings that decide how much of the day is on screen and how much a card says, and

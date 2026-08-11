@@ -15,6 +15,7 @@ import strings, { format } from 'Strings';
 import {
     landingScreenFor,
     navItemsFor,
+    parentHelpingRoute,
     parentPathTo,
     parentPaths,
     parentShellVariantFor,
@@ -23,6 +24,7 @@ import {
     type ScreenRequirement,
     type ShellMember,
 } from './appShellState';
+import { HelpingBoardPage } from './Chores/Board/HelpingBoardPage';
 import { ChoresPage } from './Chores/Catalog/ChoresPage';
 import { HouseholdPage } from './Household/Members/HouseholdPage';
 import { PeriodsPage } from './Household/Periods/Register/PeriodsPage';
@@ -358,6 +360,20 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                         element={
                             <Screen member={member} requires='parent'>
                                 <FamilyPage />
+                            </Screen>
+                        }
+                    />
+                    {/* Helping with one member's board — the second caller of `Chores/Decline` and
+                        `Chores/Complete`, which both admit `session.Is(memberId) || session.IsParent`
+                        and had a screen for the first shape only. It carries no pill and never will:
+                        it names a person, so it is reached by tapping her on the family screen above,
+                        and a landing screen for it would be the children's dashboard this app
+                        refuses. `HelpingBoardPage` explains what it may and may not draw. */}
+                    <Route
+                        path={parentHelpingRoute}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <HelpingBoardPage />
                             </Screen>
                         }
                     />

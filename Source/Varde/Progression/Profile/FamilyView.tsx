@@ -1,5 +1,6 @@
 import {
     Avatar,
+    Button,
     Card,
     CoinAmount,
     EmptyState,
@@ -22,6 +23,21 @@ export interface FamilyViewProps {
     profiles: readonly MemberProfile[];
     /** The query has not answered yet. */
     isLoading: boolean;
+    /**
+     * Called when the parent opens somebody's board to help with it today.
+     *
+     * ⚠ **This is the only control on this screen, and it was the only screen in the application
+     * where a parent sees every member and could do nothing about any of them** — 0 hits for
+     * `onClick`, `Button` or `navigate`, against 19 on `BoardView`. That absence is why the helping
+     * half of `Chores/Decline` and `Chores/Complete` had nowhere to live: both validators admit a
+     * parent acting for a child, and there was no per-member surface for such a control to sit on.
+     *
+     * It is drawn identically on every card, including the reader's own. A control that appeared on
+     * some cards and not others would be the first thing on this screen that made one member's card
+     * look different from another's, which is the one property `FamilyCard` is built to preserve —
+     * and "help yourself" is a harmless second door onto a board the member already has.
+     */
+    onHelp: (profile: MemberProfile) => void;
 }
 
 const countOfChores = (count: number): string =>
@@ -35,7 +51,13 @@ const countOfChores = (count: number): string =>
  * standings into a ranking, and the difference between the two is whether a seven-year-old can look
  * at this screen and conclude she is losing.
  */
-const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
+const FamilyCard = ({
+    profile,
+    onHelp,
+}: {
+    profile: MemberProfile;
+    onHelp: (profile: MemberProfile) => void;
+}) => {
     const f = strings.parent.family;
     const memberId = String(profile.memberId ?? profile.name);
     const progress = levelProgressOf(profile);
@@ -139,6 +161,23 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                     </dd>
                 </div>
             </dl>
+
+            {/* The way in to helping with her day, and the only control this screen has ever had.
+                Deliberately at the bottom, under the four rows: a card that led with an action would
+                read as a thing to do about a person, and the standings above are the screen. */}
+            <Button
+                variant='secondary'
+                size='md'
+                iconLeft='list'
+                block
+                onClick={() => onHelp(profile)}
+                // The visible label is the same three words on every card, so the spoken one carries
+                // the person. It contains the visible text verbatim, so voice control still reaches
+                // it by what is written.
+                aria-label={format(strings.chores.helping.openAction, { name: profile.name })}
+            >
+                {strings.chores.helping.open}
+            </Button>
         </Card>
     );
 };
@@ -154,7 +193,7 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
  * What it IS for: a parent seeing, in one place, where everyone stands and what is still owed, so
  * the payout queue is opened before somebody has been waiting a fortnight.
  */
-export const FamilyView = ({ profiles, isLoading }: FamilyViewProps) => {
+export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => {
     const f = strings.parent.family;
     const members = householdOrder(profiles);
     const waiting = waitingTotal(members);
@@ -187,7 +226,11 @@ export const FamilyView = ({ profiles, isLoading }: FamilyViewProps) => {
             {members.length > 0 && (
                 <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
                     {members.map(profile => (
-                        <FamilyCard key={String(profile.memberId ?? profile.name)} profile={profile} />
+                        <FamilyCard
+                            key={String(profile.memberId ?? profile.name)}
+                            profile={profile}
+                            onHelp={onHelp}
+                        />
                     ))}
                 </div>
             )}
