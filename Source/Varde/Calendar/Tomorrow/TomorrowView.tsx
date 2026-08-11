@@ -147,12 +147,58 @@ export const TomorrowView = ({ day, members, surface }: TomorrowViewProps) => {
                     {day.events.length > 0 && (
                         <Band label={copy.events} kiosk={kiosk}>
                             {day.events.map((event, index) => (
-                                <EventRow
+                                <div
                                     key={eventKeyFor(event, index)}
-                                    event={event}
-                                    members={members}
-                                    surface={surface}
-                                />
+                                    className='flex flex-col gap-1'
+                                >
+                                    <EventRow
+                                        event={event}
+                                        members={members}
+                                        surface={surface}
+                                    />
+
+                                    {/* ⚠ The note, and it is the reason this screen was worth
+                                        building.
+
+                                        `CalendarOccurrence` has carried `Notes` all along and
+                                        `EventRow` draws the location without it — correct for the
+                                        agenda, the week grid and the upcoming strip, which are
+                                        surfaces you scan, where a note is detail.
+
+                                        At bedtime it is not detail. «Ta med drikkeflaske og
+                                        leggbeskyttere» under tomorrow's football training is the
+                                        answer to what has to be in the bag, which is the question
+                                        this screen was proposed to answer — and on the first run
+                                        against real seed data it was on the wire and drawn by
+                                        nothing. The shared renderer is deliberately left alone
+                                        rather than taught about notes, because that would put them
+                                        on three screens that did not ask.
+
+                                        The household's own sentence, unlabelled: under a named
+                                        event it reads as itself, and a heading over one line would
+                                        be chrome around six words.
+
+                                        ⚠ The indent is the row's own left edge, arithmetic rather
+                                        than a guess: `EventRow` is `px-3` (0.75rem) plus its icon
+                                        box plus `gap-3` (0.75rem), and the box is `size-14` on the
+                                        kiosk and `size-11` elsewhere — so 5rem and 4.25rem put the
+                                        note under the title rather than near it. Measured in a
+                                        browser: the first attempt used the icon-box width alone and
+                                        landed 12px short on both surfaces, which reads as a
+                                        rendering fault rather than as a deliberate indent. */}
+                                    {event.notes && (
+                                        <p
+                                            className={cn(
+                                                'text-home-text-secondary',
+                                                kiosk
+                                                    ? 'pl-[5rem] text-home-body'
+                                                    : 'pl-[4.25rem] text-home-body-s'
+                                            )}
+                                        >
+                                            {event.notes}
+                                        </p>
+                                    )}
+                                </div>
                             ))}
                         </Band>
                     )}

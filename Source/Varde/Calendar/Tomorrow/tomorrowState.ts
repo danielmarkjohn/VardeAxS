@@ -27,6 +27,25 @@ import {
     type GuidLike,
 } from '../calendarState';
 
+/**
+ * One calendar entry landing on tomorrow, as this screen reads it.
+ *
+ * ⚠ **`AgendaEventLike` plus the notes, and the notes are the reason this screen exists.**
+ * `CalendarOccurrence` has carried `Notes` all along and `EventRow` draws the location and not the
+ * note, which is right for the agenda, the week grid and the upcoming strip — a note is detail, and
+ * those three are surfaces you scan.
+ *
+ * At bedtime it is not detail. «Ta med drikkeflaske og leggbeskyttere» under tomorrow's football
+ * training is *the* answer to what has to be in the bag, which is the question the whole screen was
+ * proposed to answer — and it was on the wire, unread, on the first run against real seed data. The
+ * shared renderer is deliberately left alone: adding the note to `EventRow` would put it on three
+ * screens that did not ask for it, so this slice draws its own line under the row.
+ */
+export interface TomorrowEventLike extends AgendaEventLike {
+    /** Anything else worth knowing, or empty. What goes in the bag lives here. */
+    readonly notes?: string;
+}
+
 /** One meal planned for tomorrow, as the screen reads it. */
 export interface TomorrowMealLike {
     /** The dish, used only as a React key. */
@@ -50,7 +69,7 @@ export interface HouseholdTomorrowLike {
     /** The household's own word for it, or empty on an ordinary day. */
     readonly periodName?: string;
     /** Everything landing on the day, in the server's reading order. */
-    readonly events?: readonly AgendaEventLike[];
+    readonly events?: readonly TomorrowEventLike[];
     /** What is planned to be eaten, alphabetically. */
     readonly meals?: readonly TomorrowMealLike[];
 }
@@ -70,7 +89,7 @@ export interface TomorrowView {
      */
     readonly period: string | undefined;
     /** Where the household has to be. Never merged with the meals. */
-    readonly events: readonly AgendaEventLike[];
+    readonly events: readonly TomorrowEventLike[];
     /** What it is planning to eat. Never merged with the events. */
     readonly meals: readonly TomorrowMealLike[];
     /** Nothing is on, nothing is planned, and nothing was announced. */
@@ -137,7 +156,7 @@ export const buildTomorrow = (tomorrow: HouseholdTomorrowLike | undefined): Tomo
 };
 
 /** A stable React key for one calendar entry. */
-export const eventKeyFor = (event: AgendaEventLike, index: number): string =>
+export const eventKeyFor = (event: TomorrowEventLike, index: number): string =>
     `${guidKey(event.eventId)}-${index}`;
 
 /** A stable React key for one meal. */

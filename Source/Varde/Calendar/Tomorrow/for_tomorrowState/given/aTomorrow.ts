@@ -1,5 +1,8 @@
-import type { AgendaEventLike } from '../../../Agenda/agendaState';
-import type { HouseholdTomorrowLike, TomorrowMealLike } from '../../tomorrowState';
+import type {
+    HouseholdTomorrowLike,
+    TomorrowEventLike,
+    TomorrowMealLike,
+} from '../../tomorrowState';
 
 /**
  * Tomorrow, as the server would have answered it, with only the fields a spec is about stated.
@@ -33,13 +36,15 @@ export const aTomorrow = (
  * own specs own that, and restating it here would be a second place for the rule to drift.
  *
  * @param title What it is called.
+ * @param notes What has to go in the bag, if anything.
  * @returns The entry.
  */
-export const anEntry = (title: string): AgendaEventLike => ({
+export const anEntry = (title: string, notes = ''): TomorrowEventLike => ({
     eventId: '11111111-1111-1111-1111-111111111111',
     title,
     kind: 0,
     location: '',
+    notes,
     owner: '00000000-0000-0000-0000-000000000000',
     isRepeat: false,
     isAllDay: true,
