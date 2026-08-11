@@ -137,11 +137,41 @@ const Refused = ({ reason }: { reason: 'signed-out' | 'not-allowed' | 'administr
             icon='lock'
             tone='locked'
             size='lg'
+            headingLevel='h1'
             title={copy.title}
             description={copy.description}
         />
     );
 };
+
+/**
+ * Where the skip link lands on every parent screen.
+ *
+ * ⚠ **`id='content'` is a contract with the anchor in `.frontend/App.tsx`, and the string is
+ * written out here rather than imported.** The link used to point at `<main>`, which opens above
+ * this shell entirely — so activating it on `/parent/chores` put focus at a spot whose very next Tab
+ * was the first pill in the row directly above it. It skipped nothing, on every screen that had
+ * anything to skip.
+ *
+ * `HouseShell` opens an identical region of its own, and the duplication is decision D13: the two
+ * shells stay independent, which is why `parentPathTo` and `housePathTo` are two functions rather
+ * than one. A shared wrapper would be the same coupling wearing a different hat. Exactly one shell
+ * is mounted at a time, and this component appears three times in one shell but never twice in one
+ * render, so the id is unique in the document — which matters, because `getElementById` answers with
+ * the first in document order and a nested pair would silently resolve to the outer one.
+ *
+ * `tabIndex={-1}` is load-bearing. A `<div>` is not focusable, and a fragment link to a
+ * non-focusable element moves only the sequential-focus starting point — invisible, inconsistent
+ * between browsers, and discarded the moment anything else takes focus.
+ *
+ * The classes reproduce the column the routes used to sit directly in: several screens render a
+ * fragment, and their pieces were spaced by the `gap-5` on `PageShell`'s inner column.
+ */
+const Content = ({ children }: { children: ReactNode }) => (
+    <div id='content' tabIndex={-1} className='flex flex-col gap-5'>
+        {children}
+    </div>
+);
 
 /**
  * One routed screen, with its role gate in front of it.
@@ -193,7 +223,14 @@ export const AppShell = () => {
     if (status === 'checking') {
         return (
             <PageShell variant={variant}>
-                <EmptyState icon='clock' size='lg' title={strings.common.checking} />
+                <Content>
+                    <EmptyState
+                        icon='clock'
+                        size='lg'
+                        headingLevel='h1'
+                        title={strings.common.checking}
+                    />
+                </Content>
             </PageShell>
         );
     }
@@ -201,7 +238,9 @@ export const AppShell = () => {
     if (access !== 'allowed' || !member) {
         return (
             <PageShell variant={variant}>
-                <Refused reason={access === 'allowed' ? 'signed-out' : access} />
+                <Content>
+                    <Refused reason={access === 'allowed' ? 'signed-out' : access} />
+                </Content>
             </PageShell>
         );
     }
@@ -258,122 +297,124 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                 <DeviceSettingsButton />
             </div>
 
-            <Routes>
-                <Route
-                    index
-                    element={
-                        landing ? (
-                            <Navigate to={parentPathTo(landing)} replace />
-                        ) : (
-                            <Refused reason='not-allowed' />
-                        )
-                    }
-                />
-                {/* The landing. It composes three queries that belong to three other slices and
-                    owns none of them — see `parentHomeState.ts` for the one rule that governs what
-                    may appear on it. */}
-                <Route
-                    path={parentPaths.home}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <ParentHomePage
-                                memberId={member.memberId}
-                                unreadCount={unreadCount}
-                            />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.payouts}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <PayoutQueuePage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.chores}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <ChoresPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.rewards}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <RewardsPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.family}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <FamilyPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.household}
-                    element={
-                        <Screen member={member} requires='administrator'>
-                            <HouseholdPage />
-                        </Screen>
-                    }
-                />
+            <Content>
+                <Routes>
+                    <Route
+                        index
+                        element={
+                            landing ? (
+                                <Navigate to={parentPathTo(landing)} replace />
+                            ) : (
+                                <Refused reason='not-allowed' />
+                            )
+                        }
+                    />
+                    {/* The landing. It composes three queries that belong to three other slices and
+                        owns none of them — see `parentHomeState.ts` for the one rule that governs what
+                        may appear on it. */}
+                    <Route
+                        path={parentPaths.home}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <ParentHomePage
+                                    memberId={member.memberId}
+                                    unreadCount={unreadCount}
+                                />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.payouts}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <PayoutQueuePage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.chores}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <ChoresPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.rewards}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <RewardsPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.family}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <FamilyPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.household}
+                        element={
+                            <Screen member={member} requires='administrator'>
+                                <HouseholdPage />
+                            </Screen>
+                        }
+                    />
 
-                {/* The four authoring screens. Their member-facing counterparts are not here —
-                    they mount on `HouseShell` at `/house/*`, which admits a child. See D13. */}
-                <Route
-                    path={parentPaths.tasks}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <TaskBoardPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.kitchen}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <MealPlannerPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.routineplans}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <RoutineCatalogPage />
-                        </Screen>
-                    }
-                />
-                <Route
-                    path={parentPaths.settings}
-                    element={
-                        <Screen member={member} requires='parent'>
-                            <NotificationSettingsPage />
-                        </Screen>
-                    }
-                />
+                    {/* The four authoring screens. Their member-facing counterparts are not here —
+                        they mount on `HouseShell` at `/house/*`, which admits a child. See D13. */}
+                    <Route
+                        path={parentPaths.tasks}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <TaskBoardPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.kitchen}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <MealPlannerPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.routineplans}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <RoutineCatalogPage />
+                            </Screen>
+                        }
+                    />
+                    <Route
+                        path={parentPaths.settings}
+                        element={
+                            <Screen member={member} requires='parent'>
+                                <NotificationSettingsPage />
+                            </Screen>
+                        }
+                    />
 
-                {/* A stale bookmark or a hand-typed path. ⚠ The redirect is absolute for the same
-                    reason the pills are: a relative one resolves against the location that did not
-                    match, so every pass through here appended another segment and the catch-all
-                    redirected to itself until the router gave up. */}
-                <Route
-                    path='*'
-                    element={
-                        landing ? (
-                            <Navigate to={parentPathTo(landing)} replace />
-                        ) : (
-                            <Refused reason='not-allowed' />
-                        )
-                    }
-                />
-            </Routes>
+                    {/* A stale bookmark or a hand-typed path. ⚠ The redirect is absolute for the same
+                        reason the pills are: a relative one resolves against the location that did not
+                        match, so every pass through here appended another segment and the catch-all
+                        redirected to itself until the router gave up. */}
+                    <Route
+                        path='*'
+                        element={
+                            landing ? (
+                                <Navigate to={parentPathTo(landing)} replace />
+                            ) : (
+                                <Refused reason='not-allowed' />
+                            )
+                        }
+                    />
+                </Routes>
+            </Content>
         </PageShell>
     );
 };

@@ -1,7 +1,17 @@
 const app = {
     /** The product name. A brand, so it is identical in both languages. */
     name: 'Home',
-    skipToBoard: 'Skip to the board',
+    /**
+     * The skip link, the first thing a keyboard or switch user reaches on any screen.
+     *
+     * It said *"Skip to the board"* while it pointed at `<main>`, and both halves of that were
+     * wrong at once. The link now lands in the content region below whatever chrome the surface
+     * draws, and that region is the board on exactly one of the sixteen screens it appears on — it
+     * is the payout queue, the shopping list, tonight's dinner or the morning routine on the rest.
+     * A skip link that names a destination it does not reach is worse than a vague one: the reader
+     * cannot tell a link that went nowhere from a link that went somewhere else.
+     */
+    skipToContent: 'Skip to the content',
     /** Shown while the app is asking the server who is signed in. */
     loading: 'Just a moment…',
     /**

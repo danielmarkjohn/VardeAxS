@@ -1,4 +1,5 @@
 import { Arc } from '@cratis/arc.react';
+import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { EmptyState, PageShell } from 'Components';
 import { HomeComponentsProvider, useAmbientState, useSurfaceMode } from 'DesignSystem';
@@ -11,6 +12,53 @@ import { MemberPicker } from '../Household/Members/Listing/MemberPicker';
 import { IdentityProvider, useIdentity, useIdleSignOut } from '../Identity/IdentityContext';
 import { ProfilePage } from '../Progression/Profile/ProfilePage';
 import { ShowcasePage } from '../Rewards/Showcase/ShowcasePage';
+
+/**
+ * Where the skip link lands, and why it is not `<main>`.
+ *
+ * ⚠ **The skip target and the `<main>` landmark are two different elements, and welding them
+ * together is the defect this constant exists to stop coming back.** `href='#main'` looks right and
+ * skips nothing: `<main>` opens ABOVE the shell, the header and the navigation, so activating the
+ * link on `/house/today` moved focus to a point from which the very next Tab is the first nav pill —
+ * exactly the row the link exists to jump past. It appeared to work only on the member picker, which
+ * has no navigation, so there was nothing above the content for it to fail to skip.
+ *
+ * `<main>` stays where it is. It is the landmark for the application region and that region really
+ * does start above the navigation; a landmark that began below its own nav would be the wrong
+ * statement to a screen reader listing them. What moves is the *target*: the content region, opened
+ * by whichever surface owns the chrome sitting above it.
+ *
+ * ⚠ **Three separate declarations, one per owner, and they are deliberately not one component.**
+ * `AppShell` opens it below the parent pill row, `HouseShell` below the household pill row — D13
+ * keeps the two shells independent, which is why `parentPathTo` and `housePathTo` are separate
+ * functions rather than one, and a shared content wrapper would be the same coupling wearing a
+ * different hat. The third is {@link SkipTarget} below, for the three surfaces this file draws
+ * itself, where nothing sits above the content and the link therefore skips only itself.
+ *
+ * Exactly one of the three is mounted at a time, so the id is unique in the document. Nesting two
+ * would be the real hazard — `getElementById` answers with the first in document order, which would
+ * silently be the outer one — and that is why this file wraps its own three routes individually
+ * rather than wrapping the whole `<Routes>`.
+ */
+const contentId = 'content';
+
+/**
+ * The content region for the surfaces `App` draws directly: the identity check, the member picker,
+ * and the child's own three screens.
+ *
+ * `tabIndex={-1}` is what makes the jump real. A `<div>` is not focusable, and a fragment link to a
+ * non-focusable element moves only the sequential-focus starting point — which is invisible, differs
+ * between browsers, and is lost the moment anything else takes focus.
+ *
+ * The classes reproduce `<main>`'s own layout context exactly, because that is what this element is
+ * standing in the middle of: `PageShell` on the kiosk claims `flex-1` against a `min-h-0` column,
+ * and a plain wrapper here would let the board grow past the viewport it must never scroll.
+ */
+const SkipTarget = ({ children }: { children: ReactNode }) => (
+    <div id={contentId} tabIndex={-1} className='flex min-h-0 flex-1 flex-col'>
+        {children}
+    </div>
+);
 
 /**
  * What the app shows once it knows who is looking at it.
@@ -35,24 +83,58 @@ const Shell = () => {
 
     return (
         <>
-            {/* The board is a long column of chore cards; a keyboard or switch user has to be able
-                to get past the household header in a single activation. */}
-            <a className='home-skip-link' href='#main'>
-                {strings.app.skipToBoard}
+            {/* Every screen here opens with chrome a keyboard or switch user should be able to pass
+                in one activation — the household header on the board, a row of pills in either
+                shell. Where it lands is {@link contentId}, and never `<main>`. */}
+            <a className='home-skip-link' href={`#${contentId}`}>
+                {strings.app.skipToContent}
             </a>
 
             <main id='main' className='flex min-h-0 flex-1 flex-col'>
                 {status === 'checking' ? (
-                    <PageShell variant={surface}>
-                        <EmptyState icon='clock' title={strings.app.loading} size='lg' />
-                    </PageShell>
+                    <SkipTarget>
+                        <PageShell variant={surface}>
+                            <EmptyState
+                                icon='clock'
+                                title={strings.app.loading}
+                                size='lg'
+                                headingLevel='h1'
+                            />
+                        </PageShell>
+                    </SkipTarget>
                 ) : status === 'anonymous' ? (
-                    <MemberPicker />
+                    <SkipTarget>
+                        <MemberPicker />
+                    </SkipTarget>
                 ) : (
                     <Routes>
-                        <Route path='/' element={<BoardPage />} />
-                        <Route path='/progress' element={<ProfilePage />} />
-                        <Route path='/rewards' element={<ShowcasePage />} />
+                        {/* Wrapped one route at a time rather than around the whole `<Routes>`: the
+                            two shells below open a content region of their own, and an outer one
+                            would nest two elements carrying the same id. */}
+                        <Route
+                            path='/'
+                            element={
+                                <SkipTarget>
+                                    <BoardPage />
+                                </SkipTarget>
+                            }
+                        />
+                        <Route
+                            path='/progress'
+                            element={
+                                <SkipTarget>
+                                    <ProfilePage />
+                                </SkipTarget>
+                            }
+                        />
+                        <Route
+                            path='/rewards'
+                            element={
+                                <SkipTarget>
+                                    <ShowcasePage />
+                                </SkipTarget>
+                            }
+                        />
 
                         {/* The parent surfaces mount as one descendant route so their paths stay
                             relative and neither half has to know the other's routing table. The
