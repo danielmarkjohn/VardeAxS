@@ -55,3 +55,5 @@ the answer is nothing is the cheapest quality mechanism available.
 | D14 | DECIDED 2026-08-07 | [A savings-goal bar measures total ever earned and never goes backwards](DECIDED-D14-a-savings-bar-measures-total-ever-earned.md) | not verified — see the file |
 | D15 | DECIDED 2026-08-07 | [Notifications are pull only, and never push](DECIDED-D15-notifications-are-pull-only.md) | not verified — see the file |
 | D16 | DECIDED 2026-08-10 | [The first administrator is created from configuration at boot](DECIDED-D16-the-first-administrator-comes-from-configuration.md) | not verified — see the file |
+| D17 | — | ⚠️ **never existed.** Not a gap to fill and not a lost file: no `D17` was ever written. It is listed here so the next reader stops looking, because `CONTINUOUS-SESSION-PROMPT.md` asserted *"D1–D17 are DECIDED"* and that phantom was quoted into every agent brief of 2026-08-11 | n/a |
+| D18 | DECIDED 2026-08-11 | [An adult may open a child's board to help, and may never open it to check](DECIDED-D18-helping-is-not-monitoring.md) | `Chores/Decline` and `Chores/Complete` on-behalf and sibling specs, all four proved failable |

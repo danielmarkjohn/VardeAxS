@@ -80,7 +80,12 @@ So:
 
 ## Non-negotiables
 
-- **D1–D17 are DECIDED.** An idea requiring one to be reopened is a rejected idea with a new name.
+- **D1–D16 and D18 are DECIDED.** An idea requiring one to be reopened is a rejected idea with a new
+  name. ⚠️ **There is no D17 and there never has been** — `ls Planning/Decisions/` is the roster, and
+  it runs D15, D16, D18. This line said *D1–D17* for long enough that the phantom was quoted into
+  every agent brief written on 2026-08-11, by an orchestrator who never checked a range it was
+  copying. A citation to a decision that does not exist is worse than a missing citation: an agent
+  told a rule is decided **stops looking for the argument**, and there is no argument to find.
 - **The deliberate absences in `domain.md` are constraints, not gaps.** Nothing decreases, nothing
   ranks one member against another, no quality score. The creative problem is what gives the same
   satisfaction without a mechanism that can turn against a child.

@@ -82,6 +82,40 @@ export const parentRoot = '/parent';
  */
 export const parentPathTo = (screen: ParentScreen): string => `${parentRoot}/${screen}`;
 
+/**
+ * The segment one member's helping board hangs off.
+ *
+ * Stated once, and both the route pattern and the path builder below are derived from it, because
+ * two literals spelling the same segment is how a screen comes to be mounted at a path nothing links
+ * to.
+ */
+const helpingSegment = 'helping';
+
+/**
+ * The route pattern for helping with one member's board.
+ *
+ * ⚠ **Deliberately not a member of {@link parentPaths}.** Every value in that object is a whole
+ * screen a pill can point at, and {@link parentPathTo} is typed to take one — so a pattern carrying
+ * `:memberId` there would type-check into a link that navigates to a literal colon. This screen is
+ * never a pill: it names a person, so it is reached by tapping her on `/parent/family` and by
+ * {@link parentPathToHelping} alone.
+ */
+export const parentHelpingRoute = `${helpingSegment}/:memberId`;
+
+/**
+ * Where helping with one member's board lives, from the root of the application.
+ *
+ * ⚠ Absolute, for exactly the reason {@link parentPathTo} is: a relative target inside the shell's
+ * descendant `<Routes>` resolves against the current location, and the location this is most often
+ * navigated *from* is `/parent/family` — so a bare `helping/<id>` would resolve to
+ * `/parent/family/helping/<id>`, which no route matches.
+ *
+ * @param memberId The member whose board is being helped with.
+ * @returns The path from the root of the application.
+ */
+export const parentPathToHelping = (memberId: string): string =>
+    `${parentRoot}/${helpingSegment}/${memberId}`;
+
 /** What a screen requires of the member trying to open it. */
 export type ScreenRequirement =
     /** Any parent or administrator. */

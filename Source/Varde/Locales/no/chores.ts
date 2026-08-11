@@ -231,6 +231,67 @@ const chores = {
     },
 
     /*
+     * ── Å hjelpe til med tavla til en annen ──────────────────────────────────────────────────────
+     *
+     * Hele begrunnelsen står i `en/chores.ts`. Kort: både `Chores/Decline` og `Chores/Complete`
+     * slipper inn en forelder som handler på vegne av et barn, og det er nettopp den hjelpen en dag
+     * med lite kapasitet trenger — demandet forsvinner uten at barnet må ta opp et nettbrett.
+     *
+     * ⚠ Ingenting her handler om henne, bare om dagen og om en oppgave. Ingen tall, ingen ros, ingen
+     * bekymring. Skjermen tilbyr to svar, og begge tar et kort bort fra tavla.
+     *
+     * ⚠ De to synlige knappetekstene er med vilje de samme ordene barnet leser på sitt eget kort. Én
+     * handling skal hete én ting i huset — se den engelske kommentaren.
+     */
+    helping: {
+        /**
+         * Knappen på hvert kort på `/parent/family`, og den eneste veien inn.
+         *
+         * ⚠ Navnet står i den synlige teksten, ikke bare i `aria-label` — navnet over knappen
+         * klippes til to piksler på en vanlig skjerm. Se den engelske kommentaren.
+         */
+        open: 'Hjelp {name} i dag',
+
+        /** Overskrifta. Tavla hennes, navngitt som hennes — se den engelske kommentaren. */
+        title: 'Tavla til {name} i dag',
+        /**
+         * Den ene linja under, og den er hele bruksanvisninga. To verb, begge tar noe bort, i samme
+         * rekkefølge som knappene. Den spør ikke hvorfor — se den engelske kommentaren.
+         */
+        subtitle: 'Ta bort det som ikke skal skje i dag, eller kryss av det som er gjort.',
+        /** Tilbakeknappen, til husstandsskjermen dette ble åpnet fra. */
+        back: 'Tilbake til familien',
+
+        /** Det andre svaret. «Ikke i dag» er det første, og det er `board.notToday` ordrett. */
+        done: 'Gjort',
+        /**
+         * Det de to svarene heter for en skjermleser. De bærer både oppgaven og personen, som ingen
+         * annen knapp i appen må — se den engelske kommentaren.
+         */
+        notTodayAction: '{title}. Ikke i dag, for {name}.',
+        doneAction: '{title}. Gjort, for {name}.',
+
+        /** Ingenting står igjen. Sier det som er sant, og tolker ikke hvorfor. */
+        nothingStanding: 'Ingenting står igjen på tavla til {name}.',
+        /** Samme setning som barnets egen tomme tavle bruker — se den engelske kommentaren. */
+        nothingStandingHint: 'Tavla fylles på igjen i morgen.',
+
+        /** Et «ikke i dag» serveren avviste — i praksis nettverket, for ingen regel kan avvise det. */
+        declineFailed: 'Det gikk ikke. Kortet står der fortsatt.',
+        /** En avkryssing serveren avviste. Her finnes det ekte regler som kan si nei. */
+        completionFailed: 'Det gikk ikke. Oppgaven står fortsatt på tavla.',
+
+        /** En id i adressen som ingen i husstanden har. */
+        unknownMember: {
+            title: 'Ingen her med det navnet',
+            description: 'Gå tilbake til familieskjermen og velg noen.',
+        },
+
+        /** Fotnoten. Bærende på samme måte som `parent.family.notARanking` — se den engelske kommentaren. */
+        notAReport: 'Bare i dag. Ingenting her telles, og ingenting tas vare på om hvordan dagen gikk.',
+    },
+
+    /*
      * ── Hvordan tavla hennes ser ut ──────────────────────────────────────────────────────────────
      *
      * Hele begrunnelsen står i `en/chores.ts`. Kort: to innstillinger som bestemmer hvor mye av

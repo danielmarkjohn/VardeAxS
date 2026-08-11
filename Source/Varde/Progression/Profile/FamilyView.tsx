@@ -1,5 +1,6 @@
 import {
     Avatar,
+    Button,
     Card,
     CoinAmount,
     EmptyState,
@@ -22,6 +23,21 @@ export interface FamilyViewProps {
     profiles: readonly MemberProfile[];
     /** The query has not answered yet. */
     isLoading: boolean;
+    /**
+     * Called when the parent opens somebody's board to help with it today.
+     *
+     * ⚠ **This is the only control on this screen, and it was the only screen in the application
+     * where a parent sees every member and could do nothing about any of them** — 0 hits for
+     * `onClick`, `Button` or `navigate`, against 19 on `BoardView`. That absence is why the helping
+     * half of `Chores/Decline` and `Chores/Complete` had nowhere to live: both validators admit a
+     * parent acting for a child, and there was no per-member surface for such a control to sit on.
+     *
+     * It is drawn identically on every card, including the reader's own. A control that appeared on
+     * some cards and not others would be the first thing on this screen that made one member's card
+     * look different from another's, which is the one property `FamilyCard` is built to preserve —
+     * and "help yourself" is a harmless second door onto a board the member already has.
+     */
+    onHelp: (profile: MemberProfile) => void;
 }
 
 const countOfChores = (count: number): string =>
@@ -35,7 +51,13 @@ const countOfChores = (count: number): string =>
  * standings into a ranking, and the difference between the two is whether a seven-year-old can look
  * at this screen and conclude she is losing.
  */
-const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
+const FamilyCard = ({
+    profile,
+    onHelp,
+}: {
+    profile: MemberProfile;
+    onHelp: (profile: MemberProfile) => void;
+}) => {
     const f = strings.parent.family;
     const memberId = String(profile.memberId ?? profile.name);
     const progress = levelProgressOf(profile);
@@ -139,6 +161,30 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
                     </dd>
                 </div>
             </dl>
+
+            {/* The way in to helping with her day, and the only control this screen has ever had.
+                Deliberately at the bottom, under the four rows: a card that led with an action would
+                read as a thing to do about a person, and the standings above are the screen. */}
+            {/* ⚠ **The visible label carries her name, and that is a correction made by running the
+                app rather than a preference.** It read «Hjelp til i dag» on every card with the name
+                only in the `aria-label`, which is the ordinary shape — and then measurement showed
+                the name above it is not always there to read: at a 1280 px viewport the
+                `xl:grid-cols-3` below fires while `PageShell variant='phone'` still caps the column
+                at 38rem, so the cards are 192 px and every member's name truncates to **2 px wide**.
+                A control that cannot say whose day it opens is a control a parent taps by guessing
+                at an avatar. Saying it here also makes the visible and spoken names identical, which
+                is what voice control wants anyway. The grid defect itself is older than this control
+                and is recorded in
+                `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
+            <Button
+                variant='secondary'
+                size='md'
+                iconLeft='list'
+                block
+                onClick={() => onHelp(profile)}
+            >
+                {format(strings.chores.helping.open, { name: profile.name })}
+            </Button>
         </Card>
     );
 };
@@ -154,7 +200,7 @@ const FamilyCard = ({ profile }: { profile: MemberProfile }) => {
  * What it IS for: a parent seeing, in one place, where everyone stands and what is still owed, so
  * the payout queue is opened before somebody has been waiting a fortnight.
  */
-export const FamilyView = ({ profiles, isLoading }: FamilyViewProps) => {
+export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => {
     const f = strings.parent.family;
     const members = householdOrder(profiles);
     const waiting = waitingTotal(members);
@@ -184,10 +230,28 @@ export const FamilyView = ({ profiles, isLoading }: FamilyViewProps) => {
                 />
             )}
 
+            {/* ⚠ **Two columns at most, and the third one was removed rather than never written.**
+                `xl:` reads the VIEWPORT, while the grid below sits inside a container that
+                `PageShell variant='phone'` caps at 38rem — and `phone` is the default surface, so an
+                ordinary 1280 px laptop fired the `xl:` breakpoint and laid three cards out in 608 px.
+                Measured at 192 px per card: every member's name truncated to **two pixels wide**, on
+                the one screen whose job is to show you who lives here, and the helping control under
+                it overflowed its own card.
+
+                Two columns is the conservative correction rather than the ideal one: `desktop`
+                (72rem) and `wall` (100%) both have room for three and now draw two. The ideal fix is
+                a container query, which Tailwind v4 supports and this repository does not use
+                anywhere yet — introducing it is a design-system decision, and it is written up
+                beside the measurement in
+                `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
             {members.length > 0 && (
-                <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+                <div className='grid gap-4 sm:grid-cols-2'>
                     {members.map(profile => (
-                        <FamilyCard key={String(profile.memberId ?? profile.name)} profile={profile} />
+                        <FamilyCard
+                            key={String(profile.memberId ?? profile.name)}
+                            profile={profile}
+                            onHelp={onHelp}
+                        />
                     ))}
                 </div>
             )}

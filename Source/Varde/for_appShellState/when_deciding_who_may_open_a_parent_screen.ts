@@ -4,7 +4,9 @@ import { MemberRole } from '../Household/MemberId';
 import {
     landingScreenFor,
     navItemsFor,
+    parentHelpingRoute,
     parentPathTo,
+    parentPathToHelping,
     parentPaths,
     parentShellVariantFor,
     resolveAccess,
@@ -123,6 +125,44 @@ describe('when pointing a pill at a parent screen', () => {
 
         expect(everyScreen.every(path => path.startsWith('/parent/'))).toBe(true);
         expect(new Set(everyScreen).size).toEqual(everyScreen.length);
+    });
+});
+
+describe('when opening somebody’s board to help with it', () => {
+    const emily = '11111111-2222-3333-4444-555555555555';
+
+    it('should point at a path from the root of the application', () => {
+        // ⚠ Absolute, and this one is navigated to from `/parent/family` — so a relative target
+        // would resolve to `/parent/family/helping/<id>`, which no route matches, and fall through
+        // to the shell's catch-all. The same defect that walked the URL into hundreds of segments.
+        expect(parentPathToHelping(emily)).toEqual(`/parent/helping/${emily}`);
+    });
+
+    it('should agree with the pattern the route is mounted at', () => {
+        // The two are derived from one segment, and this is what says so. A screen mounted at a
+        // pattern nothing links to is reachable by nobody, which is the whole class of defect this
+        // screen exists to close — so it must not be reintroduced by the screen that closes it.
+        expect(parentHelpingRoute).toEqual('helping/:memberId');
+        expect(parentPathToHelping(emily)).toEqual(
+            `/parent/${parentHelpingRoute.replace(':memberId', emily)}`
+        );
+    });
+
+    it('should stay out of the navigation for everybody', () => {
+        // ⚠ It names a person, so it is never a pill. A pill would need a member chosen before the
+        // tap, and a "children" entry in the parent navigation is the landing screen D18 refuses —
+        // the way in is tapping her on the family screen, and there is deliberately no other.
+        for (const member of [parent, administrator]) {
+            expect(navItemsFor(member).map(item => String(item.path))).not.toContain(
+                parentHelpingRoute
+            );
+        }
+    });
+
+    it('should never become the screen the shell lands on', () => {
+        // `landingScreenFor` reads the first navigation entry, so this holds by construction — and
+        // it is asserted because the thing it forbids is a household opening the app onto a child.
+        expect(landingScreenFor(parent)).toEqual(parentPaths.home);
     });
 });
 
