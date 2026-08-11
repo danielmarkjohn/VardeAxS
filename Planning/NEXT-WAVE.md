@@ -234,6 +234,26 @@ of them has its own record:** [`Decisions/DECIDED-D18-helping-is-not-monitoring.
 
 ---
 
+## 2b. Noticed while measuring something else, and worth an answer
+
+⚠️ **The wall tablet's sixteen-hour screen is the member picker, not any signed-in screen.** The
+kiosk idle sign-out is 90 seconds, so the surface that is actually on the kitchen wall almost all of
+the time is the signed-out one. Observed mid-measurement by an agent staging a connection outage, not
+by anyone looking for it.
+
+That is probably *right* — the picker was deliberately turned into a clock, the date and the
+household's faces, and `--text-home-hero` at 90 px was minted for exactly that reading. But **nobody
+has ever asked the question**, and several decisions were taken as though the ambient screen were a
+signed-in one. Three consequences worth checking against it:
+
+- The per-member sensory settings — `Motion`, `Palette`, `Celebration` — **cannot apply**, because
+  nobody is signed in. Whatever the tablet wears for sixteen hours is the device default.
+- ⚠️ **None of the child's three screens holds an observable query**, and only one screen under
+  `/house/*` does. So the live-connection notice built for the stale-screen failure mostly protects
+  *parent* screens and the picker — a smaller blast radius than the research implied.
+- §2.3 ruled that the ambient screen serves **no** per-member progress. That ruling is unaffected and
+  this makes it more important, not less: the screen a visitor sees for sixteen hours is this one.
+
 ## 3. Known and deliberately not scheduled
 
 - **The Cratis upgrade** is blocked on a live stack: Chronicle 16.20 fails 420 specs against Arc 21.0

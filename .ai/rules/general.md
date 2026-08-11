@@ -264,6 +264,20 @@ names the owning compose project for exactly this reason.
 database is empty" sent this session chasing a seeder that was working. Use
 `scripts/browser-check.mjs` — a real browser is the only client that can see an observable query.
 
+- ⚠️ **A control a broken instrument passes is not a control.** The sharpest instance found here:
+  `@cratis/arc.react` exposes an `isConnected` diagnostics stream, and in this app **it cannot see
+  the hub at all** — its accessor closes over the library's module instance of the multiplexer while
+  the generated proxies populate a different one (Vite yields two). Measured on a **working** picker:
+  the diagnostics reported zero connections beside a live multiplexer holding one. An indicator built
+  on it therefore says *the house is unreachable* always — and **its healthy-house control passes**,
+  because a stuck `false` draws nothing. It was built that way first and never fired under a real
+  outage.
+
+  So a positive control proves the instrument can report **the state you are looking for**, not merely
+  that it produces output. ⚠️ **A control that only exercises the quiet case is not a control**, and it
+  is the easiest kind to write, because the quiet case is the one that needs no setup. Anything else
+  in Arc closing over a module singleton has the same hazard.
+
 ⚠️ **Staging an outage on an observable query needs the hub blocked, not the route — and a
 route-shaped block returns a clean result for a fully broken screen.** `Chores/Catalog`'s proxy
 declares `/api/chores/catalog/all-chores`; blocking it changes **nothing**, because an observable
@@ -273,7 +287,15 @@ three members with `members/listing/*` blocked.
 
 **So there are two transports and a screen is only cleared by the one its own queries use.** A
 one-shot query (`upkeep/rounds/everything`, `calendar/upcoming/*`) does need its route blocked; an
-observable needs the hub. ⚠️ This is the *verification method itself* falling to the rule about
+observable needs the hub.
+
+⚠️ **And blocking the hub does not stop a stream that is already open.** `Network.setBlockedURLs`
+and CDP offline emulation both leave a live `EventSource` running, so an outage staged *after* the
+page loaded stages nothing at all. **Stop the server** — that is the only thing measured to kill it.
+⚠️ The pattern must also be exact: `*/.cratis/queries/sse/*` matches `/subscribe` but **not the
+stream**, so `onopen` fires and silently resets the reconnect policy — one trailing character turned
+a climb-to-abandonment into a counter that looked like it reset every cycle, and the wrong reading
+was believed until the pattern was checked. ⚠️ This is the *verification method itself* falling to the rule about
 proving a pattern before believing a clean result — several passes staged outages this way, and any
 "this screen handles it" claim from a route-shaped block on an observable screen **is not evidence**.
 **Say which transport you blocked.**
