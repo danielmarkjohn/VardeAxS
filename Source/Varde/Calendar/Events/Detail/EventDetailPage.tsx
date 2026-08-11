@@ -7,6 +7,7 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
+import { houseReturnFrom } from '../../../houseShellState';
 import { Everyone } from '../../../Progression/Profile/Profile';
 import { Cancel } from '../Cancel/Cancel';
 import { RecurEventSheet } from '../Recur/RecurEventSheet';
@@ -126,7 +127,7 @@ export const EventDetailPage = () => {
                 confirmingCancel={confirmingCancel}
                 busy={busy}
                 problems={problems}
-                onBack={() => navigate('/house/calendar')}
+                onBack={() => navigate(houseReturnFrom('event-detail'))}
                 onConfirmCancel={setConfirmingCancel}
                 onCancel={() => void callOff()}
                 onMove={() => setMoving(true)}

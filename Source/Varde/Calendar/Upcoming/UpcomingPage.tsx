@@ -5,6 +5,7 @@ import { PageHeader } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { eventDetailPathTo } from '../../houseShellState';
 import { Everyone } from '../../Progression/Profile/Profile';
 import { UpcomingPanel } from './UpcomingPanel';
 
@@ -62,7 +63,7 @@ export const UpcomingPage = () => {
                 members={members}
                 surface={surface}
                 showTitle={false}
-                onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
             />
         </div>
     );

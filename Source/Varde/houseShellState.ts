@@ -123,6 +123,90 @@ export const inboxSettingsRoute = `${housePaths.inbox}/${inboxSettingsSegment}`;
 export const inboxSettingsPath = `${houseRoot}/${inboxSettingsRoute}`;
 
 /**
+ * One list, as a route under the lists overview.
+ *
+ * Same shape and same reason as {@link inboxSettingsRoute}: the route table wants the segment
+ * relative to the shell's mount path and every navigation wants it absolute, and writing
+ * `'lists/:listId'` out twice is how the two silently stop agreeing.
+ */
+export const listDetailRoute = `${housePaths.lists}/:listId`;
+
+/**
+ * The path of one list, from the root of the application.
+ *
+ * @param listId The list's id, as a string.
+ * @returns The path from the root of the application.
+ */
+export const listDetailPathTo = (listId: string): string =>
+    `${houseRoot}/${housePaths.lists}/${listId}`;
+
+/** One calendar event, as a route under the calendar. */
+export const eventDetailRoute = `${housePaths.calendar}/:eventId`;
+
+/**
+ * The path of one calendar event, from the root of the application.
+ *
+ * Four screens open an event — the agenda, the week, the long view and the event itself — and all
+ * four wrote `` `/house/calendar/${eventId}` `` out by hand. Absolute, so all four were *correct*;
+ * they were simply four copies of one string, and the fourth was added by reading the third.
+ *
+ * @param eventId The event's id, as a string.
+ * @returns The path from the root of the application.
+ */
+export const eventDetailPathTo = (eventId: string): string =>
+    `${houseRoot}/${housePaths.calendar}/${eventId}`;
+
+/**
+ * A household screen that sits inside another one, reached by a control rather than by a pill.
+ *
+ * `inbox/settings` is deliberately not among them: it has no back control, because the Inbox pill
+ * above it is a `NavLink` without `end` and therefore reads as active on that route, so tapping it
+ * returns. An entry here that nothing calls would be exactly the "decision nobody can reach" this
+ * project keeps producing, in miniature.
+ */
+export type HouseInnerScreen =
+    /** One list, at `/house/lists/:listId`. */
+    | 'list-detail'
+    /** One calendar event, at `/house/calendar/:eventId`. */
+    | 'event-detail';
+
+/**
+ * Where *back* goes from a screen inside a screen.
+ *
+ * ── Why this is a function and not a `navigate('..')` ────────────────────────────────────────────
+ *
+ * ⚠ **`'..'` traverses the ROUTE hierarchy, not the URL path, and inside a descendant `<Routes>`
+ * those two are not the same thing.** This shell is mounted as `<Route path='/house/*'>`, so the
+ * route *above* `lists/:listId` is the splat route itself, whose path is `/house` — not
+ * `/house/lists`, which is a sibling route in the same descendant table rather than a parent of it.
+ * So `navigate('..')` from a list landed on `/house`, which the index route then redirected to the
+ * landing screen.
+ *
+ * Measured in a browser on 2026-08-11, signed in as Emily and again as Pappa, from three different
+ * starting locations — the overview, the Today pill, and a deep link straight to the list's URL —
+ * all three gave the same answer: **tapping *All the lists* on `/house/lists/<id>` landed on
+ * `/house/today`.** Putting a list away did the same, which is the worse half: a parent archives a
+ * list and is thrown to the agenda, so the one screen that would show the list gone is the one
+ * screen they are not returned to.
+ *
+ * This is the same defect class as the one on {@link housePathTo} and a different animal from it.
+ * That one walked the URL off into hundreds of segments and was unmissable once seen; this one
+ * lands on a real screen that renders perfectly, one level higher than the person asked for. On a
+ * wall tablet with no address bar and no browser chrome, "back" quietly meaning "somewhere else
+ * entirely" is not an annoyance a seven-year-old can reason her way out of.
+ *
+ * Nothing in the suite can see either. The paths are right, the routes are right, every spec
+ * passes, and the defect lives entirely in what the router resolves at runtime.
+ *
+ * @param screen The inner screen being left.
+ * @returns The path from the root of the application.
+ */
+export const houseReturnFrom = (screen: HouseInnerScreen): string =>
+    screen === 'list-detail'
+        ? housePathTo(housePaths.lists)
+        : housePathTo(housePaths.calendar);
+
+/**
  * What a household screen requires of the member trying to open it.
  *
  * `'administrator'` is missing on purpose and must stay missing. Household setup — who lives here

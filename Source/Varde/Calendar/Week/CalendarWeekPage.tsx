@@ -6,6 +6,7 @@ import { EmptyState } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
+import { eventDetailPathTo } from '../../houseShellState';
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { Everyone } from '../../Progression/Profile/Profile';
 import { ScheduleEventSheet } from '../Events/Schedule/ScheduleEventSheet';
@@ -114,7 +115,7 @@ export const CalendarWeekPage = () => {
                 onNext={() => page(1)}
                 onThisWeek={() => setAnchor(undefined)}
                 onSchedule={day => setSheetDay(day)}
-                onOpenEvent={eventId => navigate(`/house/calendar/${eventId}`)}
+                onOpenEvent={eventId => navigate(eventDetailPathTo(eventId))}
                 onFocusDay={key => setChosenDay(key)}
             />
 
