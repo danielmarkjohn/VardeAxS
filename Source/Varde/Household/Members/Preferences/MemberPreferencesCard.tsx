@@ -146,7 +146,21 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
     );
 
     return (
-        <>
+        /*
+         * One element, not a fragment, and that is load-bearing rather than tidiness.
+         *
+         * ⚠ `ProfilePage` mounts this inside a `lg:grid-cols-3` grid, where the day takes
+         * `lg:col-span-2`. A fragment does not exist in layout, so each panel returned from here
+         * became its own grid item: the sensory panel took column three, and the board-shaping panel
+         * was auto-placed onto a **second row, in column one**, with the other two thirds empty.
+         * Measured on the kiosk at 1280x800 before this wrapper existed: it started at y=2261 in a
+         * 3247 px page — nearly three screens below the fold, in a 373 px column, beside nothing.
+         *
+         * The panel worked perfectly and had no way in, which is the shape this project keeps
+         * producing. Wrapping makes the pair one grid item, so both settings panels stack in the
+         * third column beside the day, which is what the grid was written for.
+         */
+        <div className='flex flex-col gap-6'>
             <MemberPreferencesView
                 rows={gameSettingRows(current)}
                 sensoryRows={sensorySettingRows(current)}
@@ -168,6 +182,6 @@ export const MemberPreferencesCard = ({ memberId }: MemberPreferencesCardProps) 
                 problems={problems}
                 onChange={wanted => void save(wanted)}
             />
-        </>
+        </div>
     );
 };
