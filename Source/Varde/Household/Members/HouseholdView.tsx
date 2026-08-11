@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react';
+
 import {
     Avatar,
     Button,
     Card,
     EmptyState,
     PageHeader,
+    PlainList,
     Toolbar,
     cn,
     helperText,
@@ -11,6 +14,7 @@ import {
     memberColorLabels,
     resolveMemberColor,
 } from 'Components';
+import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
 import { PeriodsPanel } from '../Periods/Register/PeriodsPanel';
@@ -23,6 +27,8 @@ export interface HouseholdViewProps {
     members: readonly Member[];
     /** The query has not answered yet. */
     isLoading: boolean;
+    /** Which surface this is being drawn on. Only `desktop` gets the table; see {@link MemberCards}. */
+    surface: SurfaceMode;
     /** Opens the add-member form. */
     onAddMember: () => void;
     /** Opens the sign-in code sheet for one member. */
@@ -31,6 +37,131 @@ export interface HouseholdViewProps {
 
 const headerCell = 'px-4 py-3 text-left text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary whitespace-nowrap';
 const bodyCell = 'px-4 py-3 align-middle text-home-body-s text-home-text-primary';
+
+/** One member's colour, as both surfaces draw it: a swatch that decorates and a word that informs. */
+const MemberColour = ({ memberId }: { memberId: string }) => {
+    const colour = resolveMemberColor(undefined, memberId);
+
+    return (
+        <span className='flex items-center gap-2'>
+            {/*
+             * The swatch is decoration; the word beside it is the information. Colour is never the
+             * only signal — see UX.md §5.4.
+             */}
+            <span
+                aria-hidden='true'
+                className={cn(
+                    'inline-block size-4 rounded-home-pill',
+                    memberColorClasses[colour].fill
+                )}
+            />
+            {memberColorLabels[colour]}
+        </span>
+    );
+};
+
+/** One labelled fact on a member card, in the words the table would have used as a column. */
+const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div className='flex flex-col gap-1'>
+        <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+            {label}
+        </dt>
+        <dd className='m-0 text-home-body-s text-home-text-primary'>{children}</dd>
+    </div>
+);
+
+/**
+ * The household as one card per member — the shape for every surface that is not a desktop.
+ *
+ * ⚠ **This screen drew the table at every width, and the cost fell on the one control it exists to
+ * offer.** Measured at 390 px before this: a 564 px table inside a 356 px `overflow-x-auto`, with
+ * **Endre** — the sign-in-code action — at x=412, right edge 520, `offScreen: true` on all three
+ * rows. A parent on a phone had to discover a sideways scroll to reach it, and nothing on screen
+ * says the scroll is there.
+ *
+ * **The condition is `surface === 'desktop'`, and the direction matters.** Two sibling screens
+ * shipped this defect by naming the surface they happened to measure on — `!kiosk` reads as "every
+ * other surface is fine" and quietly includes the phone, which is what `getStoredSurfaceMode()`
+ * returns by default. The argument for a card has never been about the kiosk or the phone
+ * specifically: **it is about narrowness.** Both non-desktop surfaces are drawn into a content
+ * column that cannot hold four columns of table, the kiosk because its type is set 25 % larger and
+ * the phone because it is 390 px wide. So the table is the desktop's shape and nothing else's, and
+ * the condition says exactly that.
+ *
+ * ⚠ The reasoning is restated here rather than deferred to `ChoreCards`, deliberately. `RewardsView`
+ * pointed at that explanation instead of carrying its own, so when the explanation turned out to
+ * name the wrong property this file would have inherited the error — a cross-reference to an
+ * argument is a dependency on that argument being right.
+ *
+ * Dropping columns instead was rejected for the same reason it was there: a parent opens this screen
+ * to see who has a code, and the code column is the one that falls off the end.
+ */
+const MemberCards = ({
+    rows,
+    onChangeCode,
+}: {
+    rows: readonly Member[];
+    onChangeCode: (member: Member) => void;
+}) => {
+    const h = strings.parent.household;
+
+    return (
+        <PlainList className='flex flex-col gap-4' ariaLabel={h.subtitle}>
+            {rows.map(member => {
+                const memberId = String(member.id);
+
+                return (
+                    <li key={memberId}>
+                        <Card padding='md' className='flex flex-col gap-4'>
+                            {/* An `h2`, not an `h3`. The `PageHeader`'s `h1` is the page's only
+                                other heading, so an `h3` here would skip a level. */}
+                            <h2 className='flex items-center gap-3'>
+                                <Avatar
+                                    name={member.name}
+                                    avatar={member.avatar}
+                                    seed={memberId}
+                                    size='sm'
+                                />
+                                <span className='min-w-0 break-words text-home-title-s font-semibold text-home-text-primary'>
+                                    {member.name}
+                                </span>
+                            </h2>
+
+                            <dl className='m-0 grid grid-cols-2 gap-x-4 gap-y-3'>
+                                <Detail label={h.columns.role}>
+                                    {strings.parent.roles[roleLabelKey(member.role)]}
+                                </Detail>
+                                <Detail label={h.columns.colour}>
+                                    <MemberColour memberId={memberId} />
+                                </Detail>
+                                <Detail label={h.columns.signInCode}>
+                                    {member.requiresPin ? h.code.has : h.code.none}
+                                </Detail>
+                            </dl>
+
+                            {/*
+                             * Full width and last, so the one action on this card is the widest
+                             * target on it rather than the narrowest. This is the control decision
+                             * 2.8 turns on — a member whose sibling learned her code has to be able
+                             * to get here — and it was off the right-hand edge of the screen.
+                             */}
+                            <Button
+                                variant='secondary'
+                                size='child'
+                                iconLeft='lock'
+                                className='w-full'
+                                aria-label={format(h.code.changeFor, { name: member.name })}
+                                onClick={() => onChangeCode(member)}
+                            >
+                                {h.code.change}
+                            </Button>
+                        </Card>
+                    </li>
+                );
+            })}
+        </PlainList>
+    );
+};
 
 /**
  * Household administration.
@@ -52,11 +183,16 @@ const bodyCell = 'px-4 py-3 align-middle text-home-body-s text-home-text-primary
 export const HouseholdView = ({
     members,
     isLoading,
+    surface,
     onAddMember,
     onChangeCode,
 }: HouseholdViewProps) => {
     const h = strings.parent.household;
     const rows = orderedMembers(members);
+
+    // The table is the desktop's shape and nothing else's — see `MemberCards` for the measurements
+    // and for why this names the desktop rather than the surface it was found on.
+    const table = surface === 'desktop';
 
     return (
         <div className='flex flex-col gap-5'>
@@ -95,7 +231,11 @@ export const HouseholdView = ({
                 />
             )}
 
-            {rows.length > 0 && (
+            {rows.length > 0 && !table && (
+                <MemberCards rows={rows} onChangeCode={onChangeCode} />
+            )}
+
+            {rows.length > 0 && table && (
                 <Card padding='none' className='overflow-hidden'>
                     <div className='overflow-x-auto'>
                         <table className='w-full border-collapse'>
@@ -113,7 +253,6 @@ export const HouseholdView = ({
                             <tbody className='divide-y divide-home-border-subtle'>
                                 {rows.map(member => {
                                     const memberId = String(member.id);
-                                    const colour = resolveMemberColor(undefined, memberId);
 
                                     return (
                                         <tr key={memberId}>
@@ -134,21 +273,7 @@ export const HouseholdView = ({
                                                 {strings.parent.roles[roleLabelKey(member.role)]}
                                             </td>
                                             <td className={bodyCell}>
-                                                {/*
-                                                 * The swatch is decoration; the word beside it is the
-                                                 * information. Colour is never the only signal — see
-                                                 * UX.md §5.4.
-                                                 */}
-                                                <span className='flex items-center gap-2'>
-                                                    <span
-                                                        aria-hidden='true'
-                                                        className={cn(
-                                                            'inline-block size-4 rounded-home-pill',
-                                                            memberColorClasses[colour].fill
-                                                        )}
-                                                    />
-                                                    {memberColorLabels[colour]}
-                                                </span>
+                                                <MemberColour memberId={memberId} />
                                             </td>
                                             <td className={bodyCell}>
                                                 <span className='flex flex-wrap items-center gap-3'>

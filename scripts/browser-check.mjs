@@ -135,16 +135,26 @@ await send('Log.enable');
 await send('Network.enable');
 await send('Page.enable');
 
-// `useTheme` reads both of these from localStorage at module load, before React's first paint, so
-// they have to be in place before the document runs rather than set afterwards — flipping the
-// attribute post-load would photograph a palette the app never actually booted into.
-if (process.env.THEME || process.env.SURFACE) {
+// `useTheme` and `Strings` read all three of these from localStorage at module load, before React's
+// first paint, so they have to be in place before the document runs rather than set afterwards —
+// flipping the attribute post-load would photograph a palette the app never actually booted into.
+//
+// ⚠ LOCALE is the one that is easy to forget and expensive to forget. Norwegian is the app's true
+// default — `resolveLocale()` is stored, then the browser's languages, then `'no'` — but headless
+// Chrome reports `en-US`, so it hits the *middle* branch and this harness photographs an English app
+// that the household never sees. Every run of this script was English for that reason, and a
+// truncation defect in a Norwegian string went unseen through all of them. Pass `LOCALE=no` for
+// anything about what a person reads.
+if (process.env.THEME || process.env.SURFACE || process.env.LOCALE) {
     const seed = [
         process.env.THEME ? `localStorage.setItem('home-theme', '${process.env.THEME}');` : '',
         process.env.SURFACE ? `localStorage.setItem('home-surface', '${process.env.SURFACE}');` : '',
+        process.env.LOCALE ? `localStorage.setItem('home-locale', '${process.env.LOCALE}');` : '',
     ].join('');
     await send('Page.addScriptToEvaluateOnNewDocument', { source: seed });
-    console.log(`theme=${process.env.THEME ?? 'default'} surface=${process.env.SURFACE ?? 'default'}`);
+    console.log(
+        `theme=${process.env.THEME ?? 'default'} surface=${process.env.SURFACE ?? 'default'} ` +
+        `locale=${process.env.LOCALE ?? "browser's, which is en-US here"}`);
 }
 
 // The member picker is the only anonymous surface. Everything past it needs the session cookie the

@@ -7,7 +7,6 @@ import {
     cn,
     CoinAmount,
     EmptyState,
-    Icon,
     LevelBadge,
     PageHeader,
     PageShell,
@@ -17,14 +16,15 @@ import {
 import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
-// The completions the profile lists come from the board rather than from a query of their own:
-// `MemberCompletionLog` has no query method, so the only completions the frontend can see are the
-// ones today's board reports as done. That is a real limit, and it is why this section is headed
-// "Done today" rather than "Lately" — it promises exactly what it can deliver.
-import { ForMember as BoardForMember } from '../../Chores/Board/Board';
-import { buildBoard, totalsFor, type BoardCard } from '../../Chores/Board/boardState';
+// The recent past comes from `Progression/Done`, which composes it off `MemberCompletionLog` and
+// drops the dates on the way out. This page used to derive the same section from today's BOARD,
+// because the log had no query at all — which is why it could only ever be headed "Done today" and
+// why the section reset to an empty circle every midnight. The board is no longer read here.
 import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
 import { useSignedInMember } from '../../Identity/IdentityContext';
+import { DoneList } from '../Done/DoneList';
+import { Mine as MyRecentWork } from '../Done/Done';
+import { hasAnswered, rowsOf } from '../Done/doneState';
 import { ForMember as ProfileForMember } from './Profile';
 import { figureTiles, hasLoaded, levelProgressOf } from './profileState';
 
@@ -56,7 +56,12 @@ export const ProfilePage = () => {
 
     const memberId = member.memberId;
     const [profile, refreshProfile] = ProfileForMember.use({ memberId });
-    const [board] = BoardForMember.use({ memberId });
+
+    // No parameters: `Mine` takes the member from the session, so this list cannot be pointed at a
+    // sibling. Called here rather than inside `DoneList` because a page owns its queries — and
+    // because two components calling one generated query class leave one of them holding the
+    // default, silently.
+    const [recent] = MyRecentWork.use();
 
     const kiosk = surface === 'kiosk';
 
@@ -81,8 +86,6 @@ export const ProfilePage = () => {
 
     const standing = profile.data;
     const progress = levelProgressOf(standing);
-    const done = buildBoard(board.data).done;
-    const totals = totalsFor(done);
     const tiles = figureTiles(standing);
 
     return (
@@ -199,38 +202,22 @@ export const ProfilePage = () => {
             </div>
 
             {/*
-             * The day beside the switches, two thirds to one, and the ratio is the point: what she
-             * did today is the reason she opened this screen, and the switches are furniture. They
+             * What she has done beside the switches, two thirds to one, and the ratio is the point:
+             * the work is the reason she opened this screen, and the switches are furniture. They
              * were stacked, which put D11's way in a full screen below the last completion on the
              * wall tablet — a control that works perfectly and that nobody scrolls to.
              *
              * `items-start` so the shorter of the two does not stretch to match the taller; a
-             * preferences card padded out to the height of a busy day looks like a bug.
+             * preferences card padded out to the height of a busy week looks like a bug.
              */}
             <div className='grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start'>
-                <section className='flex flex-col gap-3 lg:col-span-2'>
-                    <h2
-                        className={cn(
-                            'font-bold text-home-text-primary',
-                            kiosk ? 'text-home-title-m' : 'text-home-title-s'
-                        )}
-                    >
-                        {strings.progression.profile.doneToday}
-                    </h2>
-
-                    {done.length === 0 ? (
-                        <EmptyState icon='circle' title={strings.progression.profile.nothingToday} />
-                    ) : (
-                        <>
-                            {done.map(card => (
-                                <CompletionRow key={card.id} card={card} kiosk={kiosk} />
-                            ))}
-                            <p className='text-right text-home-body font-bold text-home-text-secondary home-tnum'>
-                                {totals.experience} {strings.chores.card.experienceSuffix}
-                            </p>
-                        </>
-                    )}
-                </section>
+                <div className='lg:col-span-2'>
+                    <DoneList
+                        rows={rowsOf(recent.data)}
+                        hasAnswered={hasAnswered(recent.data)}
+                        kiosk={kiosk}
+                    />
+                </div>
 
                 {/*
                  * Decision D11's way in, and it is on this screen for a reason — see the remarks on
@@ -273,43 +260,5 @@ const StatTile = ({ label, children }: { label: string; children: ReactNode }) =
     <Card padding='md' className='flex flex-col items-center justify-center gap-2 text-center'>
         {children}
         <span className='text-home-body-s font-semibold text-home-text-tertiary'>{label}</span>
-    </Card>
-);
-
-/**
- * One chore she finished today, with what it was worth.
- *
- * The title steps up on the wall tablet. Everything else on this screen is sized for the room and
- * this row was not, which left the one line naming actual work she did as the smallest thing on it.
- */
-const CompletionRow = ({ card, kiosk }: { card: BoardCard; kiosk: boolean }) => (
-    <Card padding='sm' elevated={false} className='flex items-center gap-3'>
-        <Icon
-            name='check-circle'
-            size={kiosk ? 36 : 28}
-            strokeWidth={2.4}
-            className='shrink-0 text-home-done-fill'
-        />
-        <span
-            className={cn(
-                'min-w-0 flex-1 truncate font-semibold text-home-text-primary',
-                kiosk ? 'text-home-title-s' : 'text-home-body-l'
-            )}
-        >
-            {card.entry.title}
-        </span>
-        <span
-            className={cn(
-                'inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold home-tnum',
-                'bg-home-xp-track text-home-xp-ink',
-                kiosk ? 'text-home-body' : 'text-home-body-s'
-            )}
-        >
-            +{card.entry.experience} {strings.chores.card.experienceSuffix}
-        </span>
-        {/* A plikt shows nothing here either — the absence of money IS the statement. */}
-        {card.reward !== undefined && card.reward > 0 && (
-            <CoinAmount amount={card.reward} tone='coin' size={kiosk ? 'md' : 'sm'} signed />
-        )}
     </Card>
 );

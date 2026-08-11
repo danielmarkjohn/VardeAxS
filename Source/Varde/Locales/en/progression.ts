@@ -42,8 +42,27 @@ const progression = {
         waiting: 'Waiting',
         earned: 'Earned so far',
         handedOver: 'Handed over',
-        doneToday: 'Done today',
-        nothingToday: 'Nothing done yet today',
+        /**
+         * The heading over the list of what she has done.
+         *
+         * ⚠ One word, and the word it is not is "today". This section used to be bounded by the day
+         * and is now bounded by a count, which is what lets a quiet week reach further back instead
+         * of getting shorter — see `Progression/Done/DoneList.tsx`. Do not put a number, a span or a
+         * date range in this heading; each of them turns the list back into a week with the cells
+         * taken out. No verb in the command form and no second person: this is a record, not a
+         * verdict about the person reading it.
+         */
+        done: 'Done',
+        /**
+         * What a member who has never finished anything sees.
+         *
+         * ⚠ Reached only by somebody genuinely new — a member with any history at all sees her rows
+         * instead. The line it replaced said "Nothing done yet today", which appeared on the worst
+         * day of a member's month and made the main section of her own progress screen a hollow
+         * circle. Nothing here counts, compares, or suggests she is behind.
+         */
+        nothingYet: 'Nothing here yet',
+        nothingYetHint: 'The first chore that gets finished shows up here.',
     },
 } as const;
 

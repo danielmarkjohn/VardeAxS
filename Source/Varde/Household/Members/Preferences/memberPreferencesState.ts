@@ -87,12 +87,15 @@ export interface PreferencesLike {
  *    `steps` is honoured by `Chores/Board`, which stops sending the steps at all for
  *    `StepVisibility.Never`, so "off" is an absence rather than a filter applied in the browser.
  *  - `showMoneyWaiting` — switch here, honoured by `Progression/Profile`. ⚠ **Honoured on her own
- *    screens and nowhere else**, and the narrowness is the point rather than an oversight.
+ *    screens and nowhere else**, and the narrowness is now a ruling rather than a question left open.
  *    `Tally.AsSeenBy` zeroes `Owed` for the member reading her own profile, which covers the progress
  *    screen and the board header at once — the header draws the coin only when the figure is above
  *    zero. `MemberProfile.Everyone` does not apply it, so a parent's household overview is exactly
- *    what it was. Whether a member may hide a debt from the person who owes it is a household
- *    decision nobody has taken, and building it would have taken it.
+ *    what it was, on purpose: the figure is a debt a parent owes her, and hiding a debt from the
+ *    person who has to pay it serves forgetting rather than the child. That is the line against
+ *    `showLevels` and `showStreak` beside it — those govern *the game*, so leaving the game leaves it
+ *    everywhere, while this governs a figure on a screen and therefore governs that screen. Widening
+ *    it is a product change, not a consistency fix.
  *  - `tickSteps` — **still nothing at either end**, and may belong in the removed column rather than
  *    the unbuilt one: there is no tick command and no tick event for a chore's steps, deliberately,
  *    which is what keeps steps from gating completion — so there is nothing for the preference to

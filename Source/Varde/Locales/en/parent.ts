@@ -434,15 +434,16 @@ const parent = {
         },
         experience: 'Experience',
         streak: 'Streak',
-        /**
-         * What a member who has switched levels or the streak off shows instead of a figure.
-         *
-         * ⚠ Load-bearing on this screen specifically. The server zeroes what a member switched off,
-         * so without this the card would read "Level 1, 0 xp" beside a sibling at level 5 — and a
-         * choice would be drawn as a deficit, on the one screen whose whole design is that it must
-         * never rank anybody. "Turned off" is a fact about a setting, not about a person.
+        /*
+         * ⚠ There is deliberately no string here for a member who has switched levels or the streak
+         * off, and one must not be added back. This screen used to show her "Turned off" where the
+         * figure would be — reasoning, correctly, that the alternative was drawing "Level 1, 0 xp"
+         * beside a sibling at level 5. Both are wrong: this is an always-on tablet in a kitchen the
+         * whole household walks through, so a caption naming her opt-out broadcasts a private choice
+         * to everybody in the house, and declining is supposed to cost nothing. Her card shows her
+         * name and her face, and nothing stands in for what is gone — the absence is structural, and
+         * `FamilyView.tsx` carries how the alignment survives it.
          */
-        optedOut: 'Turned off',
         waiting: 'Waiting to be paid',
         doneToday: 'Done today',
         choresOne: '1 chore',

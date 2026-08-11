@@ -25,6 +25,53 @@ export interface FamilyMemberLike {
     readonly owed: number;
 }
 
+/** A member's own answers about the game, as her card has to draw them. */
+export interface GameFiguresLike {
+    /** Whether she is in the levelling game. */
+    readonly showsLevels: boolean;
+    /** Whether she has taken the streak on. */
+    readonly showsStreak: boolean;
+}
+
+/** What of the game a card may draw for one member. */
+export interface GameFigures {
+    /** Draw the level badge, the bar and the experience figure. */
+    readonly showsLevels: boolean;
+    /** Draw the streak flame. */
+    readonly showsStreak: boolean;
+    /** Whether there is any game band at all. False means the card simply has no middle. */
+    readonly any: boolean;
+}
+
+/**
+ * What a member's card may draw about the game, from her own answers and never from her numbers.
+ *
+ * ⚠ **A member who has left the game shows her name and her face, and nothing stands in for what is
+ * gone.** Not a dash, not an empty cell, not the words "turned off" — this card is on a wall tablet
+ * in a kitchen the whole household walks through, and a label announcing that somebody opted out
+ * broadcasts a private choice to everyone in the house. Declining is supposed to cost nothing; a
+ * caption naming the decline is a cost. **The absence has to be structural rather than announced**,
+ * which is the same rule household periods are held to.
+ *
+ * `any` is what keeps that from turning into its own tell. A band that renders empty is a reserved
+ * space with nothing in it, which is the drawn emptiness this whole screen refuses one level up —
+ * so a card with no game on it does not draw the band at all, and the card's two remaining facts
+ * bottom-align with every sibling's. See `FamilyView.tsx` for how the alignment is held.
+ *
+ * Read off her flags, never off the figures beside them: the server zeroes what she switched off, so
+ * a badge drawn from the number alone puts "Level 1" and an empty bar on her card next to a sibling
+ * at level 5 — a choice rendered as a deficit, on the one screen whose whole design is that it must
+ * never rank anybody.
+ *
+ * @param profile The member's standing, carrying her own two answers.
+ * @returns Which figures her card may draw.
+ */
+export const gameFiguresFor = (profile: GameFiguresLike): GameFigures => ({
+    showsLevels: profile.showsLevels,
+    showsStreak: profile.showsStreak,
+    any: profile.showsLevels || profile.showsStreak,
+});
+
 /**
  * The household in the order the server gave it: role, then name.
  *

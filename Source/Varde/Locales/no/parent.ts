@@ -359,11 +359,11 @@ const parent = {
         },
         experience: 'Erfaring',
         streak: 'Rekke',
-        /**
-         * Det et medlem som har slått av nivåer eller rekke viser i stedet for et tall — se den
-         * engelske kommentaren. «Slått av» er en opplysning om en innstilling, ikke om en person.
+        /*
+         * ⚠ Her står det med vilje ingenting for et medlem som har slått av nivåer eller rekke, og
+         * det skal ikke legges inn igjen — se den engelske kommentaren. Kortet viser navnet og
+         * ansiktet, og ingenting trer i stedet for det som er borte.
          */
-        optedOut: 'Slått av',
         waiting: 'Venter på utbetaling',
         doneToday: 'Gjort i dag',
         choresOne: '1 oppgave',
