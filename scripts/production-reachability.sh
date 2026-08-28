@@ -67,13 +67,24 @@ note "no Household__FirstAdministrator__* is set, so the D16 bootstrap does noth
     Cratis__MongoDB__Server="$VARDE_MONGO_SERVER" \
     Cratis__MongoDB__Database="$VARDE_MONGO_DATABASE" \
     Cratis__Chronicle__ConnectionString="$VARDE_CHRONICLE_CONNECTION" \
-    dotnet run --project Source/Varde -c Debug --no-launch-profile
+    dotnet run --project Source/Varde -c Release --no-launch-profile
 ) > "$LOG" 2>&1 &
 APP_PID=$!
 
 ready=0
-for _ in $(seq 1 120); do
+attempt=0
+while [ "$attempt" -lt 120 ]; do
+    attempt=$((attempt + 1))
     if curl -s -o /dev/null --max-time 2 "$BASE/health/live" 2>/dev/null; then ready=1; break; fi
+
+    if ! kill -0 "$APP_PID" 2>/dev/null; then
+        wait "$APP_PID"
+        launcher_status=$?
+        echo "The app launcher exited with status $launcher_status before the app started. Captured output:"
+        cat "$LOG"
+        exit 1
+    fi
+
     sleep 2
 done
 if [ "$ready" -ne 1 ]; then
