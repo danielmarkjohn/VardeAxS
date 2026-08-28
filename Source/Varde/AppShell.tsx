@@ -6,7 +6,10 @@ import {
     EmptyState,
     Icon,
     PageShell,
+    ShellFrame,
     cn,
+    shellNavLayoutFor,
+    shellNavLinkClasses,
     type PageShellVariant,
 } from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
@@ -42,17 +45,6 @@ import { RoutineCatalogPage } from './Routines/Catalog/RoutineCatalogPage';
 import { UpkeepPage } from './Upkeep/Rounds/UpkeepPage';
 
 export * from './appShellState';
-
-const navLinkClasses = (isActive: boolean): string =>
-    cn(
-        'inline-flex min-h-tap items-center gap-2 rounded-home-pill border-2 px-4',
-        'text-home-body-s font-semibold no-underline',
-        'transition-[background-color,border-color,color] duration-[var(--home-duration-fast)] ease-home-out',
-        'home-focus-ring',
-        isActive
-            ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
-            : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'
-    );
 
 /**
  * What each pill is called.
@@ -287,38 +279,34 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
 
     const landing = landingScreenFor(member);
     const navItems = navItemsFor(member);
+    const navLayout = shellNavLayoutFor(variant);
 
     return (
         <PageShell variant={variant} contentClassName='gap-5'>
-            {/* Same band as the household shell, and the same reason. The two shells are separate
-                by decision D13, but a household learns one shape: nav on the left, the device's own
-                settings behind one gear on the right. Whatever else differs between them, the
-                chrome must not. */}
-            <div className='flex items-center gap-3'>
-                <nav
-                    aria-label={strings.parent.nav.label}
-                    className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
-                >
-                    {navItems.map(item => (
-                        // ⚠ `parentPathTo`, never a bare segment. A relative `to` here resolves
-                        // against the current location rather than the shell's mount path, which
-                        // sent every pill to `/parent/<wherever-you-are>/<screen>`. The reasoning,
-                        // and what it looked like in a browser, is on `parentPathTo`.
-                        <NavLink
-                            key={item.path}
-                            to={parentPathTo(item.path)}
-                            className={({ isActive }) => navLinkClasses(isActive)}
-                        >
-                            <Icon name={item.icon} size={20} />
-                            <span>{labelFor(item.labelKey)}</span>
-                            {item.path === parentPaths.home && <InboxBadge count={unreadCount} />}
-                        </NavLink>
-                    ))}
-                </nav>
-
-                <DeviceSettingsButton />
-            </div>
-
+            {/* Same frame as the household shell, and the same reason. The two shells are separate
+                by decision D13 — which is about where each half's routes come from, and `navItems`
+                and `parentPathTo` below are still entirely this shell's own. What a household should
+                not have to learn twice is the shape of the chrome, so that part is shared. */}
+            <ShellFrame
+                variant={variant}
+                navLabel={strings.parent.nav.label}
+                settings={<DeviceSettingsButton />}
+                navigation={navItems.map(item => (
+                    // ⚠ `parentPathTo`, never a bare segment. A relative `to` here resolves
+                    // against the current location rather than the shell's mount path, which
+                    // sent every pill to `/parent/<wherever-you-are>/<screen>`. The reasoning,
+                    // and what it looked like in a browser, is on `parentPathTo`.
+                    <NavLink
+                        key={item.path}
+                        to={parentPathTo(item.path)}
+                        className={({ isActive }) => shellNavLinkClasses(isActive, navLayout)}
+                    >
+                        <Icon name={item.icon} size={20} />
+                        <span>{labelFor(item.labelKey)}</span>
+                        {item.path === parentPaths.home && <InboxBadge count={unreadCount} />}
+                    </NavLink>
+                ))}
+            >
             <Content>
                 <Routes>
                     <Route
@@ -481,6 +469,7 @@ const SignedInShell = ({ member, variant }: { member: CurrentMember; variant: Pa
                     />
                 </Routes>
             </Content>
+            </ShellFrame>
         </PageShell>
     );
 };

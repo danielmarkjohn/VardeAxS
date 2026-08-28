@@ -2,7 +2,16 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 
 import type { Guid } from '@cratis/fundamentals';
-import { DeviceSettingsButton, EmptyState, Icon, PageShell, cn } from 'Components';
+import {
+    DeviceSettingsButton,
+    EmptyState,
+    Icon,
+    PageShell,
+    ShellFrame,
+    cn,
+    shellNavLayoutFor,
+    shellNavLinkClasses,
+} from 'Components';
 import { useSurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
@@ -39,17 +48,6 @@ import { RoutineTodayPage } from './Routines/Today/RoutineTodayPage';
 import type { ShellMember } from './appShellState';
 
 export * from './houseShellState';
-
-const navLinkClasses = (isActive: boolean): string =>
-    cn(
-        'relative inline-flex min-h-tap items-center gap-2 rounded-home-pill border-2 px-4',
-        'text-home-body-s font-semibold no-underline',
-        'transition-[background-color,border-color,color] duration-[var(--home-duration-fast)] ease-home-out',
-        'home-focus-ring',
-        isActive
-            ? 'border-home-primary-500 bg-home-primary-50 text-home-primary-700'
-            : 'border-home-border-default bg-home-surface text-home-text-secondary hover:bg-home-subtle'
-    );
 
 /**
  * What each pill is called.
@@ -227,6 +225,7 @@ export const HouseShell = () => {
     // The wall tablet does NOT get the phone's column — see `houseShellVariantFor`, which is where
     // that decision and the four months it was wrong are written down.
     const variant = houseShellVariantFor(surface);
+    const navLayout = shellNavLayoutFor(variant);
 
     // `/me` is still out. Saying "sign in first" here would flash a refusal at somebody who is
     // already signed in, every time the tablet wakes.
@@ -262,11 +261,12 @@ export const HouseShell = () => {
                 twice a year, in front of the thing the person came for, on the surface that is on
                 display in a kitchen all day. They are behind the gear now; the pills get the width
                 back, which is most of why the row wrapped. */}
-            <div className='flex items-center gap-3'>
-                <nav
-                    aria-label={strings.app.house.nav.label}
-                    className='flex min-w-0 flex-1 flex-wrap items-center gap-2'
-                >
+            <ShellFrame
+                variant={variant}
+                navLabel={strings.app.house.nav.label}
+                settings={<DeviceSettingsButton />}
+                navigation={
+                <>
                     {/* The way back to her own board, first in the row and drawn differently from
                         the eight pills beside it.
 
@@ -301,7 +301,7 @@ export const HouseShell = () => {
                         <NavLink
                             key={item.path}
                             to={housePathTo(item.path)}
-                            className={({ isActive }) => navLinkClasses(isActive)}
+                            className={({ isActive }) => shellNavLinkClasses(isActive, navLayout)}
                         >
                             <Icon name={item.icon} size={20} />
                             <span>{labelFor(item.labelKey)}</span>
@@ -331,16 +331,14 @@ export const HouseShell = () => {
                         `/house/today/tomorrow` and walk the URL into the catch-all. */}
                     <NavLink
                         to={tomorrowPath}
-                        className={({ isActive }) => navLinkClasses(isActive)}
+                        className={({ isActive }) => shellNavLinkClasses(isActive, navLayout)}
                     >
                         <Icon name='sun' size={20} />
                         <span>{strings.calendar.tomorrow.nav}</span>
                     </NavLink>
-                </nav>
-
-                <DeviceSettingsButton />
-            </div>
-
+                </>
+                }
+            >
             <Content>
                 <Routes>
                     {/* ⚠ `housePathTo(landing)`, never the bare segment. This route said
@@ -507,6 +505,7 @@ export const HouseShell = () => {
                     />
                 </Routes>
             </Content>
+            </ShellFrame>
         </PageShell>
     );
 };

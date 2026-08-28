@@ -671,10 +671,39 @@ token at once — there is no parallel "kiosk" component tree, and no component 
 to know which surface it is on beyond passing `variant='kiosk'` where the layout
 genuinely differs.
 
-Surface mode is **persisted, not derived from viewport width**. A 10" wall tablet
+A stored surface mode is **never overridden by viewport width**. A 10" wall tablet
 and a 10" tablet held in a lap report the same viewport and need very different
 type sizes; no media query can tell them apart. The household says which one this
-device is, once, in settings.
+device is, once, in settings, and nothing may second-guess it afterwards.
+
+⚠️ **This section used to read "persisted, not derived from viewport width", full
+stop, and the missing half was expensive.** Nothing was persisted until somebody
+opened device settings, so the *first* answer on every device was `'phone'` —
+which meant a laptop, and any tablet nobody had configured, drew the 38 rem phone
+column with the rest of the window empty beside it. The app looked like a phone
+app opened on the wrong machine, and the way out was a panel you had to know was
+there. The sentence was written to protect the override and was read as forbidding
+a default.
+
+`surfaceModeFor(stored, viewportWidth)` in `Source/Varde/DesignSystem/surfaceMode.ts`
+now settles both halves, and it is a pure function in a module of its own precisely
+so it can be specified without a DOM — `useTheme.ts` boots the palette at import
+time, so anything living there needs a browser standing by to test.
+
+| Stored | Width | Draws |
+|---|---|---|
+| anything valid | any | **the stored value** — this row is the rule |
+| nothing | ≥ 1100 px | `desktop` |
+| nothing | < 1100 px | `phone` |
+
+**`'kiosk'` is never guessed.** It carries a 20 px root and a board that must not
+scroll, and "this screen is furniture" is exactly the claim a measurement cannot
+make. It stays something the household turns on deliberately — which is also why
+1280 px, the wall tablet's own width, must keep resolving to `desktop` for an
+unconfigured device and to `kiosk` for a configured one.
+
+The boundary errs small on purpose: below it the phone layout is merely roomy,
+above it the desktop layout is the only one that uses the window.
 
 ---
 

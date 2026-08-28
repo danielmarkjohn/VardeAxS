@@ -30,14 +30,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { surfaceModeFor } from './surfaceMode';
+import type { SurfaceMode } from './surfaceMode';
+
 /** The two palettes tokens.css defines. */
 export type Theme = 'light' | 'dark';
 
 /** What the user asked for. `'system'` follows `prefers-color-scheme`. */
 export type ThemePreference = Theme | 'system';
 
-/** How large the UI is drawn — see the `html[data-surface]` rules in tokens.css. */
-export type SurfaceMode = 'phone' | 'kiosk' | 'desktop';
+export type { SurfaceMode } from './surfaceMode';
 
 /** Always-on-display state. Only meaningful on the kiosk. */
 export type AmbientState = 'awake' | 'dim' | 'asleep';
@@ -60,11 +62,14 @@ export const getStoredThemePreference = (): ThemePreference => {
     return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
 };
 
-/** The persisted surface mode. Defaults to `'phone'` — the smallest, safest guess. */
+/**
+ * The surface this device should draw: the household's stored choice, or a guess from the window.
+ *
+ * See {@link surfaceModeFor} for why the guess is allowed and why it never guesses `'kiosk'`.
+ */
 export const getStoredSurfaceMode = (): SurfaceMode => {
     if (!canUseDom()) return 'phone';
-    const stored = window.localStorage.getItem(SURFACE_STORAGE_KEY);
-    return stored === 'phone' || stored === 'kiosk' || stored === 'desktop' ? stored : 'phone';
+    return surfaceModeFor(window.localStorage.getItem(SURFACE_STORAGE_KEY), window.innerWidth);
 };
 
 /** Resolves a preference to the palette that will actually be painted. */

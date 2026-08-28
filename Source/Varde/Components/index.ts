@@ -38,6 +38,7 @@ export * from './NoAnswerScreen';
 export * from './NumberInput';
 export * from './PageHeader';
 export * from './PageShell';
+export * from './ShellFrame';
 export * from './PinKeypad';
 export * from './PlainList';
 export * from './ProgressDots';
