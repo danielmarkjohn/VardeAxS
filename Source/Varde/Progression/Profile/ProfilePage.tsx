@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -8,6 +8,7 @@ import {
     CoinAmount,
     EmptyState,
     LevelBadge,
+    NoAnswerScreen,
     PageHeader,
     PageShell,
     StreakFlame,
@@ -23,6 +24,7 @@ import strings from 'Strings';
 import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
 import { MyCodeCard } from '../../Household/Members/SetPin/MyCodeCard';
 import { useSignedInMember } from '../../Identity/IdentityContext';
+import { useQueryReach } from '../../useQueryReach';
 import { DoneList } from '../Done/DoneList';
 import { Mine as MyRecentWork } from '../Done/Done';
 import { hasAnswered, rowsOf } from '../Done/doneState';
@@ -62,7 +64,30 @@ export const ProfilePage = () => {
     // sibling. Called here rather than inside `DoneList` because a page owns its queries — and
     // because two components calling one generated query class leave one of them holding the
     // default, silently.
-    const [recent] = MyRecentWork.use();
+    const [recent, refreshRecent] = MyRecentWork.use();
+
+    const memberKey = memberId.toString();
+    const hasProfile = hasLoaded(profile.data);
+    const [attempt, setAttempt] = useState(0);
+    const reach = useQueryReach(!hasProfile, undefined, `${memberKey}:${attempt}`);
+
+    const hasRecent = hasAnswered(recent.data);
+    const [recentAttempt, setRecentAttempt] = useState(0);
+    const recentReach = useQueryReach(
+        !hasRecent,
+        undefined,
+        `${memberKey}:${recentAttempt}`
+    );
+
+    const onTryAgain = useCallback(() => {
+        setAttempt(previous => previous + 1);
+        void refreshProfile({ memberId });
+    }, [memberId, refreshProfile]);
+
+    const onTryRecentAgain = useCallback(() => {
+        setRecentAttempt(previous => previous + 1);
+        void refreshRecent();
+    }, [refreshRecent]);
 
     const kiosk = surface === 'kiosk';
 
@@ -77,10 +102,29 @@ export const ProfilePage = () => {
      */
     const shellVariant = kiosk ? 'wall' : surface;
 
-    if (!hasLoaded(profile.data)) {
+    if (!hasProfile) {
         return (
-            <PageShell variant={shellVariant}>
-                <EmptyState icon='clock' title={strings.app.loading} size='lg' />
+            <PageShell variant={shellVariant} contentClassName='gap-6'>
+                <PageHeader
+                    title={strings.progression.profile.title}
+                    size={kiosk ? 'kiosk' : 'md'}
+                    onBack={() => navigate('/')}
+                />
+
+                {reach === 'unreachable' ? (
+                    <NoAnswerScreen
+                        surface={surface}
+                        headingLevel='h2'
+                        onTryAgain={onTryAgain}
+                    />
+                ) : (
+                    <EmptyState
+                        icon='clock'
+                        title={strings.app.loading}
+                        size='lg'
+                        headingLevel='h2'
+                    />
+                )}
             </PageShell>
         );
     }
@@ -215,8 +259,10 @@ export const ProfilePage = () => {
                 <div className='lg:col-span-2'>
                     <DoneList
                         rows={rowsOf(recent.data)}
-                        hasAnswered={hasAnswered(recent.data)}
+                        hasAnswered={hasRecent}
                         kiosk={kiosk}
+                        unreachable={recentReach === 'unreachable'}
+                        onTryAgain={onTryRecentAgain}
                     />
                 </div>
 

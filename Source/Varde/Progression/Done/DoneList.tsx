@@ -1,4 +1,4 @@
-import { Card, cn, CoinAmount, EmptyState, Icon } from 'Components';
+import { Card, cn, CoinAmount, EmptyState, Icon, NoAnswerNotice } from 'Components';
 import strings from 'Strings';
 
 import type { DoneRow } from './doneState';
@@ -11,6 +11,10 @@ export interface DoneListProps {
     hasAnswered: boolean;
     /** Whether this is the wall tablet, which sizes the rows for the room. */
     kiosk: boolean;
+    /** Whether the household has stopped answering this panel's query. */
+    unreachable?: boolean;
+    /** Tries the recent-work query again. */
+    onTryAgain?: () => void;
 }
 
 /**
@@ -44,7 +48,13 @@ export interface DoneListProps {
  *     a different reader, and it must not arrive as a link at the bottom of a list whose whole design
  *     is that its frame does not move.
  */
-export const DoneList = ({ rows, hasAnswered, kiosk }: DoneListProps) => (
+export const DoneList = ({
+    rows,
+    hasAnswered,
+    kiosk,
+    unreachable = false,
+    onTryAgain,
+}: DoneListProps) => (
     <section className='flex flex-col gap-3'>
         <h2
             className={cn(
@@ -62,7 +72,13 @@ export const DoneList = ({ rows, hasAnswered, kiosk }: DoneListProps) => (
          * done nothing, for as long as the network takes — which is the failure mode that has already
          * shipped here four times on other screens. `hasAnswered` is the probe, and it is specced.
          */}
-        {!hasAnswered ? (
+        {!hasAnswered && unreachable ? (
+            <NoAnswerNotice
+                message={strings.common.noAnswer.child.line}
+                onTryAgain={onTryAgain}
+                size={kiosk ? 'kiosk' : 'child'}
+            />
+        ) : !hasAnswered ? (
             <EmptyState icon='clock' title={strings.app.loading} headingLevel='p' />
         ) : rows.length === 0 ? (
             <EmptyState
