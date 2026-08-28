@@ -1,3 +1,4 @@
+using Varde.Chores.Catalog;
 using Varde.Household;
 
 namespace Varde.Chores.Retire;
@@ -15,6 +16,21 @@ public record Retire(ChoreId ChoreId)
     /// </summary>
     /// <returns>The retirement event.</returns>
     public ChoreRetired Handle() => new();
+}
+
+/// <summary>
+/// Validates that there is still a live chore to retire.
+/// </summary>
+public class RetireValidator : CommandValidator<Retire>
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RetireValidator"/> class.
+    /// </summary>
+    /// <param name="chore">The chore, injected by event source id.</param>
+    public RetireValidator(ChoreDefinition chore) =>
+        RuleFor(command => command)
+            .Must(_ => !chore.IsRetired)
+            .WithMessage(_ => ChoresMessages.Retire_AlreadyRetired);
 }
 
 /// <summary>

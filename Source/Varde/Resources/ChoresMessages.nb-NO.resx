@@ -134,6 +134,10 @@
     <value>Den oppgaven står på tavla til noen andre</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. Den eneste regelen «ikke i dag» har, og den eneste den noen gang kan få: en avvisning som kan avvises er ikke gratis.</comment>
   </data>
+  <data name="Retire_AlreadyRetired" xml:space="preserve">
+    <value>Den oppgaven er allerede tatt av tavla</value>
+    <comment>RetireValidator — Chores/Retire/Retire.cs. Til en voksen. Sier at oppgaven allerede er tatt av tavla; se den engelske kommentaren for hele resonnementet.</comment>
+  </data>
   <data name="Describe_ChoreMustBeOnTheBoard" xml:space="preserve">
     <value>Den oppgaven er tatt av tavla, så ingen ville lest dette</value>
     <comment>DescribeValidator — Chores/Describe/Describe.cs. Til en voksen. Sier hvorfor arbeidet ville vært bortkastet, ikke at det er forbudt.</comment>

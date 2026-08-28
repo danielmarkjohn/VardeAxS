@@ -134,6 +134,10 @@
     <value>That chore is on somebody else's board</value>
     <comment>DeclineValidator — Chores/Decline/Decline.cs. The only rule the decline has, and the only one it may ever have: a decline that can be refused is not free. Same wording as Complete_MustBeOwnChore because it is the same fact about the same mis-tap.</comment>
   </data>
+  <data name="Retire_AlreadyRetired" xml:space="preserve">
+    <value>That chore is already off the board</value>
+    <comment>RetireValidator — Chores/Retire/Retire.cs. Parent-facing. States the existing fact rather than treating a repeated or stale request as another retirement.</comment>
+  </data>
   <data name="Describe_ChoreMustBeOnTheBoard" xml:space="preserve">
     <value>That chore has been retired, so nobody would read this</value>
     <comment>DescribeValidator — Chores/Describe/Describe.cs. Parent-facing. Says why the work would be wasted rather than forbidding it, because the parent has done nothing wrong — they are describing something that stopped appearing.</comment>
