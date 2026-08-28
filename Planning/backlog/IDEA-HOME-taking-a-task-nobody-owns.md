@@ -1,8 +1,12 @@
-# There is no way to volunteer
+# A member can volunteer for an unassigned task
 
-🟠 **Picking up an unassigned household task goes through `Tasks/Reassign`, which is parents-only
-because handing work to another person is an act of authority. Taking work onto yourself is the
-opposite move, and it is gated as if it were the same one.**
+✅ **Shipped 2026-08-28.** `Tasks/Take` lets any signed-in member take an open unassigned task for
+themselves or hand their own task back to nobody. `Tasks/Reassign` remains parent-only because handing
+work to somebody else is still an act of authority.
+
+**Evidence:** six command specs cover the admitted and refused shapes, board-state specs pin the
+control independently of date bands, the generated proxy is produced by the Release build, and all
+backend and frontend gates pass.
 
 ## What it is
 
@@ -96,8 +100,9 @@ two candidate ids and the answer is the task's, for the same reason — *"Who ow
 the job, and it changes hands."* State it in the `<remarks>` rather than inheriting it silently.
 
 **Done when:** any member can take an open unassigned task for themselves and hand their own back,
-with no parent involved; taking a task that somebody else owns is refused for everyone who is not a
-parent, and taking one *on behalf of* somebody else is refused for everyone.
+with no parent involved; taking a task that somebody else owns through this command is refused for
+everyone, including a parent who must use `Reassign`, and taking one *on behalf of* somebody else is
+refused for everyone.
 
 **Verify by:** `Source/Varde/Planning/Tasks/Take/when_taking_a_task/` —
 `and_nobody_owns_it.cs`, `and_a_child_takes_it_for_herself.cs`,

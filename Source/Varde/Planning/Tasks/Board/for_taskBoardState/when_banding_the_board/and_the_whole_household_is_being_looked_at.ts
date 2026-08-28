@@ -36,9 +36,11 @@ describe('when banding the board and the whole household is being looked at', ()
 
     it('should mark only the task whose command is in flight', () => {
         const withBusy = buildTaskBoard([overdue('task-1'), dueToday('task-2')], {
-            busy: 'task-2',
+            busy: { taskId: 'task-2', action: 'drop' },
         });
         expect(withBusy.overdue[0].busy).toBe(false);
+        expect(withBusy.overdue[0].busyAction).toBeUndefined();
         expect(withBusy.dueToday[0].busy).toBe(true);
+        expect(withBusy.dueToday[0].busyAction).toBe('drop');
     });
 });

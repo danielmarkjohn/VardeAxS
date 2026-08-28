@@ -112,6 +112,8 @@ const planning = {
         save: 'Skriv det ned',
 
         done: 'Ferdig',
+        take: 'Jeg tar den',
+        release: 'La noen andre ta den',
         drop: 'Trengs ikke lenger',
         reopen: 'Sett den tilbake',
         reassign: 'Gi den til noen',
@@ -137,6 +139,8 @@ const planning = {
 
         addFailed: 'Det kunne ikke skrives ned.',
         completeFailed: 'Den kunne ikke merkes som ferdig.',
+        takeFailed: 'Du kunne ikke ta det gjøremålet.',
+        releaseFailed: 'Du kunne ikke la noen andre ta det gjøremålet.',
         dropFailed: 'Den kunne ikke legges til side.',
         reopenFailed: 'Den kunne ikke settes tilbake.',
         reassignFailed: 'Den kunne ikke gis videre.',

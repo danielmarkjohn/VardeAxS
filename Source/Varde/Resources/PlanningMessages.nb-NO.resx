@@ -98,6 +98,18 @@
     <value>Den ble lagt bort — åpne den igjen før den gis videre</value>
     <comment>ReassignValidator — Planning/Tasks/Reassign/Reassign.cs.</comment>
   </data>
+  <data name="Take_MustBeOpen" xml:space="preserve">
+    <value>Den er ikke åpen lenger — sett den tilbake før du tar den</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
+  <data name="Take_MustBeUnassignedOrOwnedByCaller" xml:space="preserve">
+    <value>Noen andre har den allerede</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
+  <data name="Take_MustTargetSelfOrNobody" xml:space="preserve">
+    <value>Du kan bare ta den selv, eller la den stå til den som rekker den</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
   <data name="Reschedule_MustNotBeDone" xml:space="preserve">
     <value>Den er gjort — det er ingen dag igjen å flytte</value>
     <comment>RescheduleValidator — Planning/Tasks/Reschedule/Reschedule.cs. Sier hva som er sant om oppgaven, ikke hva leseren gjorde galt; se den engelske kommentaren.</comment>

@@ -98,6 +98,18 @@
     <value>That one was dropped — reopen it before handing it to anyone</value>
     <comment>ReassignValidator — Planning/Tasks/Reassign/Reassign.cs.</comment>
   </data>
+  <data name="Take_MustBeOpen" xml:space="preserve">
+    <value>That one is no longer open — put it back before taking it</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
+  <data name="Take_MustBeUnassignedOrOwnedByCaller" xml:space="preserve">
+    <value>Somebody else has that one already</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
+  <data name="Take_MustTargetSelfOrNobody" xml:space="preserve">
+    <value>You can only take it yourself, or leave it for whoever gets to it</value>
+    <comment>TakeValidator — Planning/Tasks/Take/Take.cs.</comment>
+  </data>
   <data name="Reschedule_MustNotBeDone" xml:space="preserve">
     <value>That one is done — there is no day left to move</value>
     <comment>RescheduleValidator — Planning/Tasks/Reschedule/Reschedule.cs. States what is true of the task rather than what the reader did wrong; somebody moving a finished task is almost always looking at a stale screen on a phone.</comment>

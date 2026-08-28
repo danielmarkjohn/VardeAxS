@@ -177,6 +177,8 @@ const planning = {
         save: 'Write it down',
 
         done: 'Done',
+        take: 'I’ll take it',
+        release: 'Let someone else take it',
         /** ⚠ Not "give up" and not "cancel". A blessed way to say it stopped mattering. */
         drop: 'No longer needed',
         /** Reverses both `Complete` and `Drop`. */
@@ -220,6 +222,8 @@ const planning = {
         /** Said only when the server refused with nothing to say. */
         addFailed: 'That could not be written down.',
         completeFailed: 'That could not be marked done.',
+        takeFailed: 'You could not take that task.',
+        releaseFailed: 'That task could not be left for someone else.',
         dropFailed: 'That could not be set aside.',
         reopenFailed: 'That could not be put back.',
         reassignFailed: 'That could not be handed on.',

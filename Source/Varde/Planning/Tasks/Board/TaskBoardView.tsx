@@ -21,6 +21,8 @@ import {
     formatDay,
     hasDueDate,
     isBoardClear,
+    ownershipActionFor,
+    type OwnershipAction,
     type TaskBand,
     type TaskBoardGroups,
     type TaskCard,
@@ -64,6 +66,8 @@ export interface TaskBoardViewProps {
     readonly onNewTask: () => void;
     /** Marks one task done. */
     readonly onComplete: (card: TaskCard) => void;
+    /** Takes an unassigned task or leaves the caller's task for somebody else. */
+    readonly onOwnershipAction: (card: TaskCard, action: OwnershipAction) => void;
     /**
      * Opens the sheet that gives one task a different day, or no day at all.
      *
@@ -94,7 +98,7 @@ export interface TaskBoardViewProps {
 const bandIcons: Record<TaskBand, IconName> = {
     overdue: 'clock',
     dueToday: 'sun',
-    mine: 'star',
+    mine: 'users',
     unassigned: 'circle',
     elsewhere: 'users',
 };
@@ -144,6 +148,7 @@ const TaskCardView = ({
     canManage,
     ownerName,
     onComplete,
+    onOwnershipAction,
     onMove,
     onDrop,
     onReassign,
@@ -153,11 +158,13 @@ const TaskCardView = ({
     canManage: boolean;
     ownerName: string;
     onComplete: (card: TaskCard) => void;
+    onOwnershipAction: (card: TaskCard, action: OwnershipAction) => void;
     onMove: (card: TaskCard) => void;
     onDrop: (card: TaskCard) => void;
     onReassign: (card: TaskCard) => void;
 }) => {
     const date = dateChip(card, locale);
+    const ownershipAction = ownershipActionFor(card.entry);
 
     return (
         <li>
@@ -191,11 +198,28 @@ const TaskCardView = ({
                         variant='success'
                         size='child'
                         iconLeft='check'
-                        loading={card.busy}
+                        loading={card.busyAction === 'complete'}
+                        disabled={card.busy}
                         onClick={() => onComplete(card)}
                     >
                         {strings.planning.tasks.done}
                     </Button>
+
+                    {ownershipAction && (
+                        <Button
+                            variant='secondary'
+                            size='child'
+                            iconLeft='users'
+                            loading={card.busyAction === 'take'}
+                            disabled={card.busy}
+                            className='max-w-full whitespace-normal'
+                            onClick={() => onOwnershipAction(card, ownershipAction)}
+                        >
+                            {ownershipAction === 'take'
+                                ? strings.planning.tasks.take
+                                : strings.planning.tasks.release}
+                        </Button>
+                    )}
 
                     {/* ⚠ Outside the `canManage` fence below, on purpose. Moving a day is the
                         household saying when it now expects to get to something; dropping and
@@ -216,6 +240,7 @@ const TaskCardView = ({
                             <Button
                                 size='md'
                                 iconLeft='minus'
+                                loading={card.busyAction === 'drop'}
                                 disabled={card.busy}
                                 onClick={() => onDrop(card)}
                             >
@@ -263,6 +288,7 @@ export const TaskBoardView = ({
     onScopeChange,
     onNewTask,
     onComplete,
+    onOwnershipAction,
     onMove,
     onDrop,
     onReassign,
@@ -377,6 +403,7 @@ export const TaskBoardView = ({
                             canManage={canManage}
                             ownerName={ownerNames[card.id] ?? strings.planning.tasks.nobody}
                             onComplete={onComplete}
+                            onOwnershipAction={onOwnershipAction}
                             onMove={onMove}
                             onDrop={onDrop}
                             onReassign={onReassign}

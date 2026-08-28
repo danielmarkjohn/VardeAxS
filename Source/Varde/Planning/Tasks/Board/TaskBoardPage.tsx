@@ -18,9 +18,16 @@ import { ReassignTaskSheet } from '../Reassign/ReassignTaskSheet';
 import { Reopen } from '../Reopen/Reopen';
 import { MoveTaskSheet, type MovableTask } from '../Reschedule/MoveTaskSheet';
 import { openingDayFor } from '../Reschedule/moveTaskState';
+import { Take } from '../Take/Take';
 import { ForHousehold, ForMember } from './Board';
 import { TaskBoardView, type TaskScope } from './TaskBoardView';
-import { buildTaskBoard, taskIdOf, type TaskCard } from './taskBoardState';
+import {
+    buildTaskBoard,
+    taskIdOf,
+    type OwnershipAction,
+    type TaskBoardBusy,
+    type TaskCard,
+} from './taskBoardState';
 
 /** A task that has just left the board, kept so it can be put straight back. */
 interface ClosedTask {
@@ -95,8 +102,9 @@ export const TaskBoardPage = () => {
     const [complete] = Complete.use();
     const [drop] = Drop.use();
     const [reopen] = Reopen.use();
+    const [take] = Take.use();
 
-    const [busy, setBusy] = useState<string | undefined>(undefined);
+    const [busy, setBusy] = useState<TaskBoardBusy | undefined>(undefined);
     const [problems, setProblems] = useState<readonly string[]>([]);
     const [closed, setClosed] = useState<ClosedTask | undefined>(undefined);
     const [adding, setAdding] = useState(false);
@@ -173,7 +181,7 @@ export const TaskBoardPage = () => {
     const close = useCallback(
         async (card: TaskCard, kind: 'complete' | 'drop') => {
             setProblems([]);
-            setBusy(card.id);
+            setBusy({ taskId: card.id, action: kind });
 
             const command = kind === 'complete' ? complete : drop;
             command.taskId = Guid.parse(card.id);
@@ -199,16 +207,41 @@ export const TaskBoardPage = () => {
         [complete, drop, reload]
     );
 
+    const changeOwnership = useCallback(
+        async (card: TaskCard, action: OwnershipAction) => {
+            setProblems([]);
+            setBusy({ taskId: card.id, action: 'take' });
+
+            take.taskId = Guid.parse(card.id);
+            take.memberId = action === 'take' ? memberId : Guid.empty;
+            const result = await take.execute();
+
+            setBusy(undefined);
+
+            if (!result.isSuccess) {
+                setProblems(
+                    problemsFrom(
+                        result,
+                        action === 'take'
+                            ? strings.planning.tasks.takeFailed
+                            : strings.planning.tasks.releaseFailed
+                    )
+                );
+                return;
+            }
+
+            await reload();
+        },
+        [memberId, reload, take]
+    );
+
     const putBack = useCallback(async () => {
         if (!closed) return;
 
         setProblems([]);
-        setBusy(closed.id);
 
         reopen.taskId = Guid.parse(closed.id);
         const result = await reopen.execute();
-
-        setBusy(undefined);
 
         if (!result.isSuccess) {
             setProblems(problemsFrom(result, strings.planning.tasks.reopenFailed));
@@ -263,6 +296,7 @@ export const TaskBoardPage = () => {
             }}
             onNewTask={() => setAdding(true)}
             onComplete={card => void close(card, 'complete')}
+            onOwnershipAction={(card, action) => void changeOwnership(card, action)}
             onMove={openMove}
             onDrop={card => void close(card, 'drop')}
             onReassign={card =>

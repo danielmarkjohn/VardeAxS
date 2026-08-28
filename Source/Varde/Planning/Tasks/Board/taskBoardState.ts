@@ -75,6 +75,20 @@ export const taskBands: readonly TaskBand[] = [
     'elsewhere',
 ];
 
+/** The reversible ownership action one member may take from a task card. */
+export type OwnershipAction = 'take' | 'release';
+
+/** The direct card commands whose progress is shown on the board itself. */
+export type TaskCommandAction = 'complete' | 'drop' | 'take';
+
+/** One direct card command currently in flight. */
+export interface TaskBoardBusy {
+    /** The task being changed. */
+    readonly taskId: string;
+    /** Which command is changing it. */
+    readonly action: TaskCommandAction;
+}
+
 /** One task, resolved into everything a card needs to draw itself. */
 export interface TaskCard {
     /** The task id as a string — the React key, and the handle every signal is keyed on. */
@@ -85,6 +99,8 @@ export interface TaskCard {
     readonly band: TaskBand;
     /** A command against this task is in flight. */
     readonly busy: boolean;
+    /** The direct card command in flight, when this is the busy task. */
+    readonly busyAction?: TaskCommandAction;
 }
 
 /** The board, in the bands it is drawn in. */
@@ -92,12 +108,29 @@ export type TaskBoardGroups = Readonly<Record<TaskBand, readonly TaskCard[]>>;
 
 /** What the board knows that the server does not yet. */
 export interface TaskBoardSignals {
-    /** The task whose command is in flight. */
-    readonly busy?: string;
+    /** The task and direct card command in flight. */
+    readonly busy?: TaskBoardBusy;
 }
 
 /** The task id as the string every local signal is keyed on. */
 export const taskIdOf = (entry: TaskEntryLike): string => entry.taskId.toString();
+
+/**
+ * The ownership move the signed-in member may make directly from this card.
+ *
+ * Read from ownership alone, never from {@link TaskBand}. An overdue task can still be unassigned,
+ * and a task due today can still be mine; the date band changes where the card is drawn, not whether
+ * taking it or handing it back is allowed. Somebody else's task offers nothing here because moving
+ * that work remains the Parent-only `Reassign` command.
+ *
+ * @param entry The task as the looking member sees it.
+ * @returns Whether to take or release it, or nothing when somebody else owns it.
+ */
+export const ownershipActionFor = (entry: TaskEntryLike): OwnershipAction | undefined => {
+    if (entry.isMine) return 'release';
+    if (entry.isUnassigned) return 'take';
+    return undefined;
+};
 
 /**
  * Which band a task belongs in.
@@ -144,7 +177,14 @@ export const buildTaskBoard = (
     for (const entry of entries) {
         const id = taskIdOf(entry);
         const band = bandFor(entry);
-        groups[band].push({ id, entry, band, busy: signals.busy === id });
+        const busyAction = signals.busy?.taskId === id ? signals.busy.action : undefined;
+        groups[band].push({
+            id,
+            entry,
+            band,
+            busy: busyAction !== undefined,
+            busyAction,
+        });
     }
 
     return groups;
