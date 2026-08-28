@@ -14,7 +14,7 @@ for exactly one — and the missing one is the *helping* caller every time.
 > that was flagged — and it was missed because it was never read: the tier table classifies the
 > queries it looked at, and nothing recorded which of the 57 were looked at at all.
 
-> ## ✅ Closed on 2026-08-11: the board half. Two of the seven rows.
+> ## ✅ Closed on 2026-08-11: the board half. Two of the seven rows
 >
 > `Chores/Decline` and `Chores/Complete` now have a screen for their second caller —
 > **`/parent/helping/:memberId`**, reached by tapping a member on `/parent/family`. The audit's two
@@ -86,7 +86,7 @@ for exactly one — and the missing one is the *helping* caller every time.
 > **192 px** each. Measured, five members, at four widths:
 >
 > | Viewport | Columns | Name width |
-> |---|---|---|
+> | --- | --- | --- |
 > | 1280 | `192px 192px 192px` | **2 px**, every member |
 > | 1100 | `296px 296px` | 52–76 px |
 > | 900 | `296px 296px` | 52–76 px |
@@ -107,7 +107,7 @@ for exactly one — and the missing one is the *helping* caller every time.
 
 Audited **2026-08-11** at commit **`5e9f8a3`**, against every `[Command]` and every static query
 method in `Source/Varde`. This is the sweep proposed as §8.3 of
-[`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md).
+`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`.
 
 ⚠️ **Established by reading and grepping. Nothing here was verified by running the app** — no build,
 no `dotnet test`, no `yarn`, no browser, no stack. Six agents were building in worktrees off this
@@ -149,7 +149,7 @@ A grep that has not been shown to match is decoration. Every claim of the form *
 below rests on a pattern that found a known positive first.
 
 | Instrument | Known positive it had to find | Result |
-|---|---|---|
+| --- | --- | --- |
 | `grep -rn 'IsParent\|session\.Is('` over `.cs`, specs excluded | `Decline.cs:109`, the case this audit exists for | found it, and 13 others — the complete disjunction list below |
 | Import-path resolver (every relative import in every non-generated `.ts`/`.tsx` resolved to an absolute path and matched against the generated proxies) | `Chores/Decline` → `BoardPage.tsx:21` | found it, and callers for 47 of 49 commands |
 | The same resolver, as an *absence* claim | `Rewards/Claim`, the one documented deliberate absence | returned empty for `Claim` and for nothing else it should have found |
@@ -166,7 +166,7 @@ Fourteen. The recurring form is `session.Is(memberId) || session.IsParent`; the 
 the owner off the entry instead, and `Routines/Rehearsal` off the routine.
 
 | Command | Admitted caller 1 — screen · control · human | Admitted caller 2 — screen · control · human |
-|---|---|---|
+| --- | --- | --- |
 | `Chores/Complete` | ✅ `/` the board · *done* on a card (`BoardPage.tsx:245`) · **the member herself** | ❌ **none.** `Complete.cs:41-44` documents this case in as many words: *"a parent legitimately completes on behalf of a young child who is not holding the tablet"* |
 | `Chores/Decline` | ✅ `/` the board · «Ikke i dag» (`BoardPage.tsx:302`) · **the member herself** | ❌ **none.** The costliest one — see the quote above |
 | `Notifications/MarkRead` | ✅ `/house/inbox` · clear a group (`InboxPage.tsx:85`) · **the member herself** | ❌ none |
@@ -221,7 +221,7 @@ sharpest statement of the distinction in the tree:
 > chore. `Amend.AssignedTo` is not an actor: it is one of the terms being authored.
 
 | Command | Member property | Roles | Where somebody else's id is supplied |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `Chores/Define` · `Chores/Amend` | `AssignedTo` | Parent, Admin | `/parent/chores` — `DefineChoreDialog`, `AmendChoreDialog` |
 | `Rewards/PayOut` | `MemberId` (the settler is `Provide(IMemberSession)`, `PayOut.cs:61`) | Parent, Admin | `/parent/payouts` — `PayoutQueuePage.tsx:69` |
 | `Rewards/Catalog/Offer` | `AvailableTo` | Parent, Admin | `/parent/rewards` — `OfferRewardDialog` |
@@ -278,7 +278,7 @@ member, asking about any member". And queries have no validator — `[Roles]` is
 `[Roles]` array and nothing else**. Three tiers fall out, and only the third is a defect:
 
 | Tier | Queries | Status |
-|---|---|---|
+| --- | --- | --- |
 | Says openly that anyone may read anyone | `Chores/Board.ForMember` (`Board.cs:113-117`, *"Anyone in the household can read anyone's board… a board carries no credential and no money balance"*), `Rewards/Showcase.ForMember` (`Showcase.cs:101`, *"as with the board"*, with the sibling-comparison argument spelled out) | ✅ deliberate, quoted, matches the code |
 | States a narrower rule with no mechanism behind it | `Household/Members/Preferences.ForMember` (`Preferences.cs:268`, *"Own settings, or a parent reading a child's"*) — no session parameter | 🟡 prose describing an intention. Milder: preferences carry no balance and no credential |
 | States a narrower rule **and claims it is enforced** | `Notifications/Inbox.ForMember` (`Inbox.cs:76-79`) | 🔴 see below |
@@ -324,7 +324,7 @@ Each of these needs a control on a screen that already exists, and none of them 
 about a child to an adult.
 
 | # | What | Where it goes | What the absence costs |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | `Notifications/Inbox.ForMember` takes no session | `Inbox.cs:82` — add `IMemberSession`, refuse unless `session.Is(memberId) \|\| session.IsParent`, and spec it the way `MarkRead` is specced | A child can read a sibling's inbox and badge over HTTP. The doc already says this is refused, so nobody will look |
 | 2 | `Household/Members/Preferences.ForMember` states a rule it does not enforce | `Preferences.cs:268` — either the same session rule, or reword the remark to match the code | A sentence that reads as a guarantee. Lower stakes than 1; the cost is that the *next* reader trusts it |
 | 3 | `Calendar/Events/Schedule` cannot name a child as owner | `ScheduleEventSheet.tsx:199-202` — a third owner option, drawn only when `isParent(member.role)`, filled from `AllMembers` | A parent writing down Emily's football training has to sign in as Emily. `Household/Members/Listing/MemberPicker.tsx` already exists and eight screens already read `AllMembers` |
@@ -338,8 +338,8 @@ adult — one writes a calendar entry, the other ticks a step in a plan the pare
 
 These are requests for a ruling, not designs. Each needs a surface on which an adult looks at
 something belonging to a child, and that is the seam
-[`../NEXT-WAVE.md`](../NEXT-WAVE.md) §2.2–2.3 and
-[`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md)
+`../NEXT-WAVE.md` §2.2–2.3 and
+`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`
 §7.1 have deliberately left open.
 
 **1. May a parent clear or complete a child's board?** — `Chores/Decline`, `Chores/Complete`.
@@ -440,7 +440,7 @@ reconciling the index with the `D1–D17` claim — is owed, and it is deliberat
 **The import-path audit and this one must both be run, and neither subsumes the other.**
 
 | | `commands-nobody-can-reach.md` | This file |
-|---|---|---|
+| --- | --- | --- |
 | Asks | does a `.tsx` import this proxy, and can a person reach that screen | for each caller the validator admits, is there a screen |
 | Unit | the command | the (command, admitted caller) pair |
 | Finds | commands with no way in, and routes narrower than a `roles` array | commands whose helping caller has no way in |
@@ -504,7 +504,7 @@ Signed in as **Emily (Child, PIN 1234)** on the seeded development household and
 **Mamma's** inbox — `GET /api/notifications/inbox/for-member?memberId=<Mamma>`.
 
 | Code | Answer to a Child asking for a Parent's inbox |
-|---|---|
+| --- | --- |
 | Before (rule reinstated as a control, app rebuilt and restarted) | **HTTP 200**, `isSuccess: true`, `data.unreadCount: 45`, and Mamma's forty-five notices in full — chore titles, reward names, amounts, dates |
 | After | **HTTP 500**, `isSuccess: false`, `hasExceptions: true`, **no `data` field at all**, message *"These notifications belong to another member of the household…"* |
 
@@ -522,7 +522,7 @@ type**, not the module. `Household/Members/Listing.AllMembers` in the same tree 
 ### What was fixed
 
 | Query | Was | Now |
-|---|---|---|
+| --- | --- | --- |
 | `Notifications/Inbox.MemberInbox.ForMember` | the 🔴 row above | takes `IMemberSession`, refuses unless `session.Is(memberId) \|\| session.IsParent` |
 | `Notifications/Inbox.UnreadNotifications.CountForMember` | inherited the hole | guarded by composition — forwards the session, states no rule of its own |
 | `Notifications/Digest.NotificationDigest.ForMember` | inherited the hole, **and is the query the inbox screen actually calls** | same |
@@ -594,7 +594,7 @@ a session (the known positive) and `Inbox.ForMember` **without** one (the known 
 both, and exactly one query with a session across all 57.
 
 | Class | Count | Queries |
-|---|---|---|
+| --- | --- | --- |
 | Guarded by the session | 5 | the four fixed above, plus `Progression/Profile.ForMember` — whose session decides *presentation* (`Tally.AsSeenBy`), not access |
 | **Personal, unguarded, documents a rule it does not have** | **1** | `Household/Members/Preferences.ForMember` — **left alone deliberately, see below** |
 | Personal-shaped, open, and the code says so in its own `<remarks>` | 10 | `Chores/Board.ForMember`, `Rewards/Showcase.ForMember`, `Routines/Today.ForMember`, `Planning/Tasks/Board.ForMember` and `.ForHousehold`, `Calendar/Week.ForMember`, `Calendar/Agenda.ForMember`, `Calendar/Day.TodayForMember` and `.ForMemberOn`, `Calendar/Upcoming.ForMember` |
@@ -699,7 +699,7 @@ Signed in as **Emily (Child, PIN 1234)** and asked for **Mamma's** settings —
 `GET /api/household/members/preferences/for-member?memberId=<Mamma>`.
 
 | Code | Answer to a Child asking for a Parent's settings |
-|---|---|
+| --- | --- |
 | Before | **HTTP 200**, `isSuccess: true`, `isAuthorized: true`, and Mamma's whole preferences document |
 | After | **HTTP 400**, `isSuccess: false`, `isValid: false`, **no `data` field**, message *«Disse innstillingene hører til noen andre»* |
 
@@ -741,7 +741,7 @@ route the section above called unproven is now proven.
 ### It refuses better than the `Notifications` four, and that difference should be closed
 
 | | the four in `Notifications` | this one |
-|---|---|---|
+| --- | --- | --- |
 | Mechanism | `throw` from the query body | `QueryValidator`, run before the performer |
 | Status | **500** | **400** |
 | Message | an English `const` | **localized**, resolved per request |
@@ -804,7 +804,7 @@ converted."* **They are now converted**, and the conversion turned up two things
 recorded, both worse than the 500 it was tracking.
 
 | Route | Before | After |
-|---|---|---|
+| --- | --- | --- |
 | `notifications/inbox/for-member` | 500, English, **+ leaked `exceptionStackTrace`** | **400**, Norwegian, `isValid: false` |
 | `notifications/inbox/count-for-member` | 500, English, + stack trace | **400**, Norwegian |
 | `notifications/digest/for-member` | 500, English, + stack trace | **400**, Norwegian |

@@ -22,7 +22,7 @@ repository's own comments call load-bearing.**
 Five gates exist and each one is honest about what it covers:
 
 | Gate | Runs | Cannot see |
-|---|---|---|
+| --- | --- | --- |
 | `dotnet build -c Debug` / `-c Release` | the compiler | behaviour |
 | `dotnet test` | ~980 backend specs against `Cratis.Chronicle.Testing` | the kernel, the projections, the wire |
 | `yarn compile` · `lint` · `test` · `build` | `tsc`, eslint, ~141 Vitest specs, the bundler | anything rendered |
@@ -49,7 +49,7 @@ cosmetic:
   bundle in a real browser can catch that.
 - **The observable queries.** Ten slices return `ISubject`, which Arc serves over **Server-Sent
   Events** — ⚠️ this record said *websocket* throughout; the server offers both and the client picks
-  SSE, see [`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+  SSE, see `../agent-reports/2026-08-11-when-the-lan-goes-down.md`
   §1.1. `scripts/smoke.sh` says so in its own comments — over plain HTTP `AllMembers` answers
   `isReady:false` with null data, which is why the script reads member ids out of Mongo instead.
   **The streaming path is exercised by no gate in the phase workflow**, and it is the path the member
@@ -101,7 +101,7 @@ code), `package.json`, `.github/workflows/build.yml`, and `scripts/` if it is dr
 ## The shape worth building
 
 **One path. The one nobody has ever seen**, taken verbatim from
-[`SESSION_HANDOVER.md`](../SESSION_HANDOVER.md) §9.3:
+`SESSION_HANDOVER.md` §9.3:
 
 > pick Emily, see the board, complete a chore, watch the XP move, find it in the parent payout queue
 

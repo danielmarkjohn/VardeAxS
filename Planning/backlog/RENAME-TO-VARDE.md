@@ -20,14 +20,14 @@
 >
 > Earlier state: the solution is `Varde.slnx`, the source root `Source/Varde/`, the project
 > `Varde.csproj`, and `Program.cs` sets `options.EventStore = "Varde"`. See
-> [`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md).
+> `../agent-reports/2026-08-07-finishing-the-varde-rename.md`.
 
 🔴 The product is named ([D9](../Decisions/README.md)) and the codebase does not know it.
 
 ## What still says Home / HomeApp
 
 | Where | Current |
-|---|---|
+| --- | --- |
 | Solution | `HomeApp.slnx` |
 | Source root | `Source/Home/` |
 | Namespaces | `namespace Home.*` throughout |

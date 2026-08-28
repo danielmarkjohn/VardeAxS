@@ -5,7 +5,7 @@ audit.** Not a broken rule — a rule built carefully, validated, specced, proxi
 control and no consumer.
 
 Found 2026-08-11 by the accessibility pass —
-[`../agent-reports/2026-08-11-can-everyone-actually-use-it.md`](../agent-reports/2026-08-11-can-everyone-actually-use-it.md).
+`../agent-reports/2026-08-11-can-everyone-actually-use-it.md`.
 ⚠️ Established by reading and grepping; nothing here was verified by running the app.
 
 **Largely closed 2026-08-11 by three agents in one wave.** Ten of the twelve now have a control and a
@@ -16,7 +16,7 @@ three of the things it got wrong are the interesting part.
 ## Where this stands
 
 | Dimension | Control | Consumer |
-|---|---|---|
+| --- | --- | --- |
 | `ShowLevels` · `ShowStreak` · `ShowLockedWork` | ✅ `MemberPreferencesView`, first card | ✅ `Board.cs`, `Showcase`, `Claim`, `Profile` |
 | `Celebration` | ✅ `MemberPreferencesView`, *Finishing something* | ✅ `ChoreCard`, `LevelBadge`, `XpBar` via `data-celebration` |
 | `Motion` | ✅ `MemberPreferencesView`, *Movement* | ✅ everything, via `data-motion` and `tokens.css` §7 |
@@ -61,10 +61,10 @@ recorded where a reader will hit it — `memberPreferencesState.ts`.
 **Shipped.** Control and consumer in the same change, which is this record's own rule.
 
 | | |
-|---|---|
+| --- | --- |
 | **The screen** | `/progress` — her own progress screen, the one she reaches by tapping her face on the board |
 | **The control** | the fourth row of *What I want to see*, labelled **Money waiting** — a `Toggle` beside *Levels and experience*, *Streak* and *Coming soon* |
-| **Who taps it** | the **`Child`** whose money it is. `SetValidator` allows a member her own (`session.Is(memberId) || session.IsParent`), and the panel is on her screen rather than behind a parent gate |
+| **Who taps it** | the **`Child`** whose money it is. `SetValidator` allows a member her own (`session.Is(memberId) | | session.IsParent`), and the panel is on her screen rather than behind a parent gate |
 | **What obeys it** | `Tally.AsSeenBy` zeroes `Owed` for the member reading her own profile; `figureTiles` drops the *Waiting* tile from the progress screen and lays the row out for what is left |
 | **And the board** | the header draws the dashed coin only when the figure is above zero, so the server's zero removes it there too — with **no edit to `Chores/`** |
 
@@ -146,7 +146,7 @@ dimensions, with validation, a generated proxy, and a spec guaranteeing that sav
 the others.
 
 | Dimension | Has a control? | Honoured by anything? |
-|---|---|---|
+| --- | --- | --- |
 | `ShowLevels`, `ShowStreak`, `ShowLockedWork` | ✅ `MemberPreferencesView` | ✅ `Board.cs`, and now `boardChrome` |
 | ~~`ShowComingSoon`~~ | — | — *no such field; it is `ShowLockedWork` under its UI name* |
 | `Steps` | ✅ **since 2026-08-11** | ✅ **`Board.cs`, since 2026-08-11** — `StepVisibility.Never` means the steps never leave the server, so "off" is an absence rather than a filter applied in the browser |
@@ -224,7 +224,7 @@ where three work is worse than three settings.
 *"there is nothing to switch on"* rather than *"nobody got to it"*, and neither is a small job:
 
 | Dimension | What it would take |
-|---|---|
+| --- | --- |
 | `TimeDisplay` | a household anchor-time table — a slice, an event and a product decision. **Keep the dimension**; §3.4 of `NEURODIVERGENCE.md` calls the routine anchor the document's strongest endorsement of an existing Varde decision, and this is the escape hatch that keeps it usable for adults planning a week |
 | `TickSteps` | nothing, and that is the point. No tick command, no tick event, deliberately. **Removing it from the read model is the honest close** — and it is a real change: `Set` replaces the whole record, so it touches the command, the event and every spec that constructs one |
 | `BoardOrder` | an arrangement event and the slice that appends it. **Do not build the control first** |
@@ -240,7 +240,7 @@ port-shifted stack of this project's own, because the defaults on this machine b
 repository's live event store.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | `Palette` reaches a pixel | `bg-home-done-fill` computes `rgb(47, 190, 119)` on *Usual* and `rgb(130, 174, 146)` on *Softer*; `bg-home-level-fill` `rgb(130, 113, 239)` → `rgb(132, 130, 179)`. Read as painted sRGB, not as a declaration |
 | …without moving contrast | the low-stimulus value is `oklch(from <token> l calc(c * 0.4) h)` — chroma alone. Measured: `oklch(0.710834 0.0630466 156.117)` against the token's own `0.710834 … 156.117`. Same `l`, same `h`, chroma at exactly 0.4× |
 | …and surfaces and text are untouched | `bg-home-surface` and `text-home-text-primary` identical in both palettes |

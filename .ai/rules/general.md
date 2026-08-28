@@ -99,7 +99,7 @@ import of a module that is not there, and the obvious "fix" is to hand-write the
 next build overwrites.
 
 | Phase | Command | Passes when |
-|---|---|---|
+| --- | --- | --- |
 | Backend | `dotnet build -c Debug` | zero errors, zero warnings |
 | Backend | `dotnet build -c Release` | zero errors, zero warnings; proxies regenerated |
 | Specs | `dotnet test` | zero failures |
@@ -110,7 +110,7 @@ cannot fail for the reasons that have actually bitten here.** None is part of th
 them when the change could reach a running household.
 
 | Gate | Needs | Catches |
-|---|---|---|
+| --- | --- | --- |
 | `scripts/production-reachability.sh` | nothing — no Docker, no Chronicle, no Mongo | anything that differs between Development and Production. ⚠️ **The authorization fallback policy is installed *only* outside Development**, so every other gate here runs in the one configuration where it does not exist. It once made the app answer `401` to `GET /` — a blank page on every device, with health returning 204 |
 | `scripts/smoke.sh` | a running stack, a signed-in member | rules that are green in the harness and wrong in production. The harness substitutes the sink, storage, lifecycle and the event context, which is exactly where this project's defects have lived |
 | `node scripts/browser-check.mjs` | a running stack; Chrome | whether React mounts and what a person sees. A bundle that 200s and a bundle that throws on its first line are identical from outside the browser |
@@ -119,7 +119,7 @@ them when the change could reach a running household.
 ## Where to look
 
 | Working on | Read |
-|---|---|
+| --- | --- |
 | A backend slice — command, event, read model, query | [`slice.md`](slice.md), [`csharp.md`](csharp.md) |
 | C# style, naming, declaration order | [`csharp.md`](csharp.md) |
 | Anything under `when_*/`, `for_*/` or `given/` | [`specs.md`](specs.md) |
@@ -510,8 +510,8 @@ wins.
 - **Report what you did not check.** Honestly-unverified beats unverified-but-claimed. A confident,
   specific, wrong report is the most expensive thing an agent can produce here.
 - ⚠️ **A verification note in a planning document is a claim about the code, and it decays.** It is
-  worth exactly what re-running it costs, which is usually seconds. Three entries in
-  [`../../Planning/NEXT-WAVE.md`](../../Planning/NEXT-WAVE.md) §1 were dispatch-ready briefs for work
+  worth exactly what re-running it costs, which is usually seconds. Three entries in the retired
+  2026-08-11 wave brief were dispatch-ready descriptions of work
   that had already shipped — `Chores/Describe` with its rationale field, settlement kinds end to end,
   and two calendar commands *"verified by import path"* against a screen that had imported both all
   along. The dated, methodful one is the instructive case: **naming a good method is not running it**,

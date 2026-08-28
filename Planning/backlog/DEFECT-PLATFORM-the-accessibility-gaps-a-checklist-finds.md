@@ -5,14 +5,14 @@ enough to have been noticed.** Two more from the same pass were fixed immediatel
 at the bottom. The largest finding got its own record —
 [`DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md`](DEFECT-PEOPLE-the-sensory-settings-are-unreachable.md).
 
-Source: [`../agent-reports/2026-08-11-can-everyone-actually-use-it.md`](../agent-reports/2026-08-11-can-everyone-actually-use-it.md).
+Source: `../agent-reports/2026-08-11-can-everyone-actually-use-it.md`.
 ⚠️ Everything below is read off source or computed from token values. **No browser, no screen
 reader, no axe run, no physical device.**
 
 ## The list
 
 | | What | Where |
-|---|---|---|
+| --- | --- | --- |
 | 1 | **The skip link skips nothing.** `<main id='main'>` wraps the shell, the header, the nav *and* the board, so `href="#main"` lands **above** everything the link exists to jump past. It works only on the member picker, which has no nav | `.frontend/App.tsx:44` |
 | 2 | **`Sheet` has no focus trap and no focus restore** — all thirteen of them. Tab walks out of the sheet into the page behind it, and closing one drops focus to the document | `Components/Sheet.tsx` |
 | 3 | **The XP bar's fill is 1.24:1 against its own track** in the light theme — see below, it is not the obvious fix | `Components/XpBar.tsx`, `tokens.css` |
@@ -96,8 +96,6 @@ alone.
 each site was checked rather than patched by number.
 
 ## Still open
-
-
 
 **Eleven `EmptyState` call sites want `headingLevel='h1'`** — they are the whole page, so there is
 currently no `h1` at all. Three are states a household sits in: `AppShell.tsx:136` (refusal),

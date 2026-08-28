@@ -130,7 +130,7 @@ inject scalar-only read models, as `PayOut` does, and `PayOut` is now known good
 
 **The same chore was completed and paid three times.** Reproduced twice, on two independent restores,
 by the agent that ran this project's first-ever backup restore
-([`../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`](../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md)).
+(`../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`).
 
 **The mechanism is not the one this file closed.** Nothing is corrupted, no rule is wrong, and every
 event is present. The app answers **`/health/ready` before its read models have caught up**, and

@@ -34,7 +34,7 @@ seven member names *"are globally distinct, and that is a constraint rather than
 ## The model
 
 | | |
-|---|---|
+| --- | --- |
 | **Module** | `Household` |
 | **Feature** | `Members/Preferences` |
 | **Slices** | **No new slice.** `Household/Members/Preferences/Set` (State Change) gains one field; the `MemberPreferences` read model (State View) gains one column |
@@ -86,7 +86,7 @@ for the unthemed default. The look is honoured and quieted at once.
 ### The specificity story, written out
 
 | Selector | Specificity | Beats |
-|---|---|---|
+| --- | --- | --- |
 | `:root` | (0,1,0) | the initial value |
 | `[data-theme='dark']` | (0,1,0) | `:root`, on document order alone — it is later in the file |
 | `html[data-look='X'][data-theme='light']` | (0,2,1) | both of the above |
@@ -110,7 +110,7 @@ discovers immediately rather than at 22:30 on a kitchen wall.
 A closed list of **fourteen** tokens, and nothing else:
 
 | Group | Tokens |
-|---|---|
+| --- | --- |
 | Accent ramp | `--home-primary-50` … `--home-primary-900` (10) |
 | Accent ink | `--home-primary-on` |
 | Paper | `--home-canvas`, `--home-surface`, `--home-subtle` |
@@ -146,7 +146,7 @@ difference between a rule and a structure.
 ## The contrast contract
 
 **Contrast is not negotiable, and this project has already paid for authoring by eye.**
-[`../NEXT-WAVE.md`](../NEXT-WAVE.md) records four failing pairs found in one pass, the worst at
+`../NEXT-WAVE.md` records four failing pairs found in one pass, the worst at
 **3.86**, and the correction that 16 px counts as large text only at 18.66 px *when bold*. A pink
 authored by eye will fail WCAG on a seven-year-old's screen.
 
@@ -160,13 +160,13 @@ element, reads the pixel back through a canvas — which is what forces `oklch()
 resolve to sRGB — and computes the ratio. It exits non-zero on any pair under its floor.
 
 | Configuration axis | Values |
-|---|---|
+| --- | --- |
 | Look | every declared value of `Look` |
 | Theme | `light` · `dark` |
 | Palette | absent · `lowStimulus` |
 
 | Pair class | Floor |
-|---|---|
+| --- | --- |
 | `text-primary` / `text-secondary` / `text-tertiary` against canvas, surface, subtle, muted, the 8 member `soft` tints and the 4 status `soft` tints | 4.5:1 |
 | `primary-on` on `primary-500` and `primary-600` | 4.5:1 |
 | `xp-edge` against track, canvas and surface | 3:1 |
@@ -181,7 +181,7 @@ A gate that cannot reproduce a number already known is decoration. The harness w
 figures `tokens.css` writes into its own comments:
 
 | Pair | tokens.css says | Measured |
-|---|---|---|
+| --- | --- | --- |
 | `text-tertiary` on `surface`, light | 5.53 | **5.53** |
 | `text-tertiary` on `canvas`, light | 5.08 (line 399) / 5.11 (line 422) | **5.08** |
 | `text-tertiary` on `subtle`, light | 4.78 | **4.78** |
@@ -202,7 +202,7 @@ A candidate rose (`--home-primary-500: #C22463` light, `#E05A8C` dark; canvas `#
 `#F9E9EF`):
 
 | Pair | Default | Rose |
-|---|---|---|
+| --- | --- | --- |
 | `primary-on` on `primary-500`, light | 5.37 | **5.64** |
 | `primary-on` on `primary-500`, dark | 4.77 | **5.27** |
 | `text-tertiary` on `canvas`, light | 5.08 | **5.19** |
@@ -219,7 +219,7 @@ status tones, so 'the app is talking' never reads as 'this is Emma's'."* A look 
 can undo that. Measured hue distances in OKLCH:
 
 | | Nearest saturated member hue | Distance |
-|---|---|---|
+| --- | --- | --- |
 | Blueberry (default), light | `plum` | **23.4°** |
 | Blueberry (default), dark | `plum` | **18.6°** |
 | Candidate rose, light | `berry` | **17.0°** |
@@ -241,7 +241,7 @@ Four, including the one that already exists. Named in both languages per
 `Locales/{en,no}/household.ts` and are not written here.
 
 | `Look` | English | Norwegian | Roughly |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `Blueberry` | Blueberry | Blåbær | The app as it is today. H ≈ 282 |
 | `Rose` | Rose | Rose | H ≈ 3 — the pink |
 | `Fjord` | Fjord | Fjord | H ≈ 200 — the widest genuinely free gap in the hue map |
@@ -329,7 +329,7 @@ and **remembered** where only this document and a reviewer stand in the way.
 
 ## What the wall wears when nobody is signed in
 
-[`../NEXT-WAVE.md`](../NEXT-WAVE.md) §2b: the kiosk idle sign-out is 90 seconds, so the surface
+`../NEXT-WAVE.md` §2b: the kiosk idle sign-out is 90 seconds, so the surface
 actually on the kitchen wall for about sixteen hours a day is the **member picker**, signed out.
 `MemberPresentationProvider` mounts inside `SignedIn`, so no per-member setting can reach it.
 
@@ -345,7 +345,7 @@ whoever is standing in front of it, and carries no comparison. Light/dark and su
 work exactly this way, set by whoever last touched the gear.
 
 | Option | Verdict |
-|---|---|
+| --- | --- |
 | **A device look in the gear, `localStorage`** | ✅ **Recommended.** Cheapest, consistent with the two device axes that already exist, reachable from the signed-out picker |
 | The wall stays Blåbær; a look is member-only | Defensible, and it is what happens if nothing is built. But the screen the household looks at most would then be the one screen nobody can make theirs |
 | A household look on the well-known `"household"` stream | The honest shape *if* the owner wants the wall's look to be a household decision a parent declares — the `QuietHours` / `Household/Periods` pattern. It buys authority nothing else here needs, and costs a command, a reducer and a screen. **Not recommended for a first version** |
@@ -365,7 +365,7 @@ never per command.
 ### The member's own look — shape 1 of `SetValidator`
 
 | | |
-|---|---|
+| --- | --- |
 | **Screen** | `/progress` — the member's own progress page, where `MemberPreferencesCard` already draws her switches |
 | **Control** | A **look picker**: a row of tappable swatches, each painted in that look's own accent with its name under it, `tap-child` sized. `AvatarPicker` is the worked example of the shape |
 | **Who** | Any member — Child, Parent or Administrator. `Set` is already `[Roles(Child, Parent, Administrator)]` |
@@ -399,7 +399,7 @@ note must be repeated in `Set.cs`'s remarks or it will be found as a gap and "fi
 ### The device look
 
 | | |
-|---|---|
+| --- | --- |
 | **Screen** | The gear, on the member picker and in both shells (`MemberPicker.tsx`, `AppShell.tsx`, `HouseShell.tsx` — all three already render `DeviceSettingsButton`) |
 | **Control** | A fourth control in `DeviceSettingsPanel`, after Language, Theme and Size |
 | **Who** | Anybody standing at the tablet, signed in or not — the same authority light/dark already has |
@@ -407,7 +407,7 @@ note must be repeated in `Set.cs`'s remarks or it will be found as a gap and "fi
 ## Build order
 
 | | Step | Needs | Why here |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0 | Point `--home-border-focus` and `--home-level-fill` at the accent ramp | nothing | One token instead of three to keep in step. Independent, and worth doing whatever happens next |
 | 1 | `scripts/measure-contrast.mjs`, with its positive control green | nothing — no stack | **First.** A look authored before the gate exists is a look authored by eye, and the corpus records what that costs |
 | 2 | `tokens.css` section 8 — all four looks, both themes each | 1 | All four at once: shipping Blåbær + Rose alone leaves one option marked |
@@ -418,7 +418,7 @@ note must be repeated in `Set.cs`'s remarks or it will be found as a gap and "fi
 
 **No existing defect blocks this**, and one that looked like it does not:
 
-⚠️ [`../NEXT-WAVE.md`](../NEXT-WAVE.md) records a latent defect — *"under `data-palette=lowStimulus`
+⚠️ `../NEXT-WAVE.md` records a latent defect — *"under `data-palette=lowStimulus`
 the PrimeReact bridge variables do not follow the palette, because `useTheme.ts` points them at raw
 tokens."* **The claim still holds**: `BRIDGE_CSS` maps `--p-*` and `--cratis-*` onto `var(--home-*)`,
 the raw tokens, while `lowStimulus` only ever writes `--home-*-lowered`.

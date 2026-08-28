@@ -32,7 +32,7 @@ of those subscriptions.
 wording.** `Program.cs:244` really does call `app.UseWebSockets()` — the server supports both — but
 `@cratis/arc.react`'s `<Arc>` defaults `queryTransportMethod` to `ServerSentEvents` and
 `.frontend/App.tsx` passes no transport prop, so SSE is what ships.
-[`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+`../agent-reports/2026-08-11-when-the-lan-goes-down.md`
 §1.1 carries the citation chain. Three consequences for anything written against this record:
 
 - `deploy/Caddyfile`'s `flush_interval -1` is doing real work for SSE specifically, and its own

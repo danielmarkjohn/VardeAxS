@@ -10,7 +10,7 @@
 > Execution is recorded in
 > [`../backlog/RENAME-TO-VARDE.md`](../backlog/RENAME-TO-VARDE.md).
 > **Raised by:** a naming brief — *"name this product"* — recorded in
-> [`../agent-reports/a2f9f8a47c497deac.md`](../agent-reports/a2f9f8a47c497deac.md), which produced
+> `../agent-reports/a2f9f8a47c497deac.md`, which produced
 > [`../design/NAMING.md`](../design/NAMING.md)
 
 > ✅ **The reasoning for this one is on the record and needs no reconstruction.**
@@ -58,7 +58,7 @@ and the PWA label all carry it.
 
 **The metaphor and the product's hardest invariant are the same statement.** This is the argument
 that decided it, and
-[`../agent-reports/a2f9f8a47c497deac.md`](../agent-reports/a2f9f8a47c497deac.md) states it in one
+`../agent-reports/a2f9f8a47c497deac.md` states it in one
 line: *"Varde's defining constraint is that **nothing can ever decrease** — and nobody takes a stone
 off a cairn."* That is [D3](DECIDED-D3-no-punishments-scores-or-leaderboards.md) rendered as a
 physical object. The second and third readings fall out of the same image without being reached for:
@@ -105,7 +105,7 @@ committed to publicly. That has not been done.
 
 The rename touched everything and is recorded, with its own measurements, in
 [`../backlog/RENAME-TO-VARDE.md`](../backlog/RENAME-TO-VARDE.md) and
-[`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md).
+`../agent-reports/2026-08-07-finishing-the-varde-rename.md`.
 The solution is `Varde.slnx`, the source root `Source/Varde/`, the project `Varde.csproj`,
 `Program.cs` sets `options.EventStore = "Varde"`, and the GitHub repository is `woksin/Varde` — which
 is what finally made `publish.yml`'s derived image name agree with what `deploy/docker-compose.yml`
@@ -114,7 +114,7 @@ had always pulled.
 **Two things deliberately kept their old name, and neither is an oversight:**
 
 | Kept | Why |
-|---|---|
+| --- | --- |
 | The working directory, `HomeApp` | `docker compose` derives its project name from the directory, so the containers are `homeapp-*` and `scripts/smoke.sh`'s `CHRONICLE` default is correct as written. Renaming the checkout breaks that default for no gain |
 | The `home-` / `--home-` CSS and Tailwind token prefix | 303 custom properties in `DesignSystem/tokens.css` plus every utility class in `Components/`. [`../design/NAMING.md`](../design/NAMING.md)'s own checklist flagged it as *"a large, mechanical, high-blast-radius rename — consider keeping `home-` as the CSS prefix"*, and that is what happened. `tokens.css` says **Varde** in its header and the tokens still say `--home-`. Anything in [`../design/UX.md`](../design/UX.md) naming a `text-home-*` class or a `--home-*` variable is **current**, not stale |
 
@@ -125,7 +125,7 @@ had always pulled.
   [`../design/NAMING.md`](../design/NAMING.md)'s rename checklist.
 - `deploy/README.md` lines 363–364 state that *"the GitHub repository is **still `woksin/HomeApp`**,
   so today it would push `ghcr.io/woksin/homeapp` and the pull here would 404."*
-  [`../SESSION_HANDOVER.md`](../SESSION_HANDOVER.md) records the repository as `woksin/Varde`, so
+  `../SESSION_HANDOVER.md` records the repository as `woksin/Varde`, so
   that paragraph now describes a problem that no longer exists and would send somebody chasing it.
 
 **Do not re-open the name.** [`../design/NAMING.md`](../design/NAMING.md) keeps the rejected list

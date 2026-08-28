@@ -14,7 +14,7 @@ minus what has been settled, computed at the query edge with no scheduler, landi
 ⚠️ **It has a standing invitation in the corpus**, which is why this record exists.
 [D2](../Decisions/DECIDED-D2-plikt-vs-oppdrag.md)'s Scope says in as many words: *"Open, and
 deliberately not built: an unconditional weekly ukelønn decoupled from the board entirely."* And
-[`../agent-reports/2026-08-10-what-varde-should-become.md`](../agent-reports/2026-08-10-what-varde-should-become.md)
+`../agent-reports/2026-08-10-what-varde-should-become.md`
 ranks it **first of five**. Both remain worth reading; the argument below is what they missed.
 
 ## Why it is refused

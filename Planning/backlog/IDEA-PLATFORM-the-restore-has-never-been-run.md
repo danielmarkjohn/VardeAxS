@@ -4,7 +4,7 @@
 service was restored into a stack destroyed with `down -v`, and the distinctive data came back:
 129 events, a chore nobody could guess, and a balance of exactly 115 kr. The two documented commands
 are correct as written. Full account:
-[`../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`](../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md).
+`../agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`.
 
 **What the rehearsal found is that everything around those two commands was broken**, and the
 headline number is this: **the automatic first backup on every fresh stack failed, every time.** The
@@ -67,7 +67,7 @@ claim that expires the next time one is added.**
 `mongodump` dumps Mongo. `deploy/docker-compose.yml` declares four volumes:
 
 | Volume | Holds | In the backup? |
-|---|---|---|
+| --- | --- | --- |
 | `mongo-data` | read models **and** Chronicle's event log | yes |
 | `caddy-data` | the local CA `tls internal` issues from | **no** → ✅ now tarred |
 | `chronicle-data-protection` | the kernel's ASP.NET Data Protection key ring | **no** → ✅ now tarred |

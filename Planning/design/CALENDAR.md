@@ -50,7 +50,7 @@ source is for, and it is the same call `PlanId` makes in Kitchen for the same re
 ### Concepts
 
 | Concept | Shape | Note |
-|---|---|---|
+| --- | --- | --- |
 | `CalendarEventId` | `EventSourceId<Guid>` | The stream key |
 | `RescheduleId` | `ConceptAs<Guid>` | Identifies a move **within** the entry's history, exactly as `CompletionId` and `ItemId` do. Never a stream key |
 | `EventTitle` | `ConceptAs<string>`, max 80 | Longer than a chore title: an entry routinely carries a name and a place |
@@ -117,7 +117,7 @@ goes quietly wrong overnight and stays wrong. This is the same rule `Planning/Du
 ## 2. Commands and state changes
 
 | Command | Who may | What changes |
-|---|---|---|
+| --- | --- | --- |
 | `Events/Schedule` | Child (own only), Parent, Administrator | Opens a `CalendarEventId` stream. `EventScheduled` — title, notes, day, times, kind, place, owner **and the recurrence** |
 | `Events/Reschedule` | Own entry: anyone. Somebody else's or the household's: Parent, Administrator | `EventRescheduled` on the entry's stream, carrying **the day it left as well as the day it landed on**. Rejected once cancelled |
 | `Events/Cancel` | Own entry: anyone. Somebody else's or the household's: Parent, Administrator | `EventCancelled`. The entry stays in the log and drops off every surface. Rejected if already cancelled |
@@ -188,7 +188,7 @@ whose plans.
 ## 3. Read surfaces and consumers
 
 | Surface | Shape | Consumer |
-|---|---|---|
+| --- | --- | --- |
 | `Events/Detail/` → `CalendarEventDetail` | Projected from all four events | Every surface below; the entry screen |
 | `Events/Detail/` → `CalendarEventChangeLog` | Projected — root from `EventScheduled`, children from `EventRescheduled` | "The schedule changed" surfaces. `RecentlyChanged` is the Monday-morning tablet query |
 | `Day/` → `CalendarDay` | **Shape-only**, composed | Today, for the household or for one member |
@@ -236,7 +236,7 @@ precisely the load of holding those three in one head. `HouseholdAgenda` answers
 It folds:
 
 | Source | Read model | Module |
-|---|---|---|
+| --- | --- | --- |
 | Calendar entries | `CalendarEventDetail` → `CalendarOccurrence` | this one |
 | Planned meals | `PlannedMeal` + `Dish` → `AgendaMeal` | Kitchen |
 | Dated open tasks | `HouseholdTask` → `AgendaTask` | Planning |
@@ -282,7 +282,7 @@ RecurrenceUntil Until)` and one function, `OccursOn(anchor, candidate)`.
 ### What it can say
 
 | Pattern | How | Example |
-|---|---|---|
+| --- | --- | --- |
 | Every week on given days | day mask, interval 1 | Svømming tirsdag og torsdag |
 | Every *n* weeks on given days | day mask + interval | Annenhver uke, mandag og onsdag |
 | Every *n* weeks on its own weekday | no mask, interval only | Annenhver torsdag |
@@ -356,7 +356,7 @@ makes every entry arrive in every subscriber's calendar as a brand new one. Corr
 The commit that mounted the endpoints wrote a twenty-line comment in `Program.cs` explaining itself
 and left both dependent files behind. **No gate can see that: a comment has no callers.**
 
-⚠️ **Still genuinely open, and it is the part that matters:** [`../NEXT-WAVE.md`](../NEXT-WAVE.md) §3
+⚠️ **Still genuinely open, and it is the part that matters:** `../NEXT-WAVE.md` §3
 records that **no calendar client has ever subscribed to this feed.** The guard is verified against a
 live Production run — no key 404, wrong key 404, right key 200 `text/calendar` — but every claim
 about Google and Apple *accepting the output* is from documentation, not a device. Mapped is not
@@ -420,7 +420,7 @@ written … the React surfaces do not exist"*, and it was true when it was writt
 recorded rather than deleted, because the claim was cited elsewhere while it was stale.
 
 | Surface | Files | Route |
-|---|---|---|
+| --- | --- | --- |
 | The agenda | `Source/Varde/Calendar/Agenda/AgendaPage.tsx`, `AgendaView.tsx` | `/house/today` — the landing |
 | The week | `Source/Varde/Calendar/Week/CalendarWeekPage.tsx`, `CalendarWeekView.tsx` | `/house/calendar` |
 | One entry | `Source/Varde/Calendar/Events/Detail/EventDetailPage.tsx`, `EventDetailView.tsx` | `/house/calendar/:eventId` |

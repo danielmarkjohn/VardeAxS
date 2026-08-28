@@ -2,9 +2,9 @@
 
 > **Status:** DECIDED 2026-08-11
 > **Owner:** Owner   ·   **Enforced by:** to be written with the surface — see *How this is enforced*
-> **Raised by:** [`../agent-reports/2026-08-11-the-day-somebody-is-ill.md`](../agent-reports/2026-08-11-the-day-somebody-is-ill.md) §5.1,
+> **Raised by:** `../agent-reports/2026-08-11-the-day-somebody-is-ill.md` §5.1,
 > [`../backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`](../backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md),
-> [`../agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`](../agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md)
+> `../agent-reports/2026-08-11-what-a-second-child-does-to-every-screen.md`
 
 ## Decision needed
 
@@ -17,7 +17,7 @@ only ever sends `useSignedInMember()`.
 Building the second caller needs a surface where an adult sees a child's board. But
 [D3](DECIDED-D3-no-punishments-scores-or-leaderboards.md) and
 [`../../.ai/rules/domain.md`](../../.ai/rules/domain.md) refuse *"any parent-facing view of how a
-child is doing"*, and [`../NEXT-WAVE.md`](../NEXT-WAVE.md) §4 predicts it will be proposed *"in good
+child is doing"*, and `../NEXT-WAVE.md` §4 predicts it will be proposed *"in good
 faith, as 'just so I can keep an eye on things.'"*
 
 So: is a parent-facing view of a child's board the refused thing, or a different thing?
@@ -30,7 +30,7 @@ An adult may open a child's board **as it stands today**. An adult may never see
 before.
 
 | Allowed | Refused |
-|---|---|
+| --- | --- |
 | Today's cards, exactly as she sees them | Yesterday's, last week's, any history |
 | The two controls that **reduce** demand — decline on her behalf, complete on her behalf | Any control that adds work to her board from this screen |
 | Her name and avatar | A count, a rate, a total, a streak, a "3 of 6", a trend |

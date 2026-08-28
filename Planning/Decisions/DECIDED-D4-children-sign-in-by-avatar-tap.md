@@ -10,7 +10,7 @@
 > — see
 > [`../backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](../backlog/CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md).
 > **Raised by:** the product research in
-> [`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §5, *"Auth — one
+> `../agent-reports/a9beb3ccd97fb6cdd.md` §5, *"Auth — one
 > pushback on your current design"*, against `Pin.cs` as it then stood
 
 > ⚠️ **This file was written on 2026-08-10, four days after the ruling, and no contemporaneous record

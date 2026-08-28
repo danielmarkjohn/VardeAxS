@@ -19,7 +19,7 @@ reasons*, so nobody re-proposes a landmine in six months.
 A candidate has to pass all of these, not most of them:
 
 | # | Test | Why it matters |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Belongs to the **whole household** | Parents do chores too. A name that reads "children's reward app" is wrong about the product. |
 | 2 | Reads cleanly **in Norwegian and in English** | Norwegian family, English-first codebase. Both audiences say it out loud. |
 | 3 | **Sayable in a kitchen** — "sjekk \<name\>" | Two syllables or fewer, no consonant clusters an English speaker will fumble. |
@@ -62,7 +62,7 @@ that sounds like a Series-A deck.
 ### How it reads
 
 | | |
-|---|---|
+| --- | --- |
 | **Norwegian** | `VAR-de`. Universally known — every Norwegian has walked past one. Warm, outdoorsy, slightly ceremonial. "Sjekk Varde" / "Det står på Varde" / "Har du gjort pliktene dine på Varde?" all sound natural. |
 | **English** | `VAR-day`. Two syllables, no ambiguous letters, no unfortunate homophone. English speakers will not know the meaning — which is fine, and arguably good: the name becomes yours the moment you explain it once. |
 | **Etymological bonus** | Cognate with English *ward / warden*. An English speaker's ear lands somewhere near "watches over", which is not wrong. |
@@ -70,7 +70,7 @@ that sounds like a Series-A deck.
 ### Namespace and identity
 
 | Surface | Result |
-|---|---|
+| --- | --- |
 | Repo name | `varde` — free |
 | Hostname | `varde.local` — clean, collides with no networking or systems term |
 | PWA label | `Varde` — 5 characters, fits under an icon at any size |
@@ -84,7 +84,7 @@ that sounds like a Series-A deck.
 ### Risks, honestly
 
 | Risk | Severity | Assessment |
-|---|---|---|
+| --- | --- | --- |
 | **Värde Partners** — global credit investment firm (New York, Minneapolis, London, Luxembourg, Singapore, Mumbai; $100bn+ invested since inception). Owns `varde.com`. | Low | Spelled with an umlaut (*värde*, Swedish for "value"), and a financial-services mark. Different Nice class, different goods, no commercial overlap with an MIT-licensed household app that is never sold. Not a conflict; **is** a search-results competitor. |
 | **Varde Kommune** — a Danish municipality and town in Jutland | Low | Place names are not obstacles. Slight "this is a Danish town" reading for Scandinavians. |
 | **Varden** — Norwegian regional newspaper (Telemark) | Low | Different word form, different sector. |
@@ -205,7 +205,7 @@ client family (several repos). This is not a near-miss; it is the same shelf.
 ## Rejected — and why (do not re-propose)
 
 | Name | Meaning | Why it dies |
-|---|---|---|
+| --- | --- | --- |
 | **Hird** | Old Norse: the household retinue of a king — literally "hearth-band". Etymologically ideal. | **Hirden** was the paramilitary wing of Nasjonal Samling, Quisling's party, 1933–45. Disqualified in Norway, permanently. |
 | **Nav** | The hub of a wheel. "The household hub." | **NAV** is the Norwegian Labour and Welfare Administration. Naming a Norwegian family app *NAV* is an unrecoverable joke. |
 | **Virke** | To work, to function; material. | **Virke** is Norway's main employers' federation. Owned. |
@@ -229,7 +229,7 @@ client family (several repos). This is not a near-miss; it is the same shelf.
 ## Recommendation summary
 
 | Rank | Name | Best at | Worst at |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | ⭐ **1** | **Varde** | Clean namespace, sayable, the "only ever grows" metaphor | Says "path" more than "home" |
 | 2 | **Tuntre** | Hits home + together + growth; namespace totally clean | Opaque to English speakers; slightly long |
 | 3 | **Tun** | The single best word in the list | TUN/TAP network device; hopeless on GitHub |
@@ -246,7 +246,7 @@ client family (several repos). This is not a near-miss; it is the same shelf.
 
 Written as a proposal, when nothing in the codebase had been renamed. **It has since been executed**
 — [`../backlog/RENAME-TO-VARDE.md`](../backlog/RENAME-TO-VARDE.md) is the record of the run, and
-[`../agent-reports/2026-08-07-finishing-the-varde-rename.md`](../agent-reports/2026-08-07-finishing-the-varde-rename.md)
+`../agent-reports/2026-08-07-finishing-the-varde-rename.md`
 of the parts it missed the first time. Each item below names what it became, so the list reads as
 history rather than as work.
 

@@ -7,7 +7,7 @@
 > into the numerator in `Showcase.From` and every gate stays green. A fix is in flight in a separate
 > session; the spec that will pin this does not exist yet and is deliberately not named here.
 > **Raised by:** `Source/Varde/Rewards/Showcase/Showcase.cs:182`, found while briefing the Rewards
-> frontend — recorded in [`../SESSION_HANDOVER.md`](../SESSION_HANDOVER.md) §5
+> frontend — recorded in `../SESSION_HANDOVER.md` §5
 
 ## Decision needed
 
@@ -136,7 +136,7 @@ where it costs the most.
 ## Scope
 
 | Where | What changes |
-|---|---|
+| --- | --- |
 | `Source/Varde/Rewards/Showcase/Showcase.cs` | `From` takes the member's `TotalEarned` and divides *that* by the price. `ForMember` passes it alongside `spendable`, which every other consumer keeps using unchanged |
 | `ShowcaseEntry.ProgressTowards` | its `<summary>` must **name the quantity** — "how much of the price the member has earned in total, ever". The current wording is what let the defect read as correct, and the doc reaches the frontend through the proxy generator, so the `.tsx` author sees it too |
 | `Source/Varde/Rewards/Showcase/for_RewardShowcase/` | **new** — the specs this slice has never had. At minimum: progress after a settlement is not lower than before it |

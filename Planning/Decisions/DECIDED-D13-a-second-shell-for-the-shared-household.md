@@ -9,7 +9,7 @@
 > not been written. The mutation that settles it once it lands — give `resolveHouseAccess` a
 > `'parent'` default and confirm a child is refused the agenda.
 > **Raised by:**
-> [`agent-reports/research-frontend-briefs.md`](../agent-reports/research-frontend-briefs.md) §3 —
+> `agent-reports/research-frontend-briefs.md` §3 —
 > the information architecture five module frontends are blocked on
 
 ## Decision needed
@@ -62,7 +62,7 @@ module with its own `for_houseShellState/` specs. It mounts with one line in `.f
 and is reached by one new `onOpenHouse` button on `BoardView`.
 
 | Path under `/house` | Page | Module | Requires |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | *(index)* → `today` | `AgendaPage` | Calendar | member |
 | `today` | `AgendaPage` | Calendar | member |
 | `calendar` | `CalendarWeekPage` | Calendar | member |
@@ -81,7 +81,7 @@ the household's standing questions at once.
 the existing five, with Pay out still first:
 
 | Segment | Page | Module | `requires` |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `tasks` | `TaskBoardPage` | Planning | `parent` |
 | `kitchen` | `MealPlannerPage` | Kitchen | `parent` |
 | `routineplans` | `RoutineCatalogPage` | Routines | `parent` |
@@ -134,7 +134,7 @@ shells back together.
 ## Scope
 
 | Where | What |
-|---|---|
+| --- | --- |
 | `Source/Varde/HouseShell.tsx` | **new** — the shell: nav pill row, `<Routes>`, the access gate |
 | `Source/Varde/houseShellState.ts` | **new** — `housePaths`, `houseNavItems`, `resolveHouseAccess`, `landingHouseScreenFor` |
 | `Source/Varde/for_houseShellState/` | **new** — its specs, mirroring `for_appShellState/` |

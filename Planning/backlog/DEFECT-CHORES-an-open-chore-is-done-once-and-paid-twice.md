@@ -59,7 +59,7 @@ the one thing `domain.md` refuses absolutely.
 **One boolean on the chore definition**, set by the parent who already knows the answer:
 
 | `ChoreDefinition.IsSharedWork` | Meaning | Behaviour |
-|---|---|---|
+| --- | --- | --- |
 | `false` *(default)* | Everybody's, individually | Today's behaviour, unchanged. Both children make their own beds and both earn. |
 | `true` | One job, once a day, whoever gets to it | Completed by anybody, it leaves **everybody's** board for the day and cannot be completed again by anyone. |
 
@@ -75,7 +75,7 @@ oppvaskmaskinen» is a Plikt and there is one dishwasher.
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D2](../Decisions/DECIDED-D2-plikt-vs-oppdrag.md) | Yes. This is orthogonal to kind, and deliberately not derived from it. |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — nothing decreases, nothing compares | Yes, **and it is what makes the fix necessary rather than optional**: with no deduction event, an over-credit is permanent. Prevention is the only available correctness mechanism. |
 | [D10](../Decisions/DECIDED-D10-a-decline-is-free.md) — a chore leaves today's board when set aside | The precedent for a card disappearing already exists and is already argued. The difference is that a decline is *your* action; a shared chore vanishing is *somebody else's*, and that is a real UX cost — see the honest section. |
@@ -102,7 +102,7 @@ weakening of a money rule and it should be recorded as one, not glossed.
 **Chores.**
 
 | Slice | Type | What changes |
-|---|---|---|
+| --- | --- | --- |
 | `Chores/Define` | state change | `Define` and `ChoreDefined` gain `bool IsSharedWork` |
 | `Chores/Catalog` | state view | `ChoreDefinition` carries it |
 | `Chores/Complete` | state change | a constraint (or a validator rule) refusing a second completion of shared work on the same day, by anybody; message key `Complete_AlreadyDoneByAnother` |
@@ -125,7 +125,7 @@ biggest cost and the research names as failure mode #3.
 
 The alternative shape the original research recommends is per-member availability — *"difficulty is
 authored per-child… store difficulty on the Assignment, not the ChoreDefinition"*
-([`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §3.6). That does
+(`../agent-reports/a9beb3ccd97fb6cdd.md` §3.6). That does
 **not** contradict D1 — levels would still gate availability and still never touch price — but it is a
 new concept between chore and member, and it is the kind of change that should be made once, on
 purpose, when the second child actually exists and their real levels can be looked at.
@@ -143,6 +143,7 @@ such a chore on the same day is refused whoever attempts it; the refusal is a lo
 message rather than a 500; and unmarked chores behave exactly as they do today.
 
 **Verify by:**
+
 - **First, the mutation that proves the finding:** a spec in which two different members complete the
   same open chore on the same day, asserting both are accepted and both earn. It passes today. That
   is the record.

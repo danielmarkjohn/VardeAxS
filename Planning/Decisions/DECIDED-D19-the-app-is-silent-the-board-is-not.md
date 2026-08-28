@@ -1,9 +1,9 @@
-# D19 — The app never makes a sound. The board can be read aloud when somebody asks.
+# D19 — The app never makes a sound. The board can be read aloud when somebody asks
 
 > **Status:** DECIDED 2026-08-11
 > **Owner:** Owner   ·   **Enforced by:** the absence itself — no `Audio`, no `AudioContext`, no
 > `speechSynthesis` in `Source/`, checked with a pattern proven against a known-positive control
-> **Raised by:** [`../agent-reports/2026-08-11-sound-and-the-room-it-plays-in.md`](../agent-reports/2026-08-11-sound-and-the-room-it-plays-in.md),
+> **Raised by:** `../agent-reports/2026-08-11-sound-and-the-room-it-plays-in.md`,
 > [`../backlog/IDEA-CHORES-the-board-cannot-be-heard.md`](../backlog/IDEA-CHORES-the-board-cannot-be-heard.md)
 
 ## Decision needed
@@ -21,7 +21,7 @@ setting that has never existed.** Off by default was true only because nothing c
 **Two answers, because these are two machines and a single "Sound" switch would fuse them.**
 
 | | Ruling |
-|---|---|
+| --- | --- |
 | **The app's own voice** | ⛔ **Never.** No chime on completion, no fanfare on a level-up, no tick, no click. Not off-by-default — **absent**, and absent is enforced by there being no audio primitive in the tree to reach for |
 | **The reader's voice** | ✅ **Allowed, on request only.** A member may tap to hear what a card says. It happens because she asked, once, for that card |
 

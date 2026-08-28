@@ -6,7 +6,7 @@ for ever.** The abandonment is a `console.log`; no callback fires, no flag flips
 changes. The wall tablet is the case that matters, because it is never reloaded.
 
 Proposed by
-[`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+`../agent-reports/2026-08-11-when-the-lan-goes-down.md`
 §10.3, by reading. Left open by all four passes of
 [`DEFECT-PLATFORM-a-failed-query-never-stops-loading.md`](DEFECT-PLATFORM-a-failed-query-never-stops-loading.md),
 which is the **one-shot** half and says so: `useQueryReach` watches a query that never came back, and
@@ -27,7 +27,7 @@ query can be re-performed, a subscription cannot.
 ## The mechanism, measured
 
 | Fact | How it was established |
-|---|---|
+| --- | --- |
 | One hub, one counter | `queryConnectionCount` is 1; `queryDirectMode` false; `<Arc>` defaults the transport to SSE and `App.tsx` passes no transport prop. Confirmed in the browser: the whole app opens exactly one `EventSource` on `/.cratis/queries/sse` |
 | The counter climbs monotonically | Server stopped under a live picker: `Reconnect: attempt 1 in 1000ms`, `2 in 1500ms`, … `19 in 10000ms`, `20 in 10000ms` … exactly `min(500 + 500n, 10000)` |
 | **Abandonment at 916.7 s** | `Reconnect: abandoned after 100 attempts` — measured. Exactly **100** attempt lines before it, and **nothing whatsoever logged after it** for the remaining 170 s of the run |
@@ -42,7 +42,7 @@ right, and the 2.2 s is the hundred connection attempts themselves. The fifteen-
 Norwegian, kiosk surface, `lang=nb-NO` read back on every observation.
 
 | Stage | The member picker |
-|---|---|
+| --- | --- |
 | Healthy | «Hvem er det?», the clock, Emily · Pappa · Mamma |
 | Server stopped, t+10 s / t+45 s / t+120 s | **Identical.** Three faces. Clock ticking correctly, 14:13 → 14:15. **Zero `role='status'` regions in the document** |
 | t+300 s / t+600 s / t+880 s / t+960 s | Identical again. Past abandonment, identical still |
@@ -52,7 +52,7 @@ hub was blocked while the server was left **healthy** (`/health/ready` 204 throu
 member was really added to the read model `AllMembers` observes:
 
 | t | Read model | The wall tablet |
-|---|---|---|
+| --- | --- | --- |
 | t+40 s | **four** members | — |
 | t+50 s | four | **three faces**, no spinner, no notice, no error |
 | t+90 s | four | three faces, still |
@@ -113,7 +113,7 @@ waits never fires during the outage it was added for. Read-verified, not measure
 ## What was built
 
 | File | What it is |
-|---|---|
+| --- | --- |
 | `Source/Varde/hubReachState.ts` | pure. `HubStanding = 'idle' \| 'carrying' \| 'dropped'`, `hubStandingOf(reading)`, `isStale(standing, hasEverCarried)`, `hasEverCarriedAfter(...)`, `staleAfterMs = 30_000`. Specced under `for_hubReachState/` |
 | `Source/Varde/useHubReach.ts` | the reading. Polls `getSharedMultiplexer()?.getConnectionsSnapshot()` every 4 s and hands the verdict to `useQueryReach` |
 | `Source/Varde/.frontend/App.tsx` | `HouseConnection`, first child of `<main>`, on every surface |
@@ -169,7 +169,7 @@ it is what stops the hub reconnecting once the server returns — but something 
 stream first, and only stopping the process did.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | **Positive control — the defect, unmodified build** | server stopped under a live picker: three faces at t+10 s, t+45 s, t+120 s; **zero `role='status'` regions**; clock ticking correctly throughout |
 | **Positive control — the stale lie, unmodified build** | hub blocked, server healthy (204), a fourth member really inserted: **three faces at t+50 s and t+90 s** against four in the read model. No spinner, no notice, no error |
 | **Positive control — the probe can see a change** | same insert on a **healthy** hub: the fourth face appeared within 5 s, and the matching delete removed it within 5 s |

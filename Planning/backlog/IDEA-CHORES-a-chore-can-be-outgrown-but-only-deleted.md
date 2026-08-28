@@ -44,7 +44,7 @@ that it should have been in v1: *"When a plikt becomes automatic, it graduates o
 small ceremony… which is the win condition, not churn"*, and *"the success condition is that the app
 becomes unnecessary for any given chore. Build graduation in from day one and treat it as the win,
 not as churn"*
-([`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §3.3, §8). It is
+(`../agent-reports/a9beb3ccd97fb6cdd.md` §3.3, §8). It is
 also the fading mechanism the token-economy literature says to plan for, rather than running a token
 economy indefinitely.
 
@@ -81,7 +81,7 @@ decision.
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D1](../Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md) | Yes, **because of the Plikt-only rule.** Without that rule this record is a re-introduction of the thing D1 deleted, and it would arrive looking like a feature. |
 | [D2](../Decisions/DECIDED-D2-plikt-vs-oppdrag.md) — only an Oppdrag carries money | Yes, and it gives the distinction a second job: kind now decides both what a chore pays and whether it can be outgrown. Worth stating in `ChoreKind`'s `<remarks>`. |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — nothing decreases | Yes. Experience earned stays; the board gets shorter, which is not a total. |
@@ -95,7 +95,7 @@ decision.
 **Chores**, surfaced in **Progression**.
 
 | Slice | Type | Contents |
-|---|---|---|
+| --- | --- | --- |
 | `Chores/Graduate` *(new)* | state change | `Graduate(MemberId, ChoreId)`, Parent/Administrator, `ICanProvideEventSourceId` → the member; `Provide` reads the `ChoreDefinition` by its own id, as `Chores/Complete` does; `ChoreGraduated(ChoreId, ChoreTitle Title, DateOnly GraduatedOn)`; validator refuses an Oppdrag, a retired chore, and one already graduated for this member |
 | `Chores/Graduate` | state view | `MemberGraduations(MemberId, IEnumerable<GraduationEntry>)`, `[ChildrenFrom<ChoreGraduated>(key: nameof(ChoreGraduated.ChoreId))]` |
 | `Chores/Board` | composed view | a graduated chore is off that member's board — the same filtering shape `MemberSetAside` already uses |
@@ -116,6 +116,7 @@ an Oppdrag cannot be graduated; and the member's profile shows what she has outg
 list with no count attached.
 
 **Verify by:**
+
 - `Source/Varde/Chores/Graduate/when_graduating_a_chore/and_it_is_an_oppdrag.cs` — **refused.** This
   is the D1 guard and it is the spec that matters most in the folder.
 - `…/and_it_is_a_plikt.cs` — one `ChoreGraduated` on the member's stream and nothing else.

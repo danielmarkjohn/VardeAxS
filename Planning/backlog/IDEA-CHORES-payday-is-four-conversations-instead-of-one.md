@@ -60,7 +60,7 @@ board, and what she learns is correct.
 The prior-art evidence points the same way and is qualitative rather than measured: across ~45
 products, *"the parent is the bottleneck and burns out first"* is failure mode #3, and batching is
 the specific mechanism identified against it
-([`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §1, §6). Treat that
+(`../agent-reports/a9beb3ccd97fb6cdd.md` §1, §6). Treat that
 as a strong pattern across user reports, not as an effect size.
 
 **And weekly is the right cadence because it is the household's cadence already.** Norwegian
@@ -101,14 +101,14 @@ refusal silent"*. On this screen a silent refusal is a child who does not get pa
 **Two additions to the settlement itself**, both small and both about the conversation:
 
 | Addition | Shape | Why |
-|---|---|---|
+| --- | --- | --- |
 | `SettlementMethod` on `RewardSettled` | enum: `Kontant`, `Vipps`, `Bank` | It is what a parent will be asked in three weeks — *"did you actually give her that?"* — and the answer today is unrecoverable. It records what a parent asserts, which is the whole of what D8 permits the app to know. |
 | A Vipps hand-off button | opens Vipps with the amount pre-filled; the parent sends; the parent confirms in the app | Verified in the research: **Vipps works under 15** with no BankID — a parent adds the child from their own Vipps and a second parent approves by SMS (<https://vipps.no/under-15>). There is no API path for a private individual, so hand-off plus manual confirmation is not a compromise, it is the only lawful design, and it is what both Norwegian products in this space do. |
 
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D8](../Decisions/DECIDED-D8-the-app-never-moves-money.md) — the app never moves money | Yes, and the naming stays `RewardSettled`. The Vipps button opens an app; it does not transact. If an integration ever exists, D8 says it is *"a different fact appended alongside"*, and `SettlementMethod` is the field that would make that legible in hindsight. |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — no cross-member comparison | **This is the risk the record carries.** A payday screen shows every child's balance side by side, which is the closest thing to a leaderboard the app would contain. It is already the case for `PayoutQueueEntry.Outstanding`, which is `[Roles(Parent, Administrator)]` precisely because *"a child seeing the household's whole payout ledger turns the reward loop into a comparison between siblings."* The payday screen inherits that restriction and must never become a kiosk surface. |
 | `domain.md` — whole kroner | Yes. `RewardAmount` is an `int` and stays one. |
@@ -120,7 +120,7 @@ refusal silent"*. On this screen a silent refusal is a child who does not get pa
 **Rewards.**
 
 | Slice | Type | What changes |
-|---|---|---|
+| --- | --- | --- |
 | `Rewards/PayOut` | state change | `PayOut` gains `SettlementMethod`; `RewardSettled` gains it; validator rejects `None` |
 | `Rewards/Queue` | composed view | `PayoutQueueEntry` unchanged in shape; the payday screen reuses `Outstanding` exactly as it stands |
 | `Rewards/Queue/PayoutQueuePage.tsx` + `payoutQueueState.ts` | React | the payday layout, the sequential dispatch, and the per-member outcome. **The dispatch order, the amounts and the partial-failure outcome are decisions about what the data means, so they belong in `payoutQueueState.ts`**, which is pure and specifiable without a DOM |
@@ -134,6 +134,7 @@ each settlement records how the money was handed over; a refusal on one member l
 settled and says which one failed; and no child-facing route can reach the screen.
 
 **Verify by:**
+
 - `Source/Varde/Rewards/PayOut/when_paying_out/and_no_method_is_given.cs` — refused.
 - `…/and_it_was_handed_over_in_cash.cs` — `RewardSettled.Method` is `Kontant`; the totals move once.
 - `Source/Varde/Rewards/Queue/for_payoutQueueState/when_settling_everyone/` — `and_one_member_is_refused`

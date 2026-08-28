@@ -9,7 +9,7 @@
 > `resolveAccess`"* — but that guards [D13](DECIDED-D13-a-second-shell-for-the-shared-household.md)'s
 > routing, which is one consequence of this ruling rather than the ruling itself.
 > **Raised by:** the product research in
-> [`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §1 and §4, against
+> `../agent-reports/a9beb3ccd97fb6cdd.md` §1 and §4, against
 > a brief whose only surface was a child's chore board
 
 > ⚠️ **This file was written on 2026-08-10, four days after the ruling. No contemporaneous statement

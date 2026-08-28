@@ -7,7 +7,7 @@ nor the child can be shown the arithmetic behind a number the household is meant
 ## What is actually true
 
 | Event | Date on it | Effect on the balance |
-|---|---|---|
+| --- | --- | --- |
 | `ChoreCompleted` | ✅ `DateOnly CompletedOn` | `TotalEarned` up |
 | `RewardClaimed` | ❌ none | `TotalClaimed` up — the balance goes **down** |
 | `RewardSettled` | ❌ none | `TotalPaidOut` up — the balance goes **down** |
@@ -58,7 +58,7 @@ which is a parent and a child having the conversation."* The conversation needs 
 
 And it is the mechanism against the failure the research puts first in the money section: every severe
 complaint in the commercial category is a money complaint
-([`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §1, failure mode #4).
+(`../agent-reports/a9beb3ccd97fb6cdd.md` §1, failure mode #4).
 Self-hosting removes the vendor from that; it does not remove the disagreement.
 
 ## What it is
@@ -103,7 +103,7 @@ disagreement is visible instead of silent. That single assertion is worth more t
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — nothing decreases | Yes. A negative *row* is spending, never punishment — `domain.md` and the original glossary both draw that line: *"negative entries only ever represent spending, never punishment."* The rendering must never colour a claim as a loss. |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — no cross-member comparison | **Yes, conditionally.** A ledger is per member and reached from that member's own profile. There must be **no household ledger** — that is the surface `PayoutQueueEntry.Outstanding` is `[Roles(Parent, Administrator)]` to prevent. |
 | [D8](../Decisions/DECIDED-D8-the-app-never-moves-money.md) | Yes. The ledger records assertions a parent made; it initiates nothing. |
@@ -116,7 +116,7 @@ disagreement is visible instead of silent. That single assertion is worth more t
 **Rewards**, reading from **Progression**.
 
 | Slice | Type | What changes |
-|---|---|---|
+| --- | --- | --- |
 | `Rewards/PayOut` | state change | `RewardSettled` gains `SettledOn`; `Provide` gains `IHouseholdClock` |
 | `Rewards/Claim` | state change | `RewardClaimed` gains `ClaimedOn` |
 | `Rewards/Settlements` *(new)* | state view | `MemberSettlementLog(MemberId, IEnumerable<SettlementEntry>)`, `[ChildrenFrom<RewardSettled>]` |
@@ -139,6 +139,7 @@ left; the newest running balance equals `MemberStanding.Owed()`; settlements and
 correctly against completions; and no household-wide ledger exists.
 
 **Verify by:**
+
 - `Source/Varde/Rewards/Ledger/for_ledgerState/when_reconciling/and_there_have_been_completions_claims_and_settlements.cs`
   — the newest running balance equals `Owed()`. **This is the spec that earns the feature**; write it
   first and drive it from real events rather than a seeded standing, the way

@@ -17,7 +17,7 @@
 > row. **Everything in *Why it's needed* and *Reason* is reconstructed**, from
 > [`../../.ai/rules/localization.md`](../../.ai/rules/localization.md) (the codified rule, which
 > carries reasoning at the point of each mechanism), from the reading-level findings in
-> [`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §2 and §5, and
+> `../agent-reports/a9beb3ccd97fb6cdd.md` §2 and §5, and
 > from the three gates above, whose own `<remarks>` state what they were built after. Where a source
 > is quoted the words are that source's.
 
@@ -98,7 +98,7 @@ hold when nobody is watching.
 ## Scope
 
 | Where | What |
-|---|---|
+| --- | --- |
 | `Source/Varde/Resources/` | `<Module>Messages.resx` + `.nb-NO.resx` per module; `Varde.csproj` generates the strongly-typed accessor, so a misspelled key is a build error |
 | `Source/Varde/Locales/en/`, `Locales/no/` | one file per module, mirroring the backend layout; `Strings.ts` derives the shape from `en` |
 | `Source/Varde/Resources/HomeRequestLocalization.cs` | the policy — `CurrentUICulture` follows `Accept-Language`, `CurrentCulture` stays **invariant on every request** so a browser's decimal comma cannot turn `12.50` into `1250` |

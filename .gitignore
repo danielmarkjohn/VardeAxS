@@ -383,3 +383,7 @@ browser-evidence/
 
 # Local development port overrides. Template: .env.example
 .env
+
+# Local agent work records and harness runtime output. Neither is project documentation.
+.ai-work/
+.pi/

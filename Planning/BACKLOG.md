@@ -111,7 +111,7 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   so a caller's argument was reclassified as an injected dependency. The tell that it is a bug: a
   *nullable* enum is carried, because the nullable clause admits it by accident. Fixed by taking the
   `DishOccasions` mask the read model already holds. The upstream bug report is written up in
-  [`agent-reports/2026-08-10-session-reports.md`](agent-reports/2026-08-10-session-reports.md), along
+  `agent-reports/2026-08-10-session-reports.md`, along
   with the measured table of which parameter types survive generation.
 
 ## Do now — blocked on nothing
@@ -132,8 +132,9 @@ what worked → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).
   record was corrected on the day and the row was not.
   **Record → [`backlog/NEVER-RUN-LIVE.md`](backlog/NEVER-RUN-LIVE.md).**
 
-- 🟠 **Dependencies are behind, Cratis included** — Chronicle is two minors back, and four analyzer
-  packages have majors waiting that will surface new warnings against a zero-warning gate.
+- 🟠 **Every supported Cratis upgrade combination breaks 37 specs.** The regression begins with
+  Chronicle 16.20.0 and affects `[ChildrenFrom<T>]` projections plus the money command harness; a
+  minimal upstream reproduction and a live-kernel check are still required.
   **Record → [`backlog/DEPENDENCY-UPGRADE.md`](backlog/DEPENDENCY-UPGRADE.md).**
 
 - 🟡 **The `[ChildrenFrom]` + `[AddFrom]` conflict is unverified against a real kernel.** Reproduced
@@ -315,9 +316,8 @@ D15 refuses.
   observable. Blocked on whether Chronicle can observe a single instance by key.
   → [`backlog/IDEA-HOME-two-phones-one-shopping-trip.md`](backlog/IDEA-HOME-two-phones-one-shopping-trip.md)
 
-- 🟠 **There is no way to volunteer** — taking an unassigned household task goes through
-  parents-only `Tasks/Reassign`, so taking work onto yourself needs somebody with authority.
-  Blocked on nothing; reuses the existing `TaskReassigned` event.
+- ✅ **A member can volunteer for an unassigned task.** `Tasks/Take` lets any member take it for
+  themselves or leave their own for somebody else, while `Tasks/Reassign` remains parent-only.
   → [`backlog/IDEA-HOME-taking-a-task-nobody-owns.md`](backlog/IDEA-HOME-taking-a-task-nobody-owns.md)
 
 - 🟠 **Eating the leftovers is recorded as cooking it again**, so one pot of fårikål over three
@@ -442,32 +442,27 @@ D15 refuses.
   kept because two arguments survive only here and the survivor points back at them.
   → [`backlog/IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md`](backlog/IDEA-PEOPLE-a-quiet-day-is-a-fact-with-no-history.md)
 
-## Named in the reports, with no record of its own
+## Findings consolidated from retired research records
 
-The four reports in [`agent-reports/`](agent-reports/) carry findings that never became a file.
-Listed so curation does not lose them; the report section *is* the record.
-
-- ✅ **Rewards is specced.** `Claim/when_claiming_a_reward/`, `Catalog/Offer/when_offering_a_reward/`,
-  `Queue/for_PayoutQueueEntry/`, `Queue/for_payoutQueueState/` and `Showcase/for_RewardShowcase/` all
-  exist — ten `when_*` folders across the module. → `agent-reports/research-spec-false-greens.md` §1.
-
-- 🟡 **Nine blanket `ShouldHaveValidationErrors()` assertions are back**, seven of them in slices
-  written *after* the 60 were swept to 0: four in `Chores/Describe`, two in `Chores/Amend`, one in
-  `Rewards/PayOut`. ⚠️ The sweep held for a day because the *instruction* was never changed —
-  `.ai/rules/specs.md`, `add-slice` and `write-specs` all still prescribed the blanket form until
-  2026-08-11. All three are corrected; the nine call sites are not.
-  → `agent-reports/research-spec-false-greens.md` §2.
-
-- ✅ **The savings bar measures total ever earned** ([D14](Decisions/DECIDED-D14-a-savings-bar-measures-total-ever-earned.md)),
-  live-verified in both directions, and `Rewards/Showcase/for_RewardShowcase/` exists — this row said
-  it had no spec folder at all.
-
-- 🟠 **Nine deployment gaps have no record here** — ephemeral Data Protection keys signing everyone
-  out on restart, no log rotation, no healthcheck or deterministic boot, CI never run, no post-deploy
-  check, placeholder Caddy hostnames, floating `mongo` tag, host `.env` permissions.
-  → `agent-reports/research-deployment-readiness.md` §2, gaps 2–5, 7, 9, 10, 12, 13.
+- ✅ **Rewards is specced.** The command, projection, queue, catalogue and showcase slices all carry
+  specs, and [D14](Decisions/DECIDED-D14-a-savings-bar-measures-total-ever-earned.md) pins the savings
+  bar to total ever earned.
+- ✅ **Blanket rejection assertions are structurally refused.** Executable occurrences of
+  `ShouldHaveValidationErrors()` are gone; `Source/Varde/for_specDiscipline/` fails the backend suite
+  if one returns while deliberately allowing comments that explain the rule.
+- 🟠 **Deployment uncertainty is owned by the deployment documentation.** The current, verified and
+  unverified states live in [`../deploy/README.md`](../deploy/README.md) under *What has NOT been
+  verified*; stale research snapshots are no longer an active work list.
 
 ## Done — kept because the reasoning stays checkable (README rule 5)
+
+- ✅ **A timed event with no end no longer claims it finishes at midnight.** The formatter recognises
+  the backend's unset-time sentinel and the regression spec sends a real start with an unset end.
+  → [`backlog/DEFECT-CALENDAR-an-event-with-no-end-time-says-it-ends-at-midnight.md`](backlog/DEFECT-CALENDAR-an-event-with-no-end-time-says-it-ends-at-midnight.md)
+
+- ✅ **The event-kind field now looks unanswered until it has an answer.** `none` is a localized
+  placeholder, the field is marked required, and the refusal names the field.
+  → [`backlog/DEFECT-CALENDAR-the-kind-field-looks-answered-and-refuses-the-form.md`](backlog/DEFECT-CALENDAR-the-kind-field-looks-answered-and-refuses-the-form.md)
 
 - ✅ **The rename to Varde is complete, code and repository.** The GitHub repository is now
   `woksin/Varde`, so `publish.yml` pushes the image `deploy/` has always pulled — the last thing

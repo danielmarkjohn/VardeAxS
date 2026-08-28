@@ -5,7 +5,7 @@ during a total network outage.** Every screen that branches on `isPerforming` br
 and there is no timeout anywhere underneath to end it.
 
 Found 2026-08-11 by
-[`../agent-reports/2026-08-11-when-the-lan-goes-down.md`](../agent-reports/2026-08-11-when-the-lan-goes-down.md)
+`../agent-reports/2026-08-11-when-the-lan-goes-down.md`
 §5.1 — by reading. **Closed for `Chores/Board` on 2026-08-11, and confirmed by running the outage in
 a real browser** rather than by reasoning about it.
 
@@ -77,7 +77,7 @@ point got «Et øyeblikk …» and no error, ever.
 No slice, no command, no event. Four files, and three of them are reusable by every other screen.
 
 | File | What it is |
-|---|---|
+| --- | --- |
 | `Source/Varde/queryReachState.ts` | pure. `QueryReach = 'answered' \| 'waiting' \| 'unreachable'`, `reachOf(isWaiting, waitedMs, deadlineMs)`, `unreachableAfterMs = 8_000`. Specced under `for_queryReachState/` |
 | `Source/Varde/useQueryReach.ts` | the timer. One `setTimeout`, no interval; takes the screen's own "am I still short of something" boolean |
 | `Source/Varde/Components/NoAnswerNotice.tsx` | the banner — `common.noAnswer.line`, optional *Try again*, `role='status'` |
@@ -103,7 +103,7 @@ that was not made*.
 ### What the board does now
 
 | State | What she sees |
-|---|---|
+| --- | --- |
 | Everything answered | exactly what it always drew |
 | Waiting, under 8 s | «Et øyeblikk …» — unchanged |
 | Past 8 s, her standing never arrived | «Tavla får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.» and a kiosk-sized *Prøv igjen* |
@@ -153,7 +153,7 @@ and never compiled is a hypothesis about a file, and the compiler was the least 
 met — the thing it had not met was its own callers.
 
 | Screen | Shape it had | What it does now |
-|---|---|---|
+| --- | --- | --- |
 | `Household/Members/Preferences/MemberPresentationContext.tsx` | provider, raw `isPerforming` | `useQueryReach`; `isLoading` bounded, `isUnreachable` added |
 | `Routines/Today/RoutineTodayPage.tsx` | whole-page stall **+** a false "nothing runs today" | `routineDayGate`, `mayClaimDayIsBare`, both pure and specced; `NoAnswerScreen`, or the plan kept with `NoAnswerNotice stale` over it |
 | `Calendar/Agenda/AgendaPage.tsx` | whole-page stall at `/house/today` | deadline, then `NoAnswerScreen` |
@@ -243,7 +243,7 @@ and the behaviour is exactly what it was, so the eight existing surfaces are unt
 ### The screens
 
 | Screen | What an outage did | What it does now |
-|---|---|---|
+| --- | --- | --- |
 | `Household/Members/Listing/MemberPicker` | **«Finner alle …» for ever, no tiles, nobody can sign in** | `NoAnswerScreen` at `headingLevel='h2'`, *Prøv igjen* → `reconnectQueries()` |
 | `MemberPicker`, code-less sign-in | **a blank PIN keypad** | the same no-answer screen; the keypad is withdrawn |
 | `Notifications/Inbox/InboxPage` | «Ser etter …» for ever | `NoAnswerNotice`, and the **celebration** suppressed |
@@ -273,7 +273,7 @@ a loading flag that never cleared. The fix was a deadline; the copy had been wai
 the second pass and never run. Both staged here, signed in as Emily, Norwegian, kiosk:
 
 | Screen | t+3 s | t+14 s |
-|---|---|---|
+| --- | --- | --- |
 | `EventDetailPage` (`/house/calendar/<id>`) | «Sjekker …» | «Får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.» + *Prøv igjen* |
 | `ListDetailPage` (`/house/lists/<id>`) | «Henter lista …» | the same, and **never** "this list does not exist" |
 
@@ -286,7 +286,7 @@ was never a count of the tree.** Measured by reading every `useQueryReach` call 
 arity: **sixteen call sites, ten of them with no `waitKey`.**
 
 | Missing the key | Why it was not in the eight |
-|---|---|
+| --- | --- |
 | `Chores/Board/BoardPage.tsx` | the **first** pass's screen. The "eight" is the second pass's table, and the board predates it |
 | `Chores/Board/HelpingBoardPage.tsx` | **did not exist when the record was last written.** It arrived with the accessibility caller sweep (`84c80ac`), and the word `HelpingBoard` appears nowhere in this file |
 
@@ -306,7 +306,7 @@ while it is still out — the second documented way in, and the one that does no
 anything:
 
 | Surface | Wait key |
-|---|---|
+| --- | --- |
 | `BoardPage`, `HelpingBoardPage`, `ShowcasePage`, `RoutineTodayPage` | member + attempt |
 | `AgendaPage` | scope (`mine` / the household's week) + attempt |
 | `CalendarWeekPage` | week anchor + attempt |
@@ -379,7 +379,7 @@ stronger failure than a rejection: `useQuery`'s `await performer(…)` never set
 Board queries wedged, signed in as Emily, Norwegian, kiosk:
 
 | t | What she saw |
-|---|---|
+| --- | --- |
 | t+3 s | «Et øyeblikk …» |
 | t+9 s | «Tavla får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.» + *Prøv igjen* |
 | t+20 s | unchanged |
@@ -419,7 +419,7 @@ comments were written. The MongoDB driver was re-targeting away from the configu
 **Re-measured in a real browser on this pass:**
 
 | Observable query | What it delivered |
-|---|---|
+| --- | --- |
 | `Household/Members/Listing.AllMembers` | Emily, Pappa and Mamma — it is what paints the picker on every boot |
 | `Kitchen/Planner.AllPlans` | Taco, Kylling og ris, Fiskegrateng, Kjøttkaker i brun saus, Tomatsuppe med makaroni |
 | `Kitchen/Registry.AllDishes` | the whole kitchen book |
@@ -465,7 +465,7 @@ then reproduced in a browser before it was touched.
 **All five whole-page stalls are closed.** What remains is the two milder shapes:
 
 | Shape | Screens still open | What an outage does |
-|---|---|---|
+| --- | --- | --- |
 | **`isLoading` passed to a view** | ~~`Rewards/Catalog/RewardsPage.tsx`~~*, `Progression/Profile/FamilyPage.tsx`, `Household/Members/HouseholdPage.tsx`, `Rewards/Queue/PayoutQueuePage.tsx`, ~~`Notifications/Inbox`~~, ~~`Notifications/Preferences`~~, ~~`Chores/Catalog/ChoresPage.tsx`~~*, ~~`Kitchen/Planner/MealPlannerPage.tsx`~~, ~~`Kitchen/Calendar/MealWeekPage.tsx`~~, `Kitchen/Usually/UsuallyPage.tsx`, ~~`Planning/Tasks/Board/TaskBoardPage.tsx`~~, `ParentHomePage.tsx` | a panel that spins for ever inside working chrome. Less trapping, equally permanent |
 | **`isPerforming` guarding an empty state** | `Household/Periods/Register/PeriodsPanel.tsx`, ~~`Household/Members/Listing/MemberPicker.tsx`~~, ~~`Chores/Ceiling/WeeklyCeilingNote.tsx`~~ — **no such file** | never falsely empty — the guard is the right way round — but stalls on the spinner instead |
 
@@ -476,7 +476,7 @@ above and are the two cheapest left.
 **Four screens remain, and every one of them is a parent screen:**
 
 | Screen | Verdict from the third pass's survey | ✅ Opened by the fourth pass |
-|---|---|---|
+| --- | --- | --- |
 | `Progression/Profile/FamilyPage.tsx` | **BLANK.** Every figure sits inside a `members.length > 0` gate, so the "Skyldig til sammen" total cannot be drawn as 0 kr. Permanent «Laster …» | **Confirmed.** «Familien» / «Hvor alle står, sortert på rolle og navn.» over «Laster …», permanent at t+14 s. No total, no false empty |
 | `Household/Members/HouseholdPage.tsx` | **BLANK.** The one field that would lie — a member's sign-in code as «Ingen kode» — is per row, and there are no rows | **Confirmed**, as Mamma, ⚠️ **with the SSE hub blocked** — `AllMembers` is observable and rode straight past a block on `/api/household/members/listing/*`, drawing all three members during what looked like an outage. «Laster …», permanent |
 | `Rewards/Queue/PayoutQueuePage.tsx` | **BLANK.** Both dangerous renders, a 0 kr grand total and «Alt som er tjent, er gjort opp», are already gated the right way round | **Confirmed.** «Laster …» at t+14 s; the celebration never appears |
@@ -636,7 +636,7 @@ failure and would have masked this one. `/api/identity/me` is left reachable so 
 `IdentityProvider`.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | **Positive control — the harness can see the defect** | with `unreachableAfterMs` raised to 10 minutes and the bundle rebuilt, the board sat on **«Et øyeblikk …»** at t+3 s, t+10 s and t+30 s, with **zero buttons in the DOM**, no error, and **no recovery even after the block was lifted** — nothing re-queries. The report's §5.1 prediction, observed rather than derived |
 | The fix, Norwegian | t+3 s «Et øyeblikk …»; t+10 s **«Tavla får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.»** and a *Prøv igjen* button; t+30 s unchanged |
 | The fix, English | **"The board cannot reach the house." / "Try again, or ask a grown-up." / "Try again"**, `lang=en` |
@@ -660,7 +660,7 @@ is past `IdentityProvider`, so what is measured is that screen's query failing r
 failing to start.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | **Positive control — the harness can see the defect** | `unreachableAfterMs` raised to 10 minutes and the bundle rebuilt: `/house/routines` sat on **«Et øyeblikk …»** at t+3 s and t+20 s with **zero** recovery controls; `/house/today` and `/house/calendar` on **«Sjekker …»**; `/house/lists` on **«Henter listene …»**. No error, no exception, no way out. Edited back by hand |
 | `Routines/Today` | t+3 s «Et øyeblikk …» → t+14 s **«Får ikke kontakt med huset.» / «Prøv igjen, eller spør en voksen.»** + *Prøv igjen*. One tap drew the real day — «Morgenrutine», «Når jeg våkner», «6 igjen», two *Gjort* controls |
 | `Calendar/Agenda` (`/house/today`) | same three states; recovery drew the whole week — Taco, Fotballtrening 17:00–18:00, Svømming, Handle til helga |
@@ -686,7 +686,7 @@ Two outage shapes, because the screens use two transports:
 **all** of them — and on the screen's own `/api/...` prefix for snapshots.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | **Positive control — the picker really does trap the household** | unmodified build, hub blocked before navigation: **«Finner alle …» at t+3 s, t+10 s and t+25 s**, zero member tiles, and the only controls in the DOM the skip link and the settings gear. No error, no exception |
 | **Positive control — the three `/house/*` screens** | `unreachableAfterMs` raised to 10 minutes and rebuilt: at t+20 s `/house/inbox` «Ser etter …», `/house/inbox/settings` «Ser etter …» in both panels, `/house/tasks` «Henter tavla …», **no recovery control on any of them**. Edited back by hand; `git diff` on `queryReachState.ts` empty afterwards |
 | **Positive control — the planner's seven lies** | `plansHaveArrived` forced true (which is exactly the pre-fix code) and rebuilt: **seven** «Ingenting planlagt», one per weekday. **Zero** on the fixed build, same outage, same command — re-run against a live server after the first count was taken against one that had died |
@@ -728,7 +728,7 @@ the notice takes to come back*. Presence was never the question — every previo
 The question is `0.0 s` against `~8 s`.
 
 | Claim | Evidence |
-|---|---|
+| --- | --- |
 | **Positive control — the defect, on the unmodified build** | `BoardPage`, board+profile+preferences blocked: notice at **t+8.2 s**; tap; **the notice never cleared at all** (`cleared=false` 120 ms later) and was measured back at **t+0.0 s**. This is the defect observed rather than derived, and it was measured *by accident* — the bundle predated the edits by 94 seconds, which is what proves the harness was reading the old code |
 | **Positive control — on the fixed build, defect re-planted** | `waitKey` removed from `useQueryReach`'s dependency array and rebuilt: `RoutineTodayPage` and `HelpingBoardPage` both **`cleared=false`, notice back at t+0.0 s**. Edited back by hand; `git diff` on `useQueryReach.ts` **empty** afterwards |
 | All ten surfaces, tapped **during** the outage | every one: notice at t+8.1–8.2 s → tap → **`cleared=true`** → notice back at **t+7.9–8.1 s**. `BoardPage`, `HelpingBoardPage`, `ShowcasePage`, `RoutineTodayPage`, `AgendaPage`, `CalendarWeekPage`, `EventDetailPage`, `ListsPage`, `ListDetailPage`, the provider on `/progress` |

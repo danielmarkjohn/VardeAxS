@@ -66,7 +66,7 @@ edits. Today each one costs a retire, a re-open of the form, six fields retyped,
 clutter — and if any of them happens on a day the chore was already done, it silently pays twice.
 
 The parent-effort budget is the thing that decides whether this app is alive in March.
-[`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §1 names it failure
+`../agent-reports/a9beb3ccd97fb6cdd.md` §1 names it failure
 mode #3, *"the parent is the bottleneck and burns out first"*, as the most damning finding across
 the whole survey; `NEURODIVERGENCE.md` §3.11 sharpens it to *"the app burns out when the adult's
 executive function budget runs out, not when the child gets bored."* An edit that costs six fields
@@ -75,7 +75,7 @@ of retyping is not a feature gap, it is a tax on the maintenance behaviour the p
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D1](../Decisions/DECIDED-D1-unlock-ladder-replaces-diminishing-returns.md) — *"Re-pricing or renaming a chore later must never rewrite what a member was told she had earned"* | **Yes, and this is the reason re-pricing is safe to add at all.** `ChoreCompleted` already copies title, kind, reward and level. History is immune by construction. The only thing an edit changes is tomorrow. |
 | [D2](../Decisions/DECIDED-D2-plikt-vs-oppdrag.md) — a Plikt may never carry money | **Requires care.** The edit command must re-apply `DefineValidator`'s Plikt rule. `domain.md` is explicit that the definition-time check is the courtesy and the payment-time check is the invariant — and `UnlockLadder.RewardFor` still holds the second. This is the same shape as [D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md)'s reasoning that `SetPinValidator` re-applying `AddValidator`'s floor is *"not redundant, because without it the first is one command away from being undone."* |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) — nothing decreases | Yes. Lowering a chore's price changes what it pays **tomorrow** and never what was already credited. Worth stating in the event's `<remarks>`, because "we reduced her pay" is exactly what this will look like to somebody reading the event name in two years. |
@@ -93,7 +93,7 @@ that this is now a different agreement.
 **Chores.** One new state-change slice.
 
 | Slice | Type | Contents |
-|---|---|---|
+| --- | --- | --- |
 | `Chores/Adjust` *(new)* | state change | `Adjust(ChoreId, ChoreTitle, Level UnlocksAt, RewardAmount Reward, ExperiencePoints Experience, Weekdays Schedule, MemberId AssignedTo)`; `AdjustValidator` re-applying every `DefineValidator` rule that still applies; events `ChoreRenamed`, `ChoreRepriced`, `ChoreRescheduled`, `ChoreReassigned` |
 | `Chores/Catalog` | state view | `ChoreDefinition` gains `[SetFrom<…>]` clauses for each event |
 | `Chores/Define` | state change | unchanged |
@@ -125,6 +125,7 @@ are untouched; a chore already completed today stays completed after an edit; an
 given a price by editing it.
 
 **Verify by:**
+
 - `Source/Varde/Chores/Complete/when_completing_a_chore/and_the_chore_was_repriced_after_it_was_done_today.cs`
   — the second completion is refused. **This is the spec that closes the defect**, and it is the one
   that would have gone red today if the slice had existed.

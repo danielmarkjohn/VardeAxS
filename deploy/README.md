@@ -19,7 +19,7 @@ The third one is run from your laptop, not the host: `VARDE_HOST=you@your-host .
 so the number you need is in the scrollback of the run that broke it.
 
 | What `docker compose ps` shows | What it means |
-|---|---|
+| --- | --- |
 | `home` is `Up (healthy)` | The app is serving and can reach both Mongo and Chronicle. The problem is elsewhere — start with the browser and the URL below. |
 | `home` is `Up (unhealthy)` | The process is alive and `/health/ready` is failing, so Chronicle or Mongo is unreachable. `docker compose logs --tail=100 home` names which. |
 | `home` is `Up` with no health at all | It is still inside its 120-second start period. Wait, then look again. |
@@ -67,7 +67,7 @@ any host interface, so from the LAN they simply do not exist.
 ### Files
 
 | File | What it is |
-|---|---|
+| --- | --- |
 | `deploy/docker-compose.yml` | The production stack. Copied to the host once. |
 | `deploy/Caddyfile` | TLS + reverse proxy. Three variants; pick one. Copied to the host once. |
 | `deploy/deploy.sh` | Run from your laptop. ssh + write version + pull + up. |
@@ -153,7 +153,7 @@ no path and no port: `https://varde.local/`. Caddy holds 443, the app is behind 
 Pick one of these three and make the Caddyfile agree with it.
 
 | Way in | What to type | What it needs |
-|---|---|---|
+| --- | --- | --- |
 | **The host's IP** — always works | `https://192.168.1.42/` | Add the literal IP as a site name in the Caddyfile. Certificate warnings on every device; `tls internal` cannot name an IP any browser will trust quietly. Good enough to prove the stack is up. |
 | **mDNS `.local`** — nice when it works | `https://varde.local/` | The host must actually publish the name. On Debian/Ubuntu that is `sudo apt-get install -y avahi-daemon`, and the name it publishes is the machine's hostname — so `varde.local` requires `sudo hostnamectl set-hostname varde`. Android does not resolve `.local` reliably. |
 | **Tailscale MagicDNS** — the one to aim for | `https://varde.your-tailnet.ts.net/` | Tailscale on the host and on every device. Works off the LAN, on mobile data, at grandmother's house. Pair it with Caddyfile VARIANT 2 and the certificate warnings disappear entirely. |
@@ -259,7 +259,7 @@ ssh you@your-host 'cd /opt/varde && docker compose logs home | grep -i administr
 ```
 
 | What the log says | What happened |
-|---|---|
+| --- | --- |
 | `Created the household's first administrator, Mamma.` | It worked. Go and sign in. |
 | `The household already has members - no first administrator was created.` | Nothing was added. Expected on every boot after the first. |
 | `The household refused the configured first administrator: …` | Your values were rejected — the message is the household's own. Fix `.env`, redeploy. |
@@ -285,7 +285,7 @@ docker compose exec home printenv | grep FirstAdministrator
 ```
 
 | What that prints | What it means |
-|---|---|
+| --- | --- |
 | `Household__FirstAdministrator__Name=Mamma` (a value after the `=`) | The values arrived. The silence is a real problem — the bootstrap should have said something. Go to *Could not create…* above. |
 | `Household__FirstAdministrator__Name=` (empty, both lines) | Nothing arrived. If `.env` still has the lines: they did not interpolate — check for a **single** underscore where there should be two, and that you re-ran `deploy.sh`. If `.env` no longer has them: **this is the finished state.** Nothing is wrong. |
 | *no output at all* | You are looking at the wrong service or the container is not running. |
@@ -408,7 +408,7 @@ This step is the only one on the list that cannot be redone in an evening afterw
 #### What has to leave the machine
 
 | What | Where | Why it matters | If you lose it |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `backups/*.archive.gz` | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates. |
 | `backups/caddy-data.tar.gz` | written by `backup` | The local CA root `tls internal` issues from. | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time — including a seven-year-old's. |
 | `backups/varde-data-protection.tar.gz` | written by `backup` | The key ring the authentication cookie is encrypted with. | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop. |
@@ -532,7 +532,7 @@ Set a positive number of days only for a specific disk with a specific problem.
 against this compose file.** What that rehearsal found is written into the three subsections below;
 the summary is that the restore works and the two commands are right, and that everything *around*
 them had a defect. Full account, including the exact commands and the measurements:
-[`../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`](../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md).
+`../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`.
 
 Re-run it after any change to this file, to the Mongo version, or to an event shape. It costs about
 forty minutes.
@@ -659,7 +659,7 @@ whole defence — do not shorten it to something typeable.
 ### The two URLs
 
 | Feed | URL |
-|---|---|
+| --- | --- |
 | The whole household | `https://<your-host>/api/calendar/feed/household.ics?key=<KEY>` |
 | One member | `https://<your-host>/api/calendar/feed/member/<member-id>.ics?key=<KEY>` |
 
@@ -753,7 +753,7 @@ mapping and remember to remove it.
 ## Version pinning that must move together
 
 | Thing | Where | Today |
-|---|---|---|
+| --- | --- | --- |
 | Chronicle NuGet | `Directory.Packages.props` → `CratisChronicleVersion` | `16.17.0` |
 | Chronicle image (prod) | `deploy/docker-compose.yml` → `chronicle.image` | `cratis/chronicle:16.17.0` |
 | Chronicle image (dev) | root `docker-compose.yml` | `cratis/chronicle:16.17.0-development` |
@@ -769,7 +769,7 @@ pull` on every deploy, so a floating tag turned each deploy into an unannounced 
 had moved — and rolling back the app's tag rolls back only the app.
 
 | Image | Pinned to | What it was floating on |
-|---|---|---|
+| --- | --- | --- |
 | MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.28` | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
 | Caddy | `caddy:2.11.4` | `caddy:2` — same digest at the time of pinning, so nothing moved |
 | Aspire dashboard | `mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2` | `:latest` — same digest at the time of pinning |

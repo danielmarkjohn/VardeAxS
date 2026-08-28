@@ -24,7 +24,7 @@ trust.
 **Three hard constraints, all of them about not turning help into an interruption:**
 
 | Constraint | Because |
-|---|---|
+| --- | --- |
 | **Member-initiated only.** Nothing is ever spoken on load, on navigation, on completion or on a timer. | `NEURODIVERGENCE.md` §6.6 closes app-initiated interruption as decided-no. To a monotropic person an uninvited noise is not a nudge, it is the destruction of a state that costs as much to rebuild as it cost to enter. A board that starts talking when you walk past it is the same defect with a speaker. |
 | **Sound stays off by default at the app level, and this is not sound.** `NEURODIVERGENCE.md` §3.12 lists "sound off" as everyone's default. Speech-on-demand is a control, not an ambience. | The distinction is who pressed it. |
 | **It reads what is on the card, never anything else.** No encouragement, no praise, no "well done", no reminders. | `DECIDED-D3` and the informational/controlling praise split in Deci, Koestner & Ryan (2001): informational praise +0.66, controlling praise −0.44, and for children verbal praise was +0.11 and **not significant** (<https://www.selfdeterminationtheory.org/SDT/documents/2001_DeciKoestnerRyan.pdf>). A talking app that praises is the worst version of this feature. |
@@ -39,7 +39,7 @@ because non-completion is deliberately a non-event here ([D10](../Decisions/DECI
 
 The unusual thing about this feature is the **prior-art gap**, which the existing research already
 established: the survey of ~45 products in
-[`../agent-reports/a9beb3ccd97fb6cdd.md`](../agent-reports/a9beb3ccd97fb6cdd.md) §1 found text-to-speech
+`../agent-reports/a9beb3ccd97fb6cdd.md` §1 found text-to-speech
 shipped in essentially one product in the category — the open-source OpenChore, for ages ≤7 — and
 recorded Common Sense's whole note on the leading commercial competitor as *"pre-readers need
 assistance."* That report calls it *"the single most under-considered constraint in this market."*
@@ -56,7 +56,7 @@ replaced by one.
 ## What it touches
 
 | Rule | Consistent? |
-|---|---|
+| --- | --- |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) | Yes — provided the utterance is descriptive. The moment it says «Flink jente!» it has become app-issued praise, which §3.12 of `NEURODIVERGENCE.md` lists as never-configurable-because-never-wanted. |
 | [D5](../Decisions/README.md) — localization from day one | **This is the sharp edge.** The utterance must be composed from `Locales/*/chores.ts` through `format(...)`, with the `lang` attribute following `useLocale()`. A hardcoded Norwegian sentence in a component is exactly the defect `localization.md` and `Resources/for_messageParity/` exist to catch, and `react/jsx-no-literals` will not catch it, because it is a string in a call rather than a literal between tags. |
 | [D10](../Decisions/DECIDED-D10-a-decline-is-free.md) — «Ikke i dag» is free | Yes. Speech must also read the decline control, or the one escape hatch on the card is the one thing that stays unreadable. |
@@ -68,7 +68,7 @@ replaced by one.
 **Chores** — and this one is unusual in that it needs **no backend slice at all**.
 
 | Where | Type | What changes |
-|---|---|---|
+| --- | --- | --- |
 | `Components/ChoreCard.tsx` | design system | an optional speaker control, `child`-sized per `react.md` |
 | `Components/speech.ts` *(new)* | design system | a thin wrapper: voice selection, availability probe, cancel-before-speak, no-op when unsupported |
 | `Chores/Board/boardState.ts` | pure state module | **the sentence is composed here, not in the view.** `react.md` pushes every "what the data means" decision into the state module precisely so it can be specced without a DOM, and "what does this card say out loud" is that kind of decision |
@@ -86,6 +86,7 @@ than broken where no voice exists for the current language; and the spoken sente
 locale trees.
 
 **Verify by:**
+
 - `Source/Varde/Chores/Board/for_boardState/when_reading_a_card_aloud/` — `and_it_is_an_oppdrag`,
   `and_it_is_a_plikt` (says no amount at all, per the `ChoreCard` rule that a Plikt omits the money
   row entirely rather than showing `0 kr`), `and_it_is_locked`. Pure functions, no DOM.
