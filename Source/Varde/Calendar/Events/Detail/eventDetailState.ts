@@ -31,6 +31,7 @@
 import {
     guidKey,
     isUnsetGuid,
+    isUnsetTime,
     occurrenceTimeFor,
     type DateOnlyLike,
     type DateParts,
@@ -158,7 +159,7 @@ export const buildEventDetail = (detail: EventDetailLike | undefined): EventDeta
         time: occurrenceTimeFor({
             // The entry itself carries no `isAllDay`: the read model stores the two times and the
             // occurrence expander derives the flag. Both times unset is what all day means here.
-            isAllDay: isTimeUnset(detail?.startsAt) && isTimeUnset(detail?.endsAt),
+            isAllDay: isUnsetTime(detail?.startsAt) && isUnsetTime(detail?.endsAt),
             startsAt: detail?.startsAt,
             endsAt: detail?.endsAt,
         }),
@@ -173,20 +174,6 @@ export const buildEventDetail = (detail: EventDetailLike | undefined): EventDeta
         isCancelled,
         canChange: !isCancelled,
     };
-};
-
-/**
- * Whether a time field holds the unset sentinel.
- *
- * `TimeOfDay.NotSet` is `TimeOnly.MinValue`, midnight, so this is the one place a midnight check is
- * correct — `CalendarEventDetail` has no `isAllDay` of its own and the flag has to come from
- * somewhere. Everywhere a `CalendarOccurrence` is in hand, its own `isAllDay` is read instead, and
- * that is not interchangeable: only the occurrence expander can distinguish the two cases.
- */
-const isTimeUnset = (value: TimeOnlyLike): boolean => {
-    if (value === undefined) return true;
-    if (typeof value === 'string') return /^0?0:00/.test(value);
-    return value.hour === 0 && value.minute === 0;
 };
 
 /**

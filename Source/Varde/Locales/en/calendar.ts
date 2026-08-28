@@ -169,6 +169,7 @@ const calendar = {
         eventTitle: 'What is it',
         titlePlaceholder: 'Swimming',
         kind: 'What sort of thing',
+        chooseKind: 'Choose one…',
         day: 'Which day',
         whose: 'Whose is it',
         /** The owner option that puts it on the household's calendar. */

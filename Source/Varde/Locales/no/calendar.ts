@@ -100,6 +100,7 @@ const calendar = {
         eventTitle: 'Hva er det',
         titlePlaceholder: 'Svømming',
         kind: 'Hva slags ting',
+        chooseKind: 'Velg én…',
         day: 'Hvilken dag',
         whose: 'Hvem sin er den',
         wholeHouse: 'Hele huset',

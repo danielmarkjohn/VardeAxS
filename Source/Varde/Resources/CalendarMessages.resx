@@ -79,7 +79,7 @@
     <comment>WeekIntervalValidator — Calendar/Recurrence.cs. {0} is WeekInterval.Maximum.</comment>
   </data>
   <data name="Schedule_KindMustBeChosen" xml:space="preserve">
-    <value>Say what sort of thing it is</value>
+    <value>Choose an answer for “What sort of thing”</value>
     <comment>ScheduleValidator — Calendar/Events/Schedule/Schedule.cs.</comment>
   </data>
   <data name="Schedule_MustBeOwnEvent" xml:space="preserve">

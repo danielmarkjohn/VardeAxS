@@ -201,10 +201,11 @@ export const ScheduleEventSheet = ({
         { value: 'mine', label: copy.mine },
     ];
 
-    const kindOptions = [
-        { value: 'none' as const, label: strings.calendar.nav.event },
-        ...choosableEventKinds.map(kind => ({ value: kind, label: eventKindText(kind) })),
-    ];
+    const kindOptions: { value: ScheduleDraft['kind']; label: string }[] =
+        choosableEventKinds.map(kind => ({
+            value: kind,
+            label: eventKindText(kind),
+        }));
 
     return (
         <Sheet
@@ -245,13 +246,14 @@ export const ScheduleEventSheet = ({
                     )}
                 </Field>
 
-                <Field label={copy.kind}>
+                <Field label={copy.kind} required>
                     {({ id }) => (
                         <Select
                             id={id}
                             size='lg'
                             value={draft.kind}
                             options={kindOptions}
+                            placeholder={copy.chooseKind}
                             ariaLabel={copy.kind}
                             onChange={value => set('kind', value)}
                         />

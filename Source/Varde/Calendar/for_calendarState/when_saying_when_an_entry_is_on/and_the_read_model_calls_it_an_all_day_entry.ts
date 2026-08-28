@@ -43,12 +43,12 @@ describe('when saying when an entry is on and it has a start and an end', () => 
 });
 
 describe('when saying when an entry is on and it has no end', () => {
-    it('should say it starts at a time rather than drawing a range of no length', () => {
+    it('should say it starts at a time rather than claiming it ends at midnight', () => {
         expect(
             occurrenceTimeFor({
                 isAllDay: false,
                 startsAt: { hour: 14, minute: 30 },
-                endsAt: { hour: 14, minute: 30 },
+                endsAt: { hour: 0, minute: 0 },
             })
         ).toEqual({ kind: 'at', start: { hour: '14', minute: '30' } });
     });

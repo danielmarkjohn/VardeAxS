@@ -132,6 +132,23 @@ export const foreverDate = '9999-12-31';
  */
 export const unsetTime = '00:00:00';
 
+/**
+ * Whether a clock field holds the backend's unset sentinel.
+ *
+ * Midnight is the sentinel throughout the Calendar model, so it cannot also be expressed as an end
+ * time: TimeOfDay reports it as unset and the command validators treat it that way before a read
+ * surface sees it. An occurrence reader must still trust its explicit isAllDay flag before looking
+ * at either clock field; the entry-detail model has no such flag and necessarily inherits the
+ * model's inability to distinguish an all-day entry from a midnight start.
+ *
+ * @param value The time field.
+ * @returns True when the field is absent or carries midnight.
+ */
+export const isUnsetTime = (value: TimeOnlyLike): boolean => {
+    const parts = toTimeParts(value);
+    return !parts || (parts.hour === 0 && parts.minute === 0);
+};
+
 /*
  * `guidKey` and `isUnsetGuid` are `guids.ts` and are re-exported at the top of this file, so every
  * Calendar screen still reads an id through its own module.
@@ -313,14 +330,14 @@ export interface TimedLike {
 /**
  * Works out how to say when an entry is on.
  *
- * ⚠ **`isAllDay` is read, never inferred.** `TimeOnly.MinValue` is the unset sentinel, so an all-day
- * entry and a midnight entry carry the same `startsAt` and no time comparison can tell them apart —
- * the read model settles it server-side and this is the only correct source. A `startsAt === 00:00`
- * check here would silently reclassify the one entry in the household that genuinely starts at
- * midnight, and would do it without any symptom a build could catch.
+ * ⚠ **`isAllDay` is read, never inferred here.** The occurrence read model has already applied the
+ * domain's `TimeOnly.MinValue` sentinel rule, under which a midnight start means all day and a
+ * genuinely timed midnight start cannot be expressed. Keeping that decision at the read-model
+ * boundary prevents this formatter from inventing a second, subtly different interpretation.
  *
- * An end equal to the start is the unset end rather than a zero-length appointment: nothing a
- * household schedules finishes the instant it begins, and "14:30–14:30" is worse than "from 14:30".
+ * An unset end is the midnight sentinel, not an end equal to the start. Reading those as equivalent
+ * made every ordinary start-only entry claim it ended at midnight; the validator already prevents
+ * a zero-length appointment from being stored.
  *
  * @param occurrence The entry.
  * @returns Which of the three shapes to draw.
@@ -332,7 +349,7 @@ export const occurrenceTimeFor = (occurrence: TimedLike): OccurrenceTime => {
     if (!start) return { kind: 'all-day' };
 
     const end = clockPartsFor(occurrence.endsAt);
-    if (!end || (end.hour === start.hour && end.minute === start.minute)) {
+    if (!end || isUnsetTime(occurrence.endsAt)) {
         return { kind: 'at', start };
     }
 
