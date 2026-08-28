@@ -1,102 +1,94 @@
-# Bring every dependency to latest — Cratis is the one that is left
+# Every Cratis upgrade path breaks 37 specs
 
-> Filed 2026-08-06. Owner directive ([D6](../Decisions/README.md)): *"we always want to be on the
-> latest"*, especially Cratis.
+**Status:** open — the upgrade is blocked, and the pins are deliberately stale.
+**Found:** 2026-08-11, attempting the routine dependency bump that
+[D6](../Decisions/DECIDED-D6-always-on-the-latest-dependencies.md) calls for.
 
-**Everything except the six Cratis packages is now on latest.** Landed 2026-08-10, each package moved
-and gated one at a time.
+## What happens
 
-> ⚠️ **This record used to say the upgrade was deferred because concurrent build agents would have to
-> debug a change they did not make.** That was true when it was written and is not the reason any
-> more — the non-Cratis half went in with no contention at all. **The real blocker is that the Cratis
-> half cannot be validated without a running stack**, and the correction matters because "wait for
-> the agents" reads as a scheduling problem that will solve itself, and this will not.
+Bumping Cratis to the current releases leaves the build and both compiles perfectly clean and turns
+**37 specs red**, in four slices: `Chores/Complete`, `Progression/Standing`, `Rewards/Claim` and
+`Rewards/PayOut`.
 
-## What landed
+Two distinct symptoms, and neither says "dependency" anywhere in it:
 
-| Package | Old → New | Findings |
+- **Projection specs get a null `Instance`.** `ReadModelScenario<ChoreCompletionLog>` fed the
+  creating event alone materializes nothing, so `_scenario.Instance!.Id` throws a bare
+  `NullReferenceException`. Same for `MemberCompletionLog`. Both are the read models that carry a
+  `[ChildrenFrom<T>]` collection — see invariant 8 in [`slice.md`](../../.ai/rules/slice.md), which
+  is why those two exist as separate read models at all.
+- **Command specs get a thrown handler.** `Rewards/Claim` reports
+  `Exceptions: Exception has been thrown by the target of an invocation`, so the command fails with
+  **no validation errors at all** — the happy paths fail too, not only the rejection specs. The tail
+  sequence number comes back `18446744073709551615`, which is `EventSequenceNumber.Unavailable`
+  rather than a count.
+
+⚠️ **Read the second symptom carefully before blaming a rule.** Nine of the failures report
+*"expected a validation error … actual: no validation errors at all"*, which reads exactly like a
+validator that stopped being registered. It is not — the handler is throwing and Arc is reporting the
+throw instead of a rule. This is the same shape [`specs.md`](../../.ai/rules/specs.md) records for a
+throwing validator, arriving from the opposite direction.
+
+## The bisect
+
+Measured on 2026-08-11 by moving the two pins in `Directory.Packages.props` and running the whole
+suite each time. `dotnet test` is the only gate that sees any of this: **both builds stay at 0
+warnings and 0 errors on every row below**, and the Release build regenerates the TypeScript proxies
+**byte-identically**, so nothing in the generated client changes either.
+
+| Arc | Chronicle | Result |
 |---|---|---|
-| `Microsoft.CodeAnalysis.CSharp.CodeStyle` | 4.14.0 → **5.6.0** | 4 × IDE0032 — suppressed, see below |
-| `Microsoft.CodeAnalysis.NetAnalyzers` | 9.0.0 → **10.0.302** | none |
-| `Meziantou.Analyzer` | 2.0.219 → **3.0.141** | 3 × MA0127 — fixed |
-| `Roslynator.Analyzers` | 4.14.0 → 4.16.0 | none |
-| `Microsoft.NET.Test.SDK` | 17.14.1 → **18.8.1** | none |
-| `NSubstitute` | 5.3.0 → **6.1.0** | none |
-| `Microsoft.AspNetCore.OpenApi` | 10.0.0 → 10.0.10 | none |
-| `xunit.runner.visualstudio` | 3.1.4 → 3.1.5 | none |
-| `StyleCop.Analyzers` | 1.2.0-beta.556 | already newest published |
+| **21.0.0** | **16.17.0** | **1711 passed, 0 failed** ← the only green combination, and what is pinned |
+| 21.0.0 | 16.19.3 | 1019 failed in 364 ms — a load-time mismatch, a different failure entirely |
+| 21.0.0 | 16.20.0 | 1019 failed in 373 ms — same |
+| 21.0.4 | 16.17.0 | `NU1605` — refuses to restore |
+| 21.0.4 | 16.20.0 | **37 failed**, 1674 passed |
+| 21.1.0 | 16.20.0 | **37 failed**, 1674 passed |
+| 21.6.0 | 16.20.0 | **37 failed**, 1674 passed |
+| 21.6.0 | 16.24.1 | **37 failed**, 1674 passed |
 
-Four majors against a zero-warning gate produced seven findings, six of them fixed.
+**The regression is in Chronicle, not in Arc.** `21.0.4` is a *patch* on the pinned Arc and it fails
+identically to `21.6.0` — because every Arc from `21.0.4` upward declares
+`Cratis.Chronicle.Testing >= 16.20.0`, and 16.20.0 is where the 37 appear. Arc and Chronicle are
+therefore not independently selectable: a bisect that holds Chronicle still measures nothing, because
+NuGet refuses the pair outright.
 
-**The one suppression is worth reading.** IDE0032 wants `MemberStanding`'s four explicit backing
-fields folded into auto properties — which would delete the `get => _x ?? None; init =>`
-normalisation. A projection sink writes only the properties an event touched, so a brand-new member
-has no totals in their document and an absent property materializes as **null, not zero**; the type's
-own `<remarks>` spends a paragraph forbidding exactly this edit. It is in `Varde.csproj`'s `NoWarn`
-with the reason beside it, per [`csharp.md`](../../.ai/rules/csharp.md). **No new diagnostic revealed
-a defect. That one would have created one.**
+So there is **no upgrade path at all** — not even the patch release. The stale pin is the only green
+row on the board.
 
-## Why Cratis did not land — measured, then reverted by hand
+## What was left alone, and why
 
-**Chronicle 16.20.0 alone: 420 of 1225 specs fail.** One root cause:
+The frontend `@cratis/*` packages were reverted with the backend even though they were never
+independently tested. `Directory.Packages.props` states the reason at the top of the file: the
+Chronicle container tag, the NuGet pin and the generated proxies must move together *"or the client
+silently disagrees with the kernel about wire shapes"*. Shipping `@cratis/arc@21.6.0` against a
+kernel on `21.0.0` is precisely that disagreement, and its failure mode is silent.
 
-```
-TypeLoadException: Method 'Revise' in type 'Cratis.Arc.Chronicle.Testing.Commands.EventLogForScenario'
-… does not have an implementation
-```
+Available but not taken, all reverted:
 
-Chronicle 16.20.0 adds `Revise` to `IEventSequence`; Arc 21.0.0's test shim predates it. **Both builds
-were green and zero-warning — only the spec run caught it.**
+| Package | Pinned | Available |
+|---|---|---|
+| Cratis (Arc) | 21.0.0 | 21.6.0 |
+| Cratis.Chronicle | 16.17.0 | 16.24.1 |
+| `cratis/chronicle` image | `16.17.0-development` | `16.24.1-development` (verified to exist) |
+| `@cratis/arc`, `.react`, `.vite` | 21.0.0 | 21.6.0 |
+| `@cratis/components` | 2.5.2 | 2.8.0 |
+| `@cratis/eslint-plugin-arc` | 21.0.1 | 21.6.0 |
 
-And the two cannot move independently: Arc's Chronicle floor is 21.0.0 → 16.16.0, 21.1.0 → 16.20.0,
-21.2.0 → 16.20.0.
+`Cratis.Specifications` (4.0.0) and `@cratis/fundamentals` (7.17.1) are already current.
 
-**Chronicle 16.20.0 + Arc 21.2.0: 34 of 1225 fail.** Version graph fully consistent, both builds
-zero-warning, **zero proxy churn**. The 34 cluster in the "nothing has happened yet" case:
+## What would settle it
 
-- **31 in Rewards** — all 10 `Rewards/Claim` scenarios and exactly the 2 of 6 `PayOut` scenarios that
-  seed a `RewardClaimed`. The command *throws* instead of validating, and the rejection specs report
-  `Actual errors:` **empty**.
-- **5 in the empty-projection specs** — `for_ChoreCompletionLog/…/and_nobody_has_done_it_yet` and
-  `for_MemberCompletionLog/…/and_they_have_done_nothing_yet`, all `NullReferenceException` with
-  `_scenario.Instance` itself null.
+The bisect says *which release* and *which read models*; it does not say *what changed*. The next
+step is a minimal reproduction outside this repository — one read model with a `[ChildrenFrom<T>]`
+collection, one creating event, `ReadModelScenario<T>.Instance` asserted non-null — run against
+16.17.0 and 16.20.0. That is small enough to hand upstream, and it also answers the question this
+repo actually cares about: whether `[ChildrenFrom<T>]` still projects the way invariant 8 assumes, or
+whether the read-model split it prescribes needs revisiting.
 
-Those land in the money slices, and `ChoreCompletionLog`'s own comment says it exists because an
-absent collection materializing as null "would take the whole rule down … so every card would refuse
-every tap". It is now red one level above that.
-
-**The wire format is provably unchanged** — `Cratis.Chronicle.Contracts.dll` is byte-identical between
-16.17.0 and 16.20.0, and the upstream protobuf tree SHAs match. So the lockstep comment's stated fear
-(client and kernel negotiating different wire shapes) is *not* what bites; this is an assembly-interface
-break in the test shim. That makes "the harness changed" the likelier explanation for the 34 — **but
-likelier is not the standard for the slices that hold the money.**
-
-## The lockstep is six places, not three
-
-`Directory.Packages.props`, `docker-compose.yml`, `deploy/docker-compose.yml` — and also:
-
-- ⚠️ **`Source/Varde/package.json`** pins `@cratis/arc`, `@cratis/arc.react` and `@cratis/arc.vite` at
-  21.0.0, and the npm 21.2.0 build is the same release as the NuGet one. **This coupling is written
-  down nowhere.** It happened not to bite in this hop because the proxy shape did not change.
-- `deploy/README.md` (lines 24, 330-332) and `README.draft.md:726` each state a version in prose.
-
-Also found: **`Cratis.Chronicle.AspNetCore` is transitive and sits at 16.16.0**, off the
-`CratisChronicleVersion` pin. Central transitive pinning is off, so a `PackageVersion` entry would be
-inert; moving Arc to 21.1.0+ fixes it as a side effect.
-
-## Two reasons to want this eventually
-
-16.19.3 carries a **security fix that stopped logging connection-string credentials**. And 16.20.0
-validates TLS certificates by default — `deploy/` already sets `skipTlsValidation=true`, so probably
-covered, but unexercised.
-
-**Done when:** the six Cratis packages are on latest, all six places above agree, and
-`dotnet test` is green.
-
-**Verify by:** the spec suite first — both builds were green and zero-warning through every failing
-combination, so **the build gate is worthless as a signal here.** Then a live stack: bring Chronicle
-up at the matching tag and run `scripts/smoke.sh`, because the 34 failures are in the read-model
-materialization path and only a real kernel can say whether the harness or the behaviour changed.
-
-**Size by:** no slices. A `Directory.Packages.props` edit, two compose tags, one `package.json`, and
-however many of the 34 turn out to be real.
+⚠️ Note what is **not** established: whether the running application is affected. Every measurement
+here is from the spec harness, which substitutes the sink, storage and the event context — exactly
+the substitution [`general.md`](../../.ai/rules/general.md) warns is where this project's defects
+live. A null `Instance` in `ReadModelScenario` may be a harness change rather than a kernel one, and
+the two have very different consequences. `scripts/smoke.sh` against a real 16.24.1 container would
+tell them apart, and was not run.
