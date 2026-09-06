@@ -11,9 +11,11 @@
  * ⚠ No value import from `Components` here, and none may be added — see the same warning on
  * `memberPreferencesState`. There is also deliberately no value import of the generated
  * `Preferences` proxy: it pulls `@cratis/arc.react/queries` in behind it, and this module is loaded
- * by every one of its own spec files. `import type` erases and is what {@link StepVisibility} is
- * taken as; the numbers below are then checked against the enum by the compiler, so renumbering it
- * on the server is a build error here rather than a silent repointing of everybody's settings.
+ * by every one of its own spec files. `StepVisibility` is imported from its own generated
+ * `./StepVisibility` file instead, which carries no such barrel behind it. `import type` erases and
+ * is what {@link StepVisibility} is taken as; the numbers below are then checked against the enum by
+ * the compiler, so renumbering it on the server is a build error here rather than a silent
+ * repointing of everybody's settings.
  *
  * ── What a cap does to the cards it does not draw ───────────────────────────────────────────────
  *
@@ -61,7 +63,7 @@
  */
 
 import type { PreferencesLike } from './memberPreferencesState';
-import type { StepVisibility } from './Preferences';
+import type { StepVisibility } from './StepVisibility';
 
 /** How the steps are offered on a card, as the control names them. */
 export type StepChoice = 'always' | 'onTap' | 'never';
@@ -107,7 +109,12 @@ export const boardCapValues: Record<BoardCapChoice, number> = {
 };
 
 /** The choices in the order they are drawn, which is also the order ties are settled in. */
-export const boardCapChoicesInOrder: readonly BoardCapChoice[] = ['one', 'three', 'six', 'all'];
+export const boardCapChoicesInOrder: readonly BoardCapChoice[] = [
+    'one',
+    'three',
+    'six',
+    'all',
+];
 
 /** The step choices in the order they are drawn: most on screen first, least last. */
 export const stepChoicesInOrder: readonly StepChoice[] = ['always', 'onTap', 'never'];
@@ -140,9 +147,10 @@ export const boardCapChoiceOf = (cap: number): BoardCapChoice => {
     const stated = capInForce(cap);
 
     return boardCapChoicesInOrder.reduce((closest, candidate) =>
-        Math.abs(boardCapValues[candidate] - stated) < Math.abs(boardCapValues[closest] - stated)
+        Math.abs(boardCapValues[candidate] - stated) <
+        Math.abs(boardCapValues[closest] - stated)
             ? candidate
-            : closest
+            : closest,
     );
 };
 
@@ -157,7 +165,7 @@ export const boardCapChoiceOf = (cap: number): BoardCapChoice => {
  * @returns The choice to draw as selected.
  */
 export const stepChoiceOf = (steps: number): StepChoice =>
-    stepChoicesInOrder.find(choice => stepVisibilityFor[choice] === steps) ?? 'onTap';
+    stepChoicesInOrder.find((choice) => stepVisibilityFor[choice] === steps) ?? 'onTap';
 
 /**
  * Whether a card's disclosure starts open.
@@ -189,7 +197,10 @@ export const opensStepsByDefault = (steps: number | undefined): boolean =>
  * @param choice What the member chose.
  * @returns Every dimension, ready to send.
  */
-export const withStepChoice = (current: PreferencesLike, choice: StepChoice): PreferencesLike => ({
+export const withStepChoice = (
+    current: PreferencesLike,
+    choice: StepChoice,
+): PreferencesLike => ({
     ...current,
     steps: stepVisibilityFor[choice],
 });
@@ -205,7 +216,7 @@ export const withStepChoice = (current: PreferencesLike, choice: StepChoice): Pr
  */
 export const withBoardCapChoice = (
     current: PreferencesLike,
-    choice: BoardCapChoice
+    choice: BoardCapChoice,
 ): PreferencesLike => ({
     ...current,
     boardCap: boardCapValues[choice],

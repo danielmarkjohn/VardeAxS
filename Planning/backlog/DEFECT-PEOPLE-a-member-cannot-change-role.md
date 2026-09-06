@@ -1,9 +1,28 @@
 # A member's role is decided once, at the door, and can never change
 
-🟡 **`MemberRole`'s own documentation says a teenager can be promoted to Parent. Nothing in the model
-can do it, and two other modules are designed around a promotion that cannot happen.**
+✅ **`SetRole`, `SetProfile` and the strict concurrent administrator floor are complete.**
+
+**Status 2026-09-06:** `SetRole`, `MemberRoleChanged`, role/presence projections, the PIN floor,
+last-present-administrator refusal, cookie claim refresh, and `/parent/household` controls are built
+and specced. `HouseholdAdministration` now reads canonical event history and enrolls each transition
+on one server-chosen source under its exact revision, in the same Arc transaction as the personal
+member fact. Ten live rounds launched two self-demotions simultaneously: every round committed one,
+returned one Chronicle concurrency violation, projected exactly one administrator, and restored both.
+A sequential attempt returned the localized floor message. Five fresh promotion-versus-PIN-clearing
+races also committed exactly one transition and rejected the other at the shared revision. Every PIN
+change advances a canonical credential generation; cookies carry that generation and whether a PIN
+was proved. A live 8/8 elevation check rejected and expired a tap-only cookie after PIN setup and
+promotion, then accepted fresh PIN proof and returned canonical `/me` authority. Existing-store
+initialization remains a one-time write-freeze requirement; there is no production data at landing.
+The historical-inbox promotion demonstration also passes. `SetProfile` lets every member change only
+their own name and picture on the same stream; the global case-insensitive name constraint covers both
+join and rename events. Live checks proved sibling refusal, duplicate-name refusal, same-cookie `/me`
+refresh, picker update and the Norwegian editor, then restored the seeded profile.
 
 ## What was found
+
+The findings and proposal below record the original pre-implementation state. Role, name and avatar
+changes are now implemented.
 
 `Household/Members/` holds `Add`, `SetPin`, `Listing`, `Credentials` and `Preferences`.
 `Add(DisplayName, Avatar, MemberRole, Pin)` is the only command that writes a role, and
@@ -13,17 +32,17 @@ can do it, and two other modules are designed around a promotion that cannot hap
 `grep -rniE "promote|RoleChanged|MemberRemoved|MemberLeft|Rename|AvatarChanged"` over
 `Source/Varde/**/*.cs` returns **prose only**. The hits are:
 
-- `Household/MemberRole.cs` — *"A teenager can be promoted to `Parent` without the model learning
-  about adolescence."*
+- `Household/MemberRole.cs` — _"A teenager can be promoted to `Parent` without the model learning
+  about adolescence."_
 - `Notifications/Inbox/Inbox.cs` — the inbox is composed rather than fanned out because
-  *"a member promoted to parent would have no history"*.
-- `Notifications/Inbox/NotificationLog.cs` — the same argument again: composing *"means a member
-  promoted to parent tomorrow can see everything"*.
+  _"a member promoted to parent would have no history"_.
+- `Notifications/Inbox/NotificationLog.cs` — the same argument again: composing _"means a member
+  promoted to parent tomorrow can see everything"_.
 
 An entire module's storage design is justified by a capability the app does not have.
 
 ⚠️ **And one sentence in `MemberRole.cs` is not true of the code.** Its `Administrator` summary says
-*"Exactly one member must hold this role at all times, which the household constraint enforces."*
+_"Exactly one member must hold this role at all times, which the household constraint enforces."_
 The only `IConstraint` in `Household/` is `UniqueMemberNameConstraint`, on the display name.
 `AddValidator` has two rules: the role is not `None`, and a non-`Child` has a PIN. **Nothing prevents
 zero administrators and nothing prevents two.** Not verified — the mutation that would settle it is a
@@ -32,7 +51,7 @@ spec adding a second administrator and asserting a refusal. Today it would pass 
 ## Why it earns its place — three ordinary cases
 
 **The child who turns thirteen.** `MemberRole`'s reasoning is that the distinction is authority and
-not age, which is right, and which is exactly *why* the household needs a way to say when authority
+not age, which is right, and which is exactly _why_ the household needs a way to say when authority
 changed. The only route available today is adding a second member with the same face and a different
 role — which `UniqueMemberNameConstraint` refuses, and which would otherwise split her experience,
 her balance, her completion log and her notification history across two streams and leave the old
@@ -49,8 +68,8 @@ and `Avatar` are write-once too — and the avatar is not decoration, it is the 
 the picker by. `UX.md` §3.1's best property is that the picker is recognition over recall and never
 re-sorts; changing an avatar therefore changes the thing she signs in with, which is a reason to
 allow it deliberately and announce it, not a reason to forbid it. `NotificationKind.MemberJoined`
-exists because *"the member picker changing under a seven-year-old with no explanation is worse than
-a line saying who arrived"* — a face changing is the same event from the same seat.
+exists because _"the member picker changing under a seven-year-old with no explanation is worse than
+a line saying who arrived"_ — a face changing is the same event from the same seat.
 
 ## The shape
 
@@ -59,8 +78,8 @@ be taken out of the administrator seat is the same act. Administrator only, emit
 `MemberRoleChanged(MemberRole)` on the member's stream.
 
 This mirrors `SetPin`, which is the precedent this household has already set. From
-[`CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md)'s closing line: *"a
-per-member fact that cannot be changed after joining is a role check wearing a boolean."* A role that
+[`CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md`](CHILD-SIGN-IN-STILL-REQUIRES-A-PIN.md)'s closing line: _"a
+per-member fact that cannot be changed after joining is a role check wearing a boolean."_ A role that
 cannot be changed after joining is the same thing wearing an enum.
 
 A companion `Household/Members/SetProfile` covers name and avatar together — one command replacing
@@ -77,8 +96,8 @@ property `Notifications/Inbox` was designed for and has never been able to demon
 under them at the moment they are promoted. That is the correct behaviour — a default means "what
 applies now", and materializing defaults at join time is exactly what D11 refused. But it is a silent
 change to a predictable surface, and
-[`NEURODIVERGENCE.md`](../design/NEURODIVERGENCE.md) §1.9 is that change is fine and *being surprised
-is not*. The promotion should say what changed with it.
+[`NEURODIVERGENCE.md`](../design/NEURODIVERGENCE.md) §1.9 is that change is fine and _being surprised
+is not_. The promotion should say what changed with it.
 
 ## What it touches
 
@@ -86,8 +105,8 @@ is not*. The promotion should say what changed with it.
   authority not age. This implements that sentence rather than altering it.
 - **[D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md)** — the single most
   important rule on this slice. `AddValidator` refuses a credential-less parent or administrator,
-  because *"a credential-less administrator turns the whole household into a
-  tap-to-become-an-administrator screen"*. `SetRole` **must apply the same floor**, for exactly the
+  because _"a credential-less administrator turns the whole household into a
+  tap-to-become-an-administrator screen"_. `SetRole` **must apply the same floor**, for exactly the
   reason `SetPinValidator` does: without it, the floor is one command away from being undone.
 - **D4.** Untouched.
 - No invariant is broken and nothing needs a ruling.
@@ -96,9 +115,14 @@ is not*. The promotion should say what changed with it.
 
 `Household/Members/SetRole/` and `Household/Members/SetProfile/` — two new state-change slices.
 `MemberRoleChanged` and `MemberProfileChanged`. `Listing/Member` projects both via `[SetFrom<…>]`.
-Plus whatever the administrator floor needs: a validator read cannot guarantee it under a race, so
-the honest answer is likely a Chronicle `IConstraint` alongside `UniqueMemberNameConstraint` — which
-is also what would make `MemberRole.cs`'s sentence true.
+The administrator floor now has both a localized validator refusal and a strict canonical
+Administration concurrency boundary. A Chronicle constraint cannot be assumed to express a minimum
+over several member streams. The landed strict shape is one server-chosen Administration source that holds canonical role/presence
+state: each accepted transition atomically appends its personal fact to the member stream and a
+coordination fact under the Administration source's exact expected revision. A conflict commits
+neither. Expected-empty initialization, exact revision propagation and refusal are specified; the
+real 22.10.4/16.45.0 kernel produced a conflict in all ten simultaneous rounds without leaking the
+losing personal fact.
 
 **Done when:** an administrator can change any member's role; a change to `Parent` or `Administrator`
 is refused when that member has no PIN, with the same message `AddValidator` gives; the household can

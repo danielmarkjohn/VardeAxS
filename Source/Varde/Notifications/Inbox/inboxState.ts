@@ -1,6 +1,6 @@
 import { toDateParts, type DateOnlyLike } from 'Locales/dates';
 
-import { SettlementKind } from '../../Rewards/RewardId';
+import { SettlementKind } from '../../Rewards/SettlementKind';
 import { NotificationKind } from '../NotificationKind';
 
 export type { DateOnlyLike, DateParts } from 'Locales/dates';
@@ -124,7 +124,8 @@ export const waitingCount = (digest: DigestLike | undefined): number => {
  */
 export const linesInGroup = (group: DigestGroupLike): number => {
     const stated = group.count;
-    if (typeof stated === 'number' && Number.isFinite(stated) && stated > 0) return Math.trunc(stated);
+    if (typeof stated === 'number' && Number.isFinite(stated) && stated > 0)
+        return Math.trunc(stated);
 
     return (group.entries ?? []).length;
 };
@@ -168,8 +169,8 @@ export const groupKey = (group: DigestGroupLike): string =>
  */
 export const noticeIdsIn = (group: DigestGroupLike): readonly number[] =>
     (group.entries ?? [])
-        .map(entry => entry.id)
-        .filter(id => typeof id === 'number' && Number.isFinite(id));
+        .map((entry) => entry.id)
+        .filter((id) => typeof id === 'number' && Number.isFinite(id));
 
 /**
  * Whether clearing a group actually clears everything it claims to stand for.
@@ -252,6 +253,33 @@ export const settlementWordingOf = (group: DigestGroupLike): SettlementWording =
     }
 };
 
+/** Which localized role-change sentence the newest notice selects. */
+export type RoleChangedWording = 'child' | 'parent' | 'administrator' | 'unknown';
+
+/**
+ * Reads the language-neutral role name recorded by the reducer.
+ *
+ * The newest line decides because a member can change role more than once on one day and the digest
+ * groups those facts together. An old browser or malformed row falls back to an honest generic
+ * sentence rather than drawing no words at all.
+ *
+ * @param group A group of role-change notices.
+ * @returns The locale key for the newest role.
+ */
+export const roleChangedWordingOf = (group: DigestGroupLike): RoleChangedWording => {
+    const role = group.entries?.[0]?.title?.trim().toLowerCase();
+    switch (role) {
+        case 'child':
+            return 'child';
+        case 'parent':
+            return 'parent';
+        case 'administrator':
+            return 'administrator';
+        default:
+            return 'unknown';
+    }
+};
+
 /**
  * What one line inside a group is called.
  *
@@ -278,4 +306,3 @@ export const dayKey = (value: DateOnlyLike): string => {
 
     return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 };
-

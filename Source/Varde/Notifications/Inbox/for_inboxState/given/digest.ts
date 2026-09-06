@@ -1,4 +1,4 @@
-import { SettlementKind } from '../../../../Rewards/RewardId';
+import { SettlementKind } from '../../../../Rewards/SettlementKind';
 import { NotificationKind } from '../../../NotificationKind';
 import type { DigestGroupLike, DigestLike, InboxLineLike } from '../../inboxState';
 
@@ -25,7 +25,10 @@ export const sunday = { year: 2026, month: 8, day: 9 };
  * @param overrides Anything the spec is actually about.
  * @returns The line.
  */
-export const aLine = (id: number, overrides: Partial<InboxLineLike> = {}): InboxLineLike => ({
+export const aLine = (
+    id: number,
+    overrides: Partial<InboxLineLike> = {},
+): InboxLineLike => ({
     id,
     title: 'Vaske bilen',
     amount: 0,
@@ -65,7 +68,7 @@ export const aGroup = (overrides: Partial<DigestGroupLike> = {}): DigestGroupLik
  */
 export const aSettlement = (
     settledAs: SettlementKind,
-    overrides: Partial<DigestGroupLike> = {}
+    overrides: Partial<DigestGroupLike> = {},
 ): DigestGroupLike =>
     aGroup({
         kind: NotificationKind.rewardSettled,
@@ -102,7 +105,7 @@ export const aSaturdayMorning = (): DigestGroupLike =>
  */
 export const aDigest = (
     groups: readonly DigestGroupLike[],
-    overrides: Partial<DigestLike> = {}
+    overrides: Partial<DigestLike> = {},
 ): DigestLike => ({
     unreadCount: groups.reduce((total, group) => total + (group.count ?? 0), 0),
     groups,

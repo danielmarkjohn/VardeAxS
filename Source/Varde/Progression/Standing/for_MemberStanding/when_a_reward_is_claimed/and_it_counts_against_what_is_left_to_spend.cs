@@ -46,7 +46,7 @@ public class and_it_counts_against_what_is_left_to_spend : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardClaimed(_filmNight, "Filmkveld", RewardKind.Experience, new RewardAmount(30)));
+                new RewardClaimed(ClaimId.New(), _filmNight, "Filmkveld", RewardKind.Experience, new RewardAmount(30), new DateOnly(2026, 3, 14)));
 
     [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
 

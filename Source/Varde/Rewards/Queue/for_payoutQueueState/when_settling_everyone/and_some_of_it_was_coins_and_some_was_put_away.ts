@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SettlementKind } from '../../../RewardId';
+import { SettlementKind } from '../../../SettlementKind';
 import { accountFor, totalsByKind } from '../../payoutQueueState';
 import { attempted } from '../given/the_household_on_payday';
 
@@ -30,14 +30,20 @@ describe('when settling everyone and some of it was coins and some was put away'
         const account = accountFor(mixed);
         expect(account.recordedTotal).toEqual(150);
         expect(account.recordedByKind.cash + account.recordedByKind.savings).toEqual(
-            account.recordedTotal
+            account.recordedTotal,
         );
     });
 
     it('should count only what was actually recorded', () => {
         // A refusal appended nothing, so it is not money the household has settled in any form.
         const account = accountFor([
-            attempted('Emily', 90, 'refused', ['That is more than is owed'], SettlementKind.savings),
+            attempted(
+                'Emily',
+                90,
+                'refused',
+                ['That is more than is owed'],
+                SettlementKind.savings,
+            ),
             attempted('Oskar', 10, 'recorded'),
         ]);
         expect(account.recordedByKind).toEqual({ cash: 10, savings: 0 });
@@ -49,13 +55,18 @@ describe('when settling everyone and some of it was coins and some was put away'
 
     it('should keep an ordinary all-coins payday reading exactly as it did before', () => {
         // No second sentence on the Saturday nothing unusual happened.
-        const account = accountFor([attempted('Emily', 90, 'recorded'), attempted('Oskar', 10, 'recorded')]);
+        const account = accountFor([
+            attempted('Emily', 90, 'recorded'),
+            attempted('Oskar', 10, 'recorded'),
+        ]);
         expect(account.recordedInMoreThanOneWay).toBe(false);
         expect(account.recordedByKind).toEqual({ cash: 100, savings: 0 });
     });
 
     it('should not offer a split when everything went into savings either', () => {
-        const account = accountFor([attempted('Emily', 90, 'recorded', [], SettlementKind.savings)]);
+        const account = accountFor([
+            attempted('Emily', 90, 'recorded', [], SettlementKind.savings),
+        ]);
         expect(account.recordedInMoreThanOneWay).toBe(false);
         expect(account.recordedByKind).toEqual({ cash: 0, savings: 90 });
     });

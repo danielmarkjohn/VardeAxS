@@ -17,8 +17,8 @@ public class and_no_such_treat_was_ever_on_the_catalogue : given.a_child_spendin
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish() =>
-        Scenario.Given.ForEventSource(Emily).Events(
+    async Task Establish() =>
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             new ChoreCompleted(
                 CompletionId.New(),

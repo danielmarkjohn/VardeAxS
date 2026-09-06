@@ -32,7 +32,7 @@ public class and_the_bar_holds_where_the_work_left_it : given.a_child_with_a_cat
             [TheLegoSet],
             EmilyJoined,
             TheCarWasWashedFor(40),
-            new RewardSettled(new RewardAmount(25), SettlementKind.Cash, Mum));
+            new RewardSettled(SettlementId.New(), new RewardAmount(25), SettlementKind.Cash, Mum, new DateOnly(2026, 3, 14)));
     }
 
     [Fact] void should_start_the_bar_at_what_the_work_earned() =>

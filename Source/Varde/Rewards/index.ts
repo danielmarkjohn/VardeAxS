@@ -1,1 +1,2 @@
-export * from './RewardId';
+export * from './RewardKind';
+export * from './SettlementKind';

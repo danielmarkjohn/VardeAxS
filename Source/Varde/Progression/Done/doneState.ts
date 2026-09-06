@@ -55,7 +55,24 @@ export interface DoneRow {
  * @param done The query's data, which may be the generated default.
  * @returns Whether this is an answer rather than the shape of one.
  */
-export const hasAnswered = (done: MemberDone | undefined): boolean => Boolean(done?.memberId);
+export const hasAnswered = (done: MemberDone | undefined): boolean =>
+    Boolean(done?.memberId);
+
+/**
+ * Whether a cached answer belongs to the member currently holding the screen.
+ *
+ * `Mine` has no request argument, so Arc's application cache cannot separate household members by
+ * query key. The payload's member id is the authority that prevents one person's recent work being
+ * relabeled under the next person's profile.
+ *
+ * @param done The current or cached recent-work answer.
+ * @param memberId The signed-in member's id.
+ * @returns True only for a real answer naming this member.
+ */
+export const belongsToMember = (
+    done: MemberDone | undefined,
+    memberId: string,
+): boolean => hasAnswered(done) && done!.memberId.toString() === memberId;
 
 /**
  * The rows to draw, in the order the server gave them.

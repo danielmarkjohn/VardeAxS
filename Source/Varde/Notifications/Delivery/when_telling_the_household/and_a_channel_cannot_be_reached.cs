@@ -46,11 +46,7 @@ public class and_a_channel_cannot_be_reached : Specification
         _thrown = await Record.ExceptionAsync(async () =>
             await _scenario.Given
                 .ForEventSource(_emily)
-                .Events(new RewardClaimed(
-                    RewardId.New(),
-                    "Filmkveld",
-                    RewardKind.Experience,
-                    new RewardAmount(40))));
+                .Events(new RewardClaimed(ClaimId.New(), RewardId.New(), "Filmkveld", RewardKind.Experience, new RewardAmount(40), new DateOnly(2026, 3, 14))));
 
     [Fact] void should_not_let_the_failure_escape() => Assert.Null(_thrown);
 

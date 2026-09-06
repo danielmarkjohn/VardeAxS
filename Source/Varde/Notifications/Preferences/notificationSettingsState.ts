@@ -1,4 +1,4 @@
-import { MemberRole } from '../../Household/MemberId';
+import { MemberRole } from '../../Household/MemberRole';
 import { NotificationKind } from '../NotificationKind';
 
 /*
@@ -59,6 +59,10 @@ const rowOrder: readonly NotificationKind[] = [
     NotificationKind.rewardClaimed,
     NotificationKind.rewardSettled,
     NotificationKind.memberJoined,
+    NotificationKind.memberSteppedBack,
+    NotificationKind.memberRejoined,
+    NotificationKind.memberRoleChanged,
+    NotificationKind.taskAssigned,
 ];
 
 /**
@@ -75,11 +79,13 @@ const rowOrder: readonly NotificationKind[] = [
  * @param preferences The member's settings as the server resolved them, or nothing.
  * @returns One row per answered kind, in the screen's order.
  */
-export const preferenceRows = (preferences: PreferencesLike | undefined): readonly PreferenceRow[] => {
+export const preferenceRows = (
+    preferences: PreferencesLike | undefined,
+): readonly PreferenceRow[] => {
     const choices = preferences?.choices ?? [];
 
-    return rowOrder.flatMap(kind => {
-        const choice = choices.find(candidate => candidate.kind === kind);
+    return rowOrder.flatMap((kind) => {
+        const choice = choices.find((candidate) => candidate.kind === kind);
         if (!choice || typeof choice.enabled !== 'boolean') return [];
 
         return [{ kind, enabled: choice.enabled }];
@@ -106,7 +112,10 @@ export interface QuietWindow {
 const lastHour = 23;
 
 const isWholeHour = (value: number | undefined): value is number =>
-    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= lastHour;
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= lastHour;
 
 /**
  * The window currently in force, or nothing when it is not known yet.
@@ -120,7 +129,9 @@ const isWholeHour = (value: number | undefined): value is number =>
  * @param current The read model, or nothing.
  * @returns The window, or `undefined` when either hour is missing or is not an hour of the day.
  */
-export const quietWindowOf = (current: QuietHoursLike | undefined): QuietWindow | undefined => {
+export const quietWindowOf = (
+    current: QuietHoursLike | undefined,
+): QuietWindow | undefined => {
     const from = current?.from;
     const until = current?.until;
 
@@ -163,7 +174,10 @@ export interface HourChoice {
  * @returns The twenty-four hours, midnight first.
  */
 export const hourChoices = (): HourChoice[] =>
-    Array.from({ length: lastHour + 1 }, (_, hour) => ({ value: hour, label: formatHour(hour) }));
+    Array.from({ length: lastHour + 1 }, (_, hour) => ({
+        value: hour,
+        label: formatHour(hour),
+    }));
 
 /**
  * Whether the pickers hold something the household has not saved yet.
@@ -178,7 +192,7 @@ export const hourChoices = (): HourChoice[] =>
  */
 export const hasUnsavedQuietHours = (
     chosen: QuietWindow,
-    current: QuietWindow | undefined
+    current: QuietWindow | undefined,
 ): boolean => !current || chosen.from !== current.from || chosen.until !== current.until;
 
 /**

@@ -16,11 +16,11 @@
         "ci": "yarn g:ci"
     },
     "dependencies": {
-        "@cratis/arc": "21.0.0",
-        "@cratis/arc.react": "21.0.0",
-        "@cratis/arc.vite": "21.0.0",
-        "@cratis/components": "2.5.2",
-        "@cratis/fundamentals": "7.17.1",
+        "@cratis/arc": "22.10.4",
+        "@cratis/arc.react": "22.10.4",
+        "@cratis/arc.vite": "22.10.4",
+        "@cratis/components": "4.1.1",
+        "@cratis/fundamentals": "7.18.3",
         "clsx": "2.1.1",
         "primeicons": "7.0.0",
         "primereact": "10.9.7",

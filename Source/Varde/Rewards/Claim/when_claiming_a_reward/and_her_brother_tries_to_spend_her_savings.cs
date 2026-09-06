@@ -22,11 +22,11 @@ public class and_her_brother_tries_to_spend_her_savings : Specification
     readonly CommandScenario<ClaimReward> _scenario = new();
     CommandResult _result;
 
-    void Establish()
+    async Task Establish()
     {
         _scenario.AsMember(_herBrother, MemberRole.Child);
 
-        _scenario.Given.ForEventSource(_emily).Events(
+        await _scenario.WithStandingFromEvents(_emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             new ChoreCompleted(
                 CompletionId.New(),

@@ -19,11 +19,14 @@ public class and_they_are_asked_for_it_from_then_on : Specification
     async Task Because() =>
         await _scenario.Given.ForEventSource(_emily).Events(
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, PinHash.NotSet, false),
-            new MemberPinSet("hashed:1234"));
+            new MemberPinSet("hashed:1234", CredentialVersion: 2));
 
     [Fact] void should_ask_her_for_her_code() => Assert.True(_scenario.Instance!.RequiresPin);
 
     [Fact] void should_hold_the_new_verifier() =>
         Assert.Equal("hashed:1234", _scenario.Instance!.PinHash.Value);
+
+    [Fact] void should_advance_the_cookie_generation() =>
+        Assert.Equal(2, _scenario.Instance!.CredentialVersion);
 }
 #endif

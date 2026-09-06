@@ -167,7 +167,7 @@ export const isStanding = (entry: BoardEntry): boolean =>
  */
 export const buildHelpingBoard = (
     entries: readonly BoardEntry[],
-    signals: HelpingSignals = {}
+    signals: HelpingSignals = {},
 ): HelpingBoard => {
     const answered = signals.answered ?? [];
 
@@ -192,7 +192,7 @@ export const buildHelpingBoard = (
 };
 
 /**
- * Finds the member a helping route names, among everybody in the household.
+ * Finds the present member a helping route names, among everybody in the household.
  *
  * Case-insensitive, because the id arrives out of a URL that a person may have typed, pasted from a
  * log, or had normalised by something in between — and a `Guid` rendered in capitals is the same
@@ -205,14 +205,14 @@ export const buildHelpingBoard = (
  */
 export const memberBeingHelped = (
     members: readonly Member[],
-    memberId: string
+    memberId: string,
 ): HelpingMember | undefined => {
     const wanted = memberId.trim().toLowerCase();
     if (wanted.length === 0) return undefined;
 
-    const found = members.find(member => member.id.toString().toLowerCase() === wanted);
+    const found = members.find((member) => member.id.toString().toLowerCase() === wanted);
 
-    return found === undefined
+    return found === undefined || !found.isHere
         ? undefined
         : { id: found.id.toString(), name: found.name, avatar: found.avatar };
 };
@@ -282,5 +282,5 @@ export interface EmptyHelpingBoardClaim {
  */
 export const mayClaimNothingStanding = (
     board: HelpingBoard,
-    claim: EmptyHelpingBoardClaim
+    claim: EmptyHelpingBoardClaim,
 ): boolean => board.standing.length === 0 && claim.boardHasAnswered && !claim.unreachable;

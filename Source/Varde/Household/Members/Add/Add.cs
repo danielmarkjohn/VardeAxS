@@ -1,7 +1,13 @@
 using Varde.Household.Members.Listing;
+using Varde.Household.Members.SetProfile;
 using Varde.Identity;
 
 namespace Varde.Household.Members.Add;
+
+/// <summary>Everything needed to open the member and administration streams together.</summary>
+/// <param name="MemberId">The newly minted member.</param>
+/// <param name="PinHash">The credential verifier, or the unset sentinel.</param>
+public record AddContext(MemberId MemberId, PinHash PinHash);
 
 /// <summary>
 /// Adds a member to the household.
@@ -60,14 +66,15 @@ namespace Varde.Household.Members.Add;
 /// </remarks>
 [Command]
 [Roles(nameof(MemberRole.Administrator))]
-public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin? Pin)
+public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, [property: Cratis.Arc.Chronicle.Commands.NotAudited] Pin? Pin)
 {
     /// <summary>
     /// Hashes the PIN before it reaches the event stream. A PIN is a credential, so the raw value
     /// must never be appended — only the verifier can ever be stored.
     /// </summary>
     /// <param name="hasher">Hashes the PIN.</param>
-    /// <returns>The hashed PIN, or <see cref="PinHash.NotSet"/> when no code was given.</returns>
+    /// <param name="administration">Enrolls the new member in the canonical household stream.</param>
+    /// <returns>The new member and hash, or a canonical transition refusal.</returns>
     /// <remarks>
     /// An absent PIN is not hashed into an empty-string verifier — hashing <c>""</c> would produce a
     /// perfectly valid verifier that an empty submitted PIN then matches, which is a credential that
@@ -80,22 +87,40 @@ public record Add(DisplayName Name, Avatar Avatar, MemberRole Role, Pin? Pin)
     /// now that the property is nullable.
     /// </para>
     /// </remarks>
-    public PinHash Provide(IPinHasher hasher) =>
-        Identity.Pin.WasGiven(Pin) ? hasher.Hash(Pin) : PinHash.NotSet;
+    public async Task<Result<AddContext, ValidationResult>> Provide(
+        IPinHasher hasher,
+        IHouseholdAdministration administration)
+    {
+        var memberId = MemberId.New();
+        var requiresPin = Identity.Pin.WasGiven(Pin);
+        if (await administration.Adding(memberId, Role, requiresPin) is { } failure)
+        {
+            return failure;
+        }
+
+        var pinHash = requiresPin ? hasher.Hash(Pin!) : PinHash.NotSet;
+        return new AddContext(memberId, pinHash);
+    }
 
     /// <summary>
     /// Opens the member's own stream. Everything that later happens to this member — chores
     /// completed, experience gained, rewards paid — is appended to the id minted here.
     /// </summary>
-    /// <param name="pinHash">The hashed PIN, or <see cref="PinHash.NotSet"/>.</param>
+    /// <param name="context">The new member and hashed PIN prepared with the canonical transition.</param>
     /// <returns>The new member id and the joining event.</returns>
     /// <remarks>
     /// This is the one place the verifier and the <c>RequiresPin</c> fact are decided together, so
     /// they cannot disagree: the flag is read off the hash the command was handed, never off the
     /// role and never off the raw payload.
     /// </remarks>
-    public (MemberId, MemberJoinedHousehold) Handle(PinHash pinHash) =>
-        (MemberId.New(), new MemberJoinedHousehold(Name, Avatar, Role, pinHash, pinHash != PinHash.NotSet));
+    public (MemberId, MemberJoinedHousehold) Handle(AddContext context) =>
+        (context.MemberId, new MemberJoinedHousehold(
+            Name,
+            Avatar,
+            Role,
+            context.PinHash,
+            context.PinHash != PinHash.NotSet,
+            CredentialVersion: 1));
 }
 
 /// <summary>
@@ -110,6 +135,8 @@ public class AddValidator : CommandValidator<Add>
     {
         RuleFor(command => command.Role)
             .NotEqual(MemberRole.None)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => HouseholdMessages.Add_RoleMustBeChosen);
 
         // Selects the whole command and null-checks inside Must, rather than the more readable
@@ -124,6 +151,8 @@ public class AddValidator : CommandValidator<Add>
         // for a frictionless sign-in; it does not trade the household's.
         RuleFor(command => command)
             .Must(command => command.Role == MemberRole.Child || Pin.WasGiven(command.Pin))
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => HouseholdMessages.Add_ParentMustHaveAPin);
     }
 }
@@ -146,7 +175,10 @@ public class UniqueMemberNameConstraint : IConstraint
     public void Define(IConstraintBuilder builder) => builder
         .Unique(_ => _
             .On<MemberJoinedHousehold>(@event => @event.Name)
+            .On<MemberProfileChanged>(@event => @event.Name)
             .IgnoreCasing()
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => HouseholdMessages.Add_NameMustBeUnique)
             .WithName(Name));
 }
@@ -182,10 +214,14 @@ public class UniqueMemberNameConstraint : IConstraint
 /// <param name="RequiresPin">
 /// Whether this member has to prove who they are before the app lets them in.
 /// </param>
+/// <param name="CredentialVersion">
+/// The first credential generation. Every later PIN change advances it and invalidates old cookies.
+/// </param>
 [EventType]
 public record MemberJoinedHousehold(
     DisplayName Name,
     Avatar Avatar,
     MemberRole Role,
     PinHash PinHash,
-    bool RequiresPin = true);
+    bool RequiresPin = true,
+    int CredentialVersion = 1);

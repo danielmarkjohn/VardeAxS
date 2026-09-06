@@ -17,7 +17,7 @@
 import { Guid } from '@cratis/fundamentals';
 import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
 
-import { MemberRole } from '../Household/MemberId';
+import { MemberRole } from '../Household/MemberRole';
 import { unreachableAfterMs } from '../queryReachState';
 
 /** Who is currently signed in, as the frontend sees them. Mirrors `CurrentMember` on the server. */
@@ -76,7 +76,9 @@ const identityRoot = '/api/identity';
  */
 export const toMemberRole = (value: unknown): MemberRole => {
     if (typeof value === 'number') {
-        return value === MemberRole.child || value === MemberRole.parent || value === MemberRole.administrator
+        return value === MemberRole.child ||
+            value === MemberRole.parent ||
+            value === MemberRole.administrator
             ? value
             : MemberRole.none;
     }
@@ -151,7 +153,10 @@ export const toCurrentMember = (payload: unknown): CurrentMember | undefined => 
  * question was not answered*; a `200` with a null body says *the answer is nobody*. Reading the
  * first group as the second is the defect, and it reads perfectly plausibly as a tidy-up.
  */
-export const readCurrentMemberOutcome = (status: number, payload: unknown): CurrentMemberOutcome => {
+export const readCurrentMemberOutcome = (
+    status: number,
+    payload: unknown,
+): CurrentMemberOutcome => {
     if (status === 200) {
         const member = toCurrentMember(payload);
         return member ? { kind: 'signed-in', member } : { kind: 'anonymous' };
@@ -220,14 +225,23 @@ export const readSignInOutcome = (status: number, payload: unknown): SignInOutco
     }
 
     if (status === 401) {
-        return { kind: 'wrong-pin', message: messageFrom(payload) ?? strings.identity.signIn.wrongPin };
+        return {
+            kind: 'wrong-pin',
+            message: messageFrom(payload) ?? strings.identity.signIn.wrongPin,
+        };
     }
 
     if (status === 429) {
-        return { kind: 'locked-out', message: messageFrom(payload) ?? strings.identity.signIn.lockedOut };
+        return {
+            kind: 'locked-out',
+            message: messageFrom(payload) ?? strings.identity.signIn.lockedOut,
+        };
     }
 
-    return { kind: 'unavailable', message: messageFrom(payload) ?? strings.identity.signIn.unavailable };
+    return {
+        kind: 'unavailable',
+        message: messageFrom(payload) ?? strings.identity.signIn.unavailable,
+    };
 };
 
 /** Reads a response body as JSON, treating an empty or unparseable body as "nothing". */
@@ -248,7 +262,7 @@ const readBody = async (response: Response): Promise<unknown> => {
  * stayed in the one the household chose.
  */
 const headers = (): HeadersInit => ({
-    'Accept': 'application/json',
+    Accept: 'application/json',
     'Content-Type': 'application/json',
     [acceptLanguageHeader]: getAcceptLanguage(),
 });

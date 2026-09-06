@@ -23,7 +23,8 @@ const notifications = {
 
     inbox: {
         title: 'Hva som har skjedd',
-        subtitle: 'Ingenting her kommer av seg selv. Det ligger og venter til du ser etter.',
+        subtitle:
+            'Ingenting her kommer av seg selv. Det ligger og venter til du ser etter.',
         looking: 'Ser etter …',
         waitingOne: 'Én ting venter',
         waitingMany: '{count} ting venter',
@@ -84,6 +85,36 @@ const notifications = {
             one: '{name} ble med i huset',
             many: '{name} ble med i huset',
         },
+        memberSteppedBack: {
+            one: '{name} trådte tilbake fra huset',
+            many: '{name} trådte tilbake fra huset',
+        },
+        memberRejoined: {
+            one: '{name} kom tilbake til huset',
+            many: '{name} kom tilbake til huset',
+        },
+        taskAssigned: {
+            one: 'En oppgave ble lagt på lista di',
+            many: '{count} oppgaver ble lagt på lista di',
+        },
+        memberRoleChanged: {
+            child: {
+                one: '{name} har nå rollen Barn',
+                many: '{name} har nå rollen Barn',
+            },
+            parent: {
+                one: '{name} har nå rollen Forelder',
+                many: '{name} har nå rollen Forelder',
+            },
+            administrator: {
+                one: '{name} har nå rollen Administrator',
+                many: '{name} har nå rollen Administrator',
+            },
+            unknown: {
+                one: 'Rollen til {name} ble endret',
+                many: 'Rollen til {name} ble endret',
+            },
+        },
         other: {
             one: 'Noe skjedde med {name}',
             many: '{count} ting skjedde med {name}',
@@ -92,7 +123,8 @@ const notifications = {
 
     settings: {
         title: 'Hva huset forteller deg',
-        subtitle: 'Ingenting sendes noe sted. Dette er det som ligger og venter når du åpner innboksen.',
+        subtitle:
+            'Ingenting sendes noe sted. Dette er det som ligger og venter når du åpner innboksen.',
         /** Knappen på innboksen som åpner denne skjermen. Kortere enn `title` — se den engelske kommentaren. */
         open: 'Hva du hører om',
 
@@ -129,9 +161,28 @@ const notifications = {
                     label: 'Noen ble med i huset',
                     description: 'Når en ny person dukker opp på velgeren.',
                 },
+                memberSteppedBack: {
+                    label: 'Noen trådte tilbake',
+                    description: 'Når en person forlater de aktive flatene i huset.',
+                },
+                memberRejoined: {
+                    label: 'Noen kom tilbake',
+                    description:
+                        'Når en person kommer tilbake til de aktive flatene i huset.',
+                },
+                memberRoleChanged: {
+                    label: 'Rollen din ble endret',
+                    description: 'Når husstanden endrer hva du får lov til å gjøre.',
+                },
+                taskAssigned: {
+                    label: 'En oppgave ble lagt på lista di',
+                    description:
+                        'Når en oppgave i huset blir gitt eller flyttet til deg.',
+                },
                 other: {
                     label: 'Alt annet',
-                    description: 'Alt huset lærer seg å si som denne skjermen ikke har møtt ennå.',
+                    description:
+                        'Alt huset lærer seg å si som denne skjermen ikke har møtt ennå.',
                 },
             },
         },

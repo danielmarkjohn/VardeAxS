@@ -11,6 +11,7 @@ import { useSignedInMember } from '../../Identity/IdentityContext';
 import { useQueryReach } from '../../useQueryReach';
 import { CompleteStep } from '../CompleteStep/CompleteStep';
 import { Rehearse } from '../Rehearsal/Rehearsal';
+import { SetAside } from '../SetAside/SetAside';
 import { UndoStep } from '../UndoStep/UndoStep';
 import { ForMember } from './Today';
 import type { RoutineCard, RoutineSignals, RoutineStepCard } from './routineTodayState';
@@ -36,9 +37,9 @@ import { RoutineTodayView } from './RoutineTodayView';
  */
 const failureMessage = (result: CommandResult<unknown>): string =>
     commandProblemsOrFallback(
-        result.validationResults.map(rejection => rejection.message),
+        result.validationResults.map((rejection) => rejection.message),
         [],
-        strings.routines.today.failed
+        strings.routines.today.failed,
     )[0];
 
 /**
@@ -82,10 +83,12 @@ export const RoutineTodayPage = () => {
     const [completeStep] = CompleteStep.use();
     const [undoStep] = UndoStep.use();
     const [rehearse] = Rehearse.use();
+    const [setAside] = SetAside.use();
 
     const [signals, setSignals] = useState<RoutineSignals>({});
     const [openPlans, setOpenPlans] = useState<readonly string[]>([]);
     const [rehearsing, setRehearsing] = useState<string | undefined>(undefined);
+    const [settingAside, setSettingAside] = useState<string | undefined>(undefined);
     const [error, setError] = useState<string | undefined>(undefined);
 
     /*
@@ -102,13 +105,14 @@ export const RoutineTodayPage = () => {
         // previous member's optimistic ticks, and none of her plans are open.
         setSignals({});
         setOpenPlans([]);
+        setSettingAside(undefined);
         setError(undefined);
     }, [memberKey]);
 
     const onComplete = useCallback(
         async (routine: RoutineCard, step: RoutineStepCard) => {
             setError(undefined);
-            setSignals(current => ({
+            setSignals((current) => ({
                 ticked: including(current.ticked, step.id),
                 unticked: excluding(current.unticked, step.id),
                 busy: step.id,
@@ -120,7 +124,7 @@ export const RoutineTodayPage = () => {
             const result = await completeStep.execute();
 
             if (!result.isSuccess) {
-                setSignals(current => ({
+                setSignals((current) => ({
                     ticked: excluding(current.ticked, step.id),
                     unticked: excluding(current.unticked, step.id),
                     busy: undefined,
@@ -134,13 +138,13 @@ export const RoutineTodayPage = () => {
             // not-done in the gap between the command answering and the new snapshot arriving.
             setSignals({});
         },
-        [completeStep, memberId]
+        [completeStep, memberId],
     );
 
     const onUndo = useCallback(
         async (routine: RoutineCard, step: RoutineStepCard) => {
             setError(undefined);
-            setSignals(current => ({
+            setSignals((current) => ({
                 ticked: excluding(current.ticked, step.id),
                 unticked: including(current.unticked, step.id),
                 busy: step.id,
@@ -152,7 +156,7 @@ export const RoutineTodayPage = () => {
             const result = await undoStep.execute();
 
             if (!result.isSuccess) {
-                setSignals(current => ({
+                setSignals((current) => ({
                     ticked: excluding(current.ticked, step.id),
                     unticked: excluding(current.unticked, step.id),
                     busy: undefined,
@@ -164,7 +168,7 @@ export const RoutineTodayPage = () => {
             await refresh.current({ memberId });
             setSignals({});
         },
-        [undoStep, memberId]
+        [undoStep, memberId],
     );
 
     /*
@@ -202,14 +206,36 @@ export const RoutineTodayPage = () => {
 
             await refresh.current({ memberId });
         },
-        [rehearse, memberId]
+        [rehearse, memberId],
+    );
+
+    const onSetAside = useCallback(
+        async (routine: RoutineCard) => {
+            if (settingAside) return;
+
+            setError(undefined);
+            setSettingAside(routine.id);
+            setAside.clear();
+            setAside.memberId = memberId;
+            setAside.routineId = Guid.parse(routine.id);
+            const result = await setAside.execute();
+            setSettingAside(undefined);
+
+            if (!result.isSuccess) {
+                setError(failureMessage(result));
+                return;
+            }
+
+            await refresh.current({ memberId });
+        },
+        [memberId, setAside, settingAside],
     );
 
     const onTogglePlan = useCallback((routineId: string) => {
-        setOpenPlans(current =>
+        setOpenPlans((current) =>
             current.includes(routineId)
-                ? current.filter(candidate => candidate !== routineId)
-                : [...current, routineId]
+                ? current.filter((candidate) => candidate !== routineId)
+                : [...current, routineId],
         );
     }, []);
 
@@ -257,7 +283,7 @@ export const RoutineTodayPage = () => {
     /* One control, tapped by a person, and deliberately not a retry loop — a screen that re-queries
        on a timer looks identical whether it is working or not. */
     const onTryAgain = useCallback(() => {
-        setAttempt(previous => previous + 1);
+        setAttempt((previous) => previous + 1);
         void refresh.current({ memberId });
     }, [memberId]);
 
@@ -301,8 +327,10 @@ export const RoutineTodayPage = () => {
             onComplete={(routine, step) => void onComplete(routine, step)}
             onUndo={(routine, step) => void onUndo(routine, step)}
             onTogglePlan={onTogglePlan}
-            onRehearse={routine => void onRehearse(routine)}
+            onRehearse={(routine) => void onRehearse(routine)}
             rehearsing={rehearsing}
+            onSetAside={(routine) => void onSetAside(routine)}
+            settingAside={settingAside}
         />
     );
 };

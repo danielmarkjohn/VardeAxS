@@ -4,6 +4,7 @@ using Varde.Household.Members.Listing;
 using Varde.Identity;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Varde.Rewards.Promises;
 
 namespace Varde.Rewards.Queue;
 
@@ -14,6 +15,17 @@ namespace Varde.Rewards.Queue;
 /// <param name="CompletedOn">The day it was done.</param>
 /// <param name="Reward">What it earned.</param>
 public record UnsettledCompletion(ChoreTitle Title, DateOnly CompletedOn, RewardAmount Reward);
+
+/// <summary>One claimed experience or savings goal the household still has to fulfill.</summary>
+/// <param name="ClaimId">Identifies the particular claim.</param>
+/// <param name="Title">What was promised.</param>
+/// <param name="Kind">What kind of promise it is.</param>
+/// <param name="ClaimedOn">When the member chose it.</param>
+public record OutstandingPromise(
+    ClaimId ClaimId,
+    RewardTitle Title,
+    RewardKind Kind,
+    DateOnly ClaimedOn);
 
 /// <summary>
 /// What a parent owes one member, and what it is made up of.
@@ -36,6 +48,7 @@ public record UnsettledCompletion(ChoreTitle Title, DateOnly CompletedOn, Reward
 /// <param name="Owed">The outstanding balance.</param>
 /// <param name="OldestUnsettledOn">The day of the oldest chore still unpaid.</param>
 /// <param name="Unsettled">The completions making up the balance, oldest first.</param>
+/// <param name="Promises">Claimed experiences or savings goals not yet fulfilled.</param>
 [ReadModel]
 public record PayoutQueueEntry(
     MemberId MemberId,
@@ -43,7 +56,8 @@ public record PayoutQueueEntry(
     Avatar Avatar,
     RewardAmount Owed,
     DateOnly OldestUnsettledOn,
-    IEnumerable<UnsettledCompletion> Unsettled)
+    IEnumerable<UnsettledCompletion> Unsettled,
+    IEnumerable<OutstandingPromise> Promises)
 {
     /// <summary>
     /// Everyone a parent currently owes money, in role and then name order.
@@ -89,6 +103,9 @@ public record PayoutQueueEntry(
         var completionLogs = (await readModels.GetInstances<MemberCompletionLog>())
             .ToDictionary(completionLog => completionLog.Id);
 
+        var claimLogs = (await readModels.GetInstances<MemberClaimLog>())
+            .ToDictionary(claimLog => claimLog.Id);
+
         // Driven from the members rather than from the standings, so the ordering is the household's
         // own — the same expression MemberProfile.Everyone sorts by — rather than a property of the
         // debts. A standing with no member behind it, and a member the projection has not given a
@@ -98,12 +115,17 @@ public record PayoutQueueEntry(
             .. (await readModels.GetInstances<Member>())
                 .OrderBy(member => member.Role)
                 .ThenBy(member => member.Name.Value, StringComparer.OrdinalIgnoreCase)
-                .Select(member => (Member: member, Standing: standings.GetValueOrDefault(member.Id)))
-                .Where(pair => pair.Standing?.Owed().Value > 0)
+                .Select(member => (
+                    Member: member,
+                    Standing: standings.GetValueOrDefault(member.Id),
+                    CompletionLog: completionLogs.GetValueOrDefault(member.Id),
+                    Promises: PromiseQueue.Outstanding(claimLogs.GetValueOrDefault(member.Id))))
+                .Where(pair => pair.Standing?.Owed().Value > 0 || pair.Promises.Count > 0)
                 .Select(pair => Arrears.For(
                     pair.Member,
-                    pair.Standing!,
-                    completionLogs.GetValueOrDefault(pair.Member.Id)))
+                    pair.Standing,
+                    pair.CompletionLog,
+                    pair.Promises))
         ];
     }
 }
@@ -134,24 +156,27 @@ public static class Arrears
     /// One member's line in the payout queue.
     /// </summary>
     /// <param name="member">Who is owed.</param>
-    /// <param name="standing">Their totals.</param>
+    /// <param name="standing">Their totals, or null while that projection catches up.</param>
     /// <param name="completionLog">Their completion history, or null when the projection has not
     /// caught up.</param>
+    /// <param name="promises">Their outstanding non-cash claims.</param>
     /// <returns>What they are owed and what it is made of.</returns>
     public static PayoutQueueEntry For(
         Member member,
-        MemberStanding standing,
-        MemberCompletionLog? completionLog)
+        MemberStanding? standing,
+        MemberCompletionLog? completionLog,
+        IReadOnlyList<OutstandingPromise> promises)
     {
-        var unsettled = Unsettled(standing, completionLog);
+        var unsettled = standing is null ? [] : Unsettled(standing, completionLog);
 
         return new PayoutQueueEntry(
             member.Id,
             member.Name,
             member.Avatar,
-            standing.Owed(),
+            standing?.Owed() ?? RewardAmount.Nothing,
             unsettled.Count == 0 ? DateOnly.MinValue : unsettled[0].CompletedOn,
-            unsettled);
+            unsettled,
+            promises);
     }
 
     /// <summary>
@@ -194,4 +219,26 @@ public static class Arrears
 
         return unsettled;
     }
+}
+
+/// <summary>Finds the non-cash claims that still represent promises.</summary>
+public static class PromiseQueue
+{
+    /// <summary>Gets outstanding promises in the order they were made.</summary>
+    /// <param name="claimLog">The member's claim history, absent before their first claim.</param>
+    /// <returns>Every unfulfilled experience or savings goal.</returns>
+    public static IReadOnlyList<OutstandingPromise> Outstanding(MemberClaimLog? claimLog) =>
+        [
+            .. (claimLog?.All() ?? [])
+                .Where(claim =>
+                    claim.Kind != RewardKind.Cash &&
+                    claim.GrantedOn == DateOnly.MinValue)
+                .OrderBy(claim => claim.ClaimedOn)
+                .ThenBy(claim => claim.ClaimId.Value)
+                .Select(claim => new OutstandingPromise(
+                    claim.ClaimId,
+                    claim.Title,
+                    claim.Kind,
+                    claim.ClaimedOn))
+        ];
 }

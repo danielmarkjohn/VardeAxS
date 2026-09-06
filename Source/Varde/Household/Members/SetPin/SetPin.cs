@@ -3,6 +3,11 @@ using Varde.Identity;
 
 namespace Varde.Household.Members.SetPin;
 
+/// <summary>A prepared credential change and its canonical generation.</summary>
+/// <param name="PinHash">The new verifier, or the no-PIN sentinel.</param>
+/// <param name="CredentialVersion">The generation every future cookie must match.</param>
+public record SetPinContext(PinHash PinHash, int CredentialVersion);
+
 /// <summary>
 /// Gives a member a sign-in code, or takes theirs away.
 /// </summary>
@@ -57,20 +62,36 @@ namespace Varde.Household.Members.SetPin;
 /// </remarks>
 [Command]
 [Roles(nameof(MemberRole.Child), nameof(MemberRole.Parent), nameof(MemberRole.Administrator))]
-public record SetPin(MemberId MemberId, Pin? Pin)
+public record SetPin(MemberId MemberId, [property: Cratis.Arc.Chronicle.Commands.NotAudited] Pin? Pin)
 {
     /// <summary>
     /// Hashes the new code before it reaches the event stream, exactly as joining does.
     /// </summary>
     /// <param name="hasher">Hashes the PIN.</param>
-    /// <returns>The hashed PIN, or <see cref="PinHash.NotSet"/> when the code is being cleared.</returns>
-    public PinHash Provide(IPinHasher hasher) =>
-        Identity.Pin.WasGiven(Pin) ? hasher.Hash(Pin) : PinHash.NotSet;
+    /// <param name="administration">Serializes credential and role decisions.</param>
+    /// <param name="session">Identifies the actor for the canonical ownership check.</param>
+    /// <returns>The hashed PIN and canonical generation, or an authorization or credential-floor refusal.</returns>
+    public async Task<Result<SetPinContext, ValidationResult>> Provide(
+        IPinHasher hasher,
+        IHouseholdAdministration administration,
+        IMemberSession session)
+    {
+        var requiresPin = Identity.Pin.WasGiven(Pin);
+        var result = await administration.SettingPin(MemberId, requiresPin, session.MemberId);
+        if (result.TryGetError(out var failure))
+        {
+            return failure;
+        }
+
+        result.TryGetResult(out var credentialVersion);
+        var pinHash = requiresPin ? hasher.Hash(Pin!) : PinHash.NotSet;
+        return new SetPinContext(pinHash, credentialVersion);
+    }
 
     /// <summary>
     /// Records either the new code or the removal of the old one.
     /// </summary>
-    /// <param name="pinHash">The hashed PIN, or <see cref="PinHash.NotSet"/>.</param>
+    /// <param name="context">The hashed PIN and canonical credential generation.</param>
     /// <returns>The one event that says which of the two happened.</returns>
     /// <remarks>
     /// Two events rather than one carrying a "cleared" flag, because they are two different facts
@@ -79,8 +100,10 @@ public record SetPin(MemberId MemberId, Pin? Pin)
     /// <c>IEnumerable&lt;object&gt;</c> is what lets one handler choose between two event types;
     /// exactly one is ever appended.
     /// </remarks>
-    public IEnumerable<object> Handle(PinHash pinHash) =>
-        pinHash == PinHash.NotSet ? [new MemberPinCleared()] : [new MemberPinSet(pinHash)];
+    public IEnumerable<object> Handle(SetPinContext context) =>
+        context.PinHash == PinHash.NotSet
+            ? [new MemberPinCleared(context.CredentialVersion)]
+            : [new MemberPinSet(context.PinHash, context.CredentialVersion)];
 }
 
 /// <summary>
@@ -149,6 +172,8 @@ public class SetPinValidator : CommandValidator<SetPin>
                 session.Is(command.MemberId)
                 || session.Role == MemberRole.Administrator
                 || (session.IsParent && member.Role == MemberRole.Child))
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => HouseholdMessages.SetPin_MustBeOwnCode);
 
         // Selects the whole command and null-checks inside Must, rather than the more readable
@@ -157,6 +182,8 @@ public class SetPinValidator : CommandValidator<SetPin>
         // of producing the validation error the caller should have received — analyzer ARC0013.
         RuleFor(command => command)
             .Must(command => member.Role == MemberRole.Child || Pin.WasGiven(command.Pin))
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => HouseholdMessages.SetPin_ParentMustHaveAPin);
     }
 }
@@ -169,8 +196,9 @@ public class SetPinValidator : CommandValidator<SetPin>
 /// reason it never reaches it at joining time — an event store keeps every value forever.
 /// </remarks>
 /// <param name="PinHash">The verifier for the member's new PIN. Never the PIN itself.</param>
+/// <param name="CredentialVersion">The credential generation invalidating earlier cookies.</param>
 [EventType]
-public record MemberPinSet(PinHash PinHash);
+public record MemberPinSet(PinHash PinHash, int CredentialVersion = 1);
 
 /// <summary>
 /// Emitted when a member's sign-in code is taken away, leaving them signing in by tapping their own
@@ -182,5 +210,6 @@ public record MemberPinSet(PinHash PinHash);
 /// who they are on this device. Carries no payload, because the fact is the whole of it, and the
 /// verifier it blanks is written by <see cref="Credentials.MemberCredential"/>'s projection.
 /// </remarks>
+/// <param name="CredentialVersion">The credential generation invalidating earlier cookies.</param>
 [EventType]
-public record MemberPinCleared;
+public record MemberPinCleared(int CredentialVersion = 1);

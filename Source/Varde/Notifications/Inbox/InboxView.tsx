@@ -25,6 +25,7 @@ import {
     groupsOf,
     lineTitle,
     linesInGroup,
+    roleChangedWordingOf,
     settlementWordingOf,
     showsTotal,
     totalWasSettled,
@@ -102,6 +103,14 @@ const sentenceFor = (group: DigestGroupLike, name: string, count: number): strin
                 return sentences.rewardSettled[settlementWordingOf(group)];
             case NotificationKind.memberJoined:
                 return sentences.memberJoined;
+            case NotificationKind.memberSteppedBack:
+                return sentences.memberSteppedBack;
+            case NotificationKind.memberRejoined:
+                return sentences.memberRejoined;
+            case NotificationKind.memberRoleChanged:
+                return sentences.memberRoleChanged[roleChangedWordingOf(group)];
+            case NotificationKind.taskAssigned:
+                return sentences.taskAssigned;
             case NotificationKind.none:
             case undefined:
             default:
@@ -156,7 +165,11 @@ const DigestCard = ({
                         <p className='text-home-body-l font-bold text-home-text-primary'>
                             {sentenceFor(group, name, count)}
                         </p>
-                        {day && <p className='text-home-body-s text-home-text-secondary'>{day}</p>}
+                        {day && (
+                            <p className='text-home-body-s text-home-text-secondary'>
+                                {day}
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -174,11 +187,11 @@ const DigestCard = ({
                     <button
                         type='button'
                         aria-expanded={expanded}
-                        onClick={() => setExpanded(current => !current)}
+                        onClick={() => setExpanded((current) => !current)}
                         className={cn(
                             'inline-flex min-h-tap w-fit items-center gap-2 rounded-home-md px-2',
                             'text-home-body-s font-semibold text-home-primary-700',
-                            'cursor-pointer hover:bg-home-primary-50 home-focus-ring'
+                            'home-focus-ring cursor-pointer hover:bg-home-primary-50',
                         )}
                     >
                         <Icon
@@ -186,7 +199,7 @@ const DigestCard = ({
                             size={18}
                             className={cn(
                                 'transition-transform duration-[var(--home-duration-fast)]',
-                                expanded && 'rotate-180'
+                                expanded && 'rotate-180',
                             )}
                         />
                         {expanded ? copy.collapse : copy.expand}
@@ -196,26 +209,30 @@ const DigestCard = ({
                         <div className='rounded-home-lg bg-home-subtle px-4 py-3'>
                             <p className='sr-only'>{copy.linesHeading}</p>
                             <PlainList className='flex flex-col gap-2'>
-                                {lines.map(line => (
+                                {lines.map((line) => (
                                     <li
                                         key={line.id}
                                         className='flex flex-wrap items-baseline justify-between gap-3'
                                     >
                                         <span className='min-w-0 text-home-body-s text-home-text-primary'>
-                                            {lineTitle(line)}
+                                            {group.kind ===
+                                            NotificationKind.memberRoleChanged
+                                                ? undefined
+                                                : lineTitle(line)}
                                         </span>
                                         <span className='flex items-baseline gap-4'>
                                             <span className='text-home-caption text-home-text-tertiary'>
                                                 {formatDay(line.on, locale)}
                                             </span>
-                                            {typeof line.amount === 'number' && line.amount > 0 && (
-                                                <CoinAmount
-                                                    amount={line.amount}
-                                                    tone='plain'
-                                                    size='sm'
-                                                    showIcon={false}
-                                                />
-                                            )}
+                                            {typeof line.amount === 'number' &&
+                                                line.amount > 0 && (
+                                                    <CoinAmount
+                                                        amount={line.amount}
+                                                        tone='plain'
+                                                        size='sm'
+                                                        showIcon={false}
+                                                    />
+                                                )}
                                         </span>
                                     </li>
                                 ))}
@@ -303,7 +320,7 @@ export const InboxView = ({
                         </Button>
                     }
                 >
-                    <span className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                    <span className='text-home-caption font-bold tracking-[0.07em] text-home-text-tertiary uppercase'>
                         {waiting === 1
                             ? copy.waitingOne
                             : format(copy.waitingMany, { count: waiting })}
@@ -313,7 +330,7 @@ export const InboxView = ({
 
             {problems.length > 0 && (
                 <div role='alert' className='flex flex-col gap-1'>
-                    {problems.map(problem => (
+                    {problems.map((problem) => (
                         <p key={problem} className={errorText}>
                             {problem}
                         </p>
@@ -350,7 +367,7 @@ export const InboxView = ({
                 />
             )}
 
-            {groups.map(group => {
+            {groups.map((group) => {
                 const key = groupKey(group);
                 return (
                     <DigestCard

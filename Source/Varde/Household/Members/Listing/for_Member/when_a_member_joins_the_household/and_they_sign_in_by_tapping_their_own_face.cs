@@ -26,6 +26,8 @@ public class and_they_sign_in_by_tapping_their_own_face : Specification
 
     [Fact] void should_be_a_child() => Assert.Equal(MemberRole.Child, _scenario.Instance!.Role);
 
+    [Fact] void should_be_here() => Assert.True(_scenario.Instance!.IsHere);
+
     [Fact] void should_tell_the_picker_to_ask_her_for_nothing() =>
         Assert.False(_scenario.Instance!.RequiresPin);
 }

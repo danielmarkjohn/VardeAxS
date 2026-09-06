@@ -16,13 +16,29 @@ global using Varde.Resources;
 
 // Debug-only: the host doubles as the xUnit test assembly (see Source/Directory.Build.props).
 // These usings are why a spec file needs almost no using directives of its own.
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Arc.Chronicle.Testing.Commands;
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Arc.Testing.Commands;
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Chronicle.Testing;
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Chronicle.Testing.EventSequences;
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Chronicle.Testing.ReadModels;
+
+// pi-lens-ignore: lsp:CS0234
 global using Cratis.Specifications;
+
+// pi-lens-ignore: lsp:CS0246
 global using NSubstitute;
 global using Varde.given;
+
+// pi-lens-ignore: lsp:CS0246
 global using Xunit;
 #endif

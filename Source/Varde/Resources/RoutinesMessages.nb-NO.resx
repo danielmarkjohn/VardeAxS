@@ -126,6 +126,14 @@
     <value>Den er alt gjort i dag</value>
     <comment>CompleteStepValidator — Routines/CompleteStep/CompleteStep.cs. Child-facing: states the fact, never 'you already did that'.</comment>
   </data>
+  <data name="SetAside_MustHaveStarted" xml:space="preserve">
+    <value>Start rutinen før du sier deg ferdig for nå</value>
+    <comment>SetAsideValidator — Routines/SetAside/SetAside.cs. Utgangen vises først når planen er i gang.</comment>
+  </data>
+  <data name="SetAside_AlreadySetAside" xml:space="preserve">
+    <value>Den rutinen er allerede ferdig for nå</value>
+    <comment>SetAsideValidator — Routines/SetAside/SetAside.cs. Sier hva som gjelder uten å klandre.</comment>
+  </data>
   <data name="UndoStep_NotDoneToday" xml:space="preserve">
     <value>Det steget er ikke huket av i dag</value>
     <comment>UndoStep.Provide — Routines/UndoStep/UndoStep.cs. Child-facing: describes the state, never suggests a mistake.</comment>

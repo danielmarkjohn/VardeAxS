@@ -29,9 +29,9 @@ public class and_she_has_not_climbed_far_enough_for_it : given.a_child_spending_
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish()
+    async Task Establish()
     {
-        Scenario.Given.ForEventSource(Emily).Events(
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Completion(_saturday),
             Completion(_saturday.AddDays(7)),

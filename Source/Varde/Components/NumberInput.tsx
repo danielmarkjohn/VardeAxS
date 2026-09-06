@@ -45,11 +45,11 @@ export interface NumberInputProps {
  * stepper buttons big enough to hit — none of which a native number input gives
  * without re-implementing it.
  *
- * All chrome comes from the global `inputnumber` slots in `homePtPreset`; this
- * wrapper deliberately adds no border, background or padding of its own.
- * PrimeReact concatenates global-pt, instance-pt and `className` without
- * deduplicating between them, so styling the same slot in two places renders a
- * field with two borders and double padding.
+ * All chrome comes from the PrimeReact provider's `inputnumber` slots in
+ * `homePtPreset`; this wrapper deliberately adds no border, background or
+ * padding of its own. PrimeReact concatenates provider pt, instance pt and
+ * `className` without deduplicating between them, so styling the same slot in
+ * two places renders a field with two borders and double padding.
  */
 export const NumberInput = ({
     value,
@@ -72,7 +72,7 @@ export const NumberInput = ({
     <InputNumber
         inputId={id}
         value={value ?? null}
-        onValueChange={event => onChange(event.value ?? null)}
+        onValueChange={(event) => onChange(event.value ?? null)}
         onBlur={onBlur}
         min={min}
         max={max}

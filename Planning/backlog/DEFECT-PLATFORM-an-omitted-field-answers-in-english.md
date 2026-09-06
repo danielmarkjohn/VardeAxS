@@ -1,7 +1,11 @@
-# A field left blank answers the household in English
+# Browser forms now send explicit empty-domain values instead of Arc's English omission fallback
 
-🟠 **The primary user is seven and reads Norwegian, and this is the message she gets** — but not for
-the reason this record originally gave.
+✅ **The three household-reachable defects are fixed; the backend fallback remains for other clients.**
+
+`AddTaskSheet` sends `DueDate.NotSet` on every submit and clears its shared command; `Add.Pin` is
+nullable, so adding a PIN-less child reaches the localized server rule; and `DefineChoreDialog`
+includes `Weekdays.none` in its real command defaults. The original analysis below remains useful for
+non-browser clients that omit required concepts entirely.
 
 > ## ⚠️ Corrected 2026-08-10, after decompiling the packages and executing the client path
 >
@@ -17,7 +21,7 @@ the reason this record originally gave.
 > `@cratis/arc`, not even passed through the placeholder the library's other rules use.
 >
 > **The blast radius stated below is right for C# and wrong for people: 54 properties across 27
-> commands are caught by the filter, and *zero* are reachable from the browser.** What is reachable
+> commands are caught by the filter, and _zero_ are reachable from the browser.** What is reachable
 > is three specific form defects, listed at the bottom, and they were invisible while this record
 > pointed at the backend.
 >
@@ -25,7 +29,7 @@ the reason this record originally gave.
 > was, and because the backend half is still true for a non-browser caller.
 
 Found 2026-08-10 while converting the rejection specs to precise assertions. Measured through the
-spec harness, **not** over HTTP — see *what is not verified* below.
+spec harness, **not** over HTTP — see _what is not verified_ below.
 
 ## What happens
 
@@ -38,7 +42,7 @@ UTF-16 search of the package, and `git grep` finds it nowhere in `Source/Varde`.
 `Accept-Language`, and `Resources/for_messageParity` cannot see it, because that gate only inspects
 literals this repository authors.
 
-**Arc rejects a missing concept *before* the command validator runs.** Proven by mutation rather than
+**Arc rejects a missing concept _before_ the command validator runs.** Proven by mutation rather than
 inferred: `PayOutValidator`'s rule was rewritten to `command.Amount.Value > 0` — an unconditional
 dereference, exactly what a well-meaning tidy-up produces — and both
 `ShouldHaveValidationErrorBecauseOf(Rule)` and `ShouldNotHaveExceptions()` **stayed green**. The
@@ -49,7 +53,7 @@ Known affected: `PayOut.Amount`, `MarkRead.NotificationId`, `TickItem.ItemId`, `
 
 ⚠️ **The carefully written Norwegian for exactly these cases is unreachable.**
 `PayOut_AmountMustBeEntered`, `WhenClause_MustBeSet` and their siblings exist, are translated, and
-fire only on the *sentinel* path — a field present but empty. The omitted-field path never reaches
+fire only on the _sentinel_ path — a field present but empty. The omitted-field path never reaches
 them.
 
 **A null event-source-id concept behaves differently and does reach the validator**, which is why
@@ -57,10 +61,10 @@ them.
 
 ## A second, smaller wrong answer
 
-`Chores/Define` tells a parent that an **omitted** reward is *too high*.
+`Chores/Define` tells a parent that an **omitted** reward is _too high_.
 `command.Reward?.Value <= MaximumReward` is `false` when `Reward` is null, so
 `Define_RewardTooHigh` fires about a field that was left blank.
-`and_no_reward_is_sent_at_all` deliberately pins only the *reason* rather than freezing a sentence
+`and_no_reward_is_sent_at_all` deliberately pins only the _reason_ rather than freezing a sentence
 that is arguably wrong.
 
 ## What this refutes
@@ -95,7 +99,7 @@ hook, possibly a required-field check this project performs earlier so its own m
 Established by reading plus one executed probe of the client path. **None has been seen in a
 browser.**
 
-## 1. 🟠 The task sheet shows English, and then silently reuses the last task's due date
+## 1. ✅ The task sheet sends the unset date and clears the shared command
 
 `Planning/Tasks/Add/AddTaskSheet.tsx:69` — `if (due) add.due = DateOnly.parse(due);`. Leave the date
 box empty and the sheet renders **`"due is required"`** through `commandProblems`.
@@ -110,7 +114,7 @@ The fix is one line and is not a workaround — the slice's own XML doc says `Du
 That reaches the validator, answers in Norwegian, and kills the sticky date. Clearing the command
 after a successful save is the separate half.
 
-## 2. 🟠 A parent cannot add a member without typing a PIN, against D12
+## 2. ✅ A parent can add a PIN-less child under D12
 
 `Household/Members/AddMemberDialog.tsx:98-104` deliberately does not mark the PIN required, with a
 long justification citing [D12](../Decisions/DECIDED-D12-a-member-may-have-no-credential-at-all.md).
@@ -122,16 +126,16 @@ aria attribute, never for the gate. The backend is already correct and waiting: 
 at `Source/Varde/Identity/Pin.cs:53` takes a nullable, and `AddValidator` has the localized
 `Add_ParentMustHaveAPin`.
 
-So D12 — *a member may have no credential at all* — is enforced on the server and contradicted by the
+So D12 — _a member may have no credential at all_ — is enforced on the server and contradicted by the
 form. The clean fix is to declare `Add.Pin` nullable in C#, which makes the generator emit
 `isOptional: true`, stops the client blocking, drops the key, skips the required-concept filter, and
 lets the localized validator answer. ⚠️ **No Varde command has a nullable property today**, so this
 is untested ground here — do it deliberately, with specs.
 
-## 3. 🟡 The chore dialog greys out Save with no explanation, and its comment describes something that does not happen
+## 3. ✅ The chore dialog seeds `Weekdays.none` as a real command value
 
 `Chores/Catalog/DefineChoreDialog.tsx:106-116` omits `schedule` from `initialValues`, with a comment
-saying it is *"Left at `Weekdays.none` deliberately — `DefineValidator` rejects it"*. It is not
+saying it is _"Left at `Weekdays.none` deliberately — `DefineValidator` rejects it"_. It is not
 `Weekdays.none`; it is `undefined`, because `asCommandFormField`'s `defaultValue` is display-only and
 never written back (`asCommandFormField.tsx:148`). So Save is disabled with no message until a
 weekday is tapped, and the localized `Define_ScheduleMustHaveADay` only ever fires on the
@@ -140,7 +144,7 @@ the documented mechanism does not exist.
 
 ## And one claim in this record that is probably wrong
 
-The *"`Chores/Define` says an omitted reward is too high"* finding below is **likely unreachable**.
+The _"`Chores/Define` says an omitted reward is too high"_ finding below is **likely unreachable**.
 From the UI, `reward` is assigned three times over and `HomeNumberField` coerces an emptied box to
 `0`. Over HTTP, `Define.Reward` is itself caught by `RequiredConceptFilter`, which runs **before**
 the FluentValidation filter — so an omitted reward is answered `"The value is required."` and

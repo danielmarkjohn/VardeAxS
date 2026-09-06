@@ -50,6 +50,24 @@ const rewards = {
         emptyHint: 'A grown-up adds them.',
     },
 
+    ledger: {
+        title: 'Money history',
+        open: 'See money history',
+        openFor: 'See the money history for {name}',
+        balanceAfter: '{amount} kr left after this',
+        kind: {
+            earned: 'Earned',
+            claimed: 'Chosen',
+            settled: 'Settled',
+            other: 'Movement',
+        },
+        empty: {
+            title: 'Nothing has moved yet',
+            description:
+                'Chores, choices and settlements will appear here as they happen.',
+        },
+    },
+
     /**
      * Payday — settling the whole household in one act.
      *
@@ -71,10 +89,19 @@ const rewards = {
          * every child's balance at once, so it is the closest the app comes to a leaderboard, and the
          * order of the rows is what stops it being one. See the product decision on comparisons.
          */
-        notARanking: 'Not a scoreboard. The order is role and then name, and never how much is owed.',
+        notARanking:
+            'Not a scoreboard. The order is role and then name, and never how much is owed.',
 
         amountHelp:
             'Starts at the whole balance. Settle less and the rest stays in the queue. Clear it to nothing to leave somebody out today.',
+
+        promises: {
+            heading: 'Promises to keep',
+            claimedOn: 'Chosen {date}',
+            fulfill: 'Done',
+            fulfillFor: 'Record that {title} was fulfilled for {name}',
+            failed: 'That promise was not marked done',
+        },
 
         /**
          * How the debt was discharged — the choice that lets the queue be cleared on a Saturday when
@@ -129,7 +156,8 @@ const rewards = {
             heading: 'What was written down',
             /** Never "payday complete" — the app did not complete anything, a parent did. */
             allRecorded: 'All {count} settlements are written down. {total} kr in total.',
-            someRecorded: '{count} of {total} settlements are written down. {amount} kr in total.',
+            someRecorded:
+                '{count} of {total} settlements are written down. {amount} kr in total.',
             noneRecorded: 'Nothing was written down.',
             /**
              * Printed only when both kinds were used, so an ordinary all-coins payday reads exactly
@@ -137,7 +165,8 @@ const rewards = {
              * what has been put away, because it never learns when any of it comes back out.
              */
             splitByKind: '{cash} kr as coins, {savings} kr put away.',
-            refusedHeading: 'These were turned down, so nothing was written down for them',
+            refusedHeading:
+                'These were turned down, so nothing was written down for them',
             /** Safe to send again: the server declined before it wrote anything. */
             retry: 'Try these again',
             unrecordedHeading: 'These got no answer',

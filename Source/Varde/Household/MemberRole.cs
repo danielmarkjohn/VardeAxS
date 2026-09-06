@@ -26,9 +26,12 @@ public enum MemberRole
     Parent = 2,
 
     /// <summary>
-    /// A <see cref="Parent"/> who additionally manages the household itself: adding and removing
-    /// members, promoting a second administrator, and changing another member's PIN. Exactly one
-    /// member must hold this role at all times, which the household constraint enforces.
+    /// A <see cref="Parent"/> who additionally manages the household itself: adding members,
+    /// changing roles and PINs, and taking somebody off or putting them back on the active surfaces.
+    /// At least one present member must hold this role. The command validators provide the ordinary
+    /// localized refusal; <c>HouseholdAdministration</c> serializes every accepted role and presence
+    /// transition through one exact Chronicle stream revision, so simultaneous cross-member changes
+    /// cannot remove the final administrator.
     /// </summary>
     Administrator = 3,
 }

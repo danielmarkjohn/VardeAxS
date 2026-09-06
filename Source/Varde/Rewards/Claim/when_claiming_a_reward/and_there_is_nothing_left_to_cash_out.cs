@@ -20,9 +20,9 @@ public class and_there_is_nothing_left_to_cash_out : given.a_child_spending_what
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish()
+    async Task Establish()
     {
-        Scenario.Given.ForEventSource(Emily).Events(
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             new ChoreCompleted(
                 CompletionId.New(),
@@ -33,7 +33,7 @@ public class and_there_is_nothing_left_to_cash_out : given.a_child_spending_what
                 new ExperiencePoints(35),
                 new RewardAmount(50),
                 Level.Start),
-            new RewardSettled(new RewardAmount(50), SettlementKind.Cash, _mum));
+            new RewardSettled(SettlementId.New(), new RewardAmount(50), SettlementKind.Cash, _mum, new DateOnly(2026, 3, 14)));
 
         Scenario.Given.ForEventSource(_penger).Events(
             new RewardOffered("Penger", RewardKind.Cash, RewardAmount.Nothing, Level.Start, MemberId.NotSet));

@@ -59,7 +59,9 @@ export const getSystemTheme = (): Theme =>
 export const getStoredThemePreference = (): ThemePreference => {
     if (!canUseDom()) return 'system';
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+    return stored === 'light' || stored === 'dark' || stored === 'system'
+        ? stored
+        : 'system';
 };
 
 /**
@@ -69,7 +71,10 @@ export const getStoredThemePreference = (): ThemePreference => {
  */
 export const getStoredSurfaceMode = (): SurfaceMode => {
     if (!canUseDom()) return 'phone';
-    return surfaceModeFor(window.localStorage.getItem(SURFACE_STORAGE_KEY), window.innerWidth);
+    return surfaceModeFor(
+        window.localStorage.getItem(SURFACE_STORAGE_KEY),
+        window.innerWidth,
+    );
 };
 
 /** Resolves a preference to the palette that will actually be painted. */
@@ -79,12 +84,10 @@ export const resolveTheme = (preference: ThemePreference): Theme =>
 /*
  * ── The bridge ───────────────────────────────────────────────────────────────
  *
- * The pt preset reaches every widget slot PrimeReact exposes, but not every
- * pixel Cratis paints: `FormElement` addons, validation messages, breadcrumb
- * rules, `CommandForm` field chrome and a handful of other wrapper elements
- * read `--cratis-*` / `--p-*` / legacy PrimeReact variables directly in their
- * own stylesheet. Those cannot be reached by `pt` at all, so they are mapped
- * onto Varde tokens here.
+ * Components 4 imports its renderer-independent structure and reads
+ * `--cratis-*` variables directly. The retained PrimeReact `NumberInput` island
+ * reads `--p-*` / legacy PrimeReact variables and its provider's pt preset.
+ * Both variable families are mapped onto Varde tokens here.
  *
  * Injected as a <style> element at runtime rather than written into tokens.css
  * because any stylesheet a component package appends to <head> later would
@@ -358,8 +361,12 @@ export interface UseThemeResult {
  * `'system'` follows the tablet's own night mode without anyone touching it.
  */
 export const useTheme = (): UseThemeResult => {
-    const [preference, setPreferenceState] = useState<ThemePreference>(getStoredThemePreference);
-    const [theme, setThemeState] = useState<Theme>(() => resolveTheme(getStoredThemePreference()));
+    const [preference, setPreferenceState] = useState<ThemePreference>(
+        getStoredThemePreference,
+    );
+    const [theme, setThemeState] = useState<Theme>(() =>
+        resolveTheme(getStoredThemePreference()),
+    );
 
     useEffect(() => {
         const resolved = resolveTheme(preference);
@@ -385,7 +392,9 @@ export const useTheme = (): UseThemeResult => {
     }, []);
 
     const toggleTheme = useCallback(() => {
-        setPreference(resolveTheme(getStoredThemePreference()) === 'dark' ? 'light' : 'dark');
+        setPreference(
+            resolveTheme(getStoredThemePreference()) === 'dark' ? 'light' : 'dark',
+        );
     }, [setPreference]);
 
     return { theme, preference, setPreference, toggleTheme };

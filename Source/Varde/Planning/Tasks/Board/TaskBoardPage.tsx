@@ -8,6 +8,7 @@ import strings from 'Strings';
 import { isParent } from '../../../appShellState';
 import { commandProblemsOrFallback } from '../../../commandProblems';
 import { useQueryReach } from '../../../useQueryReach';
+import { activeMembers } from '../../../Household/Members/householdPageState';
 import { AllMembers } from '../../../Household/Members/Listing/Listing';
 import { useSignedInMember } from '../../../Identity/IdentityContext';
 import { AddTaskSheet } from '../Add/AddTaskSheet';
@@ -45,11 +46,14 @@ interface ReassignTarget {
 }
 
 /** What a refused command says: the server's own words, with a fallback so nothing goes silent. */
-const problemsFrom = (result: CommandResult<unknown>, fallback: string): readonly string[] =>
+const problemsFrom = (
+    result: CommandResult<unknown>,
+    fallback: string,
+): readonly string[] =>
     commandProblemsOrFallback(
-        result.validationResults.map(rejection => rejection.message),
+        result.validationResults.map((rejection) => rejection.message),
         result.exceptionMessages,
-        fallback
+        fallback,
     );
 
 /**
@@ -96,7 +100,9 @@ export const TaskBoardPage = () => {
     const [scope, setScope] = useState<TaskScope>('mine');
 
     const [mine, refreshMine] = ForMember.when(scope === 'mine').use({ memberId });
-    const [household, refreshHousehold] = ForHousehold.when(scope === 'household').use({ memberId });
+    const [household, refreshHousehold] = ForHousehold.when(scope === 'household').use({
+        memberId,
+    });
     const [householdMembers] = AllMembers.use();
 
     const [complete] = Complete.use();
@@ -118,7 +124,9 @@ export const TaskBoardPage = () => {
 
     const reload = useCallback(async () => {
         const refresh =
-            scope === 'mine' ? performRefresh.current.mine : performRefresh.current.household;
+            scope === 'mine'
+                ? performRefresh.current.mine
+                : performRefresh.current.household;
         await refresh({ memberId });
     }, [memberId, scope]);
 
@@ -129,11 +137,20 @@ export const TaskBoardPage = () => {
 
     const members = useMemo<readonly MemberLike[]>(
         () =>
-            (householdMembers.data ?? []).map(member => ({
+            (householdMembers.data ?? []).map((member) => ({
                 memberId: member.id,
                 name: member.name,
             })),
-        [householdMembers.data]
+        [householdMembers.data],
+    );
+
+    const assignableMembers = useMemo<readonly MemberLike[]>(
+        () =>
+            activeMembers(householdMembers.data ?? []).map((member) => ({
+                memberId: member.id,
+                name: member.name,
+            })),
+        [householdMembers.data],
     );
 
     /*
@@ -172,7 +189,7 @@ export const TaskBoardPage = () => {
             names[taskIdOf(entry)] = ownerNameFor(
                 members,
                 entry.owner?.toString(),
-                strings.planning.tasks.nobody
+                strings.planning.tasks.nobody,
             );
         }
         return names;
@@ -195,8 +212,8 @@ export const TaskBoardPage = () => {
                         result,
                         kind === 'complete'
                             ? strings.planning.tasks.completeFailed
-                            : strings.planning.tasks.dropFailed
-                    )
+                            : strings.planning.tasks.dropFailed,
+                    ),
                 );
                 return;
             }
@@ -204,7 +221,7 @@ export const TaskBoardPage = () => {
             setClosed({ id: card.id, title: card.entry.title });
             await reload();
         },
-        [complete, drop, reload]
+        [complete, drop, reload],
     );
 
     const changeOwnership = useCallback(
@@ -224,15 +241,15 @@ export const TaskBoardPage = () => {
                         result,
                         action === 'take'
                             ? strings.planning.tasks.takeFailed
-                            : strings.planning.tasks.releaseFailed
-                    )
+                            : strings.planning.tasks.releaseFailed,
+                    ),
                 );
                 return;
             }
 
             await reload();
         },
-        [memberId, reload, take]
+        [memberId, reload, take],
     );
 
     const putBack = useCallback(async () => {
@@ -266,7 +283,7 @@ export const TaskBoardPage = () => {
                 title: card.entry.title,
                 day: openingDayFor(card.entry.due),
             }),
-        []
+        [],
     );
 
     /*
@@ -276,7 +293,11 @@ export const TaskBoardPage = () => {
      * would inherit the outgoing board's elapsed clock and could announce the house unreachable
      * before it had asked. See `useQueryReach`.
      */
-    const reach = useQueryReach(board.isPerforming, undefined, `${memberId.toString()}:${scope}`);
+    const reach = useQueryReach(
+        board.isPerforming,
+        undefined,
+        `${memberId.toString()}:${scope}`,
+    );
 
     return (
         <TaskBoardView
@@ -290,20 +311,22 @@ export const TaskBoardPage = () => {
             ownerNames={ownerNames}
             problems={problems}
             undo={closed}
-            onScopeChange={next => {
+            onScopeChange={(next) => {
                 setProblems([]);
                 setScope(next);
             }}
             onNewTask={() => setAdding(true)}
-            onComplete={card => void close(card, 'complete')}
+            onComplete={(card) => void close(card, 'complete')}
             onOwnershipAction={(card, action) => void changeOwnership(card, action)}
             onMove={openMove}
-            onDrop={card => void close(card, 'drop')}
-            onReassign={card =>
+            onDrop={(card) => void close(card, 'drop')}
+            onReassign={(card) =>
                 setReassigning({
                     id: card.id,
                     title: card.entry.title,
-                    owner: card.entry.isUnassigned ? '' : (card.entry.owner?.toString() ?? ''),
+                    owner: card.entry.isUnassigned
+                        ? ''
+                        : (card.entry.owner?.toString() ?? ''),
                 })
             }
             onReopen={() => void putBack()}
@@ -312,14 +335,14 @@ export const TaskBoardPage = () => {
                 <>
                     <AddTaskSheet
                         open={adding}
-                        members={members}
+                        members={assignableMembers}
                         memberId={memberId.toString()}
                         onClose={() => setAdding(false)}
                         onAdded={() => void reload()}
                     />
                     <ReassignTaskSheet
                         task={reassigning}
-                        members={members}
+                        members={assignableMembers}
                         onClose={() => setReassigning(undefined)}
                         onReassigned={() => void reload()}
                     />

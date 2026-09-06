@@ -49,6 +49,9 @@ namespace Varde.Household.Members.Credentials;
 /// through — the fail-closed direction. A read-model parameter carries no default in this codebase
 /// except a boolean driven by <c>[SetValue&lt;T&gt;]</c>, which this is.
 /// </param>
+/// <param name="CredentialVersion">
+/// The credential generation. A cookie is valid only for the generation whose PIN it proved.
+/// </param>
 [ReadModel]
 [FromEvent<MemberJoinedHousehold>]
 public record MemberCredential(
@@ -59,4 +62,8 @@ public record MemberCredential(
     [property: SetFrom<MemberJoinedHousehold>(nameof(MemberJoinedHousehold.RequiresPin))]
     [property: SetValue<MemberPinSet>(true)]
     [property: SetValue<MemberPinCleared>(false)]
-    bool RequiresPin = true);
+    bool RequiresPin = true,
+    [property: SetFrom<MemberJoinedHousehold>(nameof(MemberCredential.CredentialVersion))]
+    [property: SetFrom<MemberPinSet>(nameof(MemberPinSet.CredentialVersion))]
+    [property: SetFrom<MemberPinCleared>(nameof(MemberPinCleared.CredentialVersion))]
+    int CredentialVersion = 1);

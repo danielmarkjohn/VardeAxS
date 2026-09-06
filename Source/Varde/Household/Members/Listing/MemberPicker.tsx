@@ -18,6 +18,7 @@ import strings, { format } from 'Strings';
 
 import { useIdentity } from '../../../Identity/IdentityContext';
 import { useQueryReach } from '../../../useQueryReach';
+import { activeMembers } from '../householdPageState';
 import { AmbientClock } from './AmbientClock';
 import { AllMembers, type Member } from './Listing';
 import { restingLayoutFor } from './restingState';
@@ -176,13 +177,13 @@ export const MemberPicker = () => {
 
     const ordered = useMemo(
         () =>
-            [...members.data].sort(
+            activeMembers(members.data).sort(
                 (left, right) =>
                     left.role - right.role ||
                     // Norwegian collation, so Åse sorts after Anne rather than before Anders.
-                    left.name.localeCompare(right.name, 'nb')
+                    left.name.localeCompare(right.name, 'nb'),
             ),
-        [members.data]
+        [members.data],
     );
 
     const reset = useCallback(() => {
@@ -207,7 +208,7 @@ export const MemberPicker = () => {
      */
     const tryAgain = useCallback(() => {
         setHouseSilent(false);
-        setAttemptCount(count => count + 1);
+        setAttemptCount((count) => count + 1);
         reconnectQueries?.();
     }, [reconnectQueries]);
 
@@ -225,7 +226,7 @@ export const MemberPicker = () => {
             setLockedOut(outcome.kind === 'locked-out');
             return outcome;
         },
-        [signIn]
+        [signIn],
     );
 
     /**
@@ -237,7 +238,8 @@ export const MemberPicker = () => {
      * entirely: nobody checked anything. It has to be said differently because it *is* different, and
      * because the alternative is accusing a child of mistyping a code that was never looked at.
      */
-    const isSilence = (outcome: { kind: string }): boolean => outcome.kind === 'unavailable';
+    const isSilence = (outcome: { kind: string }): boolean =>
+        outcome.kind === 'unavailable';
 
     const choose = useCallback(
         async (member: Member) => {
@@ -283,7 +285,7 @@ export const MemberPicker = () => {
             // to be told about, or the greyed-out keypad has no explanation.
             setError(outcome.kind === 'locked-out' ? outcome.message : undefined);
         },
-        [attempt]
+        [attempt],
     );
 
     const submit = useCallback(
@@ -305,7 +307,7 @@ export const MemberPicker = () => {
 
             setError(outcome.message);
         },
-        [attempt, selected]
+        [attempt, selected],
     );
 
     const loading = members.isPerforming && !members.hasData;
@@ -334,11 +336,15 @@ export const MemberPicker = () => {
     // ninety seconds at a time; the picker is what the wall tablet shows for the other sixteen hours.
     // It was passed on the board and not here, so the protection was running on the wrong screen.
     return (
-        <PageShell variant={surface} drift={surface === 'kiosk'} contentClassName='gap-6 py-6'>
+        <PageShell
+            variant={surface}
+            drift={surface === 'kiosk'}
+            contentClassName='gap-6 py-6'
+        >
             <h1
                 className={cn(
                     'text-center text-home-display font-bold text-home-text-primary',
-                    headingIsAmbient && 'sr-only'
+                    headingIsAmbient && 'sr-only',
                 )}
             >
                 {strings.identity.picker.title}
@@ -364,7 +370,7 @@ export const MemberPicker = () => {
                     <PinKeypad
                         value={pin}
                         onChange={setPin}
-                        onComplete={digits => void submit(digits)}
+                        onComplete={(digits) => void submit(digits)}
                         error={error}
                         busy={busy}
                         disabled={lockedOut}
@@ -379,7 +385,10 @@ export const MemberPicker = () => {
                         clips in silence, and the thing at the bottom of this column is people. */}
                     <div className='flex min-h-0 flex-1 flex-col items-center justify-center gap-12'>
                         {layout.showsClock && (
-                            <AmbientClock scale={layout.clock} showsDate={layout.showsDate} />
+                            <AmbientClock
+                                scale={layout.clock}
+                                showsDate={layout.showsDate}
+                            />
                         )}
 
                         {/* Checked before `loading`, and that order is the fix rather than a
@@ -407,18 +416,21 @@ export const MemberPicker = () => {
                             <div
                                 className={cn(
                                     'flex flex-wrap items-start justify-center',
-                                    facesGap[layout.face]
+                                    facesGap[layout.face],
                                 )}
                             >
-                                {ordered.map(member => (
+                                {ordered.map((member) => (
                                     <button
                                         key={member.id.toString()}
                                         type='button'
                                         onClick={() => void choose(member)}
                                         disabled={busy}
-                                        aria-label={format(strings.identity.picker.chooseMember, {
-                                            name: member.name,
-                                        })}
+                                        aria-label={format(
+                                            strings.identity.picker.chooseMember,
+                                            {
+                                                name: member.name,
+                                            },
+                                        )}
                                         className={cn(
                                             'flex min-h-tap-kiosk flex-col items-center',
                                             tileClasses[layout.face],
@@ -427,7 +439,7 @@ export const MemberPicker = () => {
                                             pressable,
                                             'home-focus-ring',
                                             'hover:-translate-y-1 hover:shadow-home-lg',
-                                            'disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100'
+                                            'disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
                                         )}
                                     >
                                         <Avatar
@@ -439,7 +451,7 @@ export const MemberPicker = () => {
                                         <span
                                             className={cn(
                                                 'text-center font-bold break-words text-home-text-primary',
-                                                nameClasses[layout.face]
+                                                nameClasses[layout.face],
                                             )}
                                         >
                                             {member.name}
@@ -449,11 +461,14 @@ export const MemberPicker = () => {
                             </div>
                         )}
 
-                        {layout.showsHint && !loading && !silent && ordered.length > 0 && (
-                            <p className='text-center text-home-body-l text-home-text-secondary'>
-                                {strings.identity.picker.hint}
-                            </p>
-                        )}
+                        {layout.showsHint &&
+                            !loading &&
+                            !silent &&
+                            ordered.length > 0 && (
+                                <p className='text-center text-home-body-l text-home-text-secondary'>
+                                    {strings.identity.picker.hint}
+                                </p>
+                            )}
                     </div>
 
                     {/* Bottom right, one wordless control, at the adult tap size. It is the only

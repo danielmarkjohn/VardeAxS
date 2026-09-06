@@ -33,6 +33,7 @@ const routines = {
         remaining: '{count} igjen',
         oneRemaining: 'Én igjen',
         undo: 'Ikke gjort likevel',
+        finishForNow: 'Ferdig for nå',
         showWholePlan: 'Hele planen',
         showOneStep: 'Ett om gangen',
         wholePlanLabel: 'Alle stegene i denne planen',
@@ -67,7 +68,8 @@ const routines = {
         title: 'Rutineplaner',
         subtitle: 'Rutinene huset følger, i den rekkefølgen dagen skjer.',
         empty: 'Ingen rutiner ennå.',
-        emptyDescription: 'En rutine er noen få steg som skjer i samme rekkefølge hver gang.',
+        emptyDescription:
+            'En rutine er noen få steg som skjer i samme rekkefølge hver gang.',
         newRoutine: 'En ny rutine',
         edit: 'Åpne denne rutinen',
         editorNewTitle: 'En ny rutine',

@@ -114,6 +114,42 @@
     <value>A board holds nought cards or more</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Zero means no cap was stated; it is not a board with no cards on it.</comment>
   </data>
+  <data name="SetRole_RoleMustBeChosen" xml:space="preserve">
+    <value>A member must be a child, a parent or an administrator</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs. Same rule as Add_RoleMustBeChosen.</comment>
+  </data>
+  <data name="SetRole_MemberMustBeHere" xml:space="preserve">
+    <value>Welcome this member back before changing their role</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs.</comment>
+  </data>
+  <data name="SetRole_AlreadyThatRole" xml:space="preserve">
+    <value>This member already has that role</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs.</comment>
+  </data>
+  <data name="SetRole_ParentMustHaveAPin" xml:space="preserve">
+    <value>A parent or an administrator needs a PIN</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs. Same rule as Add_ParentMustHaveAPin.</comment>
+  </data>
+  <data name="SetRole_LastAdministratorMustStay" xml:space="preserve">
+    <value>Someone has to run the house. Make another member an administrator first</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs.</comment>
+  </data>
+  <data name="SetProfile_MustBeOwnProfile" xml:space="preserve">
+    <value>You can only change your own name and picture</value>
+    <comment>SetProfileValidator — Household/Members/SetProfile/SetProfile.cs. A payload member id is the target, never authorization.</comment>
+  </data>
+  <data name="StepBack_AlreadySteppedBack" xml:space="preserve">
+    <value>This member has already stepped back</value>
+    <comment>StepBackValidator — Household/Members/StepBack/StepBack.cs.</comment>
+  </data>
+  <data name="StepBack_LastAdministratorMustStay" xml:space="preserve">
+    <value>Someone has to run the house. Make another member an administrator first</value>
+    <comment>StepBackValidator — Household/Members/StepBack/StepBack.cs.</comment>
+  </data>
+  <data name="Rejoin_StillHere" xml:space="preserve">
+    <value>This member is still in the house</value>
+    <comment>RejoinValidator — Household/Members/Rejoin/Rejoin.cs.</comment>
+  </data>
   <data name="PeriodName_MustBeSet" xml:space="preserve">
     <value>A period needs the word the household uses for it</value>
     <comment>PeriodNameValidator — Household/Periods/PeriodId.cs. The banner says the household's own word, so there has to be one.</comment>

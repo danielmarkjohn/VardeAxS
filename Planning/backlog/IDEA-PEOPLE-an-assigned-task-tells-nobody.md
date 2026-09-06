@@ -1,7 +1,15 @@
-# A household task handed to somebody tells them nothing
+# A household task handed to somebody now reaches their pull-only inbox
 
-🟡 **The module that exists to lift the mental load of remembering does not tell the person it just
-handed the remembering to.**
+✅ **Fixed 2026-09-06 without changing Planning events or adding push delivery.**
+
+A private `TaskAssignmentLog` follows each task stream and records only named assignments with the
+global event position, recipient and task title. `MemberInbox` composes those logs beside member
+notices, routes `TaskAssigned` to the subject only, applies the member's preference and read receipts,
+and preserves total ordering. Unassignment, completion, reopening, dropping and due dates create no
+notice. The kind is enabled by default for every role and has localized inbox/settings wording.
+Notifications backend specs pass 185/185; frontend compile, lint, 1449 specs and bundle pass.
+
+## Original proposal
 
 ## What it is
 
@@ -15,26 +23,26 @@ Tuesday. One adult writes «ring rørleggeren» on the task board and assigns it
 arrives nowhere. The other adult finds out by opening the app, which is precisely the behaviour that
 was already failing before the app existed.
 
-[`HOUSEHOLD.md`](../design/HOUSEHOLD.md) is emphatic, and right, that *"the mental load this module
-lifts is the remembering, not the scoring"* — and the one person it does not tell is the one who has
+[`HOUSEHOLD.md`](../design/HOUSEHOLD.md) is emphatic, and right, that _"the mental load this module
+lifts is the remembering, not the scoring"_ — and the one person it does not tell is the one who has
 just been made responsible for remembering. The same is true, more sharply, of `Tasks/Reassign`,
-which is the module's **only gated non-destructive command** precisely because *"putting work on
-another named person is an act of authority"*. It is an act of authority the recipient is not
+which is the module's **only gated non-destructive command** precisely because _"putting work on
+another named person is an act of authority"_. It is an act of authority the recipient is not
 informed of.
 
 This is also the half of the app D7 exists to protect. `Notifications` currently knows about chores,
 rewards and joining — the child's loop — and knows nothing about the adults' surface, which
-[`HOUSEHOLD.md`](../design/HOUSEHOLD.md) argues is *"the half of the app that is still running in
-March"*.
+[`HOUSEHOLD.md`](../design/HOUSEHOLD.md) argues is _"the half of the app that is still running in
+March"_.
 
 ## Why it is not an afternoon
 
 `TaskAdded(Title, Note, Due, Owner)` and `TaskReassigned(Owner)` land on the **task's** stream. Every
-reducer in `Notifications/Inbox` is keyed on the member a fact is *about*, taken from
+reducer in `Notifications/Inbox` is keyed on the member a fact is _about_, taken from
 `EventContext.EventSourceId`. A reducer over `TaskAdded` keyed on the event source would file the
 notice under a `HouseholdTaskId`, and `Notified.Reaches` would then be asked whether a task id is a
-parent. §6 is right that *"a fact delivered by push but missing from the inbox would be worse than
-one that is in neither."*
+parent. §6 is right that _"a fact delivered by push but missing from the inbox would be worse than
+one that is in neither."_
 
 **Recommendation: a second log, `MemberAssignedWork`, keyed on the owner** — reduced from `TaskAdded`
 and `TaskReassigned` by reading the owner off the **payload** rather than the context.
@@ -45,26 +53,26 @@ and `TaskReassigned` by reading the owner off the **payload** rather than the co
    pattern working, not a new one.
 2. Notice ids are the household log position plus one, so ordering across two logs is free and
    total, with no clock and no tie-breaking.
-3. It leaves `MemberNotificationLog`'s invariant intact — *everything on it is about the member it is
-   keyed on* — which is the property `Notified.Reaches` depends on. Breaking that invariant to save a
+3. It leaves `MemberNotificationLog`'s invariant intact — _everything on it is about the member it is
+   keyed on_ — which is the property `Notified.Reaches` depends on. Breaking that invariant to save a
    read model is how the audience rules start being wrong in ways nothing catches.
 
 ## ⚠️ The tone constraint, and it is the sharpest one in the repository
 
 [`HOUSEHOLD.md`](../design/HOUSEHOLD.md) §4: `TaskCompleted` carries **nothing at all** — not who,
-not when, not how long — because *"a measurement of housework between cohabiting adults gets used in
-an argument. Not maybe, not eventually — it is what such numbers are for."* A notification stream is
+not when, not how long — because _"a measurement of housework between cohabiting adults gets used in
+an argument. Not maybe, not eventually — it is what such numbers are for."_ A notification stream is
 the easiest place in a codebase to re-invent that measurement. So:
 
-| Rule | Because |
-|---|---|
-| Notify on `TaskAdded` **with an owner** and on `TaskReassigned`, and on nothing else | "Mamma completed 3 tasks" is the tally the module refuses to keep, delivered by another route |
-| Audience is **`Subject`** — the new owner, and only them | Anything wider turns the inbox into the who-did-what feed that `ItemTicked` carrying nothing exists to prevent |
-| Nothing when a task is unassigned (`MemberId.NotSet`) | Handing something to nobody in particular is a destination, and nobody is not a recipient |
-| Nothing when a due date arrives | §5.6 says there is deliberately no half-measure in the model waiting to be switched on, and "due today" is a notification about something that has **not** happened — the one thing `NotificationKind` has no member for, on purpose |
-| **One** new kind, not two | The recipient's question is identical in both cases — *this is mine now* — and somebody who silences one would expect the other silenced. Append it; the enum's `<remarks>` explains why the numbers are wire values that may never be reordered |
+| Rule                                                                                 | Because                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Notify on `TaskAdded` **with an owner** and on `TaskReassigned`, and on nothing else | "Mamma completed 3 tasks" is the tally the module refuses to keep, delivered by another route                                                                                                                                                    |
+| Audience is **`Subject`** — the new owner, and only them                             | Anything wider turns the inbox into the who-did-what feed that `ItemTicked` carrying nothing exists to prevent                                                                                                                                   |
+| Nothing when a task is unassigned (`MemberId.NotSet`)                                | Handing something to nobody in particular is a destination, and nobody is not a recipient                                                                                                                                                        |
+| Nothing when a due date arrives                                                      | §5.6 says there is deliberately no half-measure in the model waiting to be switched on, and "due today" is a notification about something that has **not** happened — the one thing `NotificationKind` has no member for, on purpose             |
+| **One** new kind, not two                                                            | The recipient's question is identical in both cases — _this is mine now_ — and somebody who silences one would expect the other silenced. Append it; the enum's `<remarks>` explains why the numbers are wire values that may never be reordered |
 
-**One thing this record accepts rather than solves:** a parent who assigns a task to *themselves*
+**One thing this record accepts rather than solves:** a parent who assigns a task to _themselves_
 will get a notice about it, because the notice is keyed on the owner and the events carry no actor —
 by design, since the whole module records no actors. Fixing it means putting an actor id on a
 `Planning` event, which is a much larger harm than one line in an inbox that can be marked read.

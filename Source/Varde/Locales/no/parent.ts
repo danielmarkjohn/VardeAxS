@@ -77,7 +77,8 @@ const parent = {
         showBreakdown: 'Vis hva dette består av',
         hideBreakdown: 'Skjul hva dette består av',
         breakdownHeading: 'Hva det består av',
-        breakdownMissing: 'Oppstillingen har ikke rukket å ta igjen — beløpet stemmer likevel.',
+        breakdownMissing:
+            'Oppstillingen har ikke rukket å ta igjen — beløpet stemmer likevel.',
         /**
          * Bevisst nakent. Det sto «Gir fra deg», som forutsatte mynter; kontrollen ved siden av —
          * `rewards.payday.settledAs` — sier nå hvordan pengene ble gjort opp, så feltet sier bare hvor mye.
@@ -115,7 +116,8 @@ const parent = {
         describeAgain: 'Endre beskrivelsen',
         describeLabel: 'Beskriv hvordan {title} går',
         describeAgainLabel: 'Endre hvordan {title} går',
-        retiredNote: 'Bortlagte oppgaver blir stående, så det er tydelig hvorfor de sluttet å dukke opp.',
+        retiredNote:
+            'Bortlagte oppgaver blir stående, så det er tydelig hvorfor de sluttet å dukke opp.',
         activeCount: '{count} på tavla',
         retiredCount: '{count} lagt bort',
         showRetired: 'Vis bortlagte',
@@ -142,7 +144,8 @@ const parent = {
                 label: 'Hva gir den i kroner?',
                 help: 'Opptil {max} kr.',
                 /** Erstatter hjelpeteksten i samme øyeblikk Plikt velges. */
-                pliktHelp: 'En Plikt gir ingen penger. Det er nettopp det som gjør den til en plikt.',
+                pliktHelp:
+                    'En Plikt gir ingen penger. Det er nettopp det som gjør den til en plikt.',
             },
             experienceField: {
                 label: 'Hva gir den i erfaring?',
@@ -215,7 +218,8 @@ const parent = {
     ceiling: {
         title: 'Hva denne tavla kan betale',
         aWeek: 'i uka, på det meste',
-        howItIsCounted: 'Hvert Oppdrag, på hver dag det er ventet, for alle som kan ta det.',
+        howItIsCounted:
+            'Hvert Oppdrag, på hver dag det er ventet, for alle som kan ta det.',
         whenUnlocked: 'Opptil {amount} kr i uka når alt her er låst opp.',
         lockedOne: 'Ett Oppdrag til venter lenger opp på stigen.',
         lockedMany: '{count} Oppdrag til venter lenger opp på stigen.',
@@ -228,7 +232,8 @@ const parent = {
         offer: 'Ny belønning',
         empty: {
             title: 'Ingenting i katalogen',
-            description: 'Legg inn noe, så dukker det opp for alle som har nivået til det.',
+            description:
+                'Legg inn noe, så dukker det opp for alle som har nivået til det.',
         },
         columns: {
             reward: 'Belønning',
@@ -241,7 +246,8 @@ const parent = {
         withdraw: 'Trekk tilbake',
         withdrawLabel: 'Trekk tilbake {title}',
         withdrawn: 'Trukket tilbake',
-        withdrawnNote: 'Tilbaketrukne belønninger blir stående, fordi noen har dem i historikken sin.',
+        withdrawnNote:
+            'Tilbaketrukne belønninger blir stående, fordi noen har dem i historikken sin.',
         availableCount: '{count} i katalogen',
         withdrawnCount: '{count} trukket tilbake',
         showWithdrawn: 'Vis tilbaketrukne',
@@ -283,13 +289,43 @@ const parent = {
         addMember: 'Legg til medlem',
         empty: {
             title: 'Ingen her ennå',
-            description: 'Legg til det første medlemmet, så fyller innloggingsskjermen seg selv.',
+            description:
+                'Legg til det første medlemmet, så fyller innloggingsskjermen seg selv.',
         },
         columns: {
             member: 'Medlem',
             role: 'Rolle',
             colour: 'Farge',
             signInCode: 'Innloggingskode',
+            status: 'Status',
+            actions: 'Handlinger',
+        },
+        presence: {
+            here: 'Her',
+            steppedBack: 'Har trådt tilbake',
+        },
+        role: {
+            change: 'Endre rolle',
+            changeFor: 'Endre rollen til {name}',
+            title: 'Rolle',
+            field: 'Hva får hen lov til?',
+            save: 'Lagre rollen',
+            failed: 'Rollen ble ikke endret',
+        },
+        stepBack: {
+            action: 'Tre tilbake',
+            actionFor: 'Ta {name} bort fra de aktive flatene i huset',
+            title: 'Tre tilbake',
+            confirm: 'Ta hen bort fra de aktive flatene',
+            explanation:
+                'Hen forsvinner fra innloggingen, familieoversikten og valgene for dem som er her.',
+            kept: 'Historikken og alt hen har til gode, blir stående urørt. Hen kan bli ønsket velkommen tilbake.',
+            failed: 'Hen trådte ikke tilbake',
+        },
+        rejoin: {
+            action: 'Ønsk velkommen tilbake',
+            actionFor: 'Ønsk {name} velkommen tilbake til de aktive flatene i huset',
+            failed: 'Hen kom ikke tilbake til husstanden',
         },
 
         /**
@@ -314,11 +350,13 @@ const parent = {
                 save: 'Lagre koden',
                 /** En egen handling, ikke «tøm feltet og lagre» — se den engelske kommentaren. */
                 remove: 'Fjern koden',
-                removeHelp: 'Hen logger inn ved å trykke på sitt eget bilde, helt uten kode.',
+                removeHelp:
+                    'Hen logger inn ved å trykke på sitt eget bilde, helt uten kode.',
                 failed: 'Det ble ikke lagret',
             },
         },
-        administratorNote: 'Det skal være nøyaktig én administrator, og navnene må være unike — to som heter Emily gjør innloggingsskjermen tvetydig akkurat der den ikke kan være det.',
+        administratorNote:
+            'Det må være minst én administrator som er her, og navnene må være unike — to som heter Emily gjør innloggingsskjermen tvetydig akkurat der den ikke kan være det.',
         memberCount: '{count} medlemmer',
 
         form: {
@@ -352,10 +390,16 @@ const parent = {
          * sorteringsknapp — automatisert sammenlikning av søsken er nettopp skaden denne skjermen
          * ikke skal påføre.
          */
-        notARanking: 'Ingen toppliste. Ingen ligger foran noen, og lista sorterer seg aldri om selv.',
+        notARanking:
+            'Ingen toppliste. Ingen ligger foran noen, og lista sorterer seg aldri om selv.',
         empty: {
             title: 'Ingen her ennå',
             description: 'Legg noen til i husstanden, så dukker de opp her.',
+        },
+        retainedHistory: {
+            title: 'Pengehistorikk for dem som er borte',
+            description:
+                'Å tre tilbake tar noen ut av familieoversikten, aldri ut av historikken husstanden fortsatt skylder dem.',
         },
         experience: 'Erfaring',
         streak: 'Rekke',

@@ -3,6 +3,7 @@ using Cratis.Arc.Authorization;
 using Cratis.Arc.Commands;
 using Cratis.Chronicle;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Registrations;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Varde.Calendar;
 using Varde.Chores;
@@ -78,8 +79,8 @@ sealed class HouseholdSeeder(
     IHouseholdClock clock,
     ILogger<HouseholdSeeder> logger) : BackgroundService
 {
-    /// <summary>How long to wait for the Chronicle kernel before giving up on seeding.</summary>
-    static readonly TimeSpan _connectTimeout = TimeSpan.FromMinutes(2);
+    /// <summary>How long to wait for Chronicle artifact registration before giving up on seeding.</summary>
+    static readonly TimeSpan _registrationTimeout = TimeSpan.FromMinutes(2);
 
     /// <summary>How long to wait for one projection to catch up before giving up on seeding.</summary>
     static readonly TimeSpan _readModelTimeout = TimeSpan.FromSeconds(30);
@@ -151,39 +152,42 @@ sealed class HouseholdSeeder(
     }
 
     /// <summary>
-    /// Waits until the Chronicle client holds a connection, because nothing below can start without
-    /// one and failing fast here would only mean failing on every command instead.
+    /// Waits until Chronicle has registered the member projection the seed reads first.
     /// </summary>
     /// <param name="cancellationToken">Cancels the wait when the host shuts down.</param>
     /// <returns>Awaitable task.</returns>
-    /// <exception cref="SeedingTimedOut">Thrown when no connection is established in time.</exception>
+    /// <exception cref="SeedingTimedOut">Thrown when registration does not produce a usable member projection.</exception>
+    /// <remarks>
+    /// <c>Connection.Lifecycle.IsConnected</c> becomes true before connected handlers finish, and
+    /// <c>RegisterAll</c> is one of those handlers. Reading in that window returns an empty member
+    /// projection rather than an error, which can make an existing household look unseeded.
+    /// <c>IEventStore.Registration</c> is the later signal and the member artifact is checked
+    /// specifically so an unrelated broken projection does not block this development convenience.
+    /// </remarks>
     async Task WaitForChronicle(CancellationToken cancellationToken)
     {
-        var deadline = DateTimeOffset.UtcNow + _connectTimeout;
+        using var scope = scopeFactory.CreateScope();
+        var eventStore = scope.ServiceProvider.GetRequiredService<IEventStore>();
 
-        while (true)
+        RegistrationOutcome registration;
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            registration = await eventStore
+                .WaitForRegistration(_registrationTimeout)
+                .WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new SeedingTimedOut("Chronicle to register the member projection", exception);
+        }
 
-            try
-            {
-                using var scope = scopeFactory.CreateScope();
-                if (scope.ServiceProvider.GetRequiredService<IEventStore>().Connection.Lifecycle.IsConnected)
-                {
-                    return;
-                }
-            }
-            catch (Exception exception)
-            {
-                SeedingLogMessages.StillWaiting(logger, "the Chronicle connection", exception);
-            }
+        var member = registration.Artifacts.FirstOrDefault(
+            artifact => artifact.ArtifactType == typeof(Member))
+            ?? throw new SeedingTimedOut("Chronicle to register the member projection");
 
-            if (DateTimeOffset.UtcNow > deadline)
-            {
-                throw new SeedingTimedOut("the Chronicle connection");
-            }
-
-            await Task.Delay(_pollInterval, cancellationToken);
+        if (member.Failure is not null)
+        {
+            throw new SeedingTimedOut("Chronicle to register the member projection", member.Failure);
         }
     }
 
@@ -256,18 +260,14 @@ sealed class HouseholdSeeder(
             }
         }
 
-        // Completing a chore injects the member's standing and completion log by event source id, so
-        // both have to exist before the first completion is attempted.
+        // Completing a chore requires the member's standing. The completion log is deliberately
+        // absent until the first completion: Chronicle does not persist an untouched child
+        // collection, and CompleteValidator treats that absence as an empty history.
         foreach (var (name, id) in members)
         {
             await AwaitReadModel<MemberStanding>(
                 $"{name}'s standing",
                 readModels => ById<MemberStanding>(readModels, id.Value.ToString()),
-                cancellationToken);
-
-            await AwaitReadModel<MemberCompletionLog>(
-                $"{name}'s completion log",
-                readModels => ById<MemberCompletionLog>(readModels, id.Value.ToString()),
                 cancellationToken);
         }
 

@@ -29,6 +29,8 @@ public class HouseholdReadModels
         Reading.GetInstances<Member>().Returns(Task.FromResult<IEnumerable<Member>>([]));
         Reading.GetInstances<MemberNotificationLog>()
             .Returns(Task.FromResult<IEnumerable<MemberNotificationLog>>([]));
+        Reading.GetInstances<TaskAssignmentLog>()
+            .Returns(Task.FromResult<IEnumerable<TaskAssignmentLog>>([]));
     }
 
     /// <summary>Gets the read models, as production code sees them.</summary>
@@ -54,6 +56,16 @@ public class HouseholdReadModels
     {
         Reading.GetInstances<MemberNotificationLog>()
             .Returns(Task.FromResult<IEnumerable<MemberNotificationLog>>(logs));
+        return this;
+    }
+
+    /// <summary>Puts task-assignment logs in the household.</summary>
+    /// <param name="logs">The task logs whose named assignments may reach an inbox.</param>
+    /// <returns>This, for chaining.</returns>
+    public HouseholdReadModels WithTaskAssignments(params TaskAssignmentLog[] logs)
+    {
+        Reading.GetInstances<TaskAssignmentLog>()
+            .Returns(Task.FromResult<IEnumerable<TaskAssignmentLog>>(logs));
         return this;
     }
 

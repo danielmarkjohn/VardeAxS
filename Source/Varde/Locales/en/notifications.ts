@@ -141,6 +141,36 @@ const notifications = {
             one: '{name} joined the house',
             many: '{name} joined the house',
         },
+        memberSteppedBack: {
+            one: '{name} stepped back from the house',
+            many: '{name} stepped back from the house',
+        },
+        memberRejoined: {
+            one: '{name} came back to the house',
+            many: '{name} came back to the house',
+        },
+        taskAssigned: {
+            one: 'A task was put on your list',
+            many: '{count} tasks were put on your list',
+        },
+        memberRoleChanged: {
+            child: {
+                one: '{name} is now a child member',
+                many: '{name} is now a child member',
+            },
+            parent: {
+                one: '{name} is now a parent',
+                many: '{name} is now a parent',
+            },
+            administrator: {
+                one: '{name} is now an administrator',
+                many: '{name} is now an administrator',
+            },
+            unknown: {
+                one: "{name}'s role changed",
+                many: "{name}'s role changed",
+            },
+        },
         other: {
             one: 'Something happened with {name}',
             many: '{count} things happened with {name}',
@@ -149,7 +179,8 @@ const notifications = {
 
     settings: {
         title: 'What the house tells you',
-        subtitle: 'Nothing is sent anywhere. This is what is waiting when you open the inbox.',
+        subtitle:
+            'Nothing is sent anywhere. This is what is waiting when you open the inbox.',
         /**
          * The control on the inbox that opens this screen.
          *
@@ -211,9 +242,28 @@ const notifications = {
                     label: 'Somebody joined the house',
                     description: 'When a new person appears on the picker.',
                 },
+                memberSteppedBack: {
+                    label: 'Somebody stepped back',
+                    description: 'When a person leaves the active household surfaces.',
+                },
+                memberRejoined: {
+                    label: 'Somebody came back',
+                    description:
+                        'When a person returns to the active household surfaces.',
+                },
+                memberRoleChanged: {
+                    label: 'Your role changed',
+                    description: 'When the household changes what you are allowed to do.',
+                },
+                taskAssigned: {
+                    label: 'A task was put on your list',
+                    description:
+                        'When a household task is assigned or reassigned to you.',
+                },
                 other: {
                     label: 'Everything else',
-                    description: 'Anything the house learns to say that this screen has not met yet.',
+                    description:
+                        'Anything the house learns to say that this screen has not met yet.',
                 },
             },
         },

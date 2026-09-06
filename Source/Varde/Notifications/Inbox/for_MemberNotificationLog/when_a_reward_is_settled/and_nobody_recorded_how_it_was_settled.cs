@@ -23,7 +23,7 @@ public class and_nobody_recorded_how_it_was_settled : Specification
             .ForEventSource(_emily)
             .Events(
                 new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
-                new RewardSettled(new RewardAmount(25), SettlementKind.None, _dad));
+                new RewardSettled(SettlementId.New(), new RewardAmount(25), SettlementKind.None, _dad, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_leave_how_it_was_settled_unrecorded() =>
         Assert.Equal(SettlementKind.None, Settlement().SettledAs);

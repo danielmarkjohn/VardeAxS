@@ -80,20 +80,28 @@ const sectionHeading = 'text-home-title-s font-bold text-home-text-primary';
  * here rather than a nameless switch on a settings screen.
  */
 const wordingFor = (kind: NotificationKind) => {
-    const kinds = strings.notifications.settings.preferences.kind;
+    const kindCopy = strings.notifications.settings.preferences.kind;
 
     switch (kind) {
         case NotificationKind.choreCompleted:
-            return kinds.choreCompleted;
+            return kindCopy.choreCompleted;
         case NotificationKind.rewardClaimed:
-            return kinds.rewardClaimed;
+            return kindCopy.rewardClaimed;
         case NotificationKind.rewardSettled:
-            return kinds.rewardSettled;
+            return kindCopy.rewardSettled;
         case NotificationKind.memberJoined:
-            return kinds.memberJoined;
+            return kindCopy.memberJoined;
+        case NotificationKind.memberSteppedBack:
+            return kindCopy.memberSteppedBack;
+        case NotificationKind.memberRejoined:
+            return kindCopy.memberRejoined;
+        case NotificationKind.memberRoleChanged:
+            return kindCopy.memberRoleChanged;
+        case NotificationKind.taskAssigned:
+            return kindCopy.taskAssigned;
         case NotificationKind.none:
         default:
-            return kinds.other;
+            return kindCopy.other;
     }
 };
 
@@ -166,7 +174,7 @@ export const NotificationSettingsView = ({
                     />
                 )}
 
-                {rows.map(row => {
+                {rows.map((row) => {
                     const wording = wordingFor(row.kind);
                     return (
                         <Toggle
@@ -175,14 +183,14 @@ export const NotificationSettingsView = ({
                             disabled={savingKind !== undefined}
                             label={wording.label}
                             description={wording.description}
-                            onChange={enabled => onChoose(row.kind, enabled)}
+                            onChange={(enabled) => onChoose(row.kind, enabled)}
                         />
                     );
                 })}
 
                 {preferenceProblems.length > 0 && (
                     <div role='alert' className='flex flex-col gap-1'>
-                        {preferenceProblems.map(problem => (
+                        {preferenceProblems.map((problem) => (
                             <p key={problem} className={errorText}>
                                 {problem}
                             </p>
@@ -227,26 +235,36 @@ export const NotificationSettingsView = ({
                 {current && mayChoose && (
                     <>
                         <div className='flex flex-wrap items-end gap-4'>
-                            <Field label={copy.quietHours.from} className='min-w-[10rem] flex-1'>
+                            <Field
+                                label={copy.quietHours.from}
+                                className='min-w-[10rem] flex-1'
+                            >
                                 {({ id }) => (
                                     <Select
                                         id={id}
                                         value={chosen.from}
                                         options={hours}
                                         disabled={isSavingQuietHours}
-                                        onChange={from => onQuietHoursChange({ ...chosen, from })}
+                                        onChange={(from) =>
+                                            onQuietHoursChange({ ...chosen, from })
+                                        }
                                     />
                                 )}
                             </Field>
 
-                            <Field label={copy.quietHours.until} className='min-w-[10rem] flex-1'>
+                            <Field
+                                label={copy.quietHours.until}
+                                className='min-w-[10rem] flex-1'
+                            >
                                 {({ id }) => (
                                     <Select
                                         id={id}
                                         value={chosen.until}
                                         options={hours}
                                         disabled={isSavingQuietHours}
-                                        onChange={until => onQuietHoursChange({ ...chosen, until })}
+                                        onChange={(until) =>
+                                            onQuietHoursChange({ ...chosen, until })
+                                        }
                                     />
                                 )}
                             </Field>
@@ -266,7 +284,10 @@ export const NotificationSettingsView = ({
 
                         <div className='flex flex-wrap items-center justify-end gap-3'>
                             {quietHoursSaved && (
-                                <p className={cn(helperText, 'text-home-done-ink')} role='status'>
+                                <p
+                                    className={cn(helperText, 'text-home-done-ink')}
+                                    role='status'
+                                >
                                     {copy.quietHours.saved}
                                 </p>
                             )}
@@ -285,7 +306,7 @@ export const NotificationSettingsView = ({
 
                         {quietHoursProblems.length > 0 && (
                             <div role='alert' className='flex flex-col gap-1'>
-                                {quietHoursProblems.map(problem => (
+                                {quietHoursProblems.map((problem) => (
                                     <p key={problem} className={errorText}>
                                         {problem}
                                     </p>

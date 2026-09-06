@@ -14,12 +14,18 @@ import type { PreferencesLike, QuietHoursLike } from '../../notificationSettings
  * @param overrides Anything the spec is actually about.
  * @returns The preferences.
  */
-export const asAParentHears = (overrides: Partial<PreferencesLike> = {}): PreferencesLike => ({
+export const asAParentHears = (
+    overrides: Partial<PreferencesLike> = {},
+): PreferencesLike => ({
     choices: [
         { kind: NotificationKind.choreCompleted, enabled: true },
         { kind: NotificationKind.rewardClaimed, enabled: true },
         { kind: NotificationKind.rewardSettled, enabled: true },
         { kind: NotificationKind.memberJoined, enabled: true },
+        { kind: NotificationKind.memberSteppedBack, enabled: true },
+        { kind: NotificationKind.memberRejoined, enabled: true },
+        { kind: NotificationKind.memberRoleChanged, enabled: true },
+        { kind: NotificationKind.taskAssigned, enabled: true },
     ],
     ...overrides,
 });
@@ -29,12 +35,18 @@ export const asAParentHears = (overrides: Partial<PreferencesLike> = {}): Prefer
  * @param overrides Anything the spec is actually about.
  * @returns The preferences.
  */
-export const asAChildHears = (overrides: Partial<PreferencesLike> = {}): PreferencesLike => ({
+export const asAChildHears = (
+    overrides: Partial<PreferencesLike> = {},
+): PreferencesLike => ({
     choices: [
         { kind: NotificationKind.choreCompleted, enabled: false },
         { kind: NotificationKind.rewardClaimed, enabled: false },
         { kind: NotificationKind.rewardSettled, enabled: true },
         { kind: NotificationKind.memberJoined, enabled: true },
+        { kind: NotificationKind.memberSteppedBack, enabled: true },
+        { kind: NotificationKind.memberRejoined, enabled: true },
+        { kind: NotificationKind.memberRoleChanged, enabled: true },
+        { kind: NotificationKind.taskAssigned, enabled: true },
     ],
     ...overrides,
 });

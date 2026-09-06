@@ -2,6 +2,7 @@ using Varde.Household.Periods;
 using Varde.Household.Periods.Register;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
+using Varde.Routines.SetAside;
 using Varde.Routines.Today;
 using Periods = Varde.Household.Periods.Periods;
 
@@ -42,6 +43,7 @@ public static class StepRevelation
     /// <param name="today">The date to build the day for.</param>
     /// <param name="period">The period the household is living in that day, or nothing on an
     /// ordinary day.</param>
+    /// <param name="setAside">The member's latest routine exits, or null before the first one.</param>
     /// <returns>The routines that run that day, each with its steps and its current step.</returns>
     /// <remarks>
     /// Anchor order is the enum's own order — see <see cref="Anchor"/>, where the numbering is the
@@ -71,13 +73,15 @@ public static class StepRevelation
         MemberRoutineLog? routineLog,
         MemberId memberId,
         DateOnly today,
-        DeclaredPeriod? period) =>
+        DeclaredPeriod? period,
+        MemberRoutinesSetAside? setAside = null) =>
         [
             .. routines
                 .Where(routine =>
                     routine.BelongsTo == memberId &&
                     routine.RunsOn(today) &&
-                    Happens(routine.Anchor, period))
+                    Happens(routine.Anchor, period) &&
+                    setAside?.IsSetAsideOn(routine.Id, today) != true)
                 .OrderBy(routine => routine.Anchor)
                 .ThenBy(routine => routine.Title.Value, StringComparer.OrdinalIgnoreCase)
                 .Select(routine => Compose(routine, routineLog, today))

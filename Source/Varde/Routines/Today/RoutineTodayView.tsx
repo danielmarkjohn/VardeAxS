@@ -14,10 +14,13 @@ import {
 import type { SurfaceMode } from 'DesignSystem';
 import strings, { format } from 'Strings';
 
-import { PeriodBanner, usePeriodBanner } from '../../Household/Periods/Today/PeriodBanner';
+import {
+    PeriodBanner,
+    usePeriodBanner,
+} from '../../Household/Periods/Today/PeriodBanner';
 import { anchorKey } from '../anchorState';
 import type { RoutineCard, RoutineStepCard } from './routineTodayState';
-import { undoTargetOf } from './routineTodayState';
+import { mayFinishForNow, undoTargetOf } from './routineTodayState';
 
 /** Props for {@link RoutineTodayView}. */
 export interface RoutineTodayViewProps {
@@ -37,6 +40,10 @@ export interface RoutineTodayViewProps {
     onUndo: (routine: RoutineCard, step: RoutineStepCard) => void;
     /** Called when the whole plan is opened or closed on one routine. */
     onTogglePlan: (routineId: string) => void;
+    /** Closes a routine already underway for the rest of today. */
+    onSetAside: (routine: RoutineCard) => void;
+    /** The routine whose free exit is in flight. */
+    settingAside?: string;
     /**
      * Called when the plan has just been walked through out loud.
      *
@@ -110,6 +117,8 @@ export const RoutineTodayView = ({
     onTogglePlan,
     onRehearse,
     rehearsing,
+    onSetAside,
+    settingAside,
     error,
     hasNoAnswer = false,
     onTryAgain,
@@ -212,10 +221,14 @@ export const RoutineTodayView = ({
                      * cheering, and cheering teaches that the tap was the achievement.
                      */}
                     {isDayFinished && (
-                        <EmptyState icon='check-circle' title={t.dayFinished} tone='celebrate' />
+                        <EmptyState
+                            icon='check-circle'
+                            title={t.dayFinished}
+                            tone='celebrate'
+                        />
                     )}
 
-                    {routines.map(routine => (
+                    {routines.map((routine) => (
                         <RoutineCardView
                             key={routine.id}
                             routine={routine}
@@ -227,6 +240,8 @@ export const RoutineTodayView = ({
                             onTogglePlan={onTogglePlan}
                             onRehearse={onRehearse}
                             rehearsing={rehearsing}
+                            onSetAside={onSetAside}
+                            settingAside={settingAside}
                         />
                     ))}
                 </div>
@@ -255,6 +270,10 @@ interface RoutineCardViewProps {
     onRehearse: (routine: RoutineCard) => void;
     /** The routine whose `Rehearse` is in flight, or nothing. */
     rehearsing?: string;
+    /** Closes this routine for the rest of today. */
+    onSetAside: (routine: RoutineCard) => void;
+    /** The routine whose free exit is in flight. */
+    settingAside?: string;
 }
 
 /** One routine on the day: its name, the one step in front of her, and a way to see the rest. */
@@ -268,6 +287,8 @@ const RoutineCardView = ({
     onTogglePlan,
     onRehearse,
     rehearsing,
+    onSetAside,
+    settingAside,
 }: RoutineCardViewProps) => {
     const t = strings.routines.today;
     const r = strings.routines.rehearsal;
@@ -277,7 +298,8 @@ const RoutineCardView = ({
 
     /* Any control a child touches is `child` at the smallest, `kiosk` at arm's length. */
     const controlSize = kiosk ? 'kiosk' : 'child';
-    const anyStepBusy = routine.steps.some(step => step.busy);
+    const anyStepBusy =
+        routine.steps.some((step) => step.busy) || settingAside === routine.id;
 
     /*
      * The tick and the undo are built here and placed differently on the two surfaces — the phone
@@ -329,7 +351,7 @@ const RoutineCardView = ({
                 <h2
                     className={cn(
                         'font-bold text-home-text-primary',
-                        kiosk ? 'text-home-title-l' : 'text-home-title-m'
+                        kiosk ? 'text-home-title-l' : 'text-home-title-m',
                     )}
                 >
                     {routine.title}
@@ -347,68 +369,68 @@ const RoutineCardView = ({
                 <>
                     <PlanProgress routine={routine} />
 
-                    {routine.isFinished ? (
-                        !dayIsFinished && (
-                            <EmptyState
-                                icon='check-circle'
-                                title={t.finished}
-                                tone='celebrate'
-                                size='sm'
-                            />
-                        )
-                    ) : (
-                        next && (
-                            <div className='flex flex-col gap-3'>
-                                <span className='text-home-body-s font-semibold uppercase tracking-wide text-home-text-tertiary'>
-                                    {t.next}
-                                </span>
-                                {/*
-                                 * The whole if-then sentence, exactly as `StepRevelation.PlanFor`
-                                 * joined it. Never re-joined here: a surface that renders the *så*
-                                 * alone has turned an implementation intention back into the bare
-                                 * imperative the evidence is not about.
-                                 *
-                                 * ── Why the wall tablet is `display-l` and NOT `hero` ───────────
-                                 *
-                                 * `hero` was tried and it cut this sentence in half. It is a
-                                 * numeral token — `tokens.css` scopes it by name to *"kiosk level
-                                 * number, kiosk clock"* — and it carries `line-height: 1` with
-                                 * `-0.03em` tracking, which is right for one glyph run and wrong
-                                 * for anything that wraps: each line's ink box came to 106 px
-                                 * inside a 90 px line box, so consecutive lines physically
-                                 * overlapped. That is a property of the token, not of the column,
-                                 * and it has not changed.
-                                 *
-                                 * What has changed is the column. This sat at `display` because
-                                 * the household shell handed the wall tablet the phone's 38 rem —
-                                 * 760 px, leaving 688 px inside this card, which is 7.6 em per line
-                                 * at 90 px and four lines of sentence. `houseShellVariantFor` maps
-                                 * the kiosk surface to `'wall'` now and `PageShell` gives that
-                                 * 100 %, so the measure is 1180 px less the gutters. This comment
-                                 * named its own release condition — *"if the kiosk surface ever
-                                 * gets a content width of its own, this can go back up the
-                                 * scale"* — and this is it.
-                                 *
-                                 * `display-l` is 75 px at the kiosk root with `line-height: 1.2`,
-                                 * and `tokens.css` describes it in as many words as *"any sentence
-                                 * a wall tablet has to carry across the room"*. Measured at
-                                 * 1280x800 it is the same two lines the 60 px version took, 48 px
-                                 * taller in total, and a quarter larger to a child standing at the
-                                 * other end of the kitchen. The phone is untouched.
-                                 */}
-                                <p
-                                    className={cn(
-                                        'font-semibold text-home-text-primary',
-                                        kiosk ? 'text-home-display-l' : 'text-home-title-l'
-                                    )}
-                                >
-                                    {next.plan}
-                                </p>
-                                {/* On the phone the tick stays here, tight under the sentence. */}
-                                {!kiosk && tick}
-                            </div>
-                        )
-                    )}
+                    {routine.isFinished
+                        ? !dayIsFinished && (
+                              <EmptyState
+                                  icon='check-circle'
+                                  title={t.finished}
+                                  tone='celebrate'
+                                  size='sm'
+                              />
+                          )
+                        : next && (
+                              <div className='flex flex-col gap-3'>
+                                  <span className='text-home-body-s font-semibold tracking-wide text-home-text-tertiary uppercase'>
+                                      {t.next}
+                                  </span>
+                                  {/*
+                                   * The whole if-then sentence, exactly as `StepRevelation.PlanFor`
+                                   * joined it. Never re-joined here: a surface that renders the *så*
+                                   * alone has turned an implementation intention back into the bare
+                                   * imperative the evidence is not about.
+                                   *
+                                   * ── Why the wall tablet is `display-l` and NOT `hero` ───────────
+                                   *
+                                   * `hero` was tried and it cut this sentence in half. It is a
+                                   * numeral token — `tokens.css` scopes it by name to *"kiosk level
+                                   * number, kiosk clock"* — and it carries `line-height: 1` with
+                                   * `-0.03em` tracking, which is right for one glyph run and wrong
+                                   * for anything that wraps: each line's ink box came to 106 px
+                                   * inside a 90 px line box, so consecutive lines physically
+                                   * overlapped. That is a property of the token, not of the column,
+                                   * and it has not changed.
+                                   *
+                                   * What has changed is the column. This sat at `display` because
+                                   * the household shell handed the wall tablet the phone's 38 rem —
+                                   * 760 px, leaving 688 px inside this card, which is 7.6 em per line
+                                   * at 90 px and four lines of sentence. `houseShellVariantFor` maps
+                                   * the kiosk surface to `'wall'` now and `PageShell` gives that
+                                   * 100 %, so the measure is 1180 px less the gutters. This comment
+                                   * named its own release condition — *"if the kiosk surface ever
+                                   * gets a content width of its own, this can go back up the
+                                   * scale"* — and this is it.
+                                   *
+                                   * `display-l` is 75 px at the kiosk root with `line-height: 1.2`,
+                                   * and `tokens.css` describes it in as many words as *"any sentence
+                                   * a wall tablet has to carry across the room"*. Measured at
+                                   * 1280x800 it is the same two lines the 60 px version took, 48 px
+                                   * taller in total, and a quarter larger to a child standing at the
+                                   * other end of the kitchen. The phone is untouched.
+                                   */}
+                                  <p
+                                      className={cn(
+                                          'font-semibold text-home-text-primary',
+                                          kiosk
+                                              ? 'text-home-display-l'
+                                              : 'text-home-title-l',
+                                      )}
+                                  >
+                                      {next.plan}
+                                  </p>
+                                  {/* On the phone the tick stays here, tight under the sentence. */}
+                                  {!kiosk && tick}
+                              </div>
+                          )}
 
                     {/*
                      * ── One row on the wall tablet, a stack on the phone ────────────────────────
@@ -433,6 +455,20 @@ const RoutineCardView = ({
                           )
                         : putBack}
 
+                    {mayFinishForNow(routine) && (
+                        <Button
+                            variant='secondary'
+                            size={controlSize}
+                            iconLeft='check-circle'
+                            block={!kiosk}
+                            loading={settingAside === routine.id}
+                            disabled={anyStepBusy}
+                            onClick={() => onSetAside(routine)}
+                        >
+                            {t.finishForNow}
+                        </Button>
+                    )}
+
                     <Button
                         variant='ghost'
                         size={kiosk ? 'child' : 'md'}
@@ -449,8 +485,11 @@ const RoutineCardView = ({
                      * list semantics that removing the marker takes away in WebKit.
                      */}
                     {planIsOpen && (
-                        <PlainList className='flex flex-col gap-2' ariaLabel={t.wholePlanLabel}>
-                            {routine.steps.map(step => (
+                        <PlainList
+                            className='flex flex-col gap-2'
+                            ariaLabel={t.wholePlanLabel}
+                        >
+                            {routine.steps.map((step) => (
                                 <li key={step.id}>
                                     {/*
                                      * `wrap`, because a step is a når/så sentence and half of one
@@ -467,8 +506,10 @@ const RoutineCardView = ({
                                         disabled={anyStepBusy}
                                         ariaLabel={`${step.plan} ${stepStateOf(step)}`}
                                         label={step.plan}
-                                        onToggle={ticked =>
-                                            ticked ? onComplete(routine, step) : onUndo(routine, step)
+                                        onToggle={(ticked) =>
+                                            ticked
+                                                ? onComplete(routine, step)
+                                                : onUndo(routine, step)
                                         }
                                     />
                                 </li>
@@ -513,7 +554,9 @@ const RoutineCardView = ({
                                 >
                                     {r.action}
                                 </Button>
-                                <p className='text-home-body-s text-home-text-tertiary'>{r.why}</p>
+                                <p className='text-home-body-s text-home-text-tertiary'>
+                                    {r.why}
+                                </p>
                             </div>
                         ))}
                 </>
@@ -553,7 +596,7 @@ const PlanProgress = ({ routine }: PlanProgressProps) => {
     return (
         <div className='flex flex-wrap items-center gap-3'>
             <ProgressDots
-                dots={routine.steps.map(step => ({
+                dots={routine.steps.map((step) => ({
                     key: step.id,
                     done: step.isDone,
                     next: step.isNext,

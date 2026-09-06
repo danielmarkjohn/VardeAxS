@@ -1,10 +1,4 @@
-import {
-    Button,
-    Card,
-    EmptyState,
-    PageHeader,
-    PlainList,
-} from 'Components';
+import { Button, Card, EmptyState, PageHeader, PlainList } from 'Components';
 import strings, { format } from 'Strings';
 
 import { DishTagChips } from '../DishTagChips';
@@ -17,8 +11,10 @@ export interface MemoryList {
     readonly key: 'atThisTimeOfYear' | 'notForALongTime' | 'mostOften';
     /** The dishes on it, already capped at ten. */
     readonly dishes: readonly RememberedCard[];
-    /** The query has not answered yet. */
+    /** The query has not answered yet, within its deadline. */
     readonly loading: boolean;
+    /** The query passed its deadline without answering. */
+    readonly unreachable: boolean;
 }
 
 /** The fourth list — the one that answers a question the household asked. */
@@ -32,8 +28,10 @@ export interface OccasionMemory {
     readonly occasions: readonly OccasionName[];
     /** The dishes that occasion has a history of, already capped at ten. */
     readonly dishes: readonly RememberedCard[];
-    /** The query has not answered yet. */
+    /** The query has not answered yet, within its deadline. */
     readonly loading: boolean;
+    /** The query passed its deadline without answering. */
+    readonly unreachable: boolean;
     /** Opens the occasion picker. */
     readonly onChoose: () => void;
 }
@@ -56,11 +54,17 @@ const HistoryLine = ({ dish }: { dish: RememberedCard }) => {
     const usually = strings.kitchen.usually;
 
     if (!dish.everMade) {
-        return <span className='text-home-caption text-home-text-tertiary'>{usually.neverMade}</span>;
+        return (
+            <span className='text-home-caption text-home-text-tertiary'>
+                {usually.neverMade}
+            </span>
+        );
     }
 
     const times =
-        dish.timesMade === 1 ? usually.onceMade : format(usually.timesMade, { count: dish.timesMade ?? 0 });
+        dish.timesMade === 1
+            ? usually.onceMade
+            : format(usually.timesMade, { count: dish.timesMade ?? 0 });
 
     const since =
         (dish.weeksSinceLastMade ?? 0) < 1
@@ -83,18 +87,36 @@ const DishLine = ({ dish }: { dish: RememberedCard }) => (
             {dish.name}
         </span>
         <HistoryLine dish={dish} />
-        <DishTagChips tags={dish.tags} withOccasions className='mt-1.5 flex flex-wrap gap-1' />
+        <DishTagChips
+            tags={dish.tags}
+            withOccasions
+            className='mt-1.5 flex flex-wrap gap-1'
+        />
     </li>
 );
 
-/** What a list says when it has nothing on it — because it is empty, or because it has not arrived. */
-const NothingOnIt = ({ loading }: { loading: boolean }) => (
-    <EmptyState
-        size='sm'
-        icon={loading ? 'clock' : 'utensils'}
-        title={loading ? strings.kitchen.planner.loading : strings.kitchen.usually.nothingYet}
-    />
-);
+/** What a list says when it is empty or still waiting; an unreachable list makes no claim. */
+const NothingOnIt = ({
+    loading,
+    unreachable,
+}: {
+    loading: boolean;
+    unreachable: boolean;
+}) => {
+    if (unreachable) return null;
+
+    return (
+        <EmptyState
+            size='sm'
+            icon={loading ? 'clock' : 'utensils'}
+            title={
+                loading
+                    ? strings.kitchen.planner.loading
+                    : strings.kitchen.usually.nothingYet
+            }
+        />
+    );
+};
 
 /** One of the three lists that need no input. */
 const MemoryColumn = ({ list }: { list: MemoryList }) => (
@@ -106,13 +128,13 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => (
         </h2>
 
         {list.dishes.length === 0 ? (
-            <NothingOnIt loading={list.loading} />
+            <NothingOnIt loading={list.loading} unreachable={list.unreachable} />
         ) : (
             <PlainList
                 ariaLabel={strings.kitchen.usually[list.key]}
                 className='flex flex-col gap-2'
             >
-                {list.dishes.map(dish => (
+                {list.dishes.map((dish) => (
                     <DishLine key={dish.key} dish={dish} />
                 ))}
             </PlainList>
@@ -132,7 +154,9 @@ const MemoryColumn = ({ list }: { list: MemoryList }) => (
  */
 const OccasionColumn = ({ occasion }: { occasion: OccasionMemory }) => {
     const usually = strings.kitchen.usually;
-    const asked = occasion.occasions.map(name => strings.kitchen.dish.occasion[name]).join(', ');
+    const asked = occasion.occasions
+        .map((name) => strings.kitchen.dish.occasion[name])
+        .join(', ');
 
     return (
         <Card padding='sm' className='flex flex-col gap-3'>
@@ -154,13 +178,16 @@ const OccasionColumn = ({ occasion }: { occasion: OccasionMemory }) => {
             </div>
 
             {occasion.dishes.length === 0 ? (
-                <NothingOnIt loading={occasion.loading} />
+                <NothingOnIt
+                    loading={occasion.loading}
+                    unreachable={occasion.unreachable}
+                />
             ) : (
                 <PlainList
                     ariaLabel={format(usually.forOccasion, { occasion: asked })}
                     className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
                 >
-                    {occasion.dishes.map(dish => (
+                    {occasion.dishes.map((dish) => (
                         <DishLine key={dish.key} dish={dish} />
                     ))}
                 </PlainList>
@@ -202,7 +229,7 @@ export const UsuallyView = ({ occasion, lists }: UsuallyViewProps) => (
         <OccasionColumn occasion={occasion} />
 
         <div className='grid grid-cols-1 gap-3 md:grid-cols-3'>
-            {lists.map(list => (
+            {lists.map((list) => (
                 <MemoryColumn key={list.key} list={list} />
             ))}
         </div>

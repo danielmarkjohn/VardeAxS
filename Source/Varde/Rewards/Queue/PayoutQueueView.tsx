@@ -45,6 +45,8 @@ export interface PayoutQueueViewProps {
     locale: Locale;
     /** The query has not answered yet. */
     isLoading: boolean;
+    /** Whether the visible plan is reconciled to a fresh successful queue answer. */
+    canSettle: boolean;
     /** What the parent has typed per member id. An absent entry means the whole balance. */
     amounts: Readonly<Record<string, number>>;
     /** How the parent says they settled, per member id. An absent entry means coins. */
@@ -59,12 +61,20 @@ export interface PayoutQueueViewProps {
     isSettling: boolean;
     /** The member whose settlement is in flight, if any. */
     settlingMemberId?: string;
+    /** The promise whose fulfillment command is in flight, if any. */
+    grantingClaimId?: string;
+    /** Server messages from a refused fulfillment, keyed by claim id. */
+    grantProblems: Readonly<Record<string, readonly string[]>>;
     /** A parent changed what they are settling with one member. */
     onAmountChange: (memberId: string, amount: number) => void;
     /** A parent changed how they say they settled with one member. */
     onChoiceChange: (memberId: string, choice: SettlementChoice) => void;
     /** Records what a parent says they handed over, one member at a time, in the given order. */
     onSettle: (lines: readonly PaydayLine[]) => void;
+    /** Records that one claimed experience or savings goal was fulfilled. */
+    onGrant: (memberId: string, claimId: string) => void;
+    /** Opens this member's retained money history. */
+    onLedger: (entry: PayoutQueueEntry) => void;
 }
 
 const countOfChores = (count: number): string =>
@@ -99,10 +109,15 @@ const QueueRow = ({
     outcome,
     problems,
     isSettling,
+    canSettle,
     isInFlight,
     isPlanned,
+    grantingClaimId,
+    grantProblems,
     onAmountChange,
     onChoiceChange,
+    onGrant,
+    onLedger,
 }: {
     entry: PayoutQueueEntry;
     locale: Locale;
@@ -111,29 +126,39 @@ const QueueRow = ({
     outcome?: SettlementOutcome;
     problems: readonly string[];
     isSettling: boolean;
+    canSettle: boolean;
     isInFlight: boolean;
     isPlanned: boolean;
+    grantingClaimId?: string;
+    grantProblems: Readonly<Record<string, readonly string[]>>;
     onAmountChange: (memberId: string, amount: number) => void;
     onChoiceChange: (memberId: string, choice: SettlementChoice) => void;
+    onGrant: (memberId: string, claimId: string) => void;
+    onLedger: (entry: PayoutQueueEntry) => void;
 }) => {
     const p = strings.parent.payouts;
     const d = strings.rewards.payday;
     const memberId = String(entry.memberId);
     const [showBreakdown, setShowBreakdown] = useState(false);
 
-    const since = formatDay(entry.oldestUnsettledOn, locale);
-    const explains = breakdownExplainsBalance(entry);
-
     // The completion log is a second read model and can lag behind the balance, so the itemisation
     // may simply not be there for a member who is genuinely owed money.
     const unsettled = entry.unsettled ?? [];
+    const promises = entry.promises ?? [];
+    const since = unsettled.length > 0 ? formatDay(entry.oldestUnsettledOn, locale) : '';
+    const explains = breakdownExplainsBalance(entry);
     const owed = outstandingFor(entry);
 
     return (
         <Card padding='md' className='flex flex-col gap-4'>
             <div className='flex flex-wrap items-center justify-between gap-4'>
                 <div className='flex min-w-0 items-center gap-4'>
-                    <Avatar name={entry.name} avatar={entry.avatar} seed={memberId} size='md' />
+                    <Avatar
+                        name={entry.name}
+                        avatar={entry.avatar}
+                        seed={memberId}
+                        size='md'
+                    />
                     <div className='min-w-0'>
                         <p className='truncate text-home-body-l font-bold text-home-text-primary'>
                             {entry.name}
@@ -143,6 +168,17 @@ const QueueRow = ({
                             {unsettled.length > 0 && since && ' · '}
                             {since && format(p.waitingSince, { date: since })}
                         </p>
+                        <Button
+                            variant='ghost'
+                            size='sm'
+                            iconLeft='coin'
+                            aria-label={format(strings.rewards.ledger.openFor, {
+                                name: entry.name,
+                            })}
+                            onClick={() => onLedger(entry)}
+                        >
+                            {strings.rewards.ledger.open}
+                        </Button>
                     </div>
                 </div>
 
@@ -166,7 +202,7 @@ const QueueRow = ({
                     )}
 
                     {/* Dashed gold, never solid: the app does not pretend the money has moved yet. */}
-                    <CoinAmount amount={owed} tone='pending' size='xl' />
+                    {owed > 0 && <CoinAmount amount={owed} tone='pending' size='xl' />}
                 </div>
             </div>
 
@@ -175,11 +211,11 @@ const QueueRow = ({
                     <button
                         type='button'
                         aria-expanded={showBreakdown}
-                        onClick={() => setShowBreakdown(current => !current)}
+                        onClick={() => setShowBreakdown((current) => !current)}
                         className={cn(
                             'inline-flex min-h-tap w-fit items-center gap-2 rounded-home-md px-2',
                             'text-home-body-s font-semibold text-home-primary-700',
-                            'cursor-pointer hover:bg-home-primary-50 home-focus-ring'
+                            'home-focus-ring cursor-pointer hover:bg-home-primary-50',
                         )}
                     >
                         <Icon
@@ -187,7 +223,7 @@ const QueueRow = ({
                             size={18}
                             className={cn(
                                 'transition-transform duration-[var(--home-duration-fast)]',
-                                showBreakdown && 'rotate-180'
+                                showBreakdown && 'rotate-180',
                             )}
                         />
                         {showBreakdown ? p.hideBreakdown : p.showBreakdown}
@@ -207,7 +243,10 @@ const QueueRow = ({
                                         </span>
                                         <span className='flex items-baseline gap-4'>
                                             <span className='text-home-caption text-home-text-tertiary'>
-                                                {formatDay(completion.completedOn, locale)}
+                                                {formatDay(
+                                                    completion.completedOn,
+                                                    locale,
+                                                )}
                                             </span>
                                             <CoinAmount
                                                 amount={completion.reward}
@@ -220,51 +259,127 @@ const QueueRow = ({
                                 ))}
                             </PlainList>
 
-                            {!explains && <p className={cn(helperText, 'mt-3')}>{p.breakdownMissing}</p>}
+                            {!explains && (
+                                <p className={cn(helperText, 'mt-3')}>
+                                    {p.breakdownMissing}
+                                </p>
+                            )}
                         </div>
                     )}
                 </div>
             )}
 
-            {unsettled.length === 0 && <p className={helperText}>{p.breakdownMissing}</p>}
+            {owed > 0 && unsettled.length === 0 && (
+                <p className={helperText}>{p.breakdownMissing}</p>
+            )}
 
-            <div className='flex flex-wrap items-start gap-x-8 gap-y-4'>
-                <Field label={p.amountLabel} description={d.amountHelp} className='min-w-[14rem]'>
-                    {({ id }) => (
-                        <NumberInput
-                            id={id}
-                            value={amount}
-                            onChange={value => onAmountChange(memberId, clampSettlement(value, owed))}
-                            min={0}
-                            max={owed}
-                            suffix={` ${strings.common.kroner}`}
-                            disabled={isSettling}
-                            invalid={problems.length > 0}
-                            className='max-w-[14rem]'
-                        />
-                    )}
-                </Field>
+            {promises.length > 0 && (
+                <div className='flex flex-col gap-3 rounded-home-lg bg-home-subtle px-4 py-3'>
+                    <h3 className='text-home-title-s font-bold text-home-text-primary'>
+                        {d.promises.heading}
+                    </h3>
+                    <PlainList className='flex flex-col gap-3'>
+                        {promises.map((promise) => {
+                            const claimId = promise.claimId.toString();
+                            const promiseProblems = grantProblems[claimId] ?? [];
 
-                {/* Both options visible, never a dropdown: the alternative has to be discoverable
+                            return (
+                                <li key={claimId} className='flex flex-col gap-2'>
+                                    <div className='flex flex-wrap items-center justify-between gap-3'>
+                                        <div className='flex min-w-0 flex-col gap-1'>
+                                            <span className='text-home-body font-semibold text-home-text-primary'>
+                                                {promise.title}
+                                            </span>
+                                            <span className='text-home-caption text-home-text-tertiary'>
+                                                {format(d.promises.claimedOn, {
+                                                    date: formatDay(
+                                                        promise.claimedOn,
+                                                        locale,
+                                                    ),
+                                                })}
+                                            </span>
+                                        </div>
+                                        <Button
+                                            variant='primary'
+                                            size='sm'
+                                            loading={grantingClaimId === claimId}
+                                            disabled={
+                                                !canSettle ||
+                                                isSettling ||
+                                                (grantingClaimId !== undefined &&
+                                                    grantingClaimId !== claimId)
+                                            }
+                                            aria-label={format(d.promises.fulfillFor, {
+                                                title: promise.title,
+                                                name: entry.name,
+                                            })}
+                                            onClick={() => onGrant(memberId, claimId)}
+                                        >
+                                            {d.promises.fulfill}
+                                        </Button>
+                                    </div>
+
+                                    {promiseProblems.length > 0 && (
+                                        <div role='alert' className='flex flex-col gap-1'>
+                                            {promiseProblems.map((problem) => (
+                                                <p key={problem} className={errorText}>
+                                                    {problem}
+                                                </p>
+                                            ))}
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </PlainList>
+                </div>
+            )}
+
+            {owed > 0 && (
+                <div className='flex flex-wrap items-start gap-x-8 gap-y-4'>
+                    <Field
+                        label={p.amountLabel}
+                        description={d.amountHelp}
+                        className='min-w-[14rem]'
+                    >
+                        {({ id }) => (
+                            <NumberInput
+                                id={id}
+                                value={amount}
+                                onChange={(value) =>
+                                    onAmountChange(memberId, clampSettlement(value, owed))
+                                }
+                                min={0}
+                                max={owed}
+                                suffix={` ${strings.common.kroner}`}
+                                disabled={!canSettle || isSettling}
+                                invalid={problems.length > 0}
+                                className='max-w-[14rem]'
+                            />
+                        )}
+                    </Field>
+
+                    {/* Both options visible, never a dropdown: the alternative has to be discoverable
                     without a tap, or the parent who needs it goes on not clearing the queue. It
                     records how the money moved and selects nothing the app performs. */}
-                <div className='flex flex-col gap-2'>
-                    <SegmentedControl
-                        label={d.settledAs.label}
-                        value={choice}
-                        options={[
-                            { value: 'cash', label: d.settledAs.cash },
-                            { value: 'savings', label: d.settledAs.savings },
-                        ]}
-                        onChange={next => onChoiceChange(memberId, next)}
-                    />
-                    <p className={helperText}>{d.settledAs.help}</p>
+                    <div className='flex flex-col gap-2'>
+                        <SegmentedControl
+                            label={d.settledAs.label}
+                            value={choice}
+                            options={[
+                                { value: 'cash', label: d.settledAs.cash },
+                                { value: 'savings', label: d.settledAs.savings },
+                            ]}
+                            onChange={(next) => onChoiceChange(memberId, next)}
+                        />
+                        <p className={helperText}>{d.settledAs.help}</p>
+                    </div>
                 </div>
-            </div>
+            )}
 
             {problems.length > 0 && (
                 <div role='alert' className='flex flex-col gap-1'>
-                    {problems.map(problem => (
+                    {problems.map((problem) => (
                         <p key={problem} className={errorText}>
                             {problem}
                         </p>
@@ -286,17 +401,22 @@ const QueueRow = ({
  */
 const Outcome = ({
     account,
+    canRetry,
     onRetry,
 }: {
     account: PaydayAccount;
+    canRetry: boolean;
     onRetry: (lines: readonly PaydayLine[]) => void;
 }) => {
     const d = strings.rewards.payday;
-    const attempted = account.recorded.length + account.refused.length + account.unrecorded.length;
+    const attempted =
+        account.recorded.length + account.refused.length + account.unrecorded.length;
 
     return (
         <Card padding='md' className='flex flex-col gap-4'>
-            <h2 className='text-home-title-s font-bold text-home-text-primary'>{d.outcome.heading}</h2>
+            <h2 className='text-home-title-s font-bold text-home-text-primary'>
+                {d.outcome.heading}
+            </h2>
 
             <p className='text-home-body text-home-text-secondary'>
                 {account.recorded.length === 0
@@ -331,12 +451,17 @@ const Outcome = ({
                         {d.outcome.refusedHeading}
                     </p>
                     <PlainList className='flex flex-col gap-1'>
-                        {account.refused.map(settlement => (
-                            <li key={settlement.memberId} className='flex flex-wrap gap-2'>
+                        {account.refused.map((settlement) => (
+                            <li
+                                key={settlement.memberId}
+                                className='flex flex-wrap gap-2'
+                            >
                                 <span className='text-home-body-s font-semibold text-home-text-primary'>
                                     {settlement.name}
                                 </span>
-                                <span className={errorText}>{settlement.problems.join(' ')}</span>
+                                <span className={errorText}>
+                                    {settlement.problems.join(' ')}
+                                </span>
                             </li>
                         ))}
                     </PlainList>
@@ -345,6 +470,7 @@ const Outcome = ({
                         size='md'
                         iconLeft='clock'
                         className='w-fit'
+                        disabled={!canRetry}
                         onClick={() => onRetry(account.refused)}
                     >
                         {d.outcome.retry}
@@ -358,12 +484,17 @@ const Outcome = ({
                         {d.outcome.unrecordedHeading}
                     </p>
                     <PlainList className='flex flex-col gap-1'>
-                        {account.unrecorded.map(settlement => (
-                            <li key={settlement.memberId} className='flex flex-wrap gap-2'>
+                        {account.unrecorded.map((settlement) => (
+                            <li
+                                key={settlement.memberId}
+                                className='flex flex-wrap gap-2'
+                            >
                                 <span className='text-home-body-s font-semibold text-home-text-primary'>
                                     {settlement.name}
                                 </span>
-                                <span className={errorText}>{settlement.problems.join(' ')}</span>
+                                <span className={errorText}>
+                                    {settlement.problems.join(' ')}
+                                </span>
                             </li>
                         ))}
                     </PlainList>
@@ -395,6 +526,7 @@ export const PayoutQueueView = ({
     entries,
     locale,
     isLoading,
+    canSettle,
     amounts,
     choices,
     plan,
@@ -402,24 +534,30 @@ export const PayoutQueueView = ({
     settlements,
     isSettling,
     settlingMemberId,
+    grantingClaimId,
+    grantProblems,
     onAmountChange,
     onChoiceChange,
     onSettle,
+    onGrant,
+    onLedger,
 }: PayoutQueueViewProps) => {
     const p = strings.parent.payouts;
     const d = strings.rewards.payday;
     const total = totalOutstanding(entries);
-    const outcomes = new Map(settlements.map(settlement => [settlement.memberId, settlement]));
-    const planned = new Set(plan.map(line => line.memberId));
+    const outcomes = new Map(
+        settlements.map((settlement) => [settlement.memberId, settlement]),
+    );
+    const planned = new Set(plan.map((line) => line.memberId));
     const done = settlements.length;
 
     return (
         <div className='flex flex-col gap-5'>
             <PageHeader title={p.title} subtitle={d.subtitle} />
 
-            {entries.length > 0 && (
+            {total > 0 && (
                 <Toolbar ariaLabel={p.totalOwed}>
-                    <span className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                    <span className='text-home-caption font-bold tracking-[0.07em] text-home-text-tertiary uppercase'>
                         {p.totalOwed}
                     </span>
                     <CoinAmount amount={total} tone='pending' size='lg' />
@@ -441,7 +579,7 @@ export const PayoutQueueView = ({
                 />
             )}
 
-            {paydayOrder(entries).map(entry => {
+            {paydayOrder(entries).map((entry) => {
                 const memberId = String(entry.memberId);
                 const settlement = outcomes.get(memberId);
                 return (
@@ -456,24 +594,32 @@ export const PayoutQueueView = ({
                         // `paydayPlan` quietly clamped it to something else.
                         amount={clampSettlement(
                             amounts[memberId] ?? defaultSettlement(entry),
-                            outstandingFor(entry)
+                            outstandingFor(entry),
                         )}
                         choice={choices[memberId] ?? defaultSettlementChoice}
                         outcome={settlement?.outcome}
                         problems={settlement?.problems ?? []}
                         isSettling={isSettling}
+                        canSettle={canSettle}
                         isInFlight={settlingMemberId === memberId}
                         isPlanned={planned.has(memberId)}
+                        grantingClaimId={grantingClaimId}
+                        grantProblems={grantProblems}
                         onAmountChange={onAmountChange}
                         onChoiceChange={onChoiceChange}
+                        onGrant={onGrant}
+                        onLedger={onLedger}
                     />
                 );
             })}
 
-            {entries.length > 0 && (
+            {total > 0 && (
                 <div className='flex flex-wrap items-center justify-end gap-4'>
                     {isSettling && (
-                        <span aria-live='polite' className='text-home-body-s text-home-text-secondary'>
+                        <span
+                            aria-live='polite'
+                            className='text-home-body-s text-home-text-secondary'
+                        >
                             {format(d.progress, { done, total: plan.length })}
                         </span>
                     )}
@@ -482,7 +628,11 @@ export const PayoutQueueView = ({
                         size='lg'
                         iconLeft='hand-coins'
                         loading={isSettling}
-                        disabled={plan.length === 0}
+                        disabled={
+                            !canSettle ||
+                            plan.length === 0 ||
+                            grantingClaimId !== undefined
+                        }
                         onClick={() => onSettle(plan)}
                     >
                         {isSettling
@@ -499,17 +649,18 @@ export const PayoutQueueView = ({
             {!isSettling && !account.isEmpty && (
                 <Outcome
                     account={account}
-                    onRetry={lines =>
+                    canRetry={canSettle}
+                    onRetry={(lines) =>
                         onSettle(
                             // The kind travels with the retry. Re-sending a settlement the parent
                             // recorded as put away, as coins, would file a different assertion than
                             // the one they made — and they would never see that it happened.
-                            lines.map(line => ({
+                            lines.map((line) => ({
                                 memberId: line.memberId,
                                 name: line.name,
                                 amount: line.amount,
                                 kind: line.kind,
-                            }))
+                            })),
                         )
                     }
                 />

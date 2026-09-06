@@ -7,6 +7,7 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { activeMembers } from '../../Household/Members/householdPageState';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useQueryReach } from '../../useQueryReach';
 import { AllRewards } from './Catalog';
@@ -30,7 +31,9 @@ export const RewardsPage = () => {
     const [withdraw] = Withdraw.use();
 
     const [showWithdrawn, setShowWithdrawn] = useState(true);
-    const [withdrawingRewardId, setWithdrawingRewardId] = useState<string | undefined>(undefined);
+    const [withdrawingRewardId, setWithdrawingRewardId] = useState<string | undefined>(
+        undefined,
+    );
     const [problems, setProblems] = useState<string[]>([]);
     /** Which attempt at reaching the house this is; see {@link useQueryReach}'s wait key. */
     const [attempt, setAttempt] = useState(0);
@@ -43,13 +46,17 @@ export const RewardsPage = () => {
     const members = membersResult.data;
 
     const membersById = useMemo(
-        () => new Map(members.map(member => [member.id.toString(), member.name])),
-        [members]
+        () => new Map(members.map((member) => [member.id.toString(), member.name])),
+        [members],
     );
 
     const recipients = useMemo(
-        () => members.map(member => ({ id: member.id.toString(), name: member.name })),
-        [members]
+        () =>
+            activeMembers(members).map((member) => ({
+                id: member.id.toString(),
+                name: member.name,
+            })),
+        [members],
     );
 
     const onWithdraw = useCallback(
@@ -58,7 +65,7 @@ export const RewardsPage = () => {
             setProblems([]);
 
             const reward = rewardsResult.data.find(
-                candidate => candidate.id.toString() === rewardId
+                (candidate) => candidate.id.toString() === rewardId,
             );
             if (!reward) {
                 setWithdrawingRewardId(undefined);
@@ -76,13 +83,15 @@ export const RewardsPage = () => {
 
             setProblems(
                 commandProblemsOrFallback(
-                    commandResult.validationResults.map(validation => validation.message),
+                    commandResult.validationResults.map(
+                        (validation) => validation.message,
+                    ),
                     commandResult.exceptionMessages,
-                    strings.parent.shared.failed
-                )
+                    strings.parent.shared.failed,
+                ),
             );
         },
-        [rewardsResult.data, withdraw]
+        [rewardsResult.data, withdraw],
     );
 
     /*
@@ -98,7 +107,7 @@ export const RewardsPage = () => {
     const reach = useQueryReach(isWaiting, undefined, attempt);
 
     const onTryAgain = useCallback(() => {
-        setAttempt(count => count + 1);
+        setAttempt((count) => count + 1);
         reconnectQueries?.();
     }, [reconnectQueries]);
 
@@ -111,7 +120,12 @@ export const RewardsPage = () => {
     // `AppShell` supplies the page shell; these are only what goes inside it.
     if (gate === 'waiting') {
         return (
-            <EmptyState icon='clock' title={strings.app.loading} size='lg' headingLevel='h1' />
+            <EmptyState
+                icon='clock'
+                title={strings.app.loading}
+                size='lg'
+                headingLevel='h1'
+            />
         );
     }
 
@@ -127,9 +141,9 @@ export const RewardsPage = () => {
                 surface={surface}
                 isLoading={rewardsResult.isPerforming}
                 showWithdrawn={showWithdrawn}
-                onToggleWithdrawn={() => setShowWithdrawn(current => !current)}
+                onToggleWithdrawn={() => setShowWithdrawn((current) => !current)}
                 onOffer={() => void showOfferRewardDialog({ members: recipients })}
-                onWithdraw={rewardId => void onWithdraw(rewardId)}
+                onWithdraw={(rewardId) => void onWithdraw(rewardId)}
                 withdrawingRewardId={withdrawingRewardId}
                 problems={problems}
             />

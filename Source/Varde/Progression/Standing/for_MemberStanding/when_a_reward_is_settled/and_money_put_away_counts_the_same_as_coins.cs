@@ -42,7 +42,7 @@ public class and_money_put_away_counts_the_same_as_coins : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardSettled(new RewardAmount(20), SettlementKind.Savings, _mum));
+                new RewardSettled(SettlementId.New(), new RewardAmount(20), SettlementKind.Savings, _mum, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
 

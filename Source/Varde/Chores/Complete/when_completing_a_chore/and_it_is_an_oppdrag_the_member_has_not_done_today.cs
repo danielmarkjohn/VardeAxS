@@ -3,6 +3,7 @@ using Varde.Chores.Catalog;
 using Varde.Household.Members.Add;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Varde.Rewards;
 
 using CompleteChore = Varde.Chores.Complete.Complete;
 
@@ -19,6 +20,7 @@ public class and_it_is_an_oppdrag_the_member_has_not_done_today : Specification
     void Establish()
     {
         _scenario.AsMember(_emily, MemberRole.Child).WithToday(_today);
+        _scenario.Services.AddSingleton<IMemberRewardAccount>(new FakeMemberRewardAccount());
 
         // 120 experience puts Emily at level 3, which is what the completion has to stamp on itself.
         _scenario.Given.ForEventSource(_emily).ReadModel(

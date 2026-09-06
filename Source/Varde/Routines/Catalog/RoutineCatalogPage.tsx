@@ -9,6 +9,7 @@ import strings from 'Strings';
 
 import { AllChores } from '../../Chores/Catalog/Catalog';
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { activeMembers } from '../../Household/Members/householdPageState';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { useQueryReach } from '../../useQueryReach';
@@ -70,19 +71,19 @@ export const RoutineCatalogPage = () => {
     const chores = useMemo(
         () =>
             choresResult.data
-                .filter(chore => !chore.isRetired)
-                .map(chore => ({ id: chore.id.toString(), title: chore.title })),
-        [choresResult.data]
+                .filter((chore) => !chore.isRetired)
+                .map((chore) => ({ id: chore.id.toString(), title: chore.title })),
+        [choresResult.data],
     );
 
     const members = useMemo(
         () =>
-            membersResult.data.map(member => ({
+            activeMembers(membersResult.data).map((member) => ({
                 id: member.id.toString(),
                 name: member.name,
                 avatar: member.avatar,
             })),
-        [membersResult.data]
+        [membersResult.data],
     );
 
     const show = useCallback((result: CommandResult<unknown>): boolean => {
@@ -92,10 +93,10 @@ export const RoutineCatalogPage = () => {
         }
         setProblems(
             commandProblemsOrFallback(
-                result.validationResults.map(rejection => rejection.message),
+                result.validationResults.map((rejection) => rejection.message),
                 result.exceptionMessages,
-                strings.routines.plan.failed
-            )
+                strings.routines.plan.failed,
+            ),
         );
         return false;
     }, []);
@@ -108,7 +109,7 @@ export const RoutineCatalogPage = () => {
             setRetiring(undefined);
             show(result);
         },
-        [retire, show]
+        [retire, show],
     );
 
     const onRehearse = useCallback(
@@ -119,7 +120,7 @@ export const RoutineCatalogPage = () => {
             setRehearsing(undefined);
             show(result);
         },
-        [rehearse, show]
+        [rehearse, show],
     );
 
     const onNew = useCallback(() => {
@@ -138,9 +139,9 @@ export const RoutineCatalogPage = () => {
      * stream is what updates both.
      */
     const editingNow = editing
-        ? groups
-              .flatMap(group => group.routines)
-              .find(candidate => candidate.id === editing.id) ?? editing
+        ? (groups
+              .flatMap((group) => group.routines)
+              .find((candidate) => candidate.id === editing.id) ?? editing)
         : undefined;
 
     /*
@@ -157,7 +158,9 @@ export const RoutineCatalogPage = () => {
      * need `BoardPage`'s ref latch instead.
      */
     const isWaiting =
-        routinesResult.isPerforming || membersResult.isPerforming || choresResult.isPerforming;
+        routinesResult.isPerforming ||
+        membersResult.isPerforming ||
+        choresResult.isPerforming;
     const reach = useQueryReach(isWaiting, undefined, attempt);
     const hasAnswered = !isWaiting;
 
@@ -167,7 +170,7 @@ export const RoutineCatalogPage = () => {
      * frame it was tapped, because the subscription is still out and `isWaiting` never goes false.
      */
     const onTryAgain = useCallback(() => {
-        setAttempt(count => count + 1);
+        setAttempt((count) => count + 1);
         reconnectQueries?.();
     }, [reconnectQueries]);
 
@@ -204,8 +207,8 @@ export const RoutineCatalogPage = () => {
                 onIncludeRetired={setIncludeRetired}
                 onNew={onNew}
                 onEdit={onEdit}
-                onRetire={routine => void onRetire(routine)}
-                onRehearse={routine => void onRehearse(routine)}
+                onRetire={(routine) => void onRetire(routine)}
+                onRehearse={(routine) => void onRehearse(routine)}
             />
 
             <RoutineEditor

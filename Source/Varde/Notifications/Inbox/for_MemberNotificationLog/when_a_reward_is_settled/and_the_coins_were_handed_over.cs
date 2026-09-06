@@ -19,7 +19,7 @@ public class and_the_coins_were_handed_over : Specification
             .ForEventSource(_emily)
             .Events(
                 new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
-                new RewardSettled(new RewardAmount(60), SettlementKind.Cash, _dad));
+                new RewardSettled(SettlementId.New(), new RewardAmount(60), SettlementKind.Cash, _dad, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_record_the_settlement_as_a_notice() =>
         Assert.Equal(NotificationKind.RewardSettled, Settlement().Kind);

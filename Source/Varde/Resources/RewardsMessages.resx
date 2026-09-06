@@ -122,4 +122,20 @@
     <value>There is nothing to cash out yet</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
+  <data name="Grant_ClaimMustExist" xml:space="preserve">
+    <value>That promise does not exist</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs.</comment>
+  </data>
+  <data name="Grant_AlreadyGranted" xml:space="preserve">
+    <value>That promise has already been fulfilled</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs.</comment>
+  </data>
+  <data name="Grant_CashMustBeSettled" xml:space="preserve">
+    <value>A cash request is settled, not granted</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs. Cash leaves the ledger through PayOut; Grant changes no balance.</comment>
+  </data>
+  <data name="Ledger_MustBeOwnLedger" xml:space="preserve">
+    <value>That is somebody else's money history</value>
+    <comment>MemberLedgerForMemberValidator — Rewards/Ledger/Ledger.cs.</comment>
+  </data>
 </root>

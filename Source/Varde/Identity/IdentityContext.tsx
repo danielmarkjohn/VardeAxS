@@ -9,7 +9,16 @@
  * until it is.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 
 import type { Guid } from '@cratis/fundamentals';
 
@@ -57,6 +66,8 @@ export interface IdentityState {
     signIn: (memberId: Guid, pin: string) => Promise<SignInOutcome>;
     /** Drops the cookie and returns to the picker. */
     signOut: () => Promise<void>;
+    /** Re-asks the server who the cookie names after authority or presence may have changed. */
+    refresh: () => void;
 }
 
 const IdentityContext = createContext<IdentityState | undefined>(undefined);
@@ -117,15 +128,15 @@ export const IdentityProvider = ({ children }: IdentityProviderProps) => {
         let cancelled = false;
         let timer = 0;
 
-        void fetchCurrentMember().then(outcome => {
+        void fetchCurrentMember().then((outcome) => {
             if (cancelled) return;
 
             if (outcome.kind === 'unknown') {
                 unansweredRef.current += 1;
                 setStatus('unknown');
                 timer = window.setTimeout(
-                    () => setAttempt(previous => previous + 1),
-                    nextProbeDelayMs(unansweredRef.current)
+                    () => setAttempt((previous) => previous + 1),
+                    nextProbeDelayMs(unansweredRef.current),
                 );
                 return;
             }
@@ -141,22 +152,25 @@ export const IdentityProvider = ({ children }: IdentityProviderProps) => {
         };
     }, [attempt]);
 
-    const askAgain = useCallback(() => {
+    const refresh = useCallback(() => {
         // Back to the first delay rather than onward to the next: a person asking is not evidence
         // that the house has got further away. The bump re-runs the effect immediately, and its
         // cleanup drops whatever attempt was already scheduled.
         unansweredRef.current = 0;
-        setAttempt(previous => previous + 1);
+        setAttempt((previous) => previous + 1);
     }, []);
 
-    const signIn = useCallback(async (memberId: Guid, pin: string): Promise<SignInOutcome> => {
-        const outcome = await postSignIn(memberId, pin);
-        if (outcome.kind === 'signed-in') {
-            setMember(outcome.member);
-            setStatus('signed-in');
-        }
-        return outcome;
-    }, []);
+    const signIn = useCallback(
+        async (memberId: Guid, pin: string): Promise<SignInOutcome> => {
+            const outcome = await postSignIn(memberId, pin);
+            if (outcome.kind === 'signed-in') {
+                setMember(outcome.member);
+                setStatus('signed-in');
+            }
+            return outcome;
+        },
+        [],
+    );
 
     const signOut = useCallback(async (): Promise<void> => {
         // Local state first: the child has said she is done, and the screen must stop being hers
@@ -167,8 +181,8 @@ export const IdentityProvider = ({ children }: IdentityProviderProps) => {
     }, []);
 
     const value = useMemo<IdentityState>(
-        () => ({ status, member, signIn, signOut }),
-        [status, member, signIn, signOut]
+        () => ({ status, member, signIn, signOut, refresh }),
+        [status, member, signIn, signOut, refresh],
     );
 
     // Above the context rather than inside a consumer, and that placement is the decision. Every
@@ -176,7 +190,7 @@ export const IdentityProvider = ({ children }: IdentityProviderProps) => {
     // here that can draw an honest pixel while the question is open — and the picker is the
     // specific wrong answer this state exists to stop being given.
     if (status === 'unknown') {
-        return <IdentityUnreachable onTryAgain={askAgain} />;
+        return <IdentityUnreachable onTryAgain={refresh} />;
     }
 
     return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
@@ -206,7 +220,9 @@ export const useIdentity = (): IdentityState => {
 export const useSignedInMember = (): CurrentMember => {
     const { member } = useIdentity();
     if (!member) {
-        throw new Error('A screen that requires a signed-in member was mounted without one.');
+        throw new Error(
+            'A screen that requires a signed-in member was mounted without one.',
+        );
     }
     return member;
 };
@@ -229,7 +245,10 @@ export interface UseIdleSignOutOptions {
  *
  * @param options Whether it is on, and how long the wait is.
  */
-export const useIdleSignOut = ({ enabled, afterMs = 90_000 }: UseIdleSignOutOptions): void => {
+export const useIdleSignOut = ({
+    enabled,
+    afterMs = 90_000,
+}: UseIdleSignOutOptions): void => {
     const { signOut } = useIdentity();
     const signOutRef = useRef(signOut);
     signOutRef.current = signOut;

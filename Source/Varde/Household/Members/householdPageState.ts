@@ -1,6 +1,6 @@
 import { isUnsetGuid, unsetGuid } from '../../guids';
 
-import { MemberRole } from '../MemberId';
+import { MemberRole } from '../MemberRole';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -31,15 +31,35 @@ export const unsetMemberId = unsetGuid;
  * @param value The id to test, as a string.
  * @returns True for the unset sentinel, and for nothing at all.
  */
-export const isUnassigned = (value: string | null | undefined): boolean => isUnsetGuid(value);
+export const isUnassigned = (value: string | null | undefined): boolean =>
+    isUnsetGuid(value);
+
+/** A member with a place on the household's active surfaces. */
+export interface MemberPresenceLike {
+    /** Whether the member is currently here. Missing on an older document means present. */
+    readonly isHere?: boolean;
+}
 
 /** A household member, as the administration table reads one. */
-export interface MemberRowLike {
+export interface MemberRowLike extends MemberPresenceLike {
     /** What the member is shown as. */
     readonly name: string;
     /** What the member is allowed to do. */
     readonly role: MemberRole;
 }
+
+/**
+ * Keeps only the members who currently belong on an active household surface.
+ *
+ * Filtering preserves the source order. A child navigates the member picker by memory, so somebody
+ * stepping back may remove one tile but must never reshuffle the people who remain.
+ *
+ * @param members Everyone the complete household listing returned.
+ * @returns Present members, in the same relative order.
+ */
+export const activeMembers = <TMember extends MemberPresenceLike>(
+    members: readonly TMember[],
+): TMember[] => members.filter((member) => member.isHere !== false);
 
 /**
  * The member list in the order it is drawn: administrator, parents, children, alphabetical within
@@ -56,7 +76,7 @@ export interface MemberRowLike {
  * @returns The rows to draw.
  */
 export const orderedMembers = <TMember extends MemberRowLike>(
-    members: readonly TMember[]
+    members: readonly TMember[],
 ): TMember[] =>
     [...members].sort((left, right) => {
         if (left.role !== right.role) return right.role - left.role;
@@ -105,17 +125,19 @@ export interface MemberAvatarLike {
  * @returns The keys in use, without duplicates or blanks.
  */
 export const takenAvatars = (members: readonly MemberAvatarLike[]): string[] => [
-    ...new Set(members.map(member => member.avatar).filter(Boolean)),
+    ...new Set(members.map((member) => member.avatar).filter(Boolean)),
 ];
 
 /**
  * How many administrators the household has.
  *
- * Exactly one is required, and the kernel enforces it. Counting here is only so the screen can say
- * where the household currently stands.
+ * At least one present administrator is required, and the backend enforces the everyday refusal.
+ * Counting here is only so the screen can say where the household currently stands.
  *
  * @param members Every member of the household.
  * @returns The number of administrators.
  */
 export const administratorCount = (members: readonly MemberRowLike[]): number =>
-    members.filter(member => member.role === MemberRole.administrator).length;
+    members.filter(
+        (member) => member.isHere !== false && member.role === MemberRole.administrator,
+    ).length;

@@ -19,15 +19,19 @@ namespace Varde.Household.Members.SetPin.when_setting_a_members_code.given;
 /// half is about, since a child may be left without a code and a parent may not.
 /// </para>
 /// </remarks>
+// pi-lens-ignore: lsp:CS0246
 public abstract class a_household_changing_a_code : Specification
 {
+    // pi-lens-ignore: lsp:CS0246
     protected CommandScenario<SetMemberPin> Scenario;
     protected CommandResult Result;
 
     void Establish()
     {
+        // pi-lens-ignore: lsp:CS0246
         Scenario = new CommandScenario<SetMemberPin>();
         Scenario.Services.AddSingleton<IPinHasher>(new FakePinHasher());
+        Scenario.Services.AddSingleton<IHouseholdAdministration>(new FakeHouseholdAdministration());
     }
 
     /// <summary>

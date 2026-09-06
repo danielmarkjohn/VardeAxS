@@ -1,7 +1,11 @@
-# A reward claimed at bedtime reaches nobody, ever
+# A bedtime claim now waits in the pull-only inbox and visible parent badge
 
-🟠 **Quiet hours drop a delivery rather than deferring it, and the module's own opening argument is
-that the promise it exists to protect breaks quietly.**
+✅ **Closed by D15's pull-only decision and the landed inbox surfaces.**
+
+A reward claim is always projected into `MemberInbox` and counted by `UnreadNotifications`; the
+parent shell and parent home expose that count where a parent already looks. Quiet hours can suppress
+only diagnostic delivery, not the durable pull-side notice. The summary-delivery proposal below is
+retained as the mechanism D15 explicitly refused.
 
 ## What was traced
 
@@ -21,7 +25,7 @@ It returns. There is no queue, no retry and nothing that fires later. Default qu
 any point afterwards. The notice is in `MemberInbox` and the badge counts it, and that is the whole
 recovery path.
 
-The log line says it plainly: *"Quiet hours; {Kind} was not delivered and waits in the inbox."*
+The log line says it plainly: _"Quiet hours; {Kind} was not delivered and waits in the inbox."_
 
 ## Why it earns its place
 
@@ -33,7 +37,7 @@ The log line says it plainly: *"Quiet hours; {Kind} was not delivered and waits 
 > than never having promised.
 
 Emily has 40 kr of earnings, and at half past nine on a Friday — after teeth, in bed, on the phone
-she was allowed to borrow — she claims *filmkveld*. That is the single most emotionally loaded action
+she was allowed to borrow — she claims _filmkveld_. That is the single most emotionally loaded action
 in the app, it is the one thing only a parent can deliver, and it is delivered into silence. Saturday
 she asks about the film evening. Nobody knows.
 
@@ -47,26 +51,26 @@ window the claims arrive in.
 > at 07:00 has moved the interruption rather than removed it, and everything it would have said is
 > already waiting.
 
-That reasoning is right about a *burst*. What it assumes is that somebody will look — and the whole
-premise of the module is that *"nothing told a parent to go and look"* is the hole it was built to
+That reasoning is right about a _burst_. What it assumes is that somebody will look — and the whole
+premise of the module is that _"nothing told a parent to go and look"_ is the hole it was built to
 fill. Quiet hours reopened it for ten hours a day.
 
 ## The fix, and why it is not the thing §4 refused
 
 **One delivery when quiet hours end, carrying the digest, never the individual notices.**
 
-That is not a burst. It is one buzz, and its payload is `NotificationDigest` — *"Emily fullførte 4
-oppgaver"*, *"Emily ba om filmkveld"* — which is exactly the shape the digest was built to be and has
+That is not a burst. It is one buzz, and its payload is `NotificationDigest` — _"Emily fullførte 4
+oppgaver"_, _"Emily ba om filmkveld"_ — which is exactly the shape the digest was built to be and has
 never once been used for. Everything §4 argues against (eleven buzzes at 07:00) is still refused;
 what changes is that the ten hours of silence end with a fact rather than with a hope.
 
 Three properties that keep it honest:
 
-| Property | Because |
-|---|---|
+| Property                                                                                | Because                                                                                                                             |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | It fires **only if there is something unread**, and only for members who have something | A daily "nothing happened" is a notification about the absence of facts, and `NotificationKind` deliberately has no member for that |
-| It is **one delivery per recipient**, carrying counts | Ten lines is the burst. One line grouped by member, kind and day is the digest |
-| It **changes nothing durable** | The inbox already holds all of it. This is the nudge, and nudges are not facts |
+| It is **one delivery per recipient**, carrying counts                                   | Ten lines is the burst. One line grouped by member, kind and day is the digest                                                      |
+| It **changes nothing durable**                                                          | The inbox already holds all of it. This is the nudge, and nudges are not facts                                                      |
 
 ⚠️ **Where the state lives is the same question the sibling record answers**, and they should be
 built together: the dispatcher needs to know it has not yet delivered today's opening summary, and
@@ -94,7 +98,7 @@ finds the delay real.
 - **[`NOTIFICATIONS.md`](../design/NOTIFICATIONS.md) §3** (no retry, no queue, no delivery receipt) —
   compatible: nothing is held and nothing is re-attempted. A summary composed at send time from the
   inbox is a read, not a queue.
-- **§4** (no catch-up burst) — compatible, and this record is the reason to write down *why* one
+- **§4** (no catch-up burst) — compatible, and this record is the reason to write down _why_ one
   delivery is not a burst, so the next reader does not undo it in either direction.
 - ⚠️ **Conditional on the same §6.6 ruling** as its two siblings. If the owner closes notifications
   as decided-no, the correct fix for this hole is a different one entirely — the inbox badge becomes

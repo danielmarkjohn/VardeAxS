@@ -8,7 +8,7 @@
     },
     "scripts": {
         "g:clean": "cd $INIT_CWD && tsc -b --clean .frontend/tsconfig.json",
-        "g:compile": "cd $INIT_CWD && tsc -b .frontend/tsconfig.json",
+        "g:compile": "cd $INIT_CWD && node .frontend/compile.mjs",
         "g:build": "cd $INIT_CWD && vite build --config .frontend/vite.config.ts",
         "g:dev": "cd $INIT_CWD && vite --config .frontend/vite.config.ts",
         "g:preview": "cd $INIT_CWD && vite preview --config .frontend/vite.config.ts",
@@ -28,7 +28,7 @@
         "lint:ci": "yarn workspace varde lint:ci"
     },
     "devDependencies": {
-        "@cratis/eslint-plugin-arc": "21.0.1",
+        "@cratis/eslint-plugin-arc": "22.10.4",
         "@eslint/eslintrc": "3.3.1",
         "@eslint/js": "9.35.0",
         "@tailwindcss/vite": "4.1.13",

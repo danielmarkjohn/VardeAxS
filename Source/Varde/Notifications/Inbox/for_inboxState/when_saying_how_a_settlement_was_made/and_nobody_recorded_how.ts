@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SettlementKind } from '../../../../Rewards/RewardId';
+import { SettlementKind } from '../../../../Rewards/SettlementKind';
 import { settlementWordingOf, totalWasSettled } from '../../inboxState';
 import { aSettlement } from '../given/digest';
 
@@ -23,9 +23,11 @@ describe('when saying how a settlement was made and nobody recorded how', () => 
 
     // Indistinguishable from a kind nobody filled in, and honestly described the same way.
     it('should say the same when the field never reached the browser', () => {
-        expect(settlementWordingOf(aSettlement(SettlementKind.none, { settledAs: undefined }))).toBe(
-            'unrecorded'
-        );
+        expect(
+            settlementWordingOf(
+                aSettlement(SettlementKind.none, { settledAs: undefined }),
+            ),
+        ).toBe('unrecorded');
     });
 
     // A settlement all the same. The debt was discharged whether or not anybody said how.

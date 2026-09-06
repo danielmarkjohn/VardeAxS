@@ -122,4 +122,20 @@
     <value>Det står ingen penger og venter ennå</value>
     <comment>STAGED for Rewards/Claim/Claim.cs.</comment>
   </data>
+  <data name="Grant_ClaimMustExist" xml:space="preserve">
+    <value>Det løftet finnes ikke</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs.</comment>
+  </data>
+  <data name="Grant_AlreadyGranted" xml:space="preserve">
+    <value>Det løftet er allerede innfridd</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs.</comment>
+  </data>
+  <data name="Grant_CashMustBeSettled" xml:space="preserve">
+    <value>En pengeutbetaling gjøres opp, den innfris ikke</value>
+    <comment>GrantValidator — Rewards/Grant/Grant.cs. Penger forlater regnskapet gjennom PayOut; Grant endrer ingen saldo.</comment>
+  </data>
+  <data name="Ledger_MustBeOwnLedger" xml:space="preserve">
+    <value>Det er pengehistorikken til noen andre</value>
+    <comment>MemberLedgerForMemberValidator — Rewards/Ledger/Ledger.cs.</comment>
+  </data>
 </root>

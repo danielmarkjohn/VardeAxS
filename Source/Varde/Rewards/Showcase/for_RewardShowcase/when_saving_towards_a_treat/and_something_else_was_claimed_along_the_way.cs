@@ -28,11 +28,7 @@ public class and_something_else_was_claimed_along_the_way : given.a_child_with_a
             EmilyJoined,
             TheCarWasWashedFor(50),
             TheCarWasWashedFor(50),
-            new RewardClaimed(
-                TheFilmNightId,
-                "Filmkveld",
-                RewardKind.Experience,
-                new RewardAmount(FilmNightPrice)));
+            new RewardClaimed(ClaimId.New(), TheFilmNightId, "Filmkveld", RewardKind.Experience, new RewardAmount(FilmNightPrice), new DateOnly(2026, 3, 14)));
 
     [Fact] void should_have_spent_the_price_of_the_film_night() => Assert.Equal(70, _showcase.Spendable.Value);
 

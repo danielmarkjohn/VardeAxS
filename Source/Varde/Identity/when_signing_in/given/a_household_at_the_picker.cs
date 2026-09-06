@@ -1,7 +1,9 @@
 #if DEBUG
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Varde.Household.Members;
 using Varde.Household.Members.Credentials;
 using Varde.Household.Members.Listing;
 
@@ -30,6 +32,8 @@ public abstract class a_household_at_the_picker : Specification
 {
     protected MemberId Member;
     protected IReadModels ReadModels;
+    protected IHouseholdAdministration Administration;
+    protected IAuthenticationService Authentication;
     protected HttpContext Context;
     protected IResult Result;
 
@@ -37,9 +41,11 @@ public abstract class a_household_at_the_picker : Specification
     {
         Member = MemberId.New();
         ReadModels = Substitute.For<IReadModels>();
+        Administration = Substitute.For<IHouseholdAdministration>();
 
+        Authentication = Substitute.For<IAuthenticationService>();
         var services = new ServiceCollection();
-        services.AddSingleton(Substitute.For<IAuthenticationService>());
+        services.AddSingleton(Authentication);
         Context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
     }
 
@@ -49,15 +55,31 @@ public abstract class a_household_at_the_picker : Specification
     /// <param name="role">What they are allowed to do.</param>
     /// <param name="pinHash">Their stored verifier, or <see cref="PinHash.NotSet"/>.</param>
     /// <param name="requiresPin">Whether they are asked for a code at all.</param>
-    protected void GivenMember(MemberRole role, PinHash pinHash, bool requiresPin)
+    /// <param name="isHere">Whether they still belong on the active household surfaces.</param>
+    /// <param name="credentialVersion">The canonical credential generation.</param>
+    protected void GivenMember(
+        MemberRole role,
+        PinHash pinHash,
+        bool requiresPin,
+        bool isHere = true,
+        int credentialVersion = 1)
     {
         ReadModels
             .GetInstanceById<MemberCredential>(Arg.Any<ReadModelKey>(), Arg.Any<ReadModelSessionId>())
-            .Returns(new MemberCredential(Member, pinHash, requiresPin));
+            .Returns(new MemberCredential(Member, pinHash, requiresPin, credentialVersion));
 
         ReadModels
             .GetInstanceById<Member>(Arg.Any<ReadModelKey>(), Arg.Any<ReadModelSessionId>())
-            .Returns(new Member(Member, "Emily", "fox", role, requiresPin));
+            .Returns(new Member(Member, "Emily", "fox", role, requiresPin, isHere));
+
+        Administration
+            .Current(Arg.Any<MemberId>())
+            .Returns(new AdministrationMember(
+                Member,
+                role,
+                isHere,
+                requiresPin,
+                credentialVersion));
     }
 
     /// <summary>
@@ -70,6 +92,7 @@ public abstract class a_household_at_the_picker : Specification
             new SignInRequest(Member.Value, pin),
             ReadModels,
             new FakePinHasher(),
+            Administration,
             TimeProvider.System,
             Context);
 
@@ -78,6 +101,16 @@ public abstract class a_household_at_the_picker : Specification
     /// </summary>
     /// <returns>The count.</returns>
     protected int FailedAttempts() => IdentityEndpoints.FailedAttemptsFor(Member.Value);
+
+    /// <summary>Gets the principal passed to the successful cookie sign-in.</summary>
+    /// <returns>The principal written by the endpoint.</returns>
+    protected ClaimsPrincipal IssuedPrincipal()
+    {
+        var call = Assert.Single(
+            Authentication.ReceivedCalls(),
+            candidate => candidate.GetMethodInfo().Name == nameof(IAuthenticationService.SignInAsync));
+        return (ClaimsPrincipal)call.GetArguments()[2]!;
+    }
 
     /// <summary>
     /// The status code the endpoint answered with.

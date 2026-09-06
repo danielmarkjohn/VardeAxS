@@ -32,7 +32,7 @@ public class and_it_counts_against_what_is_still_owed : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardSettled(new RewardAmount(20), SettlementKind.Cash, _mum));
+                new RewardSettled(SettlementId.New(), new RewardAmount(20), SettlementKind.Cash, _mum, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
 

@@ -13,8 +13,8 @@
 # person would see. It is the only gate here that can fail for the right reason.
 #
 # Usage:
-#   docker compose up -d
-#   dotnet run --project Source/Varde        # in another shell; wait for the seed to finish
+#   ./scripts/dev.sh up
+#   ./scripts/dev.sh run                     # in another shell; wait for the seed to finish
 #   scripts/smoke.sh
 #
 # Environment:
@@ -47,13 +47,23 @@ trap 'rm -f "$COOKIES"' EXIT
 PASSED=0
 FAILED=0
 
-pass() { PASSED=$((PASSED + 1)); printf '  \033[32mPASS\033[0m  %s\n' "$1"; }
-fail() { FAILED=$((FAILED + 1)); printf '  \033[31mFAIL\033[0m  %s\n' "$1"; [ $# -gt 1 ] && printf '        %s\n' "$2"; }
+pass() {
+    PASSED=$((PASSED + 1))
+    printf '  \033[32mPASS\033[0m  %s\n' "$1"
+}
+fail() {
+    FAILED=$((FAILED + 1))
+    printf '  \033[31mFAIL\033[0m  %s\n' "$1"
+    [ $# -gt 1 ] && printf '        %s\n' "$2"
+}
 info() { printf '        %s\n' "$1"; }
 head1() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
 need() {
-    command -v "$1" >/dev/null 2>&1 || { echo "smoke.sh needs '$1' on PATH." >&2; exit 2; }
+    command -v "$1" >/dev/null 2>&1 || {
+        echo "smoke.sh needs '$1' on PATH." >&2
+        exit 2
+    }
 }
 need curl
 need jq
@@ -67,12 +77,13 @@ ready=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/health/ready" 2>/dev/n
 
 if [ "$live" = "204" ]; then pass "/health/live is 204"; else
     fail "/health/live is 204" "got $live — is the app running on $BASE_URL?"
-    echo; echo "Nothing below can run without the app. Start it and try again." >&2
+    echo
+    echo "Nothing below can run without the app. Start it and try again." >&2
     exit 1
 fi
 # ready covers Chronicle and Mongo, so it is the one that fails when only the app is up.
 if [ "$ready" = "204" ]; then pass "/health/ready is 204 (Chronicle and Mongo reachable)"; else
-    fail "/health/ready is 204" "got $ready — docker compose up -d?"
+    fail "/health/ready is 204" "got $ready — ./scripts/dev.sh up?"
     exit 1
 fi
 
@@ -107,10 +118,10 @@ member_id() {
     # the member id and come back as an unreadable JSON binding error rather than "no such member".
     docker exec "$CHRONICLE" mongosh "$STORE_DB" --quiet --eval \
         "db.members.find({},{name:1}).forEach(m => { if (String(m.name) === \"$1\") print('' + m._id); });" \
-        2>/dev/null \
-        | tr -d '\r' \
-        | grep -oE '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' \
-        | head -1
+        2>/dev/null |
+        tr -d '\r' |
+        grep -oE '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' |
+        head -1
 }
 
 EMILY_ID="${EMILY_ID:-$(member_id Emily)}"
@@ -135,7 +146,7 @@ chronicle_trouble() {
     if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$CHRONICLE"; then
         running=$(docker ps --format '{{.Names}}' 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')
         if [ -z "$running" ]; then
-            echo "no container named '$CHRONICLE' is running, and neither is anything else — docker compose up -d"
+            echo "no container named '$CHRONICLE' is running, and neither is anything else — ./scripts/dev.sh up"
         else
             echo "no container named '$CHRONICLE' (CHRONICLE) — running: $running"
         fi
@@ -154,7 +165,8 @@ if [ -z "$EMILY_ID" ] || [ -z "$PAPPA_ID" ]; then
         trouble="no Emily/Pappa in database '$STORE_DB' via '$CHRONICLE' — has the seed run?"
     fi
     fail "found the seeded members" "$trouble"
-    echo; echo "Set EMILY_ID and PAPPA_ID by hand to run against a non-seeded stack." >&2
+    echo
+    echo "Set EMILY_ID and PAPPA_ID by hand to run against a non-seeded stack." >&2
     exit 1
 fi
 
@@ -207,8 +219,10 @@ else
     # since changed fails server-side inside Chronicle, and the message arrives here as an exception
     # rather than as anything domain-shaped.
     fail "her board loads" "$(echo "$board" | jq -c '{isSuccess,hasExceptions,exceptionMessages}')"
-    info "A 'cannot be converted' exception here means the event store predates a change to an"
-    info "event's shape. Reseed it: docker compose down -v && docker compose up -d"
+    info "A 'cannot be converted' exception here means stored events predate an event-type change."
+    info "For disposable development data only: ./scripts/dev.sh reset"
+    info "Never reset household data; it needs an explicit event revision or migration."
+    info "A clean empty result after a read-model change needs a projection replay, not a reset."
     exit 1
 fi
 
@@ -274,7 +288,7 @@ if [ -n "$target" ]; then
             pass "she is owed $reward kr more, once and only once ($before_owed → $after_owed)"
         else
             fail "she is owed $reward kr more, once and only once" \
-                 "was $before_owed, expected $expected, got $after_owed"
+                "was $before_owed, expected $expected, got $after_owed"
         fi
     fi
 elif [ -n "$done_any" ]; then
@@ -287,7 +301,7 @@ elif [ -n "$done_any" ]; then
     else
         fail "completing an already-done chore is refused" "$(echo "$again" | verdict)"
     fi
-    info "Reseed for the full check: docker compose down -v && docker compose up -d"
+    info "For a disposable dev seed, rerun the full check after: ./scripts/dev.sh reset"
 else
     fail "there is a chore to complete" "the board came back with nothing due and nothing done"
 fi
@@ -331,7 +345,7 @@ shared_state=$(echo "$board" | card_state "$shared")
 
 if [ -z "$shared" ]; then
     fail "the shared chore is on Emily's board" \
-         "no \"$shared_title\" in her board — reseed, or the seed no longer marks it as one job"
+        "no \"$shared_title\" in her board — reseed, or the seed no longer marks it as one job"
 else
     info "using \"$shared_title\" — $shared_reward kr, one dishwasher"
     body="{\"memberId\":\"$EMILY_ID\",\"choreId\":\"$shared\"}"
@@ -384,7 +398,7 @@ else
             pass "the finished job is off Pappa's board"
         else
             fail "the finished job is off Pappa's board" \
-                 "it is still being offered to him, so he will tap a card that is going to refuse him"
+                "it is still being offered to him, so he will tap a card that is going to refuse him"
         fi
 
         his=$(post /api/chores/complete "{\"memberId\":\"$PAPPA_ID\",\"choreId\":\"$shared\"}")
@@ -401,7 +415,7 @@ else
             pass "and it says the house no longer needs it rather than that he already did it"
         else
             fail "the two refusals say different things" \
-                 "own repeat said \"$own_message\", second member said \"${his_message:-<nothing>}\""
+                "own repeat said \"$own_message\", second member said \"${his_message:-<nothing>}\""
         fi
 
         after_owed=$(owed_for "$PAPPA_ID")
@@ -409,7 +423,7 @@ else
             pass "Pappa is owed no more than before ($before_owed kr)"
         else
             fail "Pappa is owed no more than before" \
-                 "was ${before_owed:-<empty>}, now ${after_owed:-<empty>} — the refusal did not hold"
+                "was ${before_owed:-<empty>}, now ${after_owed:-<empty>} — the refusal did not hold"
         fi
     else
         fail "Pappa signs in for the shared-work check" "$(echo "$me" | head -c 200)"
@@ -459,9 +473,9 @@ chore_sharing() {
             .forEach(name => db.getCollection(name)
                 .find({}, { isSharedWork: 1 })
                 .forEach(chore => print("" + chore._id + " " + (chore.isSharedWork === true))));' \
-        2>/dev/null \
-        | tr -d '\r' \
-        | grep -E '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12} (true|false)$'
+        2>/dev/null |
+        tr -d '\r' |
+        grep -E '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12} (true|false)$'
 }
 
 sharing=$(chore_sharing | jq -R -s '
@@ -479,7 +493,7 @@ his_board=$(get "/api/chores/board/for-member?memberId=$PAPPA_ID")
 
 boards_loaded=false
 if echo "$her_board" | jq -e '.isSuccess == true' >/dev/null 2>&1 &&
-   echo "$his_board" | jq -e '.isSuccess == true' >/dev/null 2>&1; then
+    echo "$his_board" | jq -e '.isSuccess == true' >/dev/null 2>&1; then
     boards_loaded=true
 fi
 
@@ -531,7 +545,7 @@ if [ "$boards_loaded" != true ]; then
     hers_verdict=$(echo "$her_board" | jq -c '{isSuccess,hasExceptions}' 2>/dev/null)
     his_verdict=$(echo "$his_board" | jq -c '{isSuccess,hasExceptions}' 2>/dev/null)
     fail "both boards load for the everybody's-own control" \
-         "hers ${hers_verdict:-<unreadable>}, his ${his_verdict:-<unreadable>}"
+        "hers ${hers_verdict:-<unreadable>}, his ${his_verdict:-<unreadable>}"
 elif [ -z "$selection" ]; then
     fail "the two boards can be compared" "the board payload did not read as the expected shape"
 elif [ "$sharing_count" -eq 0 ]; then
@@ -556,7 +570,7 @@ elif [ -z "$chosen" ]; then
     else
         info "Pappa has already done today's unshared work ($ours), so there is nothing left he can"
         info "be paid for and this control did not run. It needs work he has not done today:"
-        info "docker compose down -v && docker compose up -d"
+        info "For a disposable dev seed: ./scripts/dev.sh reset"
     fi
 else
     info "using \"$chosen_title\" — $chosen_reward kr, and everybody has their own"
@@ -597,7 +611,7 @@ else
             pass "and she is owed $chosen_reward kr more for it ($her_before_owed → $her_after_owed)"
         else
             fail "and she is owed $chosen_reward kr more for it" \
-                 "was $her_before_owed, expected $her_expected, got ${her_after_owed:-<empty>}"
+                "was $her_before_owed, expected $her_expected, got ${her_after_owed:-<empty>}"
         fi
     fi
 
@@ -631,11 +645,11 @@ else
                 pass "and it reached his balance, in full ($before_owed → $after_owed)"
             else
                 fail "and it reached his balance, in full" \
-                     "was $before_owed, expected $expected, got $after_owed"
+                    "was $before_owed, expected $expected, got $after_owed"
             fi
         else
             fail "and it reached his balance, in full" \
-                 "was ${before_owed:-<empty>}, now ${after_owed:-<empty>}"
+                "was ${before_owed:-<empty>}, now ${after_owed:-<empty>}"
         fi
     else
         fail "Pappa signs in for the everybody's-own control" "$(echo "$me" | head -c 200)"

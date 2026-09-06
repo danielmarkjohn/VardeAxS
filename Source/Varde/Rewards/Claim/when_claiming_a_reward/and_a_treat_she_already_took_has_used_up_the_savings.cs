@@ -20,13 +20,13 @@ public class and_a_treat_she_already_took_has_used_up_the_savings : given.a_chil
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish()
+    async Task Establish()
     {
-        Scenario.Given.ForEventSource(Emily).Events(
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Completion(_saturday, 50),
             Completion(_saturday.AddDays(7), 50),
-            new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(60)));
+            new RewardClaimed(ClaimId.New(), _filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(60), new DateOnly(2026, 3, 14)));
 
         Scenario.Given.ForEventSource(_legoSett).Events(
             new RewardOffered("LEGO-sett", RewardKind.SavingsGoal, new RewardAmount(50), Level.Start, MemberId.NotSet));

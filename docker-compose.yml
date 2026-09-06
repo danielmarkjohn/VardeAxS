@@ -21,7 +21,7 @@ services:
     chronicle:
         # The -development image bundles its own MongoDB, which is why a Mongo port is published
         # here. Production points a plain release image at a real Mongo instead.
-        image: cratis/chronicle:16.17.0-development
+        image: cratis/chronicle:16.45.0-development
         environment:
             - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
         ports:

@@ -1,7 +1,10 @@
-# The digest batches the inbox screen, and nothing batches the phone
+# D15 removed the phone transport; the digest batches the pull-only inbox
 
-🟠 **[`NOTIFICATIONS.md`](../design/NOTIFICATIONS.md) §4 names batching as one of the two mechanisms
-that make a default of "on" survivable. It is implemented on the read side only.**
+🔵 **Closed by decision D15 — delivery coalescing is a refused mechanism, not missing code.**
+
+There is no Web Push, service worker, subscription store or external delivery channel to batch. The
+read-side digest remains and groups repeated facts into one line on the screen a member chose to
+open. The analysis below is retained as the rejected push-delivery design.
 
 ## What was traced
 
@@ -31,19 +34,19 @@ parent with notifications off is back to the hole the module was built to fill.
 ## Why the fix is not obvious
 
 Batching delivery means holding something back and sending it later, and §3 is explicit that there is
-deliberately **no retry, no queue and no delivery receipt** — *"a retry queue in a household app is a
-thing that wakes people at 03:00 because the router rebooted."* §4's "no catch-up burst when quiet
-hours end" is the same argument again: *"a phone that buzzes eleven times at 07:00 has moved the
-interruption rather than removed it."* A batching window is a queue wearing a different hat.
+deliberately **no retry, no queue and no delivery receipt** — _"a retry queue in a household app is a
+thing that wakes people at 03:00 because the router rebooted."_ §4's "no catch-up burst when quiet
+hours end" is the same argument again: _"a phone that buzzes eleven times at 07:00 has moved the
+interruption rather than removed it."_ A batching window is a queue wearing a different hat.
 
-| Option | What it is | What it costs |
-|---|---|---|
-| **(a)** Coalescing window — hold a recipient's deliveries for *n* minutes, then send one | A queue with a timer | Contradicts §3 outright. Needs a scheduler on the home server, and loses deliveries on restart |
-| **(b)** Delivery-time digest — at dispatch, ask what else is unread for this recipient today and send *that* summary | No queue and no timer | Still one push per event. Reduces what is *read*, not how often the phone buzzes. Solves the wrong half |
-| **(c)** Per-recipient minimum interval — deliver, then suppress that recipient's deliveries for *n* minutes and let the inbox carry the rest | A last-delivered instant per recipient. No queue, no timer, no scheduler | One new piece of state, which §3 was written to avoid |
+| Option                                                                                                                                       | What it is                                                               | What it costs                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| **(a)** Coalescing window — hold a recipient's deliveries for _n_ minutes, then send one                                                     | A queue with a timer                                                     | Contradicts §3 outright. Needs a scheduler on the home server, and loses deliveries on restart          |
+| **(b)** Delivery-time digest — at dispatch, ask what else is unread for this recipient today and send _that_ summary                         | No queue and no timer                                                    | Still one push per event. Reduces what is _read_, not how often the phone buzzes. Solves the wrong half |
+| **(c)** Per-recipient minimum interval — deliver, then suppress that recipient's deliveries for _n_ minutes and let the inbox carry the rest | A last-delivered instant per recipient. No queue, no timer, no scheduler | One new piece of state, which §3 was written to avoid                                                   |
 
 **(c) is the shape that fits the module's own constitution.** Nothing is held, nothing is retried,
-nothing is lost, and the thing suppressed is a *nudge* rather than a *notice* — the inbox already
+nothing is lost, and the thing suppressed is a _nudge_ rather than a _notice_ — the inbox already
 holds every one of the ten. It is also the only one of the three that actually reduces how often a
 phone buzzes, which is the stated goal.
 
@@ -69,14 +72,14 @@ that a household app which pings about the washing-up gets muted inside a week. 
 
 That contradiction should be resolved by the owner with §6.6 in front of them, not by whoever writes
 the next slice. **This record and its two siblings are what to build if the answer is "keep them".**
-§8 of the brief is honest that its own confidence here is high but conditional: *"if the household
+§8 of the brief is honest that its own confidence here is high but conditional: _"if the household
 explicitly asks for them, they are the household's app — but make it a decision with this section in
-front of it, not a default that crept in."*
+front of it, not a default that crept in."_
 
 ## What it touches
 
 Nothing settled. [`domain.md`](../../.ai/rules/domain.md)'s tone rules are untouched: this changes
-*when* a nudge is sent and never *whether* a fact exists. §3's fail-soft contract is untouched — a
+_when_ a nudge is sent and never _whether_ a fact exists. §3's fail-soft contract is untouched — a
 suppressed delivery is not a failure and is not logged as one. `NotificationKind` gains nothing,
 which matters: there is still no kind for something that did not happen.
 

@@ -14,9 +14,10 @@ namespace Varde.Progression;
 /// gentler still.
 /// </para>
 /// <para>
-/// Tuned for roughly three chores a day at about twenty points each: level 2 on the first evening,
-/// so the first day's work visibly counts; a level a week or so through the middle; and around
-/// level 19–20 after twelve weeks regardless of whether the week was diligent or lax.
+/// Tuned around chores worth about twenty points each: level 2 on the first evening, so the first
+/// day's work visibly counts. Pace still matters — after twelve weeks, two, three or four chores a
+/// day place a member at roughly levels 19, 23 or 27 respectively. Nothing compresses those paths;
+/// D1 removed experience decay.
 /// </para>
 /// <para>
 /// Three constants with orthogonal effects: <see cref="BaseCost"/> sets the early pace,

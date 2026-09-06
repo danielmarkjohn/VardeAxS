@@ -3,6 +3,7 @@ using Varde.Chores.Catalog;
 using Varde.Household.Members.Add;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Varde.Rewards;
 
 using CompleteChore = Varde.Chores.Complete.Complete;
 
@@ -19,6 +20,7 @@ public class and_it_is_a_plikt_whose_definition_carries_a_reward : Specification
     void Establish()
     {
         _scenario.AsMember(_emily, MemberRole.Child).WithToday(_today);
+        _scenario.Services.AddSingleton<IMemberRewardAccount>(new FakeMemberRewardAccount());
 
         _scenario.Given.ForEventSource(_emily).ReadModel(
             new MemberStanding(

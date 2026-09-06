@@ -1,6 +1,6 @@
 import { Guid } from '@cratis/fundamentals';
 
-import { MemberRole } from '../../../../Household/MemberId';
+import { MemberRole } from '../../../../Household/MemberRole';
 import type { MemberProfile } from '../../Profile';
 
 /**

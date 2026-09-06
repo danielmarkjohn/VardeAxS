@@ -59,7 +59,7 @@ export const DoneList = ({
         <h2
             className={cn(
                 'font-bold text-home-text-primary',
-                kiosk ? 'text-home-title-m' : 'text-home-title-s'
+                kiosk ? 'text-home-title-m' : 'text-home-title-s',
             )}
         >
             {strings.progression.profile.done}
@@ -72,14 +72,19 @@ export const DoneList = ({
          * done nothing, for as long as the network takes — which is the failure mode that has already
          * shipped here four times on other screens. `hasAnswered` is the probe, and it is specced.
          */}
-        {!hasAnswered && unreachable ? (
+        {unreachable && (
             <NoAnswerNotice
                 message={strings.common.noAnswer.child.line}
                 onTryAgain={onTryAgain}
                 size={kiosk ? 'kiosk' : 'child'}
+                stale={hasAnswered}
             />
-        ) : !hasAnswered ? (
-            <EmptyState icon='clock' title={strings.app.loading} headingLevel='p' />
+        )}
+
+        {!hasAnswered ? (
+            !unreachable && (
+                <EmptyState icon='clock' title={strings.app.loading} headingLevel='p' />
+            )
         ) : rows.length === 0 ? (
             <EmptyState
                 icon='circle'
@@ -88,7 +93,7 @@ export const DoneList = ({
                 headingLevel='p'
             />
         ) : (
-            rows.map(row => <DoneRowCard key={row.key} row={row} kiosk={kiosk} />)
+            rows.map((row) => <DoneRowCard key={row.key} row={row} kiosk={kiosk} />)
         )}
     </section>
 );
@@ -115,7 +120,11 @@ export const DoneList = ({
  * that genuinely is about the room the tablet stands in.
  */
 const DoneRowCard = ({ row, kiosk }: { row: DoneRow; kiosk: boolean }) => (
-    <Card padding='sm' elevated={false} className='flex items-start gap-3 sm:items-center'>
+    <Card
+        padding='sm'
+        elevated={false}
+        className='flex items-start gap-3 sm:items-center'
+    >
         <Icon
             name='check-circle'
             size={kiosk ? 36 : 28}
@@ -125,8 +134,8 @@ const DoneRowCard = ({ row, kiosk }: { row: DoneRow; kiosk: boolean }) => (
         <div className='flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3'>
             <span
                 className={cn(
-                    'min-w-0 break-words font-semibold text-home-text-primary sm:flex-1',
-                    kiosk ? 'text-home-title-s' : 'text-home-body-l'
+                    'min-w-0 font-semibold break-words text-home-text-primary sm:flex-1',
+                    kiosk ? 'text-home-title-s' : 'text-home-body-l',
                 )}
             >
                 {row.title}
@@ -135,16 +144,21 @@ const DoneRowCard = ({ row, kiosk }: { row: DoneRow; kiosk: boolean }) => (
             <div className='flex shrink-0 items-center gap-3'>
                 <span
                     className={cn(
-                        'inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold home-tnum',
+                        'home-tnum inline-flex items-center gap-1.5 rounded-home-pill px-3 py-1 font-bold',
                         'bg-home-xp-track text-home-xp-ink',
-                        kiosk ? 'text-home-body' : 'text-home-body-s'
+                        kiosk ? 'text-home-body' : 'text-home-body-s',
                     )}
                 >
                     +{row.experience} {strings.chores.card.experienceSuffix}
                 </span>
                 {/* A plikt shows nothing here — the absence of money IS the statement. */}
                 {row.reward !== undefined && (
-                    <CoinAmount amount={row.reward} tone='coin' size={kiosk ? 'md' : 'sm'} signed />
+                    <CoinAmount
+                        amount={row.reward}
+                        tone='coin'
+                        size={kiosk ? 'md' : 'sm'}
+                        signed
+                    />
                 )}
             </div>
         </div>

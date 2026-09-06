@@ -2,6 +2,7 @@
 using Cratis.Arc.Authorization;
 using Cratis.Arc.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Varde.Household.Members;
 using Varde.Household.Members.Add;
 using Varde.Identity;
 using AddMember = Varde.Household.Members.Add.Add;
@@ -35,12 +36,15 @@ namespace Varde.Household.Bootstrap.when_bootstrapping_a_household;
 public class and_the_first_administrator_really_joins : given.a_household_being_bootstrapped
 {
     readonly string _name = $"Mamma {Guid.NewGuid():N}";
+
+    // pi-lens-ignore: lsp:CS0246
     readonly CommandScenario<AddMember> _scenario = new();
     CommandResult _result;
 
     async Task Establish()
     {
         _scenario.Services.AddSingleton<IPinHasher>(new FakePinHasher());
+        _scenario.Services.AddSingleton<IHouseholdAdministration>(new FakeHouseholdAdministration());
 
         // The deliberate opposite of what AsRole does. AsRole hands the scenario a request context
         // carrying a signed-in member; this hands it one that reports no request in progress at all,
@@ -77,13 +81,16 @@ public class and_the_first_administrator_really_joins : given.a_household_being_
     /// <returns>The accessor.</returns>
     static IHttpRequestContextAccessor NoRequestInProgress()
     {
+        // pi-lens-ignore: lsp:CS0103
         var accessor = Substitute.For<IHttpRequestContextAccessor>();
         accessor.Current.Returns((IHttpRequestContext?)null);
         return accessor;
     }
 
+    // pi-lens-ignore: lsp:CS0246, lsp:CS1061
     [Fact] void should_be_accepted_by_the_household() => _result.ShouldBeSuccessful();
 
+    // pi-lens-ignore: lsp:CS0246
     [Fact] async Task should_put_an_administrator_in_the_household_with_a_hashed_code() =>
         await _scenario.EventSequence.ShouldHaveAppendedEvent<MemberJoinedHousehold>(
             @event =>
@@ -93,6 +100,7 @@ public class and_the_first_administrator_really_joins : given.a_household_being_
                 @event.PinHash.Value == $"hashed:{ConfiguredPin}" &&
                 @event.RequiresPin);
 
+    // pi-lens-ignore: lsp:CS0246
     [Fact] async Task should_add_nobody_else() =>
         await _scenario.EventSequence.ShouldHaveTailSequenceNumber(0);
 }

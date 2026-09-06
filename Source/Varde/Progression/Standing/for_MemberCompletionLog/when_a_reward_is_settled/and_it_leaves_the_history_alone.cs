@@ -35,7 +35,7 @@ public class and_it_leaves_the_history_alone : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardSettled(new RewardAmount(20), SettlementKind.Cash, _mum));
+                new RewardSettled(SettlementId.New(), new RewardAmount(20), SettlementKind.Cash, _mum, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_keep_the_chore_in_the_members_history() =>
         Assert.Single(_scenario.Instance!.Completions);

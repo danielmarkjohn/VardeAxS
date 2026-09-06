@@ -35,7 +35,7 @@ public class and_the_member_asks_for_the_money_instead : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardClaimed(_penger, "Penger", RewardKind.Cash, RewardAmount.Nothing));
+                new RewardClaimed(ClaimId.New(), _penger, "Penger", RewardKind.Cash, RewardAmount.Nothing, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_leave_what_the_member_earned_alone() =>
         Assert.Equal(50, _scenario.Instance!.TotalEarned.Value);

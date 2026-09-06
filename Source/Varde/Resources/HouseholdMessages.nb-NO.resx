@@ -114,6 +114,42 @@
     <value>En tavle rommer null kort eller flere</value>
     <comment>SetValidator — Household/Members/Preferences/Set/Set.cs. Null betyr at ingen grense er satt, ikke en tavle uten kort.</comment>
   </data>
+  <data name="SetRole_RoleMustBeChosen" xml:space="preserve">
+    <value>Et medlem må være barn, forelder eller administrator</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs. Samme regel som Add_RoleMustBeChosen; se den engelske kommentaren.</comment>
+  </data>
+  <data name="SetRole_MemberMustBeHere" xml:space="preserve">
+    <value>Ønsk medlemmet velkommen tilbake før du endrer rollen</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="SetRole_AlreadyThatRole" xml:space="preserve">
+    <value>Medlemmet har allerede den rollen</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="SetRole_ParentMustHaveAPin" xml:space="preserve">
+    <value>En forelder eller administrator trenger en PIN-kode</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs. Samme regel som Add_ParentMustHaveAPin; se den engelske kommentaren.</comment>
+  </data>
+  <data name="SetRole_LastAdministratorMustStay" xml:space="preserve">
+    <value>Noen må styre huset. Gjør et annet medlem til administrator først</value>
+    <comment>SetRoleValidator — Household/Members/SetRole/SetRole.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="SetProfile_MustBeOwnProfile" xml:space="preserve">
+    <value>Du kan bare endre ditt eget navn og bilde</value>
+    <comment>SetProfileValidator — Household/Members/SetProfile/SetProfile.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="StepBack_AlreadySteppedBack" xml:space="preserve">
+    <value>Medlemmet har allerede trådt tilbake</value>
+    <comment>StepBackValidator — Household/Members/StepBack/StepBack.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="StepBack_LastAdministratorMustStay" xml:space="preserve">
+    <value>Noen må styre huset. Gjør et annet medlem til administrator først</value>
+    <comment>StepBackValidator — Household/Members/StepBack/StepBack.cs; se den engelske kommentaren.</comment>
+  </data>
+  <data name="Rejoin_StillHere" xml:space="preserve">
+    <value>Medlemmet er fortsatt i huset</value>
+    <comment>RejoinValidator — Household/Members/Rejoin/Rejoin.cs; se den engelske kommentaren.</comment>
+  </data>
   <data name="PeriodName_MustBeSet" xml:space="preserve">
     <value>En periode trenger ordet huset bruker om den</value>
     <comment>PeriodNameValidator — Household/Periods/PeriodId.cs. Banneret viser husets eget ord, så det må finnes ett.</comment>

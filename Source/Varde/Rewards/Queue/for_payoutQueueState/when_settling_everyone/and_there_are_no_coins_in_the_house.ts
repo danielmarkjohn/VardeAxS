@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SettlementKind } from '../../../RewardId';
+import { SettlementKind } from '../../../SettlementKind';
 import {
     defaultSettlementChoice,
     paydayPlan,
@@ -22,7 +22,7 @@ describe('when settling everyone and there are no coins in the house', () => {
         // The common case has to stay free. If this ever defaults to anything else, a parent settling
         // in cash has to say so on every row, every week.
         expect(defaultSettlementChoice).toEqual('cash');
-        expect(paydayPlan(aSaturdayMorning, {}).map(line => line.kind)).toEqual([
+        expect(paydayPlan(aSaturdayMorning, {}).map((line) => line.kind)).toEqual([
             SettlementKind.cash,
             SettlementKind.cash,
             SettlementKind.cash,
@@ -31,39 +31,50 @@ describe('when settling everyone and there are no coins in the house', () => {
 
     it('should carry the alternative for the one member it was chosen for', () => {
         const plan = paydayPlan(aSaturdayMorning, {}, { emily: 'savings' });
-        expect(plan.find(line => line.name === 'Emily')?.kind).toEqual(SettlementKind.savings);
+        expect(plan.find((line) => line.name === 'Emily')?.kind).toEqual(
+            SettlementKind.savings,
+        );
     });
 
     it('should leave everybody else on coins', () => {
         // Per member, not per payday: one child can be handed coins on the same Saturday another's
         // goes into the sparegris.
         const plan = paydayPlan(aSaturdayMorning, {}, { emily: 'savings' });
-        expect(plan.filter(line => line.name !== 'Emily').map(line => line.kind)).toEqual([
-            SettlementKind.cash,
-            SettlementKind.cash,
-        ]);
+        expect(
+            plan.filter((line) => line.name !== 'Emily').map((line) => line.kind),
+        ).toEqual([SettlementKind.cash, SettlementKind.cash]);
     });
 
     it('should never send an unset kind', () => {
         // `PayOutValidator` refuses `none`, on purpose — a settlement nobody described would
         // otherwise be filed under a guess. An absent choice has to resolve to the default here
         // rather than travel as an unset and earn a refusal the parent cannot act on.
-        expect(paydayPlan(aSaturdayMorning, {}, {}).every(line => line.kind !== SettlementKind.none))
-            .toBe(true);
+        expect(
+            paydayPlan(aSaturdayMorning, {}, {}).every(
+                (line) => line.kind !== SettlementKind.none,
+            ),
+        ).toBe(true);
     });
 
     it('should not let the choice change what is settled', () => {
         // One pot. The kind says how the debt was discharged, never how much of it was.
         const coins = paydayPlan([owing('emily', 'Emily', 90)], {}, { emily: 'cash' });
-        const putAway = paydayPlan([owing('emily', 'Emily', 90)], {}, { emily: 'savings' });
+        const putAway = paydayPlan(
+            [owing('emily', 'Emily', 90)],
+            {},
+            { emily: 'savings' },
+        );
         expect(putAway[0].amount).toEqual(coins[0].amount);
         expect(putAway[0].amount).toEqual(90);
     });
 
     it('should leave a member out of the payday when their amount is cleared, whatever the kind', () => {
         // Choosing the sparegris is not a way of settling nothing.
-        expect(paydayPlan(aSaturdayMorning, { emily: 0 }, { emily: 'savings' }).map(line => line.name))
-            .toEqual(['Oskar', 'Mamma']);
+        expect(
+            paydayPlan(aSaturdayMorning, { emily: 0 }, { emily: 'savings' }).map(
+                (line) => line.name,
+            ),
+        ).toEqual(['Oskar', 'Mamma']);
     });
 
     it('should map each choice to the value the command carries', () => {

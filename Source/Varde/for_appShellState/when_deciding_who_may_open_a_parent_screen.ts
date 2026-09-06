@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MemberRole } from '../Household/MemberId';
+import { MemberRole } from '../Household/MemberRole';
 import {
     landingScreenFor,
     navItemsFor,
@@ -67,11 +67,15 @@ describe('when building the parent navigation', () => {
 
     it('should hide the household screen from a parent who is not the administrator', () => {
         // An entry that exists only to reject whoever taps it is worse than one never drawn.
-        expect(navItemsFor(parent).map(item => item.path)).not.toContain(parentPaths.household);
+        expect(navItemsFor(parent).map((item) => item.path)).not.toContain(
+            parentPaths.household,
+        );
     });
 
     it('should show the household screen to the administrator', () => {
-        expect(navItemsFor(administrator).map(item => item.path)).toContain(parentPaths.household);
+        expect(navItemsFor(administrator).map((item) => item.path)).toContain(
+            parentPaths.household,
+        );
     });
 
     it('should let a parent who is not the administrator declare a period', () => {
@@ -84,14 +88,18 @@ describe('when building the parent navigation', () => {
         //
         // Asserted about the PARENT specifically, because the administrator could always reach the
         // panel and a spec written about her would have passed throughout the defect.
-        expect(navItemsFor(parent).map(item => item.path)).toContain(parentPaths.periods);
+        expect(navItemsFor(parent).map((item) => item.path)).toContain(
+            parentPaths.periods,
+        );
         expect(resolveAccess(parent, 'parent')).toEqual('allowed');
     });
 
     it('should keep the periods screen out of the administrator-only set', () => {
         // The failure mode this closes is re-adding it: an `'administrator'` requirement here puts
         // the two commands straight back behind a door one rank too narrow.
-        const periods = navItemsFor(administrator).find(item => item.path === parentPaths.periods);
+        const periods = navItemsFor(administrator).find(
+            (item) => item.path === parentPaths.periods,
+        );
 
         expect(periods?.requires).toEqual('parent');
     });
@@ -123,7 +131,7 @@ describe('when pointing a pill at a parent screen', () => {
     it('should point every screen somewhere absolute', () => {
         const everyScreen = Object.values(parentPaths).map(parentPathTo);
 
-        expect(everyScreen.every(path => path.startsWith('/parent/'))).toBe(true);
+        expect(everyScreen.every((path) => path.startsWith('/parent/'))).toBe(true);
         expect(new Set(everyScreen).size).toEqual(everyScreen.length);
     });
 });
@@ -144,7 +152,7 @@ describe('when opening somebody’s board to help with it', () => {
         // screen exists to close — so it must not be reintroduced by the screen that closes it.
         expect(parentHelpingRoute).toEqual('helping/:memberId');
         expect(parentPathToHelping(emily)).toEqual(
-            `/parent/${parentHelpingRoute.replace(':memberId', emily)}`
+            `/parent/${parentHelpingRoute.replace(':memberId', emily)}`,
         );
     });
 
@@ -153,8 +161,8 @@ describe('when opening somebody’s board to help with it', () => {
         // tap, and a "children" entry in the parent navigation is the landing screen D18 refuses —
         // the way in is tapping her on the family screen, and there is deliberately no other.
         for (const member of [parent, administrator]) {
-            expect(navItemsFor(member).map(item => String(item.path))).not.toContain(
-                parentHelpingRoute
+            expect(navItemsFor(member).map((item) => String(item.path))).not.toContain(
+                parentHelpingRoute,
             );
         }
     });

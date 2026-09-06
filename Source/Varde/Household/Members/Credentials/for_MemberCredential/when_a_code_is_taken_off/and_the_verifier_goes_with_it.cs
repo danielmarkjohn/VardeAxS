@@ -22,11 +22,14 @@ public class and_the_verifier_goes_with_it : Specification
     async Task Because() =>
         await _scenario.Given.ForEventSource(_emily).Events(
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234", true),
-            new MemberPinCleared());
+            new MemberPinCleared(CredentialVersion: 2));
 
     [Fact] void should_ask_her_for_nothing() => Assert.False(_scenario.Instance!.RequiresPin);
 
     [Fact] void should_no_longer_hold_the_old_verifier() =>
         Assert.Equal(PinHash.NotSet, _scenario.Instance!.PinHash);
+
+    [Fact] void should_advance_the_cookie_generation() =>
+        Assert.Equal(2, _scenario.Instance!.CredentialVersion);
 }
 #endif

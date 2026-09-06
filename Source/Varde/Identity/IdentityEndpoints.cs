@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Varde.Household.Members;
 using Varde.Household.Members.Credentials;
 using Varde.Household.Members.Listing;
 using Claim = System.Security.Claims.Claim;
@@ -42,6 +43,12 @@ public static class IdentityEndpoints
     /// <summary>How long a lockout lasts.</summary>
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
+    /// <summary>Marks a request whose canonical authority could not be read.</summary>
+    internal const string AuthorityUnavailableItem = "Varde.Identity.AuthorityUnavailable";
+
+    /// <summary>Carries presentation corrected by canonical authority into <c>/me</c>.</summary>
+    internal const string ValidatedMemberItem = "Varde.Identity.ValidatedMember";
+
     /// <summary>
     /// Failed sign-in attempts per member.
     /// </summary>
@@ -64,7 +71,7 @@ public static class IdentityEndpoints
 
         group.MapPost("/sign-in", SignIn).AllowAnonymous();
         group.MapPost("/sign-out", (Delegate)SignOutMember).AllowAnonymous();
-        group.MapGet("/me", Me).AllowAnonymous();
+        group.MapGet("/me", MeFromRequest).AllowAnonymous();
 
         return app;
     }
@@ -90,6 +97,7 @@ public static class IdentityEndpoints
     /// <param name="request">The member tapped, and whatever was typed.</param>
     /// <param name="readModels">Reads the member and their stored verifier.</param>
     /// <param name="hasher">Checks a submitted PIN against the verifier.</param>
+    /// <param name="administration">Reads canonical presence, role and credential generation.</param>
     /// <param name="timeProvider">Supplies now, for the lockout window.</param>
     /// <param name="context">The request, which the cookie is minted onto.</param>
     /// <returns>The signed-in member, or a refusal.</returns>
@@ -117,20 +125,38 @@ public static class IdentityEndpoints
         SignInRequest request,
         IReadModels readModels,
         IPinHasher hasher,
+        IHouseholdAdministration administration,
         TimeProvider timeProvider,
         HttpContext context)
     {
         var now = timeProvider.GetUtcNow();
         var memberId = new MemberId(request.MemberId);
-        var credential = await readModels.GetInstanceById<MemberCredential>(memberId.Value.ToString());
-        var member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
-
-        // MemberCredential is the authority on this, never Member.RequiresPin: the latter is a copy
-        // the browser is handed to decide whether to draw a keypad, and a decision about who gets
-        // in may not depend on a value that has crossed the wire.
-        if (credential is not null && member is not null && !credential.RequiresPin)
+        AdministrationMember? authority;
+        MemberCredential? credential;
+        Member? member;
+        try
         {
-            return await IssueCookie(context, member);
+            authority = await administration.Current(memberId);
+            credential = await readModels.GetInstanceById<MemberCredential>(memberId.Value.ToString());
+            member = await readModels.GetInstanceById<Member>(memberId.Value.ToString());
+        }
+        catch (RpcException)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (authority is { IsHere: true } &&
+            member is not null &&
+            credential is not null &&
+            credential.CredentialVersion == authority.CredentialVersion &&
+            credential.RequiresPin == authority.RequiresPin &&
+            !authority.RequiresPin)
+        {
+            return await IssueCookie(
+                context,
+                WithCanonicalAuthority(member, authority),
+                authority.CredentialVersion,
+                pinProven: false);
         }
 
         if (IsLockedOut(request.MemberId, now, out var retryAfter))
@@ -139,25 +165,53 @@ public static class IdentityEndpoints
             // request's UI culture (see Resources/HomeRequestLocalization.cs), so the same running
             // process answers the tablet in Norwegian and the developer's browser in English.
             var minutes = Math.Round(retryAfter.TotalMinutes, MidpointRounding.AwayFromZero);
+
+            // pi-lens-ignore: lsp:CS0103
             return Results.Json(
-                new { message = LocalizedMessage.With(IdentityMessages.SignIn_TooManyAttempts, minutes) },
+                new { message = LockedOutMessage(minutes) },
                 statusCode: StatusCodes.Status429TooManyRequests);
         }
 
         // An unknown member and a wrong PIN answer identically. Distinguishing them would let
         // anyone enumerate the household from outside it. A parent who submits no PIN at all lands
         // here too, and counts: "I did not type anything" is not a weaker guess than a wrong guess.
-        if (credential is null || member is null || !hasher.Verify(new Pin(request.Pin), credential.PinHash))
+        if (authority?.IsHere != true)
         {
             RecordFailure(request.MemberId, now);
+
+            // pi-lens-ignore: lsp:CS0103
             return Results.Json(
-                new { message = IdentityMessages.SignIn_PinDidNotMatch },
+                new { message = PinMismatchMessage() },
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        // Canonical authority is current before its read models necessarily are. That gap is not a
+        // wrong PIN and must not count towards lockout or mint a cookie against an old verifier.
+        if (member is null ||
+            credential is null ||
+            credential.CredentialVersion != authority.CredentialVersion ||
+            credential.RequiresPin != authority.RequiresPin)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (!hasher.Verify(new Pin(request.Pin), credential.PinHash))
+        {
+            RecordFailure(request.MemberId, now);
+
+            // pi-lens-ignore: lsp:CS0103
+            return Results.Json(
+                new { message = PinMismatchMessage() },
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
         _attempts.TryRemove(request.MemberId, out _);
 
-        return await IssueCookie(context, member);
+        return await IssueCookie(
+            context,
+            WithCanonicalAuthority(member, authority),
+            authority.CredentialVersion,
+            pinProven: true);
     }
 
     /// <summary>
@@ -225,29 +279,165 @@ public static class IdentityEndpoints
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        // The cookie outlives the member it names if that member is removed from the household.
-        return member is null
+        // The cookie outlives the member it names if that member steps back from the household.
+        return member is not { IsHere: true }
             ? Results.Json(null as CurrentMember, statusCode: StatusCodes.Status200OK)
-            : Results.Ok(ToCurrentMember(member));
+            : Results.Ok(ToCurrentMember(member, session.Role));
     }
 
-    static async Task<IResult> IssueCookie(HttpContext context, Member member)
+    /// <summary>
+    /// Revalidates the cookie's authority against canonical history and its presentation against the member projection.
+    /// </summary>
+    /// <param name="context">The cookie validation context.</param>
+    /// <returns>Awaitable task.</returns>
+    /// <remarks>
+    /// Role and name claims are copies made at sign-in. Role and presence come from the canonical
+    /// administration stream, so projection lag cannot preserve authority after a demotion or
+    /// step-back. The member projection supplies name and avatar only. A Chronicle transport outage
+    /// rejects authority for this request without deleting the cookie; <c>/me</c> receives a marker
+    /// and answers 503, so the browser waits and a later request can recover when Chronicle does.
+    /// </remarks>
+    internal static async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        var identity = new ClaimsIdentity(
-            [
-                new Claim(MemberClaims.MemberId, member.Id.Value.ToString()),
-                new Claim(ClaimTypes.NameIdentifier, member.Id.Value.ToString()),
-                new Claim(ClaimTypes.Name, member.Name.Value),
-                new Claim(ClaimTypes.Role, member.Role.ToString()),
-            ],
-            CookieAuthenticationDefaults.AuthenticationScheme);
+        if (!Guid.TryParse(
+                context.Principal?.FindFirstValue(MemberClaims.MemberId),
+                out var memberId) ||
+            !int.TryParse(
+                context.Principal?.FindFirstValue(MemberClaims.CredentialVersion),
+                out var credentialVersion))
+        {
+            await RejectPrincipal(context);
+            return;
+        }
 
+        var pinProven = bool.TryParse(
+            context.Principal?.FindFirstValue(MemberClaims.PinProven),
+            out var parsedPinProven) && parsedPinProven;
+
+        AdministrationMember? authority;
+        Member? member;
+        try
+        {
+            var services = context.HttpContext.RequestServices;
+            var administration = services.GetRequiredService<IHouseholdAdministration>();
+            var readModels = services.GetRequiredService<IReadModels>();
+            authority = await administration.Current(new MemberId(memberId));
+            member = await readModels.GetInstanceById<Member>(memberId.ToString());
+        }
+        catch (RpcException)
+        {
+            RejectForThisRequest(context);
+            return;
+        }
+
+        if (authority is not { IsHere: true } ||
+            credentialVersion != authority.CredentialVersion ||
+            (authority.RequiresPin && !pinProven))
+        {
+            await RejectPrincipal(context);
+            return;
+        }
+
+        if (member is null)
+        {
+            RejectForThisRequest(context);
+            return;
+        }
+
+        var current = WithCanonicalAuthority(member, authority);
+        context.HttpContext.Items[ValidatedMemberItem] = current;
+        var currentName = context.Principal?.FindFirstValue(ClaimTypes.Name);
+        var currentRole = context.Principal?.FindFirstValue(ClaimTypes.Role);
+        if (currentName != current.Name.Value || currentRole != current.Role.ToString())
+        {
+            context.ReplacePrincipal(PrincipalFor(current, credentialVersion, pinProven));
+            context.ShouldRenew = true;
+        }
+    }
+
+    /// <summary>Answers <c>/me</c>, preserving the unavailable state from cookie validation.</summary>
+    /// <param name="httpContext">Carries the request-local authority marker.</param>
+    /// <param name="session">Who the validated cookie names.</param>
+    /// <param name="readModels">Reads the member's presentation.</param>
+    /// <returns>The current member, nobody, or 503 while authority cannot be checked.</returns>
+    internal static Task<IResult> MeFromRequest(
+        HttpContext httpContext,
+        IMemberSession session,
+        IReadModels readModels)
+    {
+        if (httpContext.Items.ContainsKey(AuthorityUnavailableItem))
+        {
+            return Task.FromResult(Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+        }
+
+        if (httpContext.Items.TryGetValue(ValidatedMemberItem, out var value) &&
+            value is Member validated)
+        {
+            return Task.FromResult<IResult>(Results.Ok(ToCurrentMember(validated, session.Role)));
+        }
+
+        return Me(session, readModels);
+    }
+
+    /// <summary>Formats the localized lockout message.</summary>
+    /// <param name="minutes">How many minutes remain.</param>
+    /// <returns>The localized message.</returns>
+    /// pi-lens-ignore: lsp:CS0103
+    static string LockedOutMessage(double minutes) => LocalizedMessage.With(IdentityMessages.SignIn_TooManyAttempts, minutes);
+
+    /// <summary>Gets the localized wrong-PIN message.</summary>
+    /// <returns>The localized message.</returns>
+    /// pi-lens-ignore: lsp:CS0103
+    static string PinMismatchMessage() => IdentityMessages.SignIn_PinDidNotMatch;
+
+    static async Task RejectPrincipal(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    }
+
+    static void RejectForThisRequest(CookieValidatePrincipalContext context)
+    {
+        context.HttpContext.Items[AuthorityUnavailableItem] = true;
+        context.RejectPrincipal();
+    }
+
+    static Member WithCanonicalAuthority(Member member, AdministrationMember authority) =>
+        member with
+        {
+            Role = authority.Role,
+            IsHere = authority.IsHere,
+            RequiresPin = authority.RequiresPin,
+        };
+
+    static ClaimsPrincipal PrincipalFor(
+        Member member,
+        int credentialVersion,
+        bool pinProven) =>
+        new(
+            new ClaimsIdentity(
+                [
+                    new Claim(MemberClaims.MemberId, member.Id.Value.ToString()),
+                    new Claim(ClaimTypes.NameIdentifier, member.Id.Value.ToString()),
+                    new Claim(ClaimTypes.Name, member.Name.Value),
+                    new Claim(ClaimTypes.Role, member.Role.ToString()),
+                    new Claim(MemberClaims.CredentialVersion, credentialVersion.ToString()),
+                    new Claim(MemberClaims.PinProven, pinProven.ToString()),
+                ],
+                CookieAuthenticationDefaults.AuthenticationScheme));
+
+    static async Task<IResult> IssueCookie(
+        HttpContext context,
+        Member member,
+        int credentialVersion,
+        bool pinProven)
+    {
         await context.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
+            PrincipalFor(member, credentialVersion, pinProven),
             new AuthenticationProperties { IsPersistent = true });
 
-        return Results.Ok(ToCurrentMember(member));
+        return Results.Ok(ToCurrentMember(member, member.Role));
     }
 
     static async Task<IResult> SignOutMember(HttpContext context)
@@ -256,8 +446,8 @@ public static class IdentityEndpoints
         return Results.NoContent();
     }
 
-    static CurrentMember ToCurrentMember(Member member) =>
-        new(member.Id.Value, member.Name.Value, member.Avatar.Value, member.Role);
+    static CurrentMember ToCurrentMember(Member member, MemberRole role) =>
+        new(member.Id.Value, member.Name.Value, member.Avatar.Value, role);
 
     static bool IsLockedOut(Guid memberId, DateTimeOffset now, out TimeSpan retryAfter)
     {

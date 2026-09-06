@@ -1,3 +1,4 @@
+using Cratis.Chronicle.EventSequences;
 using Varde.Household.Members.Preferences;
 using Varde.Identity;
 using Varde.Progression;
@@ -36,25 +37,42 @@ public record Claim(MemberId MemberId, RewardId RewardId) : ICanProvideEventSour
     /// Reads the offering being claimed.
     /// </summary>
     /// <param name="readModels">Reads the reward by its own id.</param>
-    /// <returns>The offering, or a rejection when the reward no longer exists.</returns>
-    public async Task<Result<RewardOffering, ValidationResult>> Provide(IReadModels readModels) =>
-        await readModels.GetInstanceById<RewardOffering>(RewardId.Value.ToString()) is { } reward
-            ? reward
-            : ValidationResult.Error(RewardsMessages.Claim_RewardMustExist);
+    /// <param name="clock">Supplies today in the household's configured time zone.</param>
+    /// <param name="account">Checks the canonical balance and supplies its exact stream revision.</param>
+    /// <returns>The exact-scope claim, or a rejection when the reward or balance cannot support it.</returns>
+    public async Task<Result<EventsWithConcurrencyScopes, ValidationResult>> Provide(
+        IReadModels readModels,
+        IHouseholdClock clock,
+        IMemberRewardAccount account)
+    {
+        if (await readModels.GetInstanceById<RewardOffering>(RewardId.Value.ToString()) is not { } reward)
+        {
+            // pi-lens-ignore: lsp:CS0103
+            return ValidationResult.Error(RewardsMessages.Claim_RewardMustExist);
+        }
+
+        var @event = new RewardClaimed(
+            ClaimId.New(),
+            RewardId,
+            reward.Title,
+            reward.Kind,
+            reward.Price,
+            clock.Today());
+        return await account.Claiming(MemberId, @event);
+    }
 
     /// <summary>
     /// Records the claim.
     /// </summary>
-    /// <param name="reward">The offering being claimed.</param>
-    /// <returns>The claim event.</returns>
+    /// <param name="transition">The exact-scope event prepared from canonical history.</param>
+    /// <returns>The transition for Chronicle to append atomically.</returns>
     /// <remarks>
     /// The title, kind and price are copied onto the event rather than looked up when the history is
     /// read. What a member gave their earnings up for is a fact about a moment: renaming or
     /// re-pricing a treat later must not rewrite what Emily's history says she chose, and must not
     /// retroactively change how much of her balance it took.
     /// </remarks>
-    public RewardClaimed Handle(RewardOffering reward) =>
-        new(RewardId, reward.Title, reward.Kind, reward.Price);
+    public EventsWithConcurrencyScopes Handle(EventsWithConcurrencyScopes transition) => transition;
 }
 
 /// <summary>
@@ -96,10 +114,14 @@ public class ClaimValidator : CommandValidator<Claim>
 
         RuleFor(command => command.MemberId)
             .Must(memberId => session.Is(memberId) || session.IsParent)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.Claim_MustBeOwnReward);
 
         RuleFor(command => command)
             .MustAsync(async (command, _) => await Offering(command) is { IsWithdrawn: false })
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.Claim_RewardMustBeOnCatalogue);
 
         // The rules below stay silent when there is no offering at all: the rule above has already
@@ -127,6 +149,8 @@ public class ClaimValidator : CommandValidator<Claim>
                     reward.UnlocksAt,
                     preferences.ShowLevels);
             })
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.Claim_RewardMustBeUnlocked);
 
         RuleFor(command => command)
@@ -135,6 +159,8 @@ public class ClaimValidator : CommandValidator<Claim>
                 var reward = await Offering(command);
                 return reward is null || reward.Price.Value <= standing.Owed().Value;
             })
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.Claim_MustHaveEnoughSaved);
 
         // Cashing out is the one claim the catalogue does not price, so affordability says nothing
@@ -145,6 +171,8 @@ public class ClaimValidator : CommandValidator<Claim>
                 var reward = await Offering(command);
                 return reward?.Kind != RewardKind.Cash || standing.Owed().Value > 0;
             })
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.Claim_NothingToCashOut);
     }
 }
@@ -166,13 +194,17 @@ public class ClaimValidator : CommandValidator<Claim>
 /// chosen, or what it cost.
 /// </para>
 /// </remarks>
+/// <param name="ClaimId">Identifies this particular claim.</param>
 /// <param name="RewardId">The reward that was claimed.</param>
 /// <param name="Title">What the reward was called at the time.</param>
 /// <param name="Kind">Whether it was cash, an experience or a savings goal at the time.</param>
 /// <param name="Price">What it cost. Always nothing for a cash-out.</param>
+/// <param name="ClaimedOn">The household date on which it was claimed.</param>
 [EventType]
 public record RewardClaimed(
+    ClaimId ClaimId,
     RewardId RewardId,
     RewardTitle Title,
     RewardKind Kind,
-    RewardAmount Price);
+    RewardAmount Price,
+    DateOnly ClaimedOn);

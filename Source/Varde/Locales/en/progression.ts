@@ -64,6 +64,19 @@ const progression = {
         nothingYet: 'Nothing here yet',
         nothingYetHint: 'The first chore that gets finished shows up here.',
 
+        identity: {
+            title: 'My name and picture',
+            description: 'The two things you recognize as yourself around the house.',
+            change: 'Change my name or picture',
+            sheet: {
+                title: 'My name and picture',
+                name: 'My name',
+                avatar: 'My picture',
+                save: 'Save my profile',
+                failed: 'That did not save',
+            },
+        },
+
         /**
          * Her own sign-in code, on her own screen.
          *
@@ -99,7 +112,8 @@ const progression = {
                  * reachable.
                  */
                 remove: 'Remove my code',
-                removeHelp: 'You will sign in by tapping your own picture, with no code at all.',
+                removeHelp:
+                    'You will sign in by tapping your own picture, with no code at all.',
                 /**
                  * The fallback when the server refuses without saying why. It usually does say —
                  * a parent removing her own code is told a parent needs one, in Norwegian — and

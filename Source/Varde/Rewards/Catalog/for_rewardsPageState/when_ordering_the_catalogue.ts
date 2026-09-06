@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { RewardKind } from '../../RewardId';
+import { RewardKind } from '../../RewardKind';
 import {
     countRewards,
     effectivePrice,
@@ -14,44 +14,53 @@ const reward = (
     title: string,
     unlocksAt: number,
     isWithdrawn = false,
-    kind: RewardKind = RewardKind.experience
+    kind: RewardKind = RewardKind.experience,
 ): RewardRowLike => ({ title, kind, price: 40, unlocksAt, isWithdrawn });
 
 describe('when ordering the reward catalogue', () => {
     it('should read as the ladder, lowest level first', () => {
         const ordered = orderedRewards(
             [reward('Kino', 10), reward('Filmkveld', 1), reward('Sykkel', 5)],
-            true
+            true,
         );
 
-        expect(ordered.map(row => row.title)).toEqual(['Filmkveld', 'Sykkel', 'Kino']);
+        expect(ordered.map((row) => row.title)).toEqual(['Filmkveld', 'Sykkel', 'Kino']);
     });
 
     it('should break a tie on the title', () => {
-        const ordered = orderedRewards([reward('Skjermtid', 1), reward('Filmkveld', 1)], true);
-        expect(ordered.map(row => row.title)).toEqual(['Filmkveld', 'Skjermtid']);
+        const ordered = orderedRewards(
+            [reward('Skjermtid', 1), reward('Filmkveld', 1)],
+            true,
+        );
+        expect(ordered.map((row) => row.title)).toEqual(['Filmkveld', 'Skjermtid']);
     });
 
     it('should sink withdrawn rewards below everything still claimable', () => {
         // They stay listed because a claim in someone's history points at one.
-        const ordered = orderedRewards([reward('Gone', 1, true), reward('Here', 9)], true);
-        expect(ordered.map(row => row.title)).toEqual(['Here', 'Gone']);
+        const ordered = orderedRewards(
+            [reward('Gone', 1, true), reward('Here', 9)],
+            true,
+        );
+        expect(ordered.map((row) => row.title)).toEqual(['Here', 'Gone']);
     });
 
     it('should drop withdrawn rewards when they are not wanted', () => {
-        const ordered = orderedRewards([reward('Gone', 1, true), reward('Here', 9)], false);
-        expect(ordered.map(row => row.title)).toEqual(['Here']);
+        const ordered = orderedRewards(
+            [reward('Gone', 1, true), reward('Here', 9)],
+            false,
+        );
+        expect(ordered.map((row) => row.title)).toEqual(['Here']);
     });
 
     it('should not mutate what it was handed', () => {
         const rewards = [reward('B', 2), reward('A', 1)];
         orderedRewards(rewards, true);
-        expect(rewards.map(row => row.title)).toEqual(['B', 'A']);
+        expect(rewards.map((row) => row.title)).toEqual(['B', 'A']);
     });
 
     it('should count what is claimable separately from what is withdrawn', () => {
         expect(
-            countRewards([reward('A', 1), reward('B', 1, true), reward('C', 1)])
+            countRewards([reward('A', 1), reward('B', 1, true), reward('C', 1)]),
         ).toEqual({ available: 2, withdrawn: 1 });
     });
 });

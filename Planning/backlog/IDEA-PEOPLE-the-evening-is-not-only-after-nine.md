@@ -1,7 +1,10 @@
-# Quiet hours are one window, and a household's evening has two
+# D15 makes a second delivery-only quiet window obsolete
 
-🟡 **Dinner is the most protected hour in a family's day and it is not expressible.
-⚠️ Cheapest now — nothing has stored a `QuietHoursSet` yet.**
+🔵 **Closed by decision D15 — do not build another schedule around diagnostic delivery.**
+
+The inbox and badge are pull-only and ignore quiet hours. The remaining dispatcher/channel seam is a
+local diagnostic, not a product transport, so a dinner window would add durable settings and UI with
+no household-visible effect. The original push-delivery proposal remains below as rejected context.
 
 ## What it is
 
@@ -17,8 +20,8 @@ not inside 21:00–07:00.
 
 The module's own reasoning already explains why this matters more than the count suggests: a parent
 who is interrupted by the app during the one part of the day the household is together turns
-notifications off, and *"a parent with notifications off is back to the hole this module was built to
-fill."* Quiet hours exist because a default of "on" has to be survivable. A window that only covers
+notifications off, and _"a parent with notifications off is back to the hole this module was built to
+fill."_ Quiet hours exist because a default of "on" has to be survivable. A window that only covers
 the night covers the hours nobody is being interrupted in anyway.
 
 And the interruption itself is the harm, not its timing:
@@ -58,8 +61,8 @@ flags-enum conversions are living in, and it closes at the first real deployment
   tablet, and those are shared objects; a per-member window would still let a child's tablet chirp
   because a parent's preference did not cover it. **But** name the counter-case
   [`NOTIFICATIONS.md`](../design/NOTIFICATIONS.md) §6 already names: a teenager's phone that should
-  be reachable at 23:00 when the tablet is not. That is a real requirement and it is a *second
-  setting*, not a variation on this one — and it is the same household-grows case that
+  be reachable at 23:00 when the tablet is not. That is a real requirement and it is a _second
+  setting_, not a variation on this one — and it is the same household-grows case that
   [`DEFECT-PEOPLE-a-member-cannot-change-role.md`](DEFECT-PEOPLE-a-member-cannot-change-role.md) is
   about.
 - **Delivery only.** The inbox still fills, the badge still counts, the digest still groups, and
@@ -105,7 +108,7 @@ changed service. No new stream, no new read model.
 ## What would make this a bad idea
 
 - **If windows become per-kind.** §6 lists that as an open item and it is a different feature; a
-  household that has to decide which *kinds* are quiet at dinner has been handed a scheduler.
+  household that has to decide which _kinds_ are quiet at dinner has been handed a scheduler.
 - **If the count is unbounded.** An "add window" button with no cap is a cron table in a kitchen, and
   the person maintaining it is the person whose executive-function budget this module exists to
   protect.

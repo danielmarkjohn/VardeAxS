@@ -1,13 +1,15 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
     Avatar,
+    Button,
     Card,
     cn,
     CoinAmount,
     EmptyState,
     LevelBadge,
+    NoAnswerNotice,
     NoAnswerScreen,
     PageHeader,
     PageShell,
@@ -23,12 +25,22 @@ import strings from 'Strings';
 // why the section reset to an empty circle every midnight. The board is no longer read here.
 import { MemberPreferencesCard } from '../../Household/Members/Preferences/MemberPreferencesCard';
 import { MyCodeCard } from '../../Household/Members/SetPin/MyCodeCard';
-import { useSignedInMember } from '../../Identity/IdentityContext';
+import {
+    MyProfileCard,
+    type ProfileIdentity,
+} from '../../Household/Members/SetProfile/MyProfileCard';
+import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
+import {
+    queryDataToShow,
+    retainQueryAnswer,
+    type RetainedQueryAnswer,
+} from '../../queryAnswerState';
 import { useQueryReach } from '../../useQueryReach';
+import { LedgerSheet } from '../../Rewards/Ledger/LedgerSheet';
 import { DoneList } from '../Done/DoneList';
-import { Mine as MyRecentWork } from '../Done/Done';
-import { hasAnswered, rowsOf } from '../Done/doneState';
-import { ForMember as ProfileForMember } from './Profile';
+import { Mine as MyRecentWork, type MemberDone } from '../Done/Done';
+import { belongsToMember, rowsOf } from '../Done/doneState';
+import { ForMember as ProfileForMember, type MemberProfile } from './Profile';
 import { figureTiles, hasLoaded, levelProgressOf } from './profileState';
 
 /**
@@ -54,6 +66,7 @@ const tileColumnsFor = (count: number): string => {
  */
 export const ProfilePage = () => {
     const member = useSignedInMember();
+    const { refresh: refreshIdentity } = useIdentity();
     const { surface } = useSurfaceMode();
     const navigate = useNavigate();
 
@@ -67,25 +80,71 @@ export const ProfilePage = () => {
     const [recent, refreshRecent] = MyRecentWork.use();
 
     const memberKey = memberId.toString();
-    const hasProfile = hasLoaded(profile.data);
+    const lastProfile = useRef<RetainedQueryAnswer<MemberProfile> | undefined>(undefined);
+    lastProfile.current = retainQueryAnswer(
+        profile,
+        memberKey,
+        lastProfile.current,
+        hasLoaded,
+    );
+    const standing = queryDataToShow(profile, memberKey, lastProfile.current, hasLoaded);
+    const hasProfile = standing !== undefined;
     const [attempt, setAttempt] = useState(0);
-    const reach = useQueryReach(!hasProfile, undefined, `${memberKey}:${attempt}`);
+    const [ledgerOpen, setLedgerOpen] = useState(false);
+    const [profileIdentity, setProfileIdentity] = useState<ProfileIdentity | undefined>(
+        undefined,
+    );
+    const profileReach = useQueryReach(
+        profile.isPerforming || !hasProfile,
+        undefined,
+        `${memberKey}:${attempt}`,
+    );
+    const profileFailed = profile.isReady && !profile.isSuccess;
+    const profileUnreachable = profileFailed || profileReach === 'unreachable';
 
-    const hasRecent = hasAnswered(recent.data);
+    const lastRecent = useRef<RetainedQueryAnswer<MemberDone> | undefined>(undefined);
+    const recentBelongsToMember = (done: MemberDone): boolean =>
+        belongsToMember(done, memberKey);
+    lastRecent.current = retainQueryAnswer(
+        recent,
+        memberKey,
+        lastRecent.current,
+        recentBelongsToMember,
+    );
+    const recentData = queryDataToShow(
+        recent,
+        memberKey,
+        lastRecent.current,
+        recentBelongsToMember,
+    );
+    const hasRecent = recentData !== undefined;
     const [recentAttempt, setRecentAttempt] = useState(0);
     const recentReach = useQueryReach(
-        !hasRecent,
+        recent.isPerforming || !hasRecent,
         undefined,
-        `${memberKey}:${recentAttempt}`
+        `${memberKey}:${recentAttempt}`,
     );
+    const recentFailed = recent.isReady && !recent.isSuccess;
+    const recentUnreachable = recentFailed || recentReach === 'unreachable';
+
+    useEffect(() => setProfileIdentity(undefined), [memberKey]);
+    useEffect(() => {
+        if (
+            standing &&
+            profileIdentity?.name === standing.name &&
+            profileIdentity.avatar === standing.avatar
+        ) {
+            setProfileIdentity(undefined);
+        }
+    }, [profileIdentity, standing]);
 
     const onTryAgain = useCallback(() => {
-        setAttempt(previous => previous + 1);
+        setAttempt((previous) => previous + 1);
         void refreshProfile({ memberId });
     }, [memberId, refreshProfile]);
 
     const onTryRecentAgain = useCallback(() => {
-        setRecentAttempt(previous => previous + 1);
+        setRecentAttempt((previous) => previous + 1);
         void refreshRecent();
     }, [refreshRecent]);
 
@@ -111,7 +170,7 @@ export const ProfilePage = () => {
                     onBack={() => navigate('/')}
                 />
 
-                {reach === 'unreachable' ? (
+                {profileUnreachable ? (
                     <NoAnswerScreen
                         surface={surface}
                         headingLevel='h2'
@@ -129,7 +188,8 @@ export const ProfilePage = () => {
         );
     }
 
-    const standing = profile.data;
+    const shownName = profileIdentity?.name ?? standing.name;
+    const shownAvatar = profileIdentity?.avatar ?? standing.avatar;
     const progress = levelProgressOf(standing);
     const tiles = figureTiles(standing);
 
@@ -140,6 +200,8 @@ export const ProfilePage = () => {
                 size={kiosk ? 'kiosk' : 'md'}
                 onBack={() => navigate('/')}
             />
+
+            {profileUnreachable && <NoAnswerNotice stale onTryAgain={onTryAgain} />}
 
             {/*
              * ── One band for who she is, rather than a centred stack ─────────────────────────────
@@ -168,8 +230,8 @@ export const ProfilePage = () => {
                 className='flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7'
             >
                 <Avatar
-                    name={standing.name}
-                    avatar={standing.avatar}
+                    name={shownName}
+                    avatar={shownAvatar}
                     seed={standing.memberId.toString()}
                     size='xl'
                 />
@@ -184,16 +246,18 @@ export const ProfilePage = () => {
                     <p
                         className={cn(
                             'font-bold text-home-text-primary',
-                            kiosk ? 'text-home-display' : 'text-home-title-m'
+                            kiosk ? 'text-home-display' : 'text-home-title-m',
                         )}
                     >
-                        {standing.name}
+                        {shownName}
                     </p>
                     {standing.showsLevels && (
                         <XpBar
                             progress={progress.progress}
                             level={progress.level}
-                            xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                            xpToNextLevel={
+                                progress.atMaxLevel ? undefined : progress.xpToNextLevel
+                            }
                             atMaxLevel={progress.atMaxLevel}
                             size={kiosk ? 'kiosk' : 'lg'}
                         />
@@ -218,10 +282,18 @@ export const ProfilePage = () => {
              * dashed `0 kr`, which is the choice rendered as a deficit. `figureTiles` is the one
              * place that decides, and it is specced.
              */}
-            <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2', tileColumnsFor(tiles.count))}>
+            <div
+                className={cn(
+                    'grid grid-cols-1 gap-4 sm:grid-cols-2',
+                    tileColumnsFor(tiles.count),
+                )}
+            >
                 {tiles.showsStreak && (
                     <StatTile label={strings.progression.profile.streak}>
-                        <StreakFlame days={standing.streak} size={kiosk ? 'kiosk' : 'lg'} />
+                        <StreakFlame
+                            days={standing.streak}
+                            size={kiosk ? 'kiosk' : 'lg'}
+                        />
                     </StatTile>
                 )}
 
@@ -238,13 +310,31 @@ export const ProfilePage = () => {
                 )}
 
                 <StatTile label={strings.progression.profile.earned}>
-                    <CoinAmount amount={standing.totalEarned} tone='coin' size={kiosk ? 'xl' : 'lg'} />
+                    <CoinAmount
+                        amount={standing.totalEarned}
+                        tone='coin'
+                        size={kiosk ? 'xl' : 'lg'}
+                    />
                 </StatTile>
 
                 <StatTile label={strings.progression.profile.handedOver}>
-                    <CoinAmount amount={standing.totalPaidOut} tone='plain' size={kiosk ? 'xl' : 'lg'} />
+                    <CoinAmount
+                        amount={standing.totalPaidOut}
+                        tone='plain'
+                        size={kiosk ? 'xl' : 'lg'}
+                    />
                 </StatTile>
             </div>
+
+            <Button
+                variant='secondary'
+                size='child'
+                iconLeft='coin'
+                block
+                onClick={() => setLedgerOpen(true)}
+            >
+                {strings.rewards.ledger.open}
+            </Button>
 
             {/*
              * What she has done beside the switches, two thirds to one, and the ratio is the point:
@@ -258,10 +348,10 @@ export const ProfilePage = () => {
             <div className='grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start'>
                 <div className='lg:col-span-2'>
                     <DoneList
-                        rows={rowsOf(recent.data)}
+                        rows={rowsOf(recentData ?? recent.data)}
                         hasAnswered={hasRecent}
                         kiosk={kiosk}
-                        unreachable={recentReach === 'unreachable'}
+                        unreachable={recentUnreachable}
                         onTryAgain={onTryRecentAgain}
                     />
                 </div>
@@ -293,6 +383,17 @@ export const ProfilePage = () => {
                  * `MemberPreferencesCard`'s own wrapper comment records, one level up.
                  */}
                 <div className='flex flex-col gap-6'>
+                    <MyProfileCard
+                        memberId={memberId}
+                        name={shownName}
+                        avatar={shownAvatar}
+                        onChanged={(identity) => {
+                            setProfileIdentity(identity);
+                            refreshIdentity();
+                            void refreshProfile({ memberId });
+                        }}
+                    />
+
                     <MemberPreferencesCard
                         memberId={memberId}
                         onSaved={() => void refreshProfile({ memberId })}
@@ -309,6 +410,13 @@ export const ProfilePage = () => {
                     <MyCodeCard />
                 </div>
             </div>
+
+            <LedgerSheet
+                open={ledgerOpen}
+                memberId={memberId}
+                name={shownName}
+                onClose={() => setLedgerOpen(false)}
+            />
         </PageShell>
     );
 };
@@ -321,8 +429,13 @@ export const ProfilePage = () => {
  * unrelated cards rather than one set of figures.
  */
 const StatTile = ({ label, children }: { label: string; children: ReactNode }) => (
-    <Card padding='md' className='flex flex-col items-center justify-center gap-2 text-center'>
+    <Card
+        padding='md'
+        className='flex flex-col items-center justify-center gap-2 text-center'
+    >
         {children}
-        <span className='text-home-body-s font-semibold text-home-text-tertiary'>{label}</span>
+        <span className='text-home-body-s font-semibold text-home-text-tertiary'>
+            {label}
+        </span>
     </Card>
 );

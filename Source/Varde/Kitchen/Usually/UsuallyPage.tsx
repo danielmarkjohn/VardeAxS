@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NoAnswerNotice } from 'Components';
+import strings from 'Strings';
 
 import { Today as BalanceToday } from '../Balancing/Balancing';
 import { toDateParts, type DateParts } from '../kitchenDates';
@@ -8,12 +10,15 @@ import { OccasionPickerSheet } from './OccasionPickerSheet';
 import { AtThisTimeOfYear, ForOccasion, MostOften, NotForALongTime } from './Usually';
 import { UsuallyView, type MemoryList, type OccasionMemory } from './UsuallyView';
 import { occasionInFocus, rememberedCards } from './usuallyState';
+import { useQueryReach } from '../../useQueryReach';
 
 /** Today, as the browser sees it. Only ever the fallback — see the note in {@link UsuallyPage}. */
 const browserToday = (): DateParts => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
 };
+
+type UsuallyQuery = 'seasonal' | 'forgotten' | 'staples' | 'balance' | 'remembered';
 
 /**
  * What the household usually has — the institutional-memory payoff.
@@ -46,67 +51,237 @@ const browserToday = (): DateParts => {
  * screen disagreeing about whether jul had started.
  */
 export const UsuallyPage = () => {
-    const [seasonal] = AtThisTimeOfYear.use();
-    const [forgotten] = NotForALongTime.use();
-    const [staples] = MostOften.use();
-    const [balance] = BalanceToday.use();
+    const [seasonal, refreshSeasonal] = AtThisTimeOfYear.use();
+    const [forgotten, refreshForgotten] = NotForALongTime.use();
+    const [staples, refreshStaples] = MostOften.use();
+    const [balance, refreshBalance] = BalanceToday.use();
 
     /** The occasion the household asked for, or `undefined` while the default still stands. */
     const [asked, setAsked] = useState<Occasion | undefined>(undefined);
     const [picking, setPicking] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const [retrying, setRetrying] = useState<ReadonlySet<UsuallyQuery>>(new Set());
+    const lastBalance = useRef(balance.data);
 
-    const today = toDateParts(balance.data?.on) ?? browserToday();
+    if (balance.isReady && balance.isSuccess) {
+        lastBalance.current = balance.data;
+    }
+
+    const balanceData = balance.isSuccess ? balance.data : lastBalance.current;
+    const today = toDateParts(balanceData?.on) ?? browserToday();
 
     // Keyed on the day rather than on the object: `toDateParts` and `browserToday` each build a
     // fresh one every render, so the identity changes on every pass while the date it names does not.
     const dayKey = `${today.year}-${today.month}-${today.day}`;
     const occasion = useMemo(() => asked ?? occasionInFocus(today), [asked, dayKey]);
 
-    const [remembered] = ForOccasion.use({ occasion });
+    const [remembered, refreshRemembered] = ForOccasion.use({ occasion });
+    const previousOccasion = useRef(occasion);
+    const rememberedBeforeOccasionChange = useRef(remembered);
+    const rememberedByOccasion = useRef(new Map<Occasion, typeof remembered.data>());
+    const [occasionPending, setOccasionPending] = useState(false);
+    const occasionChanged = previousOccasion.current !== occasion;
+
+    useEffect(() => {
+        if (!occasionChanged) return;
+
+        previousOccasion.current = occasion;
+        rememberedBeforeOccasionChange.current = remembered;
+        setOccasionPending(true);
+    }, [occasion, occasionChanged, remembered]);
+
+    useEffect(() => {
+        if (occasionPending && remembered !== rememberedBeforeOccasionChange.current) {
+            setOccasionPending(false);
+        }
+    }, [occasionPending, remembered]);
+
+    const lastSeasonal = useRef(seasonal.data);
+    const lastForgotten = useRef(forgotten.data);
+    const lastStaples = useRef(staples.data);
+    if (seasonal.isReady && seasonal.isSuccess) lastSeasonal.current = seasonal.data;
+    if (forgotten.isReady && forgotten.isSuccess) lastForgotten.current = forgotten.data;
+    if (staples.isReady && staples.isSuccess) lastStaples.current = staples.data;
+    if (
+        !occasionPending &&
+        !occasionChanged &&
+        remembered.isReady &&
+        remembered.isSuccess
+    ) {
+        rememberedByOccasion.current.set(occasion, remembered.data);
+    }
+
+    const seasonalData = seasonal.isSuccess ? seasonal.data : lastSeasonal.current;
+    const forgottenData = forgotten.isSuccess ? forgotten.data : lastForgotten.current;
+    const staplesData = staples.isSuccess ? staples.data : lastStaples.current;
+    const rememberedData =
+        occasionPending || occasionChanged
+            ? []
+            : remembered.isSuccess
+              ? remembered.data
+              : (rememberedByOccasion.current.get(occasion) ?? []);
+
+    const startRetry = useCallback(
+        (key: UsuallyQuery, operation: () => Promise<void>) => {
+            setRetrying((current) => new Set(current).add(key));
+            void Promise.resolve()
+                .then(operation)
+                .finally(() =>
+                    setRetrying((current) => {
+                        const next = new Set(current);
+                        next.delete(key);
+                        return next;
+                    }),
+                );
+        },
+        [],
+    );
+
+    const seasonalRetrying = retrying.has('seasonal');
+    const forgottenRetrying = retrying.has('forgotten');
+    const staplesRetrying = retrying.has('staples');
+    const balanceRetrying = retrying.has('balance');
+    const rememberedRetrying = retrying.has('remembered');
+    const seasonalReach = useQueryReach(
+        seasonal.isPerforming || seasonalRetrying,
+        undefined,
+        `seasonal:${attempt}`,
+    );
+    const forgottenReach = useQueryReach(
+        forgotten.isPerforming || forgottenRetrying,
+        undefined,
+        `forgotten:${attempt}`,
+    );
+    const staplesReach = useQueryReach(
+        staples.isPerforming || staplesRetrying,
+        undefined,
+        `staples:${attempt}`,
+    );
+    const balanceReach = useQueryReach(
+        balance.isPerforming || balanceRetrying,
+        undefined,
+        `balance:${attempt}`,
+    );
+    const rememberedReach = useQueryReach(
+        remembered.isPerforming ||
+            rememberedRetrying ||
+            occasionPending ||
+            occasionChanged,
+        undefined,
+        `${occasion}:${attempt}`,
+    );
+
+    const seasonalUnreachable =
+        (!seasonalRetrying && seasonal.isReady && !seasonal.isSuccess) ||
+        seasonalReach === 'unreachable';
+    const forgottenUnreachable =
+        (!forgottenRetrying && forgotten.isReady && !forgotten.isSuccess) ||
+        forgottenReach === 'unreachable';
+    const staplesUnreachable =
+        (!staplesRetrying && staples.isReady && !staples.isSuccess) ||
+        staplesReach === 'unreachable';
+    const balanceUnreachable =
+        (!balanceRetrying && balance.isReady && !balance.isSuccess) ||
+        balanceReach === 'unreachable';
+    const rememberedUnreachable =
+        (!rememberedRetrying &&
+            !occasionPending &&
+            remembered.isReady &&
+            !remembered.isSuccess) ||
+        rememberedReach === 'unreachable';
+    const unreachable =
+        seasonalUnreachable ||
+        forgottenUnreachable ||
+        staplesUnreachable ||
+        balanceUnreachable ||
+        rememberedUnreachable;
+    const hasRememberedData =
+        seasonalData.length > 0 ||
+        forgottenData.length > 0 ||
+        staplesData.length > 0 ||
+        rememberedData.length > 0;
+
+    const onTryAgain = useCallback(() => {
+        setAttempt((previous) => previous + 1);
+        startRetry('seasonal', refreshSeasonal);
+        startRetry('forgotten', refreshForgotten);
+        startRetry('staples', refreshStaples);
+        startRetry('balance', refreshBalance);
+        startRetry('remembered', () => refreshRemembered({ occasion }));
+    }, [
+        occasion,
+        refreshBalance,
+        refreshForgotten,
+        refreshRemembered,
+        refreshSeasonal,
+        refreshStaples,
+        startRetry,
+    ]);
 
     const lists = useMemo<readonly MemoryList[]>(
         () => [
             {
                 key: 'atThisTimeOfYear',
-                dishes: rememberedCards(seasonal.data),
-                loading: seasonal.isPerforming,
+                dishes: rememberedCards(seasonalData),
+                loading: seasonalReach === 'waiting',
+                unreachable: seasonalUnreachable,
             },
             {
                 key: 'notForALongTime',
-                dishes: rememberedCards(forgotten.data),
-                loading: forgotten.isPerforming,
+                dishes: rememberedCards(forgottenData),
+                loading: forgottenReach === 'waiting',
+                unreachable: forgottenUnreachable,
             },
-            { key: 'mostOften', dishes: rememberedCards(staples.data), loading: staples.isPerforming },
+            {
+                key: 'mostOften',
+                dishes: rememberedCards(staplesData),
+                loading: staplesReach === 'waiting',
+                unreachable: staplesUnreachable,
+            },
         ],
         [
-            seasonal.data,
-            seasonal.isPerforming,
-            forgotten.data,
-            forgotten.isPerforming,
-            staples.data,
-            staples.isPerforming,
-        ]
+            seasonalData,
+            seasonalReach,
+            seasonalUnreachable,
+            forgottenData,
+            forgottenReach,
+            forgottenUnreachable,
+            staplesData,
+            staplesReach,
+            staplesUnreachable,
+        ],
     );
 
     const forOccasion = useMemo<OccasionMemory>(
         () => ({
             occasions: occasionsIn(occasion),
-            dishes: rememberedCards(remembered.data),
-            loading: remembered.isPerforming,
+            dishes: rememberedCards(rememberedData),
+            loading: rememberedReach === 'waiting',
+            unreachable: rememberedUnreachable,
             onChoose: () => setPicking(true),
         }),
-        [occasion, remembered.data, remembered.isPerforming]
+        [occasion, rememberedData, rememberedReach, rememberedUnreachable],
     );
 
     return (
         <>
-            <UsuallyView occasion={forOccasion} lists={lists} />
+            <div className='flex flex-col gap-4'>
+                {unreachable && (
+                    <NoAnswerNotice
+                        message={strings.common.noAnswer.child.line}
+                        stale={hasRememberedData}
+                        size='child'
+                        onTryAgain={onTryAgain}
+                    />
+                )}
+                <UsuallyView occasion={forOccasion} lists={lists} />
+            </div>
 
             {picking && (
                 <OccasionPickerSheet
                     chosen={forOccasion.occasions}
                     onClose={() => setPicking(false)}
-                    onConfirm={mask => {
+                    onConfirm={(mask) => {
                         setAsked(mask);
                         setPicking(false);
                     }}

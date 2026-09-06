@@ -1,5 +1,9 @@
-import { SettlementKind } from '../../../RewardId';
-import type { PaydayEntryLike, PaydaySettlement, SettlementOutcome } from '../../payoutQueueState';
+import { SettlementKind } from '../../../SettlementKind';
+import type {
+    PaydayEntryLike,
+    PaydaySettlement,
+    SettlementOutcome,
+} from '../../payoutQueueState';
 
 /**
  * A member the household owes money to.
@@ -14,7 +18,13 @@ export const owing = (memberId: string, name: string, owed: number): PaydayEntry
     name,
     owed,
     oldestUnsettledOn: { year: 2026, month: 8, day: 3 },
-    unsettled: [{ title: 'Vaske bilen', completedOn: { year: 2026, month: 8, day: 3 }, reward: owed }],
+    unsettled: [
+        {
+            title: 'Vaske bilen',
+            completedOn: { year: 2026, month: 8, day: 3 },
+            reward: owed,
+        },
+    ],
 });
 
 /**
@@ -46,5 +56,12 @@ export const attempted = (
     amount: number,
     outcome: SettlementOutcome,
     problems: readonly string[] = [],
-    kind: SettlementKind = SettlementKind.cash
-): PaydaySettlement => ({ memberId: name.toLowerCase(), name, amount, outcome, problems, kind });
+    kind: SettlementKind = SettlementKind.cash,
+): PaydaySettlement => ({
+    memberId: name.toLowerCase(),
+    name,
+    amount,
+    outcome,
+    problems,
+    kind,
+});

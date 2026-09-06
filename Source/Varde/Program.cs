@@ -10,8 +10,10 @@ using Varde.Calendar.Ics;
 using Varde.Development;
 using Varde.Health;
 using Varde.Household.Bootstrap;
+using Varde.Household.Members;
 using Varde.Identity;
 using Varde.Notifications.Delivery;
+using Varde.Rewards;
 using Varde.Serialization;
 
 // The backend speaks invariant culture end to end; anything user-facing is localized at the edge.
@@ -79,6 +81,7 @@ builder.Services
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         };
+        options.Events.OnValidatePrincipal = IdentityEndpoints.ValidatePrincipal;
     });
 
 // Where the key ring that encrypts the cookie above is kept, so that a container recreate cannot
@@ -169,6 +172,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IHouseholdClock, HouseholdClock>();
 builder.Services.AddSingleton<IPinHasher, PinHasher>();
 builder.Services.AddScoped<IMemberSession, MemberSession>();
+builder.Services.AddScoped<IHouseholdRoster, HouseholdRoster>();
+builder.Services.AddScoped<IHouseholdAdministration, HouseholdAdministration>();
+builder.Services.AddScoped<IMemberRewardAccount, MemberRewardAccount>();
 
 // Notifications are pull only — D15. Nothing is delivered to a device; a notice lands in the
 // household's inbox and waits until somebody comes and looks. The log channel stays as a

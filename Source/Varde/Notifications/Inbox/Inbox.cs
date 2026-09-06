@@ -114,7 +114,7 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
 
         // A reader who is not in the member list has no role, and every audience rule is stated in
         // terms of a role. An empty inbox is the honest answer rather than a crash.
-        if (!members.TryGetValue(memberId, out var reader))
+        if (!members.TryGetValue(memberId, out var reader) || !reader.IsHere)
         {
             return new MemberInbox(memberId, 0, []);
         }
@@ -128,35 +128,49 @@ public record MemberInbox(MemberId MemberId, int UnreadCount, IEnumerable<InboxE
             ?? Receipts.NothingReadYet(memberId);
 
         var logs = await readModels.GetInstances<MemberNotificationLog>();
+        var taskAssignments = await readModels.GetInstances<TaskAssignmentLog>();
+
+        List<InboxEntry> candidates =
+        [
+            .. logs.SelectMany(log => log.All().Select(notice => new InboxEntry(
+                notice.Id,
+                notice.Kind,
+                log.Id,
+                log.Name,
+                log.Avatar,
+                notice.Title,
+                notice.Amount,
+                notice.SettledAs,
+                notice.On))),
+            .. taskAssignments.SelectMany(log => log.All()).Select(assignment =>
+            {
+                var owner = members.GetValueOrDefault(assignment.Owner);
+                return new InboxEntry(
+                    assignment.Id,
+                    NotificationKind.TaskAssigned,
+                    assignment.Owner,
+                    owner?.Name ?? DisplayName.NotSet,
+                    owner?.Avatar ?? Avatar.NotSet,
+                    assignment.Title,
+                    RewardAmount.Nothing,
+                    SettlementKind.None,
+                    assignment.On);
+            })
+        ];
 
         List<InboxEntry> unread =
         [
-            .. logs
-                .SelectMany(log => log.All().Select(notice => (Log: log, Notice: notice)))
+            .. candidates
 
                 // Three separate questions, deliberately in this order: does the fact concern me at
-                // all, do I want to hear about that kind, and have I already dealt with it. A notice
-                // that fails the first is not mine to see; one that fails the second is mine and
-                // silenced; one that fails the third is mine and finished.
+                // all, do I want to hear about that kind, and have I already dealt with it.
                 .Where(entry =>
-                    Notified.Reaches(entry.Notice.Kind, entry.Log.Id, memberId, reader.Role) &&
-                    preferences.WantsToHearAbout(entry.Notice.Kind, reader.Role) &&
-                    !receipts.HasRead(entry.Notice.Id))
+                    Notified.Reaches(entry.Kind, entry.About, memberId, reader.Role) &&
+                    preferences.WantsToHearAbout(entry.Kind, reader.Role) &&
+                    !receipts.HasRead(entry.Id))
 
-                // Newest first, by the notice's own place in the household's event log. No clock and
-                // no tie-breaking: a higher id is a later fact across every member's stream at once,
-                // which a timestamp on a per-stream projection could not promise.
-                .OrderByDescending(entry => entry.Notice.Id.Value)
-                .Select(entry => new InboxEntry(
-                    entry.Notice.Id,
-                    entry.Notice.Kind,
-                    entry.Log.Id,
-                    entry.Log.Name,
-                    entry.Log.Avatar,
-                    entry.Notice.Title,
-                    entry.Notice.Amount,
-                    entry.Notice.SettledAs,
-                    entry.Notice.On))
+                // Newest first by the event's place in the household-wide log.
+                .OrderByDescending(entry => entry.Id.Value)
         ];
 
         return new MemberInbox(memberId, unread.Count, unread);
@@ -230,6 +244,8 @@ public class MemberInboxForMemberValidator : QueryValidator<MemberInboxForMember
     public MemberInboxForMemberValidator(IMemberSession session) =>
         RuleFor(parameters => parameters.MemberId)
             .Must(memberId => session.Is(memberId) || session.IsParent)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => NotificationsMessages.Inbox_MustBeOwnInbox);
 }
 
@@ -320,5 +336,7 @@ public class UnreadNotificationsCountForMemberValidator : QueryValidator<UnreadN
     public UnreadNotificationsCountForMemberValidator(IMemberSession session) =>
         RuleFor(parameters => parameters.MemberId)
             .Must(memberId => session.Is(memberId) || session.IsParent)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => NotificationsMessages.Inbox_MustBeOwnInbox);
 }

@@ -7,13 +7,11 @@ import { useSurfaceMode } from 'DesignSystem';
 import strings from 'Strings';
 
 import { commandProblemsOrFallback } from '../../commandProblems';
+import { activeMembers } from '../../Household/Members/householdPageState';
 import { AllMembers } from '../../Household/Members/Listing/Listing';
 import { useIdentity } from '../../Identity/IdentityContext';
 import { useQueryReach } from '../../useQueryReach';
-import {
-    AmendChoreDialog,
-    type AmendChoreDialogProps,
-} from '../Amend/AmendChoreDialog';
+import { AmendChoreDialog, type AmendChoreDialogProps } from '../Amend/AmendChoreDialog';
 import { canBeAmended } from '../Amend/amendChoreState';
 import { AsPublished } from '../Ceiling/Ceiling';
 import { readCeiling } from '../Ceiling/weeklyCeilingState';
@@ -139,12 +137,12 @@ export const ChoresPage = () => {
     const descriptionsByChoreId = useMemo(
         () =>
             new Map(
-                descriptionsResult.data.map(description => [
+                descriptionsResult.data.map((description) => [
                     description.id.toString(),
                     description,
-                ])
+                ]),
             ),
-        [descriptionsResult.data]
+        [descriptionsResult.data],
     );
 
     const describedChoreIds = useMemo(
@@ -152,15 +150,15 @@ export const ChoresPage = () => {
             new Set(
                 [...descriptionsByChoreId.entries()]
                     .filter(([, description]) => saysAnything(description))
-                    .map(([choreId]) => choreId)
+                    .map(([choreId]) => choreId),
             ),
-        [descriptionsByChoreId]
+        [descriptionsByChoreId],
     );
 
     const onDescribe = useCallback(
         (choreId: string) => {
             const chore = choresResult.data.find(
-                candidate => candidate.id.toString() === choreId
+                (candidate) => candidate.id.toString() === choreId,
             );
             if (!chore) return;
 
@@ -174,17 +172,21 @@ export const ChoresPage = () => {
                 description: descriptionsByChoreId.get(choreId),
             });
         },
-        [choresResult.data, descriptionsByChoreId, showDescribeChoreDialog]
+        [choresResult.data, descriptionsByChoreId, showDescribeChoreDialog],
     );
 
     const membersById = useMemo(
-        () => new Map(members.map(member => [member.id.toString(), member.name])),
-        [members]
+        () => new Map(members.map((member) => [member.id.toString(), member.name])),
+        [members],
     );
 
     const assignees = useMemo(
-        () => members.map(member => ({ id: member.id.toString(), name: member.name })),
-        [members]
+        () =>
+            activeMembers(members).map((member) => ({
+                id: member.id.toString(),
+                name: member.name,
+            })),
+        [members],
     );
 
     /*
@@ -196,7 +198,7 @@ export const ChoresPage = () => {
     const onAmend = useCallback(
         (choreId: string) => {
             const chore = choresResult.data.find(
-                candidate => candidate.id.toString() === choreId
+                (candidate) => candidate.id.toString() === choreId,
             );
             if (!chore || !canBeAmended(chore)) return;
 
@@ -207,7 +209,7 @@ export const ChoresPage = () => {
                 members: assignees,
             });
         },
-        [assignees, choresResult.data, showAmendChoreDialog]
+        [assignees, choresResult.data, showAmendChoreDialog],
     );
 
     const onRetire = useCallback(
@@ -215,7 +217,9 @@ export const ChoresPage = () => {
             setRetiringChoreId(choreId);
             setProblems([]);
 
-            const chore = choresResult.data.find(candidate => candidate.id.toString() === choreId);
+            const chore = choresResult.data.find(
+                (candidate) => candidate.id.toString() === choreId,
+            );
             if (!chore) {
                 setRetiringChoreId(undefined);
                 return;
@@ -232,13 +236,15 @@ export const ChoresPage = () => {
 
             setProblems(
                 commandProblemsOrFallback(
-                    commandResult.validationResults.map(validation => validation.message),
+                    commandResult.validationResults.map(
+                        (validation) => validation.message,
+                    ),
                     commandResult.exceptionMessages,
-                    strings.parent.shared.failed
-                )
+                    strings.parent.shared.failed,
+                ),
             );
         },
-        [choresResult.data, retire]
+        [choresResult.data, retire],
     );
 
     /*
@@ -261,7 +267,7 @@ export const ChoresPage = () => {
     /* `reconnectQueries` is the only recovery an observable has; `attempt` restarts the deadline so
        a tap during the outage does not redraw the notice in the frame it was cleared. */
     const onTryAgain = useCallback(() => {
-        setAttempt(count => count + 1);
+        setAttempt((count) => count + 1);
         reconnectQueries?.();
     }, [reconnectQueries]);
 
@@ -274,7 +280,12 @@ export const ChoresPage = () => {
     // `AppShell` supplies the page shell; these are only what goes inside it.
     if (gate === 'waiting') {
         return (
-            <EmptyState icon='clock' title={strings.app.loading} size='lg' headingLevel='h1' />
+            <EmptyState
+                icon='clock'
+                title={strings.app.loading}
+                size='lg'
+                headingLevel='h1'
+            />
         );
     }
 
@@ -294,14 +305,14 @@ export const ChoresPage = () => {
                 surface={surface}
                 isLoading={choresResult.isPerforming}
                 showRetired={showRetired}
-                onToggleRetired={() => setShowRetired(current => !current)}
+                onToggleRetired={() => setShowRetired((current) => !current)}
                 onDefine={() =>
                     void showDefineChoreDialog({
                         members: assignees,
                         memberId: member?.memberId.toString() ?? '',
                     })
                 }
-                onRetire={choreId => void onRetire(choreId)}
+                onRetire={(choreId) => void onRetire(choreId)}
                 retiringChoreId={retiringChoreId}
                 problems={problems}
             />

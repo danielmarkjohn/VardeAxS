@@ -18,14 +18,14 @@ The third one is run from your laptop, not the host: `VARDE_HOST=you@your-host .
 0.1.41`. Every deploy prints the version it is replacing as `currently deployed:` on its first line,
 so the number you need is in the scrollback of the run that broke it.
 
-| What `docker compose ps` shows | What it means |
-| --- | --- |
-| `home` is `Up (healthy)` | The app is serving and can reach both Mongo and Chronicle. The problem is elsewhere — start with the browser and the URL below. |
-| `home` is `Up (unhealthy)` | The process is alive and `/health/ready` is failing, so Chronicle or Mongo is unreachable. `docker compose logs --tail=100 home` names which. |
-| `home` is `Up` with no health at all | It is still inside its 120-second start period. Wait, then look again. |
-| `home` is `Restarting` | It is crashing on boot. The log is the whole story, and it scrolls — `docker compose logs home \| head -50`. |
-| `mongo` is not `(healthy)` | Nothing else can work. Everything depends on it, so fix this first. |
-| `caddy` is up but the browser times out | A name or firewall problem, not an app problem. See *Reaching the app* below. |
+| What `docker compose ps` shows          | What it means                                                                                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `home` is `Up (healthy)`                | The app is serving and can reach both Mongo and Chronicle. The problem is elsewhere — start with the browser and the URL below.               |
+| `home` is `Up (unhealthy)`              | The process is alive and `/health/ready` is failing, so Chronicle or Mongo is unreachable. `docker compose logs --tail=100 home` names which. |
+| `home` is `Up` with no health at all    | It is still inside its 120-second start period. Wait, then look again.                                                                        |
+| `home` is `Restarting`                  | It is crashing on boot. The log is the whole story, and it scrolls — `docker compose logs home \| head -50`.                                  |
+| `mongo` is not `(healthy)`              | Nothing else can work. Everything depends on it, so fix this first.                                                                           |
+| `caddy` is up but the browser times out | A name or firewall problem, not an app problem. See _Reaching the app_ below.                                                                 |
 
 A `502` in the browser means Caddy is up and the app is not. That is deliberate: Caddy is not gated
 on the app being healthy, so you get a page that says something rather than a refused connection
@@ -66,15 +66,15 @@ any host interface, so from the LAN they simply do not exist.
 
 ### Files
 
-| File | What it is |
-| --- | --- |
-| `deploy/docker-compose.yml` | The production stack. Copied to the host once. |
-| `deploy/Caddyfile` | TLS + reverse proxy. Three variants; pick one. Copied to the host once. |
-| `deploy/deploy.sh` | Run from your laptop. ssh + write version + pull + up. |
-| `/Source/Varde/Dockerfile` | Copies a pre-published `out/` onto the runtime image. Compiles nothing. |
-| `/.dockerignore` | Keeps the context small — **and re-includes `out/**/wwwroot`. Read the comment.** |
-| `/.github/workflows/build.yml` | The PR gate. |
-| `/.github/workflows/publish.yml` | Builds and pushes the image. Deploys nothing, ever. |
+| File                             | What it is                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `deploy/docker-compose.yml`      | The production stack. Copied to the host once.                                      |
+| `deploy/Caddyfile`               | TLS + reverse proxy. Three variants; pick one. Copied to the host once.             |
+| `deploy/deploy.sh`               | Run from your laptop. ssh + write version + pull + up.                              |
+| `/Source/Varde/Dockerfile`       | Copies a pre-published `out/` onto the runtime image. Compiles nothing.             |
+| `/.dockerignore`                 | Keeps the context small — **and re-includes `out/**/wwwroot`. Read the comment.\*\* |
+| `/.github/workflows/build.yml`   | The PR gate.                                                                        |
+| `/.github/workflows/publish.yml` | Builds and pushes the image. Deploys nothing, ever.                                 |
 
 The repository root `docker-compose.yml` is the **development** stack (Chronicle's `-development`
 image with its own bundled MongoDB, plus a dashboard). It deploys nothing. Do not confuse the two.
@@ -139,7 +139,7 @@ Replace the placeholder hostnames in the active site block with what the host ac
 its `.local` name, its `<host>.<tailnet>.ts.net` name, or both. The file explains the three TLS
 variants; `tls internal` is active.
 
-**The name in the Caddyfile is the name the household types.** Read *Reaching the app* below before
+**The name in the Caddyfile is the name the household types.** Read _Reaching the app_ below before
 choosing it — the shipped default, `varde.local`, depends on the host publishing mDNS, which not
 every Linux box does out of the box.
 
@@ -152,11 +152,11 @@ no path and no port: `https://varde.local/`. Caddy holds 443, the app is behind 
 
 Pick one of these three and make the Caddyfile agree with it.
 
-| Way in | What to type | What it needs |
-| --- | --- | --- |
-| **The host's IP** — always works | `https://192.168.1.42/` | Add the literal IP as a site name in the Caddyfile. Certificate warnings on every device; `tls internal` cannot name an IP any browser will trust quietly. Good enough to prove the stack is up. |
-| **mDNS `.local`** — nice when it works | `https://varde.local/` | The host must actually publish the name. On Debian/Ubuntu that is `sudo apt-get install -y avahi-daemon`, and the name it publishes is the machine's hostname — so `varde.local` requires `sudo hostnamectl set-hostname varde`. Android does not resolve `.local` reliably. |
-| **Tailscale MagicDNS** — the one to aim for | `https://varde.your-tailnet.ts.net/` | Tailscale on the host and on every device. Works off the LAN, on mobile data, at grandmother's house. Pair it with Caddyfile VARIANT 2 and the certificate warnings disappear entirely. |
+| Way in                                      | What to type                         | What it needs                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The host's IP** — always works            | `https://192.168.1.42/`              | Add the literal IP as a site name in the Caddyfile. Certificate warnings on every device; `tls internal` cannot name an IP any browser will trust quietly. Good enough to prove the stack is up.                                                                             |
+| **mDNS `.local`** — nice when it works      | `https://varde.local/`               | The host must actually publish the name. On Debian/Ubuntu that is `sudo apt-get install -y avahi-daemon`, and the name it publishes is the machine's hostname — so `varde.local` requires `sudo hostnamectl set-hostname varde`. Android does not resolve `.local` reliably. |
+| **Tailscale MagicDNS** — the one to aim for | `https://varde.your-tailnet.ts.net/` | Tailscale on the host and on every device. Works off the LAN, on mobile data, at grandmother's house. Pair it with Caddyfile VARIANT 2 and the certificate warnings disappear entirely.                                                                                      |
 
 Confirm the name resolves before blaming the app:
 
@@ -178,13 +178,13 @@ scp you@your-host:/opt/varde/root.crt .
 ```
 
 Then install `root.crt` as a trusted root: iOS — AirDrop or mail it, install the profile, then
-*Settings → General → About → Certificate Trust Settings* and switch it on (the second step is the
-one everybody misses). Android — *Settings → Security → Encryption & credentials → Install a
-certificate → CA certificate*. macOS — Keychain Access, *System* keychain, set to *Always Trust*.
+_Settings → General → About → Certificate Trust Settings_ and switch it on (the second step is the
+one everybody misses). Android — _Settings → Security → Encryption & credentials → Install a
+certificate → CA certificate_. macOS — Keychain Access, _System_ keychain, set to _Always Trust_.
 
 ⚠️ **`caddy-data` holds that CA.** Lose the volume and Caddy mints a new root, every device starts
 warning again, and every one of those steps has to be repeated. It is a few kilobytes — see
-*Backing up off the box*.
+_Backing up off the box_.
 
 **The kitchen wall tablet.** Once it is signed in it stays signed in for 30 days with sliding
 expiry, so it only re-authenticates if it sits unused for a month. That is only true because the
@@ -200,11 +200,11 @@ ships a `manifest.webmanifest` for exactly this.
   household app whose images contain no secrets this is the simplest choice; or
 - Create a classic PAT with `read:packages` and log the host in once:
 
-  ```bash
-  echo "<PAT>" | docker login ghcr.io -u woksin --password-stdin
-  ```
+    ```bash
+    echo "<PAT>" | docker login ghcr.io -u woksin --password-stdin
+    ```
 
-  The credential persists in `~/.docker/config.json`, so this is once per host, not once per deploy.
+    The credential persists in `~/.docker/config.json`, so this is once per host, not once per deploy.
 
 ### 7. First deploy
 
@@ -258,19 +258,19 @@ Confirm it worked before doing anything else:
 ssh you@your-host 'cd /opt/varde && docker compose logs home | grep -i administrator'
 ```
 
-| What the log says | What happened |
-| --- | --- |
-| `Created the household's first administrator, Mamma.` | It worked. Go and sign in. |
-| `The household already has members - no first administrator was created.` | Nothing was added. Expected on every boot after the first. |
-| `The household refused the configured first administrator: …` | Your values were rejected — the message is the household's own. Fix `.env`, redeploy. |
-| `Could not create the household's first administrator` | It could not read the member list and refused to guess. Check that Chronicle and Mongo are up, then restart. |
-| *nothing* | **Ambiguous — see below.** The bootstrap saw no configuration. That is either a typo, or the correct and expected output after you removed the two lines. |
+| What the log says                                                         | What happened                                                                                                                                             |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Created the household's first administrator, Mamma.`                     | It worked. Go and sign in.                                                                                                                                |
+| `The household already has members - no first administrator was created.` | Nothing was added. Expected on every boot after the first.                                                                                                |
+| `The household refused the configured first administrator: …`             | Your values were rejected — the message is the household's own. Fix `.env`, redeploy.                                                                     |
+| `Could not create the household's first administrator`                    | It could not read the member list and refused to guess. Check that Chronicle and Mongo are up, then restart.                                              |
+| _nothing_                                                                 | **Ambiguous — see below.** The bootstrap saw no configuration. That is either a typo, or the correct and expected output after you removed the two lines. |
 
 #### When the log says nothing at all
 
 This row used to read "neither value reached the container", and that is only half of it. `nothing`
 is also the **correct** output on every boot for the rest of the household's life, which makes it the
-row an operator hits on their *second* visit and misreads as a failure.
+row an operator hits on their _second_ visit and misreads as a failure.
 
 Both states produce identical silence for the same reason: `Bootstrap` logs
 `No first administrator is configured` at **`Debug`**, and there is no `Logging` section in
@@ -284,11 +284,11 @@ Two ways to tell the two apart. Use the first — it is one command and it answe
 docker compose exec home printenv | grep FirstAdministrator
 ```
 
-| What that prints | What it means |
-| --- | --- |
-| `Household__FirstAdministrator__Name=Mamma` (a value after the `=`) | The values arrived. The silence is a real problem — the bootstrap should have said something. Go to *Could not create…* above. |
-| `Household__FirstAdministrator__Name=` (empty, both lines) | Nothing arrived. If `.env` still has the lines: they did not interpolate — check for a **single** underscore where there should be two, and that you re-ran `deploy.sh`. If `.env` no longer has them: **this is the finished state.** Nothing is wrong. |
-| *no output at all* | You are looking at the wrong service or the container is not running. |
+| What that prints                                                    | What it means                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Household__FirstAdministrator__Name=Mamma` (a value after the `=`) | The values arrived. The silence is a real problem — the bootstrap should have said something. Go to _Could not create…_ above.                                                                                                                           |
+| `Household__FirstAdministrator__Name=` (empty, both lines)          | Nothing arrived. If `.env` still has the lines: they did not interpolate — check for a **single** underscore where there should be two, and that you re-ran `deploy.sh`. If `.env` no longer has them: **this is the finished state.** Nothing is wrong. |
+| _no output at all_                                                  | You are looking at the wrong service or the container is not running.                                                                                                                                                                                    |
 
 ⚠️ The variables are **always present and always printed**, because `docker-compose.yml` passes them
 as `${Household__FirstAdministrator__Name:-}` — an unset value becomes an empty one rather than an
@@ -306,7 +306,7 @@ With that set, the silent case prints `No first administrator is configured - th
 has nothing to do`, and "the bootstrap ran and found nothing" stops being indistinguishable from "the
 bootstrap never ran".
 
-Now open the app from a phone on the LAN — see *Reaching the app* for what to type — tap the one
+Now open the app from a phone on the LAN — see _Reaching the app_ for what to type — tap the one
 avatar, enter the PIN, and add the rest of the household from the Household screen.
 
 #### Then remove both lines
@@ -319,12 +319,12 @@ docker compose up -d
 ```
 
 **Why this is not optional housekeeping.** The PIN is written to `.env` in cleartext, and it is in
-your shell history too. It reaches the event store *hashed* — `Add.Provide` runs it through
+your shell history too. It reaches the event store _hashed_ — `Add.Provide` runs it through
 `PinHasher` before anything is appended, and the raw value never touches the ledger — so the stored
 credential is fine. The `.env` line is the problem: it is a real credential at rest on the host, next
 to a compose file that anybody with shell access is already reading. Deleting it costs one command.
 
-Leaving the lines in place is not *dangerous* — the bootstrap refuses to run against a household that
+Leaving the lines in place is not _dangerous_ — the bootstrap refuses to run against a household that
 already has members, so no second administrator appears no matter how many times you redeploy. It is
 the cleartext PIN sitting on disk that you are cleaning up, nothing else.
 
@@ -407,13 +407,13 @@ This step is the only one on the list that cannot be redone in an evening afterw
 
 #### What has to leave the machine
 
-| What | Where | Why it matters | If you lose it |
-| --- | --- | --- | --- |
-| `backups/*.archive.gz` | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates. |
-| `backups/caddy-data.tar.gz` | written by `backup` | The local CA root `tls internal` issues from. | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time — including a seven-year-old's. |
-| `backups/varde-data-protection.tar.gz` | written by `backup` | The key ring the authentication cookie is encrypted with. | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop. |
-| `backups/chronicle-data-protection.tar.gz` | written by `backup` | The Chronicle kernel's own key ring. | Signed out of the Workbench. Cheap; it is backed up because it costs one line, not because it matters. |
-| `.env` | `/opt/varde/.env` | Version, feed key, any host-local setting. | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy. |
+| What                                       | Where                             | Why it matters                                                                   | If you lose it                                                                                                                                                           |
+| ------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backups/*.archive.gz`                     | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates.                                                                                           |
+| `backups/caddy-data.tar.gz`                | written by `backup`               | The local CA root `tls internal` issues from.                                    | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time — including a seven-year-old's. |
+| `backups/varde-data-protection.tar.gz`     | written by `backup`               | The key ring the authentication cookie is encrypted with.                        | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop.                                               |
+| `backups/chronicle-data-protection.tar.gz` | written by `backup`               | The Chronicle kernel's own key ring.                                             | Signed out of the Workbench. Cheap; it is backed up because it costs one line, not because it matters.                                                                   |
+| `.env`                                     | `/opt/varde/.env`                 | Version, feed key, any host-local setting.                                       | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy.                                                                  |
 
 `mongo-data` deliberately is **not** on that list: the nightly dump is its copy, and it is the copy
 that can actually be restored into a different MongoDB version.
@@ -525,12 +525,12 @@ snapshot.** No error, no warning. The commands below carry the flag; keep them t
 **Retention is off by default** — `BACKUP_RETENTION_DAYS=0`. It used to be 14, which made the backup
 service also a deletion service: a corruption noticed on day 15 was unrecoverable. A household of
 four writes a handful of events a day and the archives are gzipped, so a full year is single-digit
-gigabytes. Prune off the box instead, where more than one copy exists — see *Backing up off the box*.
+gigabytes. Prune off the box instead, where more than one copy exists — see _Backing up off the box_.
 Set a positive number of days only for a specific disk with a specific problem.
 
 **An untested backup is not a backup.** ✅ **It has now been tested — 2026-08-11, twice, end to end,
 against this compose file.** What that rehearsal found is written into the three subsections below;
-the summary is that the restore works and the two commands are right, and that everything *around*
+the summary is that the restore works and the two commands are right, and that everything _around_
 them had a defect. Full account, including the exact commands and the measurements:
 `../Planning/agent-reports/2026-08-11-the-restore-run-for-the-first-time.md`.
 
@@ -559,14 +559,14 @@ ssh you@your-host 'cd /opt/varde && docker compose start chronicle home'
 ⚠️ **DO NOT HAND THE TABLET BACK THE MOMENT IT ANSWERS. A restored store serves wrong answers for a
 window after it comes up, and they are the money-affecting kind.** Measured twice on 2026-08-11, on
 two independently restored stacks: `scripts/smoke.sh` run as soon as `/health/ready` answered 204
-failed the *already-done-today* assertions — the same chore was completed and **paid three times over**,
-and the run reported *"she is owed 10 kr more, once and only once"* as a failure. The identical suite
+failed the _already-done-today_ assertions — the same chore was completed and **paid three times over**,
+and the run reported _"she is owed 10 kr more, once and only once"_ as a failure. The identical suite
 on the identical store, after the app was restarted and given roughly half a minute, passed with zero
 failures. Before the backup, on the same data, it had passed 28 of 28.
 
 So the app comes up before its projections have caught up, and `Chores/Complete`'s refusal rule reads
 a read model that has not yet been rebuilt. Nothing is corrupted — the events are all there and the
-projection settles by itself — but a child tapping *done* in that window is paid for every tap.
+projection settles by itself — but a child tapping _done_ in that window is paid for every tap.
 
 **Wait for it before letting the household in**, and check rather than counting seconds. The read
 models are consistent with the log when every observer's watermark has reached the log's highest
@@ -600,7 +600,7 @@ CHRONICLE=varde-mongo-1 scripts/smoke.sh
 ⚠️ **`CHRONICLE` is the container holding MONGO, and in this stack that is not Chronicle.**
 `scripts/smoke.sh` defaults it to `<project>-chronicle-1`, which is right for the dev stack — there
 the `-development` image bundles its own Mongo. Here Mongo is its own service, so the default finds no
-`members` collection and the script reports *"has the seed run?"* against a perfectly restored
+`members` collection and the script reports _"has the seed run?"_ against a perfectly restored
 database. Set it to `<project>-mongo-1`.
 
 ⚠️ **And do not verify a restore with `curl`.** The member picker and the chores catalogue are
@@ -613,7 +613,7 @@ could tell a restored household from a re-seeded one.
 looks entirely healthy: three members, nine chores, a plausible event log. During the rehearsal a
 wiped-and-re-seeded store measured **109 events and 618 documents** against the real store's **129 and
 650** — close enough that a count would have passed it. What separated them was a chore titled
-*"Polere trappegelenderet 7391"* and a balance of exactly **115 kr**, neither of which any seeder
+_"Polere trappegelenderet 7391"_ and a balance of exactly **115 kr**, neither of which any seeder
 produces. Check for a specific fact, never for a plausible quantity.
 
 Notes worth having read before you need them:
@@ -621,7 +621,7 @@ Notes worth having read before you need them:
 - The archive holds **every** database, including Chronicle's own event store. Restoring it rewinds
   the event log and the read models together, which is what you want — restoring only one of the two
   leaves projections describing events that no longer exist.
-- `--drop` drops collections present in the archive. A collection created *after* the backup is not
+- `--drop` drops collections present in the archive. A collection created _after_ the backup is not
   in the archive and therefore survives the restore. If you need a truly clean slate, remove the
   `mongo-data` volume first (`docker compose down`, `docker volume rm varde_mongo-data`,
   `docker compose up -d`) and let `mongo-init` re-initiate the replica set before restoring.
@@ -658,10 +658,10 @@ whole defence — do not shorten it to something typeable.
 
 ### The two URLs
 
-| Feed | URL |
-| --- | --- |
-| The whole household | `https://<your-host>/api/calendar/feed/household.ics?key=<KEY>` |
-| One member | `https://<your-host>/api/calendar/feed/member/<member-id>.ics?key=<KEY>` |
+| Feed                | URL                                                                      |
+| ------------------- | ------------------------------------------------------------------------ |
+| The whole household | `https://<your-host>/api/calendar/feed/household.ics?key=<KEY>`          |
+| One member          | `https://<your-host>/api/calendar/feed/member/<member-id>.ics?key=<KEY>` |
 
 A member's feed carries that member's entries **and** every entry with no owner, because a parent
 subscribing to her own feed and not seeing the family trip would reasonably conclude the feed was
@@ -695,7 +695,7 @@ the same mechanism Google and Apple use for private calendar URLs, and it has th
 ### Subscribing
 
 **Google Calendar** — desktop browser only; the Android app cannot add a subscription.
-*Other calendars → From URL*, paste, *Add calendar*. ⚠️ Google fetches on its own schedule and is
+_Other calendars → From URL_, paste, _Add calendar_. ⚠️ Google fetches on its own schedule and is
 widely observed to take many hours, sometimes a day, to pick up changes. It is not broken; it is
 Google. If the household wants same-hour updates, use the phone's native calendar instead.
 Google must also be able to **reach the host** — a `.local` name or a tailnet name will not work, and
@@ -703,12 +703,12 @@ Google must also be able to **reach the host** — a `.local` name or a tailnet 
 publicly trusted certificate, which is Caddyfile VARIANT 3 and carries its own warnings.
 
 **iOS / iPadOS** — the one that actually works well on a household LAN.
-*Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar*,
-paste the URL, *Next*, *Save*. Then *Fetch New Data* to choose how often it refreshes. Over Tailscale
+_Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar_,
+paste the URL, _Next_, _Save_. Then _Fetch New Data_ to choose how often it refreshes. Over Tailscale
 this works off the LAN too. If the certificate is not trusted the subscription fails silently — trust
-the root first (*Reaching the app*).
+the root first (_Reaching the app_).
 
-**macOS** — Calendar → *File → New Calendar Subscription*, paste, and set *Auto-refresh*.
+**macOS** — Calendar → _File → New Calendar Subscription_, paste, and set _Auto-refresh_.
 
 **Android** — no native subscription support. Subscribe in Google Calendar on a desktop and let it
 sync, with the reach caveat above.
@@ -718,7 +718,7 @@ sync, with the reach caveat above.
 Written down rather than assumed. **No calendar client has ever subscribed to this feed.** What is
 verified is that the routes are mapped and the guard works: with no key both answer `404`; with a key
 configured, a wrong key answers `404` and the correct key answers `200 text/calendar; charset=utf-8`
-carrying a well-formed `BEGIN:VCALENDAR` document. Whether Google or Apple *accepts* that document,
+carrying a well-formed `BEGIN:VCALENDAR` document. Whether Google or Apple _accepts_ that document,
 renders the entries, and refreshes on a schedule anybody is happy with is unknown. Subscribe one
 device and confirm before telling the household it works.
 
@@ -748,15 +748,43 @@ Over Tailscale you can reach the host directly by its tailnet name without the t
 container ports are still unpublished — use `docker compose exec`, or add a temporary `ports:`
 mapping and remember to remove it.
 
+### Rebuilding a read model without deleting the household
+
+First distinguish a derived-model problem from an event-evolution problem:
+
+- A clean but stale or missing read model after its projection changed needs a **replay**.
+- `An element of type 'String' cannot be converted to a 'System.Int32'` from
+  `EventConverter.ResolveContent` means an older event no longer matches its schema. A replay cannot
+  read through that; restore the compatible build and introduce an event revision or migration.
+
+For a read-model replay:
+
+1. Take and verify a backup first. Never remove the Chronicle or Mongo volumes.
+2. Deploy the projection change.
+3. Open Chronicle Workbench through the tunnel above, authenticate, and select the `Varde` event
+   store and its namespace.
+4. Find the observer that owns the changed read model and replay it from the beginning. Workbench
+   labels can move between Chronicle versions; confirm the observer and event store before starting.
+5. Keep the household off the affected screen while replay runs. `/health/ready` only says the
+   process and stores answer; it does not say projections have caught up.
+6. Query the rebuilt model, run `scripts/smoke.sh`, and use `scripts/browser-check.mjs` for observable
+   queries. `curl` cannot read their streamed rows.
+
+Chronicle's current [rebuild scenario documentation](https://cratis.io/chronicle/scenarios/rebuild-a-read-model/)
+describes the sequence as deploy, replay the observer from Workbench (or programmatically), then
+query the model to confirm the new logic. This repository has
+not yet rehearsed a production-shaped replay, so these steps are a runbook to verify, not a claim that
+one has already succeeded.
+
 ---
 
 ## Version pinning that must move together
 
-| Thing | Where | Today |
-| --- | --- | --- |
-| Chronicle NuGet | `Directory.Packages.props` → `CratisChronicleVersion` | `16.17.0` |
-| Chronicle image (prod) | `deploy/docker-compose.yml` → `chronicle.image` | `cratis/chronicle:16.17.0` |
-| Chronicle image (dev) | root `docker-compose.yml` | `cratis/chronicle:16.17.0-development` |
+| Thing                  | Where                                                 | Today                                  |
+| ---------------------- | ----------------------------------------------------- | -------------------------------------- |
+| Chronicle NuGet        | `Directory.Packages.props` → `CratisChronicleVersion` | `16.45.0`                              |
+| Chronicle image (prod) | `deploy/docker-compose.yml` → `chronicle.image`       | `cratis/chronicle:16.45.0`             |
+| Chronicle image (dev)  | root `docker-compose.yml`                             | `cratis/chronicle:16.45.0-development` |
 
 The client and the kernel negotiate wire shapes. A drifted pair fails in ways that look like domain
 bugs rather than version bugs, which is the expensive kind of failure. Change all three in one
@@ -768,16 +796,16 @@ There are no floating tags left in `deploy/docker-compose.yml`. `deploy.sh` runs
 pull` on every deploy, so a floating tag turned each deploy into an unannounced upgrade of whatever
 had moved — and rolling back the app's tag rolls back only the app.
 
-| Image | Pinned to | What it was floating on |
-| --- | --- | --- |
-| MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.28` | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
-| Caddy | `caddy:2.11.4` | `caddy:2` — same digest at the time of pinning, so nothing moved |
-| Aspire dashboard | `mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2` | `:latest` — same digest at the time of pinning |
+| Image                                     | Pinned to                                          | What it was floating on                                            |
+| ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.28`                                     | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
+| Caddy                                     | `caddy:2.11.4`                                     | `caddy:2` — same digest at the time of pinning, so nothing moved   |
+| Aspire dashboard                          | `mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2` | `:latest` — same digest at the time of pinning                     |
 
 **The MongoDB one was not a no-op, and it is the reason this mattered.** `mongo:8` was serving 8.2,
-which is a MongoDB *minor* release: MongoDB stops patching a minor release as soon as the next one
+which is a MongoDB _minor_ release: MongoDB stops patching a minor release as soon as the next one
 ships, so a home server that is deployed and forgotten drifts off the security-fix track unless
-somebody is chasing it. `8.0` is a *major* release with a five-year lifecycle. That is the line a
+somebody is chasing it. `8.0` is a _major_ release with a five-year lifecycle. That is the line a
 household box wants.
 
 It is also the concrete version of the rollback problem. Mongo refuses to start against a `/data/db`
@@ -832,7 +860,7 @@ that no longer exists — which is why the paragraph is corrected rather than de
   would also invalidate the restore commands above, which name archives by that prefix. Free to
   change later; there is no data argument forcing it now.
 - **`homeapp-chronicle-1` in `scripts/smoke.sh`.** Compose derives a container name from the
-  *project*, which it takes from the checkout directory — still `HomeApp`. That default is correct
+  _project_, which it takes from the checkout directory — still `HomeApp`. That default is correct
   as written and renaming it would break the script today. It moves when the directory does, not
   when the product name does.
 
@@ -857,57 +885,60 @@ because other work was building concurrently.
    and publishing 80/443 on a shared machine was not acceptable), so this covers `mongo`,
    `mongo-init`, `chronicle` and `backup` only.
 
-   ⚠️ **And it found one thing that stops the stack dead — see item 3.**
+    ⚠️ **And it found one thing that stops the stack dead — see item 3.**
+
 3. ⚠️ **DISPROVED, AND THE REAL FAULT IS WORSE. `cratis/chronicle:16.17.0` REFUSES TO START AT ALL
    WITH THIS COMPOSE FILE.** The connection string named here was suspected of being the weak line;
    it is not. The client never gets the chance to be wrong, because the **kernel** exits on boot:
 
-   ```
-   fail: Cratis.Chronicle.Server.Kernel[714488696]
-         No TLS certificate is configured. The Chronicle port requires a certificate to serve
-         gRPC and HTTP on a single port
-   crit: Cratis.Chronicle.Server.Kernel[642275441]
-         Unhandled exception occurred (terminating: True)
-         System.InvalidOperationException: … Provide one through Tls:CertificatePath (and
-         Tls:CertificatePassword) in configuration.
-   ```
+    ```
+    fail: Cratis.Chronicle.Server.Kernel[714488696]
+          No TLS certificate is configured. The Chronicle port requires a certificate to serve
+          gRPC and HTTP on a single port
+    crit: Cratis.Chronicle.Server.Kernel[642275441]
+          Unhandled exception occurred (terminating: True)
+          System.InvalidOperationException: … Provide one through Tls:CertificatePath (and
+          Tls:CertificatePassword) in configuration.
+    ```
 
-   Nothing in `deploy/` sets `Tls:CertificatePath`. The `-development` image the dev stack uses ships
-   a self-signed certificate — which is exactly why `skipTlsValidation=true` is right on the *client*
-   and why this was never noticed; the release image ships none. Under `restart: unless-stopped` it
-   crash-loops, and **`chronicle` has no healthcheck**, so `docker compose ps` reports it `running`
-   between restarts. The app's own `/health/ready` does catch it (503, *"chronicle down, mongodb up"*)
-   and Caddy would answer 502.
+    Nothing in `deploy/` sets `Tls:CertificatePath`. The `-development` image the dev stack uses ships
+    a self-signed certificate — which is exactly why `skipTlsValidation=true` is right on the _client_
+    and why this was never noticed; the release image ships none. Under `restart: unless-stopped` it
+    crash-loops, and **`chronicle` has no healthcheck**, so `docker compose ps` reports it `running`
+    between restarts. The app's own `/health/ready` does catch it (503, _"chronicle down, mongodb up"_)
+    and Caddy would answer 502.
 
-   **This deployment cannot work until Chronicle is given a certificate.** Deciding what to give it —
-   a mounted self-signed pair, or terminating at Caddy and re-encrypting — is a real choice and is not
-   made here. Everything below this line was rehearsed with the `-development` image substituted for
-   the kernel, with storage still pointed at the `mongo` service, so the backup and restore findings
-   are unaffected: the data lives in `mongo-data` either way and that is what `mongodump` reads.
+    **This deployment cannot work until Chronicle is given a certificate.** Deciding what to give it —
+    a mounted self-signed pair, or terminating at Caddy and re-encrypting — is a real choice and is not
+    made here. Everything below this line was rehearsed with the `-development` image substituted for
+    the kernel, with storage still pointed at the `mongo` service, so the backup and restore findings
+    are unaffected: the data lives in `mongo-data` either way and that is what `mongodump` reads.
+
 4. **Whether the plain Chronicle image demands client credentials.** Still unknown, and now known to
    be unreachable behind item 3 — the kernel never got far enough to accept or refuse a connection.
 5. ✅ **Executed 2026-08-11 — `mongodump` is in the image and `--oplog` works against this replica
    set.** The tools are present, `--oplog` reads `local` on an unauthenticated single-node `rs0`
    without complaint, and a real archive was written, verified as gzip, and restored.
 
-   ⚠️ **But the predicted symptom happened for an unpredicted reason, and it happened on every fresh
-   stack.** The first automatic dump — the one that exists to prove the backup path works — **always
-   failed**, with `backup FAILED` and no `LAST-OK`, exactly as this item anticipated. The cause was
-   not permissions: `backup` depended only on `mongo` being *healthy*, and that healthcheck answers
-   before `rs.initiate()` has run, so the dump raced the replica-set initiation and lost with
-   `error getting oplog start: … no documents in result`. It then slept 86400 seconds, so a newly
-   deployed household had **no backup for 24 hours** while `deploy.sh` called the missing marker
-   *"expected on the very first deploy"*.
+    ⚠️ **But the predicted symptom happened for an unpredicted reason, and it happened on every fresh
+    stack.** The first automatic dump — the one that exists to prove the backup path works — **always
+    failed**, with `backup FAILED` and no `LAST-OK`, exactly as this item anticipated. The cause was
+    not permissions: `backup` depended only on `mongo` being _healthy_, and that healthcheck answers
+    before `rs.initiate()` has run, so the dump raced the replica-set initiation and lost with
+    `error getting oplog start: … no documents in result`. It then slept 86400 seconds, so a newly
+    deployed household had **no backup for 24 hours** while `deploy.sh` called the missing marker
+    _"expected on the very first deploy"_.
 
-   Fixed by adding `mongo-init: service_completed_successfully` to `backup`'s `depends_on`, and
-   verified by mutation: the identical `up` on an identical fresh stack went from `backup FAILED` to
-   `backup ok` with the archive and `LAST-OK` both written.
+    Fixed by adding `mongo-init: service_completed_successfully` to `backup`'s `depends_on`, and
+    verified by mutation: the identical `up` on an identical fresh stack went from `backup FAILED` to
+    `backup ok` with the archive and `LAST-OK` both written.
 
-   ⚠️ **`--quiet` was also hiding the reason.** A failing dump logged `backup FAILED <ts>` and nothing
-   else — measured, the captured stderr of a failing `mongodump --quiet` is the **empty string**. The
-   flag is gone; output is captured and echoed only on failure, so a healthy run is as quiet as before.
+    ⚠️ **`--quiet` was also hiding the reason.** A failing dump logged `backup FAILED <ts>` and nothing
+    else — measured, the captured stderr of a failing `mongodump --quiet` is the **empty string**. The
+    flag is gone; output is captured and echoed only on failure, so a healthy run is as quiet as before.
+
 6. **The image's frontend has never been built by CI.** `yarn install`, `yarn build` and the whole
-   suite now run locally and pass, and `yarn.lock` *is* tracked (`.gitignore` line 303 re-includes it
+   suite now run locally and pass, and `yarn.lock` _is_ tracked (`.gitignore` line 303 re-includes it
    with `!/yarn.lock`), so the original blocker here is gone. What remains unproven is the same
    sequence inside the Docker build, which is item 1.
 7. **The `home` healthcheck has never run inside a container.** It now exists:
@@ -915,21 +946,21 @@ because other work was building concurrently.
    `Source/Varde/Dockerfile` installs `curl` for it, and `docker-compose.yml` polls
    `/health/ready` every 15s after a 120s start period. What is unverified is the container half —
    that `apt-get install curl` succeeds on the `aspnet:10.0-noble` base for both architectures, and
-   that the probe passes inside the compose network. The endpoints themselves *are* verified against
+   that the probe passes inside the compose network. The endpoints themselves _are_ verified against
    a locally-run app by `scripts/smoke.sh` and `scripts/production-reachability.sh`.
    ⚠️ If `home` sits at `(unhealthy)` while the app is plainly working, suspect `curl` before
    suspecting the app: `docker compose exec home curl -fsS -o /dev/null http://localhost:8080/health/ready`.
 8. **The first-administrator bootstrap has never run against a real stack.** Its specs pass
    in-process — including one that drives the real `Add` command as a trusted system actor and
    asserts the appended `MemberJoinedHousehold` — but no container has executed it, so the two
-   environment variables have never been shown to *arrive* through compose interpolation. If the log
+   environment variables have never been shown to _arrive_ through compose interpolation. If the log
    says nothing at all on a fresh store, that is the first thing to check:
    `docker compose exec home printenv | grep FirstAdministrator`.
 9. **Whether `aspnet:10.0-noble` carries tzdata.** `Household__TimeZone=Europe/Oslo` is now set
-   explicitly, but `HouseholdClock` falls back to UTC *silently* on a zone it cannot resolve, and
+   explicitly, but `HouseholdClock` falls back to UTC _silently_ on a zone it cannot resolve, and
    nothing has confirmed the image can resolve this one. The symptom is a board that rolls over one
    or two hours late; the check is in the comment beside the setting in `docker-compose.yml`.
-10. **The Data Protection key ring has never been persisted to a Docker volume.** The mechanism *is*
+10. **The Data Protection key ring has never been persisted to a Docker volume.** The mechanism _is_
     verified against a locally-run Production app: pointed at a writable directory the app writes a
     `key-<guid>.xml` there and reuses it; pointed at one it cannot create, it prints
     `Varde: cannot persist the Data Protection key ring to …` and falls back to an ephemeral ring
@@ -942,11 +973,11 @@ because other work was building concurrently.
     working. Keys are stored unencrypted at rest (there is no DPAPI on Linux and no key vault here);
     the file is inside a volume on the household's own box, which is the same trust boundary as the
     event store beside it.
-11. **`systemd` boot ordering.** The `varde.service` unit in *Surviving a power cut* is written out
+11. **`systemd` boot ordering.** The `varde.service` unit in _Surviving a power cut_ is written out
     rather than executed. `Type=oneshot` + `RemainAfterExit=yes` around `docker compose up -d` is the
     standard shape, but nothing here has rebooted a host to confirm it.
-12. **No calendar client has ever subscribed to the iCalendar feed.** See *The calendar feed →
-    What has never been tested*. The routes, the guard and the document shape are verified against a
+12. **No calendar client has ever subscribed to the iCalendar feed.** See _The calendar feed →
+    What has never been tested_. The routes, the guard and the document shape are verified against a
     locally-run Production app; every claim about Google and Apple is from their documented
     behaviour, not from a device in this house.
 
@@ -955,20 +986,20 @@ because other work was building concurrently.
 1. ~~Commit `yarn.lock`~~ — done; `.gitignore` re-includes it with `!/yarn.lock`.
 2. Get the frontend compiling, then delete `continue-on-error: true` from `build.yml`'s frontend job.
 3. ~~Do the Varde rename~~ — done, including both persisted names. **Rename the GitHub repository to
-   `woksin/Varde`** so the published image name matches the `image:` line here; see *The rename to
-   Varde* above.
-4. Provision the host: steps 1–6 of *First-time host setup*. **`chmod 600 .env` before writing any
-   secret into it**, and decide the name the household will type — *Reaching the app*.
+   `woksin/Varde`** so the published image name matches the `image:` line here; see _The rename to
+   Varde_ above.
+4. Provision the host: steps 1–6 of _First-time host setup_. **`chmod 600 .env` before writing any
+   secret into it**, and decide the name the household will type — _Reaching the app_.
 5. Run `publish.yml` once by hand (`workflow_dispatch`) and confirm the image appears in GHCR for
    both architectures: `docker buildx imagetools inspect ghcr.io/woksin/varde:<version>`.
-6. Deploy, then immediately test the restore in *Backups, and the restore*.
-7. Create the first administrator: *First-time host setup* step 8. Sign in from a phone, add the
+6. Deploy, then immediately test the restore in _Backups, and the restore_.
+7. Create the first administrator: _First-time host setup_ step 8. Sign in from a phone, add the
    rest of the household, **then delete the two `.env` lines**. Do not reach for
    `ASPNETCORE_ENVIRONMENT=Development` if it does not work first time — read the log line instead;
    the reason is in it.
 8. Confirm the key ring landed on its volume, or the household gets signed out by the next deploy:
    `docker compose exec home ls /var/lib/varde/data-protection-keys` — expect one `key-*.xml`.
 9. Install the `varde.service` unit and **reboot the host once** to prove the stack comes back on its
-   own — *Surviving a power cut*.
-10. Set up the off-box copy: *Backing up off the box*. Until this exists, one disk failure is the end
+   own — _Surviving a power cut_.
+10. Set up the off-box copy: _Backing up off the box_. Until this exists, one disk failure is the end
     of the household's record, and nothing else on this list can undo that.

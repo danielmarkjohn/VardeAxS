@@ -25,6 +25,30 @@ export interface FamilyMemberLike {
     readonly owed: number;
 }
 
+/** A roster member whose active presence is known. */
+export interface PresenceLike {
+    /** Whether the member belongs on current household surfaces. */
+    readonly isHere?: boolean;
+}
+
+/** A value usable as a stable member identity. */
+export interface MemberIdentityLike {
+    /** Converts the id to the wire-format member key. */
+    toString(): string;
+}
+
+/** An active profile identified by its member. */
+export interface IdentifiedProfileLike {
+    /** The member whose profile this is. */
+    readonly memberId: MemberIdentityLike;
+}
+
+/** A complete-roster entry identified by its member. */
+export interface IdentifiedPresenceLike extends PresenceLike {
+    /** The roster member. */
+    readonly id: MemberIdentityLike;
+}
+
 /** A member's own answers about the game, as her card has to draw them. */
 export interface GameFiguresLike {
     /** Whether she is in the levelling game. */
@@ -82,7 +106,45 @@ export const gameFiguresFor = (profile: GameFiguresLike): GameFigures => ({
  * @param profiles Every member's standing, as `Everyone` returned it.
  * @returns The same members, in the same order.
  */
-export const householdOrder = <TProfile>(profiles: readonly TProfile[]): TProfile[] => [...profiles];
+export const householdOrder = <TProfile>(profiles: readonly TProfile[]): TProfile[] => [
+    ...profiles,
+];
+
+/**
+ * People omitted from the active overview but retained for historical access.
+ *
+ * Nothing about debt or promises belongs in this filter. A fully settled member's history remains
+ * history, so they stay reachable after the final obligation is closed.
+ *
+ * @param members The complete household roster.
+ * @returns Stepped-back members in the roster's stable order.
+ */
+export const retainedMembers = <TMember extends PresenceLike>(
+    members: readonly TMember[],
+): TMember[] => members.filter((member) => member.isHere === false);
+
+/**
+ * Removes canonically away members from a retained profile snapshot.
+ *
+ * The profile query can fail after a member steps back. Its last success remains useful for every
+ * person still present, but the complete live roster has the newer presence fact and must win for
+ * who belongs on the active overview.
+ *
+ * @param profiles The current or retained active profile answer.
+ * @param members The current or retained complete roster.
+ * @returns Present profiles in their existing server order.
+ */
+export const profilesForPresentMembers = <TProfile extends IdentifiedProfileLike>(
+    profiles: readonly TProfile[],
+    members: readonly IdentifiedPresenceLike[],
+): TProfile[] => {
+    const present = new Set(
+        members
+            .filter((member) => member.isHere !== false)
+            .map((member) => member.id.toString()),
+    );
+    return profiles.filter((profile) => present.has(profile.memberId.toString()));
+};
 
 /**
  * What the household owes in total.

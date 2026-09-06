@@ -3,11 +3,12 @@
  * Varde PrimeReact pass-through (pt) preset.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Varde renders `@cratis/components` (and therefore PrimeReact) with
- * `unstyled: true`. No PrimeReact theme stylesheet is ever imported — a baked
- * theme hard-codes colours that no CSS variable can override, which is exactly
- * how a "playful family app" ends up with enterprise teal buttons. Everything a
- * PrimeReact widget looks like is decided here, in Varde token utilities.
+ * Varde retains PrimeReact only for direct component islands, currently
+ * `Components/NumberInput.tsx`. Those islands render with `unstyled: true`; no
+ * PrimeReact theme stylesheet is ever imported — a baked theme hard-codes
+ * colours that no CSS variable can override. Components 4 does not consume this
+ * preset: it owns renderer-independent structure and reads Varde's mapped
+ * `--cratis-*` variables instead.
  *
  * ── HOW TO TARGET THINGS UNDER `unstyled` ────────────────────────────────────
  * PrimeReact emits NO `p-*` classes in unstyled mode. It marks:
@@ -23,7 +24,7 @@
  *     write them, in this file or in a stylesheet.
  *
  * ── THE RIPPLE ───────────────────────────────────────────────────────────────
- * `ripple: true` stays on in the provider (Cratis chrome asks for it), but under
+ * `ripple: true` stays on in the PrimeReact provider, but under
  * `unstyled` the ink <span> loses both its `position: absolute` and its
  * animation CSS. What is left is a static in-flow block that inflates whatever
  * contains it — a 40 px button becomes ~120 px tall — and paints a permanent
@@ -127,9 +128,9 @@ const buttonVariant = (props: ButtonPtProps): string => {
 
 export const homePtPreset = {
     /**
-     * Cratis renders these inside `CommandDialog` footers, `DataPage` toolbars
-     * and paginators. Our own `<Button>` primitive is used everywhere we author
-     * markup ourselves; this slot is the safety net for framework-rendered ones.
+     * Retained for any direct PrimeReact button island. Components 4 buttons do
+     * not consume this slot; Varde's own `<Button>` primitive is used everywhere
+     * the application authors markup itself.
      */
     button: {
         root: (options: { props?: ButtonPtProps }) => ({
@@ -181,7 +182,10 @@ export const homePtPreset = {
     dropdown: {
         root: { className: 'inline-flex w-full items-center cursor-pointer' },
         panel: { className: overlayPanel },
-        list: { className: 'flex flex-col gap-0.5 m-0 p-0 list-none max-h-[22rem] overflow-y-auto' },
+        list: {
+            className:
+                'flex flex-col gap-0.5 m-0 p-0 list-none max-h-[22rem] overflow-y-auto',
+        },
         item: { className: listItem },
         itemGroup: {
             className:
@@ -207,7 +211,10 @@ export const homePtPreset = {
             className:
                 'flex items-center justify-between gap-2 pb-3 mb-2 border-b border-home-border-subtle',
         },
-        title: { className: 'flex items-center gap-2 text-home-body-l font-semibold text-home-text-primary' },
+        title: {
+            className:
+                'flex items-center gap-2 text-home-body-l font-semibold text-home-text-primary',
+        },
         previousButton: {
             className:
                 'inline-flex items-center justify-center size-tap rounded-home-md text-home-text-secondary cursor-pointer hover:bg-home-subtle home-focus-ring',
@@ -219,7 +226,8 @@ export const homePtPreset = {
         table: { className: 'w-full border-collapse' },
         tableHeaderCell: { className: 'p-1' },
         weekDay: {
-            className: 'text-home-caption font-semibold uppercase tracking-[0.06em] text-home-text-tertiary',
+            className:
+                'text-home-caption font-semibold uppercase tracking-[0.06em] text-home-text-tertiary',
         },
         day: {
             className:
@@ -235,7 +243,10 @@ export const homePtPreset = {
                 'data-[p-disabled=true]:opacity-40 data-[p-disabled=true]:cursor-default data-[p-disabled=true]:hover:bg-transparent',
             ].join(' '),
         },
-        buttonbar: { className: 'flex justify-between gap-2 pt-3 mt-2 border-t border-home-border-subtle' },
+        buttonbar: {
+            className:
+                'flex justify-between gap-2 pt-3 mt-2 border-t border-home-border-subtle',
+        },
     },
 
     /**
@@ -244,7 +255,10 @@ export const homePtPreset = {
      * styled one — `sr-only` hides it while keeping it focusable and clickable.
      */
     checkbox: {
-        root: { className: 'relative inline-flex items-center justify-center size-tap cursor-pointer' },
+        root: {
+            className:
+                'relative inline-flex items-center justify-center size-tap cursor-pointer',
+        },
         input: { className: 'sr-only' },
         box: {
             className: [
@@ -288,7 +302,10 @@ export const homePtPreset = {
             className:
                 'inline-flex items-center justify-center size-tap shrink-0 rounded-home-md text-home-text-secondary cursor-pointer hover:bg-home-subtle home-focus-ring',
         },
-        content: { className: 'min-h-0 flex-1 overflow-y-auto px-6 py-5 bg-home-surface text-home-text-primary' },
+        content: {
+            className:
+                'min-h-0 flex-1 overflow-y-auto px-6 py-5 bg-home-surface text-home-text-primary',
+        },
         footer: {
             className:
                 'shrink-0 flex justify-end gap-3 px-6 py-4 bg-home-surface border-t border-home-border-subtle',
@@ -330,7 +347,10 @@ export const homePtPreset = {
      * "please wait" never impersonates progression.
      */
     progressbar: {
-        root: { className: 'relative h-3 w-full overflow-hidden rounded-home-pill bg-home-muted' },
+        root: {
+            className:
+                'relative h-3 w-full overflow-hidden rounded-home-pill bg-home-muted',
+        },
         value: {
             className:
                 'h-full rounded-home-pill bg-home-primary-500 transition-[width] duration-[var(--home-duration-base)] ease-home-out',
@@ -353,8 +373,12 @@ export const homePtPreset = {
         bodyRow: {
             className: `transition-colors duration-[var(--home-duration-fast)] ${itemHover} ${highlight}`,
         },
-        emptyMessage: { className: 'px-4 py-10 text-center text-home-body text-home-text-tertiary' },
-        loadingOverlay: { className: 'absolute inset-0 grid place-items-center bg-home-scrim' },
+        emptyMessage: {
+            className: 'px-4 py-10 text-center text-home-body text-home-text-tertiary',
+        },
+        loadingOverlay: {
+            className: 'absolute inset-0 grid place-items-center bg-home-scrim',
+        },
         column: {
             headerCell: {
                 className:
@@ -399,7 +423,7 @@ export const homePtPreset = {
     },
 
     /**
-     * Menubar — Cratis renders this as the `DataPage` action bar. Under
+     * Menubar — retained for a direct PrimeReact action bar. Under
      * `unstyled` the <ul> falls back to `display: block` (items stack
      * vertically) and the responsive popup toggle is no longer hidden by CSS.
      */

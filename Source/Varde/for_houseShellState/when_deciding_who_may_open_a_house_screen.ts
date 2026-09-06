@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MemberRole } from '../Household/MemberId';
+import { MemberRole } from '../Household/MemberRole';
 import {
     houseNavItemsFor,
     housePaths,
@@ -70,7 +70,7 @@ describe('when building the house navigation', () => {
         // It has now happened once, exactly as predicted: `tasks` is the ninth, added because
         // `Planning/Tasks/Add`, `Complete` and `Reopen` are open to a child and `/parent/tasks` was
         // the only screen offering them.
-        expect(houseNavItemsFor(child).map(item => item.path)).toEqual([
+        expect(houseNavItemsFor(child).map((item) => item.path)).toEqual([
             housePaths.today,
             housePaths.routines,
             housePaths.meals,
@@ -92,7 +92,7 @@ describe('when building the house navigation', () => {
         //
         // A property rather than a second literal list, so it keeps holding when a seventh daily
         // screen arrives.
-        const paths = houseNavItemsFor(child).map(item => item.path);
+        const paths = houseNavItemsFor(child).map((item) => item.path);
 
         expect(paths.slice(-2)).toEqual([housePaths.upcoming, housePaths.usually]);
     });
@@ -100,10 +100,11 @@ describe('when building the house navigation', () => {
     it('should put the child screens on the first line', () => {
         // The two screens she opens without an adult, in the two positions the row cannot wrap away
         // from. Today is fixed first by decision D13; Routines is second by this one.
-        expect(houseNavItemsFor(child).slice(0, 2).map(item => item.path)).toEqual([
-            housePaths.today,
-            housePaths.routines,
-        ]);
+        expect(
+            houseNavItemsFor(child)
+                .slice(0, 2)
+                .map((item) => item.path),
+        ).toEqual([housePaths.today, housePaths.routines]);
     });
 
     it('should draw a parent exactly what it draws a child', () => {
@@ -121,19 +122,21 @@ describe('when building the house navigation', () => {
         // list form asserts the pill COUNT as a side effect, so it goes red for the harmless reason
         // (a screen was added) and stops being read for the reason it exists (a screen started
         // refusing a child). A pill added with the wrong requirement fails this either way.
-        const requirements = houseNavItemsFor(child).map(item => item.requires);
+        const requirements = houseNavItemsFor(child).map((item) => item.requires);
 
         expect(requirements.length).toBeGreaterThan(0);
-        expect(requirements.every(requires => requires === 'member')).toBe(true);
+        expect(requirements.every((requires) => requires === 'member')).toBe(true);
     });
 
     it('should keep every house screen reachable by a child', () => {
         // The set of pills a child sees IS the set of house screens. If a screen is ever added that
         // a child cannot open, this goes red — and per D13 that is a product decision needing an
         // answer, not a routing detail.
-        expect(houseNavItemsFor(child).map(item => item.path).sort()).toEqual(
-            Object.values(housePaths).sort()
-        );
+        expect(
+            houseNavItemsFor(child)
+                .map((item) => item.path)
+                .sort(),
+        ).toEqual(Object.values(housePaths).sort());
     });
 
     it('should put today first for everyone who can see it', () => {

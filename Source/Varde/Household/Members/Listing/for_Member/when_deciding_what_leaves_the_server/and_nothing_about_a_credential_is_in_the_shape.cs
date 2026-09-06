@@ -29,7 +29,7 @@ public class and_nothing_about_a_credential_is_in_the_shape : Specification
             .Order(StringComparer.Ordinal)];
 
     [Fact] void should_carry_these_and_only_these() =>
-        Assert.Equal(["Avatar", "Id", "Name", "RequiresPin", "Role"], _properties);
+        Assert.Equal(["Avatar", "Id", "IsHere", "Name", "RequiresPin", "Role"], _properties);
 
     [Fact] void should_say_only_whether_a_keypad_is_needed_about_the_credential() =>
         Assert.Equal(typeof(bool), typeof(Member).GetProperty(nameof(Member.RequiresPin))!.PropertyType);

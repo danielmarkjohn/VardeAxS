@@ -95,6 +95,7 @@ public partial class NotificationDispatcher(
         var aboutName = members.GetValueOrDefault(about)?.Name ?? DisplayName.NotSet;
 
         foreach (var recipient in members.Values.Where(member =>
+            member.IsHere &&
             Notified.Reaches(kind, about, member.Id, member.Role)))
         {
             var preferences =

@@ -1,1 +1,1 @@
-export * from './MemberId';
+export * from './MemberRole';

@@ -91,7 +91,7 @@ public record MemberProfile(
     bool ShowsMoneyWaiting)
 {
     /// <summary>
-    /// Every member's standing, for the household overview.
+    /// Every present member's standing, for the household overview.
     /// </summary>
     /// <param name="readModels">Reads members and their standings.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
@@ -156,6 +156,7 @@ public record MemberProfile(
         return
         [
             .. (await readModels.GetInstances<Member>())
+                .Where(member => member.IsHere)
                 .OrderBy(member => member.Role)
                 .ThenBy(member => member.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .Select(member => Tally.WithDefaults(

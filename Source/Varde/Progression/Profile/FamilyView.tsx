@@ -26,7 +26,7 @@ export interface FamilyViewProps {
     /**
      * Called when the parent opens somebody's board to help with it today.
      *
-     * ⚠ **This is the only control on this screen, and it was the only screen in the application
+     * ⚠ **This was the first control on this screen, and it was the only screen in the application
      * where a parent sees every member and could do nothing about any of them** — 0 hits for
      * `onClick`, `Button` or `navigate`, against 19 on `BoardView`. That absence is why the helping
      * half of `Chores/Decline` and `Chores/Complete` had nowhere to live: both validators admit a
@@ -38,12 +38,17 @@ export interface FamilyViewProps {
      * and "help yourself" is a harmless second door onto a board the member already has.
      */
     onHelp: (profile: MemberProfile) => void;
+    /** Opens one member's explainable money history. */
+    onLedger: (profile: MemberProfile) => void;
 }
 
 const countOfChores = (count: number): string =>
-    count === 1 ? strings.parent.family.choresOne : format(strings.parent.family.choresMany, { count });
+    count === 1
+        ? strings.parent.family.choresOne
+        : format(strings.parent.family.choresMany, { count });
 
-const figureLabel = 'text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary';
+const figureLabel =
+    'text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary';
 
 /**
  * One member's card.
@@ -83,9 +88,11 @@ const figureLabel = 'text-home-caption font-bold uppercase tracking-[0.07em] tex
 const FamilyCard = ({
     profile,
     onHelp,
+    onLedger,
 }: {
     profile: MemberProfile;
     onHelp: (profile: MemberProfile) => void;
+    onLedger: (profile: MemberProfile) => void;
 }) => {
     const f = strings.parent.family;
     const memberId = String(profile.memberId ?? profile.name);
@@ -125,7 +132,9 @@ const FamilyCard = ({
                         <XpBar
                             progress={progress.progress}
                             level={progress.level}
-                            xpToNextLevel={progress.atMaxLevel ? undefined : progress.xpToNextLevel}
+                            xpToNextLevel={
+                                progress.atMaxLevel ? undefined : progress.xpToNextLevel
+                            }
                             atMaxLevel={progress.atMaxLevel}
                             size='sm'
                         />
@@ -135,8 +144,9 @@ const FamilyCard = ({
                         {game.showsLevels && (
                             <div className='flex flex-1 flex-col gap-1'>
                                 <dt className={figureLabel}>{f.experience}</dt>
-                                <dd className='m-0 home-tnum text-home-body font-semibold text-home-text-primary'>
-                                    {profile.totalExperience} {strings.parent.shared.experienceSuffix}
+                                <dd className='home-tnum m-0 text-home-body font-semibold text-home-text-primary'>
+                                    {profile.totalExperience}{' '}
+                                    {strings.parent.shared.experienceSuffix}
                                 </dd>
                             </div>
                         )}
@@ -202,15 +212,29 @@ const FamilyCard = ({
                 is what voice control wants anyway. The grid defect itself is older than this control
                 and is recorded in
                 `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
-            <Button
-                variant='secondary'
-                size='md'
-                iconLeft='list'
-                block
-                onClick={() => onHelp(profile)}
-            >
-                {format(strings.chores.helping.open, { name: profile.name })}
-            </Button>
+            <div className='flex flex-col gap-2'>
+                <Button
+                    variant='secondary'
+                    size='md'
+                    iconLeft='coin'
+                    block
+                    aria-label={format(strings.rewards.ledger.openFor, {
+                        name: profile.name,
+                    })}
+                    onClick={() => onLedger(profile)}
+                >
+                    {strings.rewards.ledger.open}
+                </Button>
+                <Button
+                    variant='secondary'
+                    size='md'
+                    iconLeft='list'
+                    block
+                    onClick={() => onHelp(profile)}
+                >
+                    {format(strings.chores.helping.open, { name: profile.name })}
+                </Button>
+            </div>
         </Card>
     );
 };
@@ -226,7 +250,12 @@ const FamilyCard = ({
  * What it IS for: a parent seeing, in one place, where everyone stands and what is still owed, so
  * the payout queue is opened before somebody has been waiting a fortnight.
  */
-export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => {
+export const FamilyView = ({
+    profiles,
+    isLoading,
+    onHelp,
+    onLedger,
+}: FamilyViewProps) => {
     const f = strings.parent.family;
     const members = householdOrder(profiles);
     const waiting = waitingTotal(members);
@@ -237,7 +266,7 @@ export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => 
 
             {members.length > 0 && (
                 <Toolbar ariaLabel={f.waiting}>
-                    <span className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+                    <span className='text-home-caption font-bold tracking-[0.07em] text-home-text-tertiary uppercase'>
                         {f.waiting}
                     </span>
                     <CoinAmount amount={waiting} tone='pending' size='lg' />
@@ -272,11 +301,12 @@ export const FamilyView = ({ profiles, isLoading, onHelp }: FamilyViewProps) => 
                 `Planning/backlog/DEFECT-PLATFORM-the-second-caller-nobody-can-be.md`. */}
             {members.length > 0 && (
                 <div className='grid gap-4 sm:grid-cols-2'>
-                    {members.map(profile => (
+                    {members.map((profile) => (
                         <FamilyCard
                             key={String(profile.memberId ?? profile.name)}
                             profile={profile}
                             onHelp={onHelp}
+                            onLedger={onLedger}
                         />
                     ))}
                 </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SettlementKind } from '../../../../Rewards/RewardId';
+import { SettlementKind } from '../../../../Rewards/SettlementKind';
 import { NotificationKind } from '../../../NotificationKind';
 import { showsTotal, totalWasSettled } from '../../inboxState';
 import { aGroup, aSaturdayMorning, aSettlement } from '../given/digest';

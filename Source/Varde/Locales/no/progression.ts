@@ -39,6 +39,19 @@ const progression = {
         nothingYet: 'Ingenting her ennå',
         nothingYetHint: 'Det første som blir gjort, dukker opp her.',
 
+        identity: {
+            title: 'Navnet og bildet mitt',
+            description: 'De to tingene du kjenner igjen som deg selv rundt i huset.',
+            change: 'Endre navnet eller bildet mitt',
+            sheet: {
+                title: 'Navnet og bildet mitt',
+                name: 'Navnet mitt',
+                avatar: 'Bildet mitt',
+                save: 'Lagre profilen min',
+                failed: 'Det ble ikke lagret',
+            },
+        },
+
         /**
          * Hennes egen innloggingskode, på hennes egen skjerm — se den engelske kommentaren.
          *
@@ -60,7 +73,8 @@ const progression = {
                 save: 'Lagre koden min',
                 /** En egen handling, ikke «tøm feltet og lagre» — se den engelske kommentaren. */
                 remove: 'Fjern koden min',
-                removeHelp: 'Du logger inn ved å trykke på ditt eget bilde, helt uten kode.',
+                removeHelp:
+                    'Du logger inn ved å trykke på ditt eget bilde, helt uten kode.',
                 failed: 'Det ble ikke lagret',
             },
         },

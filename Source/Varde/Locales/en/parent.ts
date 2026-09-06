@@ -90,14 +90,16 @@ const parent = {
         showBreakdown: 'Show what this is made of',
         hideBreakdown: 'Hide what this is made of',
         breakdownHeading: 'What it is made of',
-        breakdownMissing: 'The itemisation has not caught up yet — the total is still right.',
+        breakdownMissing:
+            'The itemisation has not caught up yet — the total is still right.',
         /**
          * Bare on purpose. It used to read "Handing over", which presumed coins; the control beside
          * it — `rewards.payday.settledAs` — now carries how the money moved, so this field says only
          * how much.
          */
         amountLabel: 'Amount',
-        amountHelp: 'Starts at the whole balance. Hand over less and the rest stays in the queue.',
+        amountHelp:
+            'Starts at the whole balance. Hand over less and the rest stays in the queue.',
         /** Records a physical act that already happened, so the wording says so. */
         handOver: 'Handed over',
         settling: 'Recording…',
@@ -134,7 +136,8 @@ const parent = {
         describeLabel: 'Describe how {title} goes',
         describeAgainLabel: 'Edit how {title} goes',
         /** Why a retired chore is still on this table at all. */
-        retiredNote: 'Retired chores stay listed so it is clear why they stopped appearing.',
+        retiredNote:
+            'Retired chores stay listed so it is clear why they stopped appearing.',
         activeCount: '{count} on the board',
         retiredCount: '{count} retired',
         showRetired: 'Show retired',
@@ -276,7 +279,8 @@ const parent = {
          * The last clause is the one that surprises: a chore everybody owes separately is earned
          * separately by each of them, which is the default for a new chore.
          */
-        howItIsCounted: 'Every Oppdrag, on each day it is expected, for everyone who can take it.',
+        howItIsCounted:
+            'Every Oppdrag, on each day it is expected, for everyone who can take it.',
         /** The second figure, drawn only when the ladder is actually holding something back. */
         whenUnlocked: 'Up to {amount} kr a week once everything here has been unlocked.',
         /** What sits between the two figures, so the difference is legible rather than mysterious. */
@@ -292,7 +296,8 @@ const parent = {
         offer: 'Offer reward',
         empty: {
             title: 'Nothing on the catalogue',
-            description: 'Offer something and it shows up for everyone who has the level for it.',
+            description:
+                'Offer something and it shows up for everyone who has the level for it.',
         },
         columns: {
             reward: 'Reward',
@@ -305,7 +310,8 @@ const parent = {
         withdraw: 'Withdraw',
         withdrawLabel: 'Withdraw {title}',
         withdrawn: 'Withdrawn',
-        withdrawnNote: 'Withdrawn rewards stay listed because a claim in someone’s history points at one.',
+        withdrawnNote:
+            'Withdrawn rewards stay listed because a claim in someone’s history points at one.',
         availableCount: '{count} on the catalogue',
         withdrawnCount: '{count} withdrawn',
         showWithdrawn: 'Show withdrawn',
@@ -354,6 +360,35 @@ const parent = {
             role: 'Role',
             colour: 'Colour',
             signInCode: 'Sign-in code',
+            status: 'Status',
+            actions: 'Actions',
+        },
+        presence: {
+            here: 'Here',
+            steppedBack: 'Stepped back',
+        },
+        role: {
+            change: 'Change role',
+            changeFor: 'Change the role for {name}',
+            title: 'Role',
+            field: 'What are they allowed to do?',
+            save: 'Save role',
+            failed: 'That role did not change',
+        },
+        stepBack: {
+            action: 'Step back',
+            actionFor: 'Take {name} off the active household surfaces',
+            title: 'Step back',
+            confirm: 'Take them off the active surfaces',
+            explanation:
+                'They will leave the sign-in picker, family overview, and choices meant for people who are here.',
+            kept: 'Their history and everything they are owed stay exactly as they are. They can be welcomed back.',
+            failed: 'They did not step back',
+        },
+        rejoin: {
+            action: 'Welcome back',
+            actionFor: 'Welcome {name} back to the active household surfaces',
+            failed: 'They did not rejoin the household',
         },
 
         /**
@@ -387,13 +422,15 @@ const parent = {
                  */
                 remove: 'Remove the code',
                 /** Under the remove button. States the trade plainly rather than warning. */
-                removeHelp: 'They will sign in by tapping their own picture, with no code at all.',
+                removeHelp:
+                    'They will sign in by tapping their own picture, with no code at all.',
                 /** A parent or administrator may not be left without one; the server says so too. */
                 failed: 'That did not save',
             },
         },
         /** The kernel enforces this; saying it here stops an administrator trying. */
-        administratorNote: 'Exactly one administrator is required, and names have to be unique — two Emilys make the sign-in picker ambiguous at exactly the moment it must not be.',
+        administratorNote:
+            'At least one present administrator is required, and names have to be unique — two Emilys make the sign-in picker ambiguous at exactly the moment it must not be.',
         memberCount: '{count} members',
 
         form: {
@@ -427,10 +464,16 @@ const parent = {
          * no sort control — automated sibling comparison is the specific harm this screen must not
          * cause.
          */
-        notARanking: 'Not a scoreboard. Nobody is ahead of anybody, and this list never re-sorts itself.',
+        notARanking:
+            'Not a scoreboard. Nobody is ahead of anybody, and this list never re-sorts itself.',
         empty: {
             title: 'Nobody here yet',
             description: 'Add somebody to the household and they show up here.',
+        },
+        retainedHistory: {
+            title: 'Money history for people away',
+            description:
+                'Stepping back removes somebody from the family overview, never from the history the household still owes them.',
         },
         experience: 'Experience',
         streak: 'Streak',

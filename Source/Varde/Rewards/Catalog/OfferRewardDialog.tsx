@@ -14,7 +14,7 @@ import {
 } from 'Components';
 import strings from 'Strings';
 
-import { RewardKind } from '../RewardId';
+import { RewardKind } from '../RewardKind';
 import { Offer } from './Offer/Offer';
 import { isPriced, rewardKindKey, unsetMemberId } from './rewardsPageState';
 
@@ -60,7 +60,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
 
     const recipientOptions = [
         { value: unsetMemberId, label: strings.parent.shared.anyone },
-        ...members.map(member => ({ value: member.id, label: member.name })),
+        ...members.map((member) => ({ value: member.id, label: member.name })),
     ];
 
     return (
@@ -82,9 +82,11 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
                 setKind(chosen);
                 if (!isPriced(chosen)) command.price = 0;
             }}
-            onBeforeExecute={command => {
+            onBeforeExecute={(command) => {
                 // The select binds a plain string; the command wants a Guid.
-                command.availableTo = Guid.parse(String(command.availableTo ?? unsetMemberId));
+                command.availableTo = Guid.parse(
+                    String(command.availableTo ?? unsetMemberId),
+                );
                 if (!isPriced(command.kind)) command.price = 0;
                 return command;
             }}
@@ -94,7 +96,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
             <div className='flex flex-col gap-5 py-1'>
                 <div className='flex flex-col gap-1'>
                     <HomeTextField<Offer>
-                        value={command => command.title}
+                        value={(command) => command.title}
                         title={f.titleField.label}
                         placeholder={f.titleField.placeholder}
                         maxLength={60}
@@ -105,20 +107,22 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
 
                 <div className='flex flex-col gap-1'>
                     <HomeSelectField<Offer>
-                        value={command => command.kind}
+                        value={(command) => command.kind}
                         title={f.kindField.label}
                         options={kindOptions}
                         required
                     />
                     <p className={helperText}>{f.kindField.help}</p>
-                    <p className={helperText}>{strings.rewards.kind[rewardKindKey(kind)].gloss}</p>
+                    <p className={helperText}>
+                        {strings.rewards.kind[rewardKindKey(kind)].gloss}
+                    </p>
                 </div>
 
                 <div className='grid gap-5 sm:grid-cols-2'>
                     {isPriced(kind) ? (
                         <div className='flex flex-col gap-1'>
                             <HomeNumberField<Offer>
-                                value={command => command.price}
+                                value={(command) => command.price}
                                 title={f.priceField.label}
                                 suffix={` ${strings.common.kroner}`}
                                 min={0}
@@ -132,7 +136,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
                             <div
                                 className={cn(
                                     'flex min-h-tap items-center gap-3 rounded-home-md border-2 border-dashed px-4',
-                                    'border-home-locked-border bg-home-locked-soft text-home-locked-ink'
+                                    'border-home-locked-border bg-home-locked-soft text-home-locked-ink',
                                 )}
                             >
                                 <Icon name='lock' size={20} />
@@ -146,7 +150,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
 
                     <div className='flex flex-col gap-1'>
                         <HomeNumberField<Offer>
-                            value={command => command.unlocksAt}
+                            value={(command) => command.unlocksAt}
                             title={f.unlocksAtField.label}
                             min={1}
                             max={maximumLevel}
@@ -157,7 +161,7 @@ export const OfferRewardDialog = ({ members }: OfferRewardDialogProps) => {
                 </div>
 
                 <HomeSelectField<Offer>
-                    value={command => command.availableTo}
+                    value={(command) => command.availableTo}
                     title={f.availableToField.label}
                     placeholder={f.availableToField.placeholder}
                     options={recipientOptions}

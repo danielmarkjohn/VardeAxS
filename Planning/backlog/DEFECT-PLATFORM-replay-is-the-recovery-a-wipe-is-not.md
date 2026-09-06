@@ -1,7 +1,13 @@
 # The recorded recovery is `down -v`; the correct one is a replay, and nobody here has run one
 
-🟠 **Two failures look identical — an empty board — and the instruction this repo prints for one of
-them destroys the household's entire history if applied to the other.**
+🟡 **The destructive guidance is removed; one real replay still has to be rehearsed.**
+
+**Status 2026-09-06:** `slice.md` and `scripts/smoke.sh` now reserve `scripts/dev.sh reset` for
+explicitly disposable development data and warn never to reset household data. `deploy/README.md`
+distinguishes unreadable old events from stale derived models and carries the current deploy → replay
+observer → verify sequence, including the Workbench tunnel and the warning that readiness is not
+projection convergence. The remaining work is to perform one replay and replace runbook uncertainty
+with measured controls, timing and outcome.
 
 ## What it is
 
@@ -19,12 +25,13 @@ Chronicle's documented answer is a replay:
 > — <https://cratis.io/chronicle/scenarios/rebuild-a-read-model/>
 
 The Workbench is built into the kernel and served in a browser
-(<https://cratis.io/chronicle/workbench/>). **Nothing in this repository has ever replayed anything,
-mentions replay, or knows the Workbench can do it.**
+(<https://cratis.io/chronicle/workbench/>). **Nothing in this repository has yet replayed anything.**
+The deployment runbook now explains how to reach Workbench and what to verify; rehearsal remains the
+missing signal.
 
 What this repository records instead is `docker compose down -v && docker compose up -d`. It is in
 [`.ai/rules/slice.md`](../../.ai/rules/slice.md) ("reseed, do not debug"), it is in
-`Development/README.md` under *Resetting*, and `scripts/smoke.sh` prints it as advice when the board
+`Development/README.md` under _Resetting_, and `scripts/smoke.sh` prints it as advice when the board
 check fails:
 
 ```
@@ -38,14 +45,14 @@ this system that cannot be rebuilt from anything else, and this is the one comma
 
 ## The two failures, and why they are hard to tell apart
 
-| | Stored events unreadable | Read model shape changed |
-|---|---|---|
-| Cause | an event property's *type* changed — [`EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md) | a `[ReadModel]` was reshaped, split or re-keyed |
-| Where it throws | server-side in the kernel, `EventConverter.ResolveContent` | usually nowhere — the document is stale or absent |
-| What a person sees | **Emily's board is empty** | **Emily's board is empty** |
-| Correct fix in dev | reseed | replay |
-| Correct fix in a real household | an event generation / upcast (Chronicle documents them at <https://cratis.io/chronicle/understanding-event-evolution/>) | replay |
-| What `down -v` does | fixes it, by deleting the household | **deletes the household for no reason at all** |
+|                                 | Stored events unreadable                                                                                                        | Read model shape changed                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Cause                           | an event property's _type_ changed — [`EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md`](EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md) | a `[ReadModel]` was reshaped, split or re-keyed   |
+| Where it throws                 | server-side in the kernel, `EventConverter.ResolveContent`                                                                      | usually nowhere — the document is stale or absent |
+| What a person sees              | **Emily's board is empty**                                                                                                      | **Emily's board is empty**                        |
+| Correct fix in dev              | reseed                                                                                                                          | replay                                            |
+| Correct fix in a real household | an event generation / upcast (Chronicle documents them at <https://cratis.io/chronicle/understanding-event-evolution/>)         | replay                                            |
+| What `down -v` does             | fixes it, by deleting the household                                                                                             | **deletes the household for no reason at all**    |
 
 The presenting symptom is the same because both end at "the query returned nothing". One of them is
 survivable by throwing the data away because the data is a dev seed; the other one is not, and the
@@ -53,7 +60,7 @@ distinction stops being academic the day the store holds a real fortnight.
 
 ## Why it earns its place on this deployment
 
-Because of *who runs it*. There is no ops team and no runbook rehearsal: the person diagnosing an
+Because of _who runs it_. There is no ops team and no runbook rehearsal: the person diagnosing an
 empty board at 22:00 is the parent, and the only written instruction in this repository — printed
 by the project's own smoke check, in the moment of failure — is the one that wipes the store. That
 is a loaded gun handed over with the safety off.
@@ -62,7 +69,7 @@ Because a replay is cheap here and expensive nowhere. A household's event log is
 events, not millions; the seeded one is 125. There is no argument from cost for not doing the right
 thing.
 
-And because the household is *using the app while it happens*. `Health/HealthEndpoints` probes the
+And because the household is _using the app while it happens_. `Health/HealthEndpoints` probes the
 Chronicle connection lifecycle and a Mongo ping and nothing else — projection convergence is
 deliberately not part of readiness, which is correct, because a pod that never returns to service
 after a rewind is worse. The consequence is that during a replay `/health/ready` answers 204, Caddy
@@ -71,9 +78,9 @@ is in progress, and today nothing in the app can express it.
 
 ## What it touches
 
-`.ai/rules/slice.md` and `.ai/rules/general.md` (the reseed instruction), `scripts/smoke.sh` (the
-printed advice), `deploy/README.md` (a section that does not exist), `Health/HealthEndpoints.cs`
-possibly, and `Program.cs` if a replay is ever triggered programmatically at startup.
+`.ai/rules/slice.md`, `scripts/smoke.sh` and `deploy/README.md` now carry the safe distinction.
+`Health/HealthEndpoints.cs` and `Program.cs` remain untouched; programmatic replay is still a separate
+choice after the manual mechanism has been rehearsed.
 
 ## The shape worth building
 
@@ -81,7 +88,7 @@ Smallest useful version first, and it is mostly writing:
 
 1. **Separate the two diagnoses in the corpus.** `slice.md` currently gives one answer to what are
    two problems. It should name both, name the symptom that distinguishes them (a
-   `String`/`Int32` conversion exception in the *server* log versus a clean, empty result), and
+   `String`/`Int32` conversion exception in the _server_ log versus a clean, empty result), and
    attach the right recovery to each.
 2. **Write the replay down**, in `deploy/README.md`, beside the restore that is already there:
    how to reach the Workbench on a deployment where port 35000 is `expose`-only (SSH tunnel or
@@ -92,7 +99,7 @@ Smallest useful version first, and it is mostly writing:
 4. Only then consider a programmatic replay-on-deploy. It is the version that scales, and it is also
    the version that can rebuild 41 read models on every container restart if it is wired carelessly.
 
-**Done when:** `deploy/README.md` carries a *Rebuilding a read model* section with the exact steps,
+**Done when:** `deploy/README.md` carries a _Rebuilding a read model_ section with the exact steps,
 the corpus no longer offers `down -v` as the answer to a read-model problem, and one replay has
 actually been performed and its outcome recorded.
 
@@ -109,7 +116,7 @@ A programmatic replay, if it is ever wanted, is a separate item.
 **Building a migration framework.** Chronicle already has generations and upcasting and the
 `EVENT-SHAPE-CHANGE-BREAKS-STORED-EVENTS.md` record is explicit that reaching for them now would be
 building the expensive thing first — that judgement stands and this record does not reopen it. This
-is about the *read model* side, where the mechanism already exists, is documented, and needs no
+is about the _read model_ side, where the mechanism already exists, is documented, and needs no
 code at all: it needs someone to have done it once and written down what happened.
 
 **Automating a replay on every boot.** It sounds safe — derived data, rebuilt from truth — and on a
@@ -117,6 +124,6 @@ home server it turns every restart into a window where the board is empty, with 
 rebuild from an outage.
 
 And if the honest answer is that a household would simply restore last night's `mongodump` and
-accept losing a day, that is a legitimate policy — but it is a *different* policy, it costs a day of
+accept losing a day, that is a legitimate policy — but it is a _different_ policy, it costs a day of
 Emily's chores, and it should be written down as a decision rather than arrived at by nobody
 knowing replay existed. See [`IDEA-PLATFORM-the-restore-has-never-been-run.md`](IDEA-PLATFORM-the-restore-has-never-been-run.md).

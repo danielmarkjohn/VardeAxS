@@ -1,4 +1,6 @@
 #if DEBUG
+using System.Security.Claims;
+
 namespace Varde.Identity.when_signing_in;
 
 /// <summary>
@@ -6,7 +8,11 @@ namespace Varde.Identity.when_signing_in;
 /// </summary>
 public class and_a_parent_types_the_right_code : given.a_household_at_the_picker
 {
-    void Establish() => GivenMember(MemberRole.Parent, "hashed:4321", requiresPin: true);
+    void Establish() => GivenMember(
+        MemberRole.Parent,
+        "hashed:4321",
+        requiresPin: true,
+        credentialVersion: 7);
 
     async Task Because()
     {
@@ -20,5 +26,11 @@ public class and_a_parent_types_the_right_code : given.a_household_at_the_picker
     // path does not do it: an unauthenticated tap must not be able to wipe the rate limit standing
     // against somebody else's account.
     [Fact] void should_forgive_the_earlier_guess() => Assert.Equal(0, FailedAttempts());
+
+    [Fact] void should_record_that_the_pin_was_proved() =>
+        Assert.Equal(bool.TrueString, IssuedPrincipal().FindFirstValue(MemberClaims.PinProven));
+
+    [Fact] void should_bind_the_cookie_to_the_proved_credential_generation() =>
+        Assert.Equal("7", IssuedPrincipal().FindFirstValue(MemberClaims.CredentialVersion));
 }
 #endif

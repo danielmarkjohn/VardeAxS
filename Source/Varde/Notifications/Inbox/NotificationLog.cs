@@ -1,5 +1,8 @@
 using Varde.Chores.Complete;
 using Varde.Household.Members.Add;
+using Varde.Household.Members.Rejoin;
+using Varde.Household.Members.SetRole;
+using Varde.Household.Members.StepBack;
 using Varde.Progression;
 using Varde.Rewards;
 using Varde.Rewards.Claim;
@@ -151,6 +154,71 @@ public class MemberNotificationLogReducer : IReducerFor<MemberNotificationLog>
                     DayOf(context)),
             ],
         };
+
+    /// <summary>Records that the member stepped back from the active household surfaces.</summary>
+    /// <param name="event">The step-back fact.</param>
+    /// <param name="current">The log so far.</param>
+    /// <param name="context">The context the event was appended with.</param>
+    /// <returns>The log with the lifecycle notice on it.</returns>
+    public MemberNotificationLog SteppedBack(
+        MemberSteppedBack @event,
+        MemberNotificationLog? current,
+        EventContext context) =>
+        Told(
+            current,
+            context,
+            new Notice(
+                NotificationId.For(context),
+                NotificationKind.MemberSteppedBack,
+                NoticeTitle.NotSet,
+                RewardAmount.Nothing,
+                SettlementKind.None,
+                DayOf(context)));
+
+    /// <summary>Records that the member returned to the active household surfaces.</summary>
+    /// <param name="event">The return fact.</param>
+    /// <param name="current">The log so far.</param>
+    /// <param name="context">The context the event was appended with.</param>
+    /// <returns>The log with the lifecycle notice on it.</returns>
+    public MemberNotificationLog Rejoined(
+        MemberRejoinedHousehold @event,
+        MemberNotificationLog? current,
+        EventContext context) =>
+        Told(
+            current,
+            context,
+            new Notice(
+                NotificationId.For(context),
+                NotificationKind.MemberRejoined,
+                NoticeTitle.NotSet,
+                RewardAmount.Nothing,
+                SettlementKind.None,
+                DayOf(context)));
+
+    /// <summary>Records that the member's authority changed.</summary>
+    /// <param name="event">The role-change fact.</param>
+    /// <param name="current">The log so far.</param>
+    /// <param name="context">The context the event was appended with.</param>
+    /// <returns>The log with the new role named in its language-neutral enum form.</returns>
+    /// <remarks>
+    /// The frontend maps the enum name to localized words. Keeping it as the title avoids adding a
+    /// second role field to every notice kind while still saying what changed rather than merely
+    /// announcing that something did.
+    /// </remarks>
+    public MemberNotificationLog RoleChanged(
+        MemberRoleChanged @event,
+        MemberNotificationLog? current,
+        EventContext context) =>
+        Told(
+            current,
+            context,
+            new Notice(
+                NotificationId.For(context),
+                NotificationKind.MemberRoleChanged,
+                new NoticeTitle(@event.Role.ToString()),
+                RewardAmount.Nothing,
+                SettlementKind.None,
+                DayOf(context)));
 
     /// <summary>
     /// Records that a chore was done.

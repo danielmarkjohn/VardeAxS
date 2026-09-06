@@ -1,14 +1,16 @@
 <Project>
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
 
         <!-- Cratis versions are pinned exact, never a floating range: the Chronicle container tag,
              the NuGet pin and the generated TypeScript proxies must move together, or the client
              silently disagrees with the kernel about wire shapes. The docker-compose Chronicle tag
              is pinned in lockstep with CratisChronicleVersion. -->
-        <CratisVersion>21.0.0</CratisVersion>
-        <CratisChronicleVersion>16.17.0</CratisChronicleVersion>
-        <CratisSpecificationsVersion>4.0.0</CratisSpecificationsVersion>
+        <CratisVersion>22.10.4</CratisVersion>
+        <CratisChronicleVersion>16.45.0</CratisChronicleVersion>
+        <CratisFundamentalsVersion>7.18.3</CratisFundamentalsVersion>
+        <CratisSpecificationsVersion>4.1.0</CratisSpecificationsVersion>
     </PropertyGroup>
 
     <ItemGroup Label="Cratis Arc — commands, queries, proxy generation">
@@ -22,13 +24,20 @@
 
     <ItemGroup Label="Cratis Chronicle — event store">
         <PackageVersion Include="Cratis.Chronicle" Version="$(CratisChronicleVersion)" />
+        <PackageVersion Include="Cratis.Chronicle.AspNetCore" Version="$(CratisChronicleVersion)" />
         <PackageVersion Include="Cratis.Chronicle.CodeAnalysis" Version="$(CratisChronicleVersion)" />
+        <PackageVersion Include="Cratis.Chronicle.Connections" Version="$(CratisChronicleVersion)" />
         <PackageVersion Include="Cratis.Chronicle.Testing" Version="$(CratisChronicleVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Label="Cratis Fundamentals">
+        <PackageVersion Include="Cratis.Fundamentals" Version="$(CratisFundamentalsVersion)" />
+        <PackageVersion Include="Cratis.Metrics.Roslyn" Version="$(CratisFundamentalsVersion)" />
     </ItemGroup>
 
     <ItemGroup Label="Platform">
         <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
-        <PackageVersion Include="MongoDB.Driver" Version="3.5.0" />
+        <PackageVersion Include="MongoDB.Driver" Version="3.10.0" />
     </ItemGroup>
 
     <ItemGroup Label="Testing &amp; specifications">

@@ -2,6 +2,7 @@ using Varde.Chores.Catalog;
 using Varde.Identity;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Varde.Rewards;
 
 namespace Varde.Chores.Complete;
 
@@ -24,14 +25,6 @@ public record CompletionId(Guid Value) : ConceptAs<Guid>(Value)
     /// <returns>A new <see cref="CompletionId"/>.</returns>
     public static CompletionId New() => new(Guid.NewGuid());
 }
-
-/// <summary>
-/// Everything the handler needs to record a completion, gathered before it runs.
-/// </summary>
-/// <param name="Chore">The chore being completed.</param>
-/// <param name="Level">The level the member stands at right now.</param>
-/// <param name="Today">Today's date in the household's time zone.</param>
-public record CompletionContext(ChoreDefinition Chore, Level Level, DateOnly Today);
 
 /// <summary>
 /// Marks a chore done for today.
@@ -59,44 +52,48 @@ public record Complete(MemberId MemberId, ChoreId ChoreId) : ICanProvideEventSou
     public EventSourceId GetEventSourceId() => MemberId;
 
     /// <summary>
-    /// Gathers the chore and the member's current level.
+    /// Gathers the chore and current level, then checks canonical member history.
     /// </summary>
     /// <param name="standing">The member's standing, injected by event source id.</param>
     /// <param name="readModels">Reads the chore by its own id.</param>
     /// <param name="clock">Supplies today's date in the household's time zone.</param>
-    /// <returns>The completion context, or a rejection when the chore no longer exists.</returns>
-    public async Task<Result<CompletionContext, ValidationResult>> Provide(
-        MemberStanding standing,
-        IReadModels readModels,
-        IHouseholdClock clock)
-    {
-        var chore = await readModels.GetInstanceById<ChoreDefinition>(ChoreId.Value.ToString());
-        return chore is null
-            ? ValidationResult.Error(ChoresMessages.Complete_ChoreMustExist)
-            : new CompletionContext(chore, Levelling.LevelFor(standing.TotalExperience), clock.Today());
-    }
-
-    /// <summary>
-    /// Records the completion.
-    /// </summary>
-    /// <param name="context">The chore, the member's level and today's date.</param>
-    /// <returns>The completion event.</returns>
+    /// <param name="account">Checks canonical history and supplies its exact stream revision.</param>
+    /// <returns>The exact-scope completion, or a rejection when the chore is absent or already done.</returns>
     /// <remarks>
     /// The amounts are copied onto the event rather than looked up when the board is read. What a
     /// member earned is a fact about a moment: re-pricing a chore later must not silently rewrite
-    /// what Emily was told she had earned last Tuesday, and a parent must not end up owing a
-    /// different amount than the one the app promised.
+    /// what Emily was told she had earned last Tuesday. The account check repeats the projected
+    /// duplicate rule against member event history and couples that decision to the exact revision
+    /// appended, so projection lag and a double tap cannot pay twice.
     /// </remarks>
-    public ChoreCompleted Handle(CompletionContext context) =>
-        new(
+    public async Task<Result<EventsWithConcurrencyScopes, ValidationResult>> Provide(
+        MemberStanding standing,
+        IReadModels readModels,
+        IHouseholdClock clock,
+        IMemberRewardAccount account)
+    {
+        var chore = await readModels.GetInstanceById<ChoreDefinition>(ChoreId.Value.ToString());
+        if (chore is null)
+        {
+            return ValidationResult.Error(ChoresMessages.Complete_ChoreMustExist);
+        }
+
+        var @event = new ChoreCompleted(
             CompletionId.New(),
             ChoreId,
-            context.Chore.Title,
-            context.Chore.Kind,
-            context.Today,
-            context.Chore.Experience,
-            UnlockLadder.RewardFor(context.Chore.Kind, context.Chore.Reward),
-            context.Level);
+            chore.Title,
+            chore.Kind,
+            clock.Today(),
+            chore.Experience,
+            UnlockLadder.RewardFor(chore.Kind, chore.Reward),
+            Levelling.LevelFor(standing.TotalExperience));
+        return await account.Completing(MemberId, @event);
+    }
+
+    /// <summary>Records the completion prepared against canonical history.</summary>
+    /// <param name="transition">The exact-scope completion.</param>
+    /// <returns>The transition for Chronicle to append atomically.</returns>
+    public EventsWithConcurrencyScopes Handle(EventsWithConcurrencyScopes transition) => transition;
 }
 
 /// <summary>
@@ -107,7 +104,7 @@ public class CompleteValidator : CommandValidator<Complete>
     /// <summary>
     /// Initializes a new instance of the <see cref="CompleteValidator"/> class.
     /// </summary>
-    /// <param name="completionLog">The acting member's completion history, injected by event source id.</param>
+    /// <param name="completionLog">The acting member's completion history, or null before their first completion.</param>
     /// <param name="readModels">Reads the chore's definition and the household's history of it, both
     /// filed under a key this command does not resolve to.</param>
     /// <param name="session">Who is making the request.</param>
@@ -129,7 +126,7 @@ public class CompleteValidator : CommandValidator<Complete>
     /// </para>
     /// </remarks>
     public CompleteValidator(
-        MemberCompletionLog completionLog,
+        MemberCompletionLog? completionLog,
         IReadModels readModels,
         IMemberSession session,
         IHouseholdClock clock)
@@ -139,7 +136,7 @@ public class CompleteValidator : CommandValidator<Complete>
             .WithMessage(_ => ChoresMessages.Complete_MustBeOwnChore);
 
         RuleFor(command => command)
-            .Must(command => !completionLog.HasCompleted(command.ChoreId, clock.Today()))
+            .Must(command => completionLog?.HasCompleted(command.ChoreId, clock.Today()) != true)
             .WithMessage(_ => ChoresMessages.Complete_AlreadyDoneToday);
 
         // One job, so one completion — by anybody. Neither read below can be injected the way the
@@ -179,7 +176,7 @@ public class CompleteValidator : CommandValidator<Complete>
                 // Their own repeat belongs to Complete_AlreadyDoneToday. Standing aside here is what
                 // keeps the two messages honest: telling a child somebody else got there first when
                 // she did it herself would be the app inventing a sibling.
-                if (completionLog.HasCompleted(command.ChoreId, today))
+                if (completionLog?.HasCompleted(command.ChoreId, today) == true)
                 {
                     return true;
                 }

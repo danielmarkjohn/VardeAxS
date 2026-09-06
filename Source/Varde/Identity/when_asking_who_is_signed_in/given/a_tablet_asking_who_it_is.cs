@@ -49,10 +49,14 @@ public abstract class a_tablet_asking_who_it_is : Specification
     /// The household knows this member.
     /// </summary>
     /// <param name="role">What they are allowed to do.</param>
-    protected void GivenTheMemberIsInTheHousehold(MemberRole role) =>
+    /// <param name="isHere">Whether they still belong on active household surfaces.</param>
+    protected void GivenTheMemberIsInTheHousehold(MemberRole role, bool isHere = true)
+    {
+        Session.Role.Returns(role);
         ReadModels
             .GetInstanceById<Member>(Arg.Any<ReadModelKey>(), Arg.Any<ReadModelSessionId>())
-            .Returns(new Member(Member, "Pappa", "bear", role, false));
+            .Returns(new Member(Member, "Pappa", "bear", role, false, isHere));
+    }
 
     /// <summary>
     /// Chronicle is between connections, so the read cannot be carried at all.

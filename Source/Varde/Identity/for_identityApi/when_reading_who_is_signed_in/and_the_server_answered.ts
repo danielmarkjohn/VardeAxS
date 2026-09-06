@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MemberRole } from '../../../Household/MemberId';
+import { MemberRole } from '../../../Household/MemberRole';
 import { readCurrentMemberOutcome } from '../../identityApi';
 
 /*
@@ -24,7 +24,9 @@ describe('when reading who is signed in and the server answered', () => {
     });
 
     it('should read a null body as nobody, settled', () => {
-        expect(readCurrentMemberOutcome(200, JSON.parse('null'))).toEqual({ kind: 'anonymous' });
+        expect(readCurrentMemberOutcome(200, JSON.parse('null'))).toEqual({
+            kind: 'anonymous',
+        });
     });
 
     /*

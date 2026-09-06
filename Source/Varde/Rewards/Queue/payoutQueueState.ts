@@ -1,6 +1,6 @@
 import type { DateOnlyLike } from 'Locales/dates';
 
-import { SettlementKind } from '../RewardId';
+import { SettlementKind } from '../SettlementKind';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -90,7 +90,10 @@ export const totalOutstanding = (entries: readonly QueueEntryLike[]): number =>
  * @returns The sum of the listed completions.
  */
 export const breakdownTotal = (entry: QueueEntryLike): number =>
-    (entry.unsettled ?? []).reduce((total, completion) => total + (completion.reward ?? 0), 0);
+    (entry.unsettled ?? []).reduce(
+        (total, completion) => total + (completion.reward ?? 0),
+        0,
+    );
 
 /**
  * Whether the itemisation explains the balance.
@@ -122,7 +125,10 @@ export const defaultSettlement = (entry: QueueEntryLike): number => outstandingF
  * @param owed What the member is owed.
  * @returns The amount, clamped to between nothing and the balance.
  */
-export const clampSettlement = (amount: number | null | undefined, owed: number): number => {
+export const clampSettlement = (
+    amount: number | null | undefined,
+    owed: number,
+): number => {
     if (amount === null || amount === undefined || !Number.isFinite(amount)) return 0;
     return Math.min(Math.max(0, Math.round(amount)), Math.max(0, owed));
 };
@@ -210,6 +216,24 @@ export type SettlementChoice = 'cash' | 'savings';
 export const defaultSettlementChoice: SettlementChoice = 'cash';
 
 /**
+ * Whether a stale settlement plan may be submitted.
+ *
+ * A successful or unknown settlement remains unresolved until a fresh successful queue answer
+ * replaces the plan it was made from. Re-enabling against retained rows can record one physical
+ * partial payout twice because each command receives a fresh server-side settlement id.
+ *
+ * @param queryUnavailable Whether the refresh failed or timed out.
+ * @param queryPerforming Whether a refresh is still in flight.
+ * @param awaitingReconciliation Whether an accepted or unknown command still awaits a fresh answer.
+ * @returns True only when the plan is based on a settled successful queue answer.
+ */
+export const settlementPlanIsActionable = (
+    queryUnavailable: boolean,
+    queryPerforming: boolean,
+    awaitingReconciliation: boolean,
+): boolean => !queryUnavailable && !queryPerforming && !awaitingReconciliation;
+
+/**
  * The value the command carries for a choice.
  *
  * @param choice What the parent picked.
@@ -255,17 +279,17 @@ export interface PaydayLine {
 export const paydayPlan = (
     entries: readonly PaydayEntryLike[],
     amounts: Readonly<Record<string, number>>,
-    choices: Readonly<Record<string, SettlementChoice>> = {}
+    choices: Readonly<Record<string, SettlementChoice>> = {},
 ): PaydayLine[] =>
     paydayOrder(entries)
-        .map(entry => {
+        .map((entry) => {
             const memberId = String(entry.memberId);
             return {
                 memberId,
                 name: entry.name,
                 amount: clampSettlement(
                     amounts[memberId] ?? defaultSettlement(entry),
-                    outstandingFor(entry)
+                    outstandingFor(entry),
                 ),
                 // Never `SettlementKind.none`. The server refuses that, correctly — a settlement
                 // nobody said anything about would otherwise be filed under a guess — so an absent
@@ -273,7 +297,7 @@ export const paydayPlan = (
                 kind: settlementKindOf(choices[memberId] ?? defaultSettlementChoice),
             };
         })
-        .filter(line => line.amount > 0);
+        .filter((line) => line.amount > 0);
 
 /**
  * What became of one member's settlement.
@@ -332,6 +356,70 @@ export interface PaydaySettlement extends PaydayLine {
     readonly problems: readonly string[];
 }
 
+/** A settlement that must be observed in a fresh queue before its old plan is discarded. */
+export interface PendingSettlementReconciliation {
+    /** The member whose retained row must change. */
+    readonly memberId: string;
+    /** The greatest balance a successful settlement may leave. */
+    readonly maximumOwedAfter: number;
+}
+
+/**
+ * Builds durable reconciliation markers for outcomes that may have appended.
+ *
+ * @param settlements The completed command batch.
+ * @param entries The queue the batch was planned against.
+ * @returns One marker per recorded or ambiguous settlement.
+ */
+export const pendingSettlementReconciliations = (
+    settlements: readonly PaydaySettlement[],
+    entries: readonly PaydayEntryLike[],
+): PendingSettlementReconciliation[] =>
+    settlements
+        .filter(
+            (settlement) =>
+                settlement.outcome === 'recorded' || settlement.outcome === 'unrecorded',
+        )
+        .map((settlement) => {
+            const before = entries.find(
+                (entry) => entry.memberId.toString() === settlement.memberId,
+            );
+            return {
+                memberId: settlement.memberId,
+                maximumOwedAfter: Math.max(
+                    0,
+                    outstandingFor(
+                        before ?? {
+                            name: settlement.name,
+                            owed: 0,
+                            oldestUnsettledOn: '',
+                        },
+                    ) - settlement.amount,
+                ),
+            };
+        });
+
+/**
+ * Keeps markers whose expected balance change is not visible yet.
+ *
+ * An absent row means nothing is owed and therefore reconciles every settlement for that member.
+ * A successful but stale cached answer leaves the old, larger balance and cannot clear the marker.
+ *
+ * @param pending Reconciliation markers retained across component mounts.
+ * @param entries A successful queue answer.
+ * @returns Markers still waiting for their balance movement.
+ */
+export const unreconciledSettlements = (
+    pending: readonly PendingSettlementReconciliation[],
+    entries: readonly PaydayEntryLike[],
+): PendingSettlementReconciliation[] =>
+    pending.filter((marker) => {
+        const current = entries.find(
+            (entry) => entry.memberId.toString() === marker.memberId,
+        );
+        return current !== undefined && outstandingFor(current) > marker.maximumOwedAfter;
+    });
+
 /** What a payday came to, split by how the household says it settled. */
 export interface KindTotals {
     /** Recorded as coins in a hand, in whole kroner. */
@@ -355,10 +443,10 @@ export interface KindTotals {
  */
 export const totalsByKind = (settlements: readonly PaydaySettlement[]): KindTotals => ({
     cash: settlements
-        .filter(settlement => settlement.kind !== SettlementKind.savings)
+        .filter((settlement) => settlement.kind !== SettlementKind.savings)
         .reduce((total, settlement) => total + settlement.amount, 0),
     savings: settlements
-        .filter(settlement => settlement.kind === SettlementKind.savings)
+        .filter((settlement) => settlement.kind === SettlementKind.savings)
         .reduce((total, settlement) => total + settlement.amount, 0),
 });
 
@@ -401,20 +489,28 @@ export interface PaydayAccount {
  * @returns The three groups, the total recorded, and whether anybody still needs looking at.
  */
 export const accountFor = (settlements: readonly PaydaySettlement[]): PaydayAccount => {
-    const recorded = settlements.filter(settlement => settlement.outcome === 'recorded');
-    const refused = settlements.filter(settlement => settlement.outcome === 'refused');
-    const unrecorded = settlements.filter(settlement => settlement.outcome === 'unrecorded');
+    const recorded = settlements.filter(
+        (settlement) => settlement.outcome === 'recorded',
+    );
+    const refused = settlements.filter((settlement) => settlement.outcome === 'refused');
+    const unrecorded = settlements.filter(
+        (settlement) => settlement.outcome === 'unrecorded',
+    );
     const byKind = totalsByKind(recorded);
 
     return {
         recorded,
         refused,
         unrecorded,
-        recordedTotal: recorded.reduce((total, settlement) => total + settlement.amount, 0),
+        recordedTotal: recorded.reduce(
+            (total, settlement) => total + settlement.amount,
+            0,
+        ),
         recordedByKind: byKind,
         recordedInMoreThanOneWay: byKind.cash > 0 && byKind.savings > 0,
         isEmpty: settlements.length === 0,
-        everythingWasRecorded: settlements.length > 0 && recorded.length === settlements.length,
+        everythingWasRecorded:
+            settlements.length > 0 && recorded.length === settlements.length,
         needsAttention: refused.length > 0 || unrecorded.length > 0,
     };
 };
@@ -442,4 +538,4 @@ export const accountFor = (settlements: readonly PaydaySettlement[]): PaydayAcco
  * @returns The ones that can be sent again unchanged.
  */
 export const retryable = (settlements: readonly PaydaySettlement[]): PaydaySettlement[] =>
-    settlements.filter(settlement => settlement.outcome === 'refused');
+    settlements.filter((settlement) => settlement.outcome === 'refused');

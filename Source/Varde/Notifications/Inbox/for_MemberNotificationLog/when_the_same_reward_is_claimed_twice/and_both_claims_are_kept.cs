@@ -23,8 +23,8 @@ public class and_both_claims_are_kept : Specification
             .ForEventSource(_emily)
             .Events(
                 new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
-                new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(40)),
-                new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(40)));
+                new RewardClaimed(ClaimId.New(), _filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(40), new DateOnly(2026, 3, 14)),
+                new RewardClaimed(ClaimId.New(), _filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(40), new DateOnly(2026, 3, 14)));
 
     [Fact] void should_keep_both_claims() =>
         Assert.Equal(2, Claims().Count);

@@ -1,4 +1,4 @@
-using Varde.Household;
+using Cratis.Chronicle.EventSequences;
 using Varde.Identity;
 using Varde.Progression;
 using Varde.Progression.Standing;
@@ -37,8 +37,9 @@ namespace Varde.Rewards.PayOut;
 /// <b>Deliberately not modelled.</b> No savings balance and no per-kind running total — see the
 /// remarks on <c>SettlementKind.Savings</c>. No record of what the money was spent on; that is a
 /// purchase history, and the catalogue's <c>RewardClaimed</c> already covers the only version of it
-/// this app wants. No settlement date on the payload — when it happened is the event context's
-/// business. No kind for the container the savings went into, and no "forgiven".
+/// this app wants. No parent-entered or backdated settlement date. The household business date is
+/// recorded from <c>IHouseholdClock.Today()</c> so ledger ordering uses the same configured day as
+/// chore completions; the event context still owns the instant. No kind for the container the savings went into, and no "forgiven".
 /// </para>
 /// <para>
 /// <b>What an already-stored settlement becomes.</b> Adding a property is the safe direction — an
@@ -57,15 +58,23 @@ public record PayOut(MemberId MemberId, RewardAmount Amount, SettlementKind Kind
     /// Reads which parent is settling.
     /// </summary>
     /// <param name="session">Who is making the request.</param>
-    /// <returns>The settling parent's id.</returns>
-    public MemberId Provide(IMemberSession session) => session.MemberId;
+    /// <param name="clock">Supplies today in the household's configured time zone.</param>
+    /// <param name="account">Checks the canonical balance and supplies its exact stream revision.</param>
+    /// <returns>The exact-scope settlement, or a canonical balance refusal.</returns>
+    public Task<Result<EventsWithConcurrencyScopes, ValidationResult>> Provide(
+        IMemberSession session,
+        IHouseholdClock clock,
+        IMemberRewardAccount account) =>
+        account.Settling(
+            MemberId,
+            new RewardSettled(SettlementId.New(), Amount, Kind, session.MemberId, clock.Today()));
 
     /// <summary>
     /// Records the settlement on the settled member's stream.
     /// </summary>
-    /// <param name="settledBy">The parent who settled up.</param>
-    /// <returns>The settlement event.</returns>
-    public RewardSettled Handle(MemberId settledBy) => new(Amount, Kind, settledBy);
+    /// <param name="transition">The exact-scope event prepared from canonical history.</param>
+    /// <returns>The transition for Chronicle to append atomically.</returns>
+    public EventsWithConcurrencyScopes Handle(EventsWithConcurrencyScopes transition) => transition;
 }
 
 /// <summary>
@@ -85,10 +94,14 @@ public class PayOutValidator : CommandValidator<PayOut>
         // rather than rejecting the command.
         RuleFor(command => command)
             .Must(command => command.Amount?.Value > 0)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.PayOut_AmountMustBeEntered);
 
         RuleFor(command => command)
             .Must(command => command.Amount?.Value <= standing.Owed().Value)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.PayOut_AmountIsMoreThanOwed);
 
         // Selected directly, unlike the two above: an enum is not a reference, so there is nothing
@@ -98,6 +111,8 @@ public class PayOutValidator : CommandValidator<PayOut>
         // involved.
         RuleFor(command => command.Kind)
             .NotEqual(SettlementKind.None)
+
+            // pi-lens-ignore: lsp:CS0103
             .WithMessage(_ => RewardsMessages.PayOut_SettlementKindMustBeChosen);
     }
 }
@@ -115,9 +130,16 @@ public class PayOutValidator : CommandValidator<PayOut>
 /// branches on it. What discharges the debt is <see cref="Amount"/>, whatever the kind.
 /// </para>
 /// </remarks>
+/// <param name="SettlementId">Identifies this particular settlement.</param>
 /// <param name="Amount">How much was settled.</param>
 /// <param name="Kind">How the parent says they settled it. <c>None</c> on a settlement recorded
 /// before the household could say.</param>
 /// <param name="SettledBy">The parent who settled up.</param>
+/// <param name="SettledOn">The household date on which it was settled.</param>
 [EventType]
-public record RewardSettled(RewardAmount Amount, SettlementKind Kind, MemberId SettledBy);
+public record RewardSettled(
+    SettlementId SettlementId,
+    RewardAmount Amount,
+    SettlementKind Kind,
+    MemberId SettledBy,
+    DateOnly SettledOn);

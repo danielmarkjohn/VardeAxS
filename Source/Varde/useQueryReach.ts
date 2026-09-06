@@ -48,7 +48,7 @@ import { reachOf, unreachableAfterMs, type QueryReach } from './queryReachState'
 export const useQueryReach = (
     isWaiting: boolean,
     deadlineMs: number = unreachableAfterMs,
-    waitKey?: string | number
+    waitKey?: string | number,
 ): QueryReach => {
     const [waitedMs, setWaitedMs] = useState(0);
 
@@ -68,8 +68,11 @@ export const useQueryReach = (
         // One timer rather than an interval. Nothing on screen changes between the start of the
         // wait and the end of it, so a ticking clock would re-render a loading screen eight times
         // to draw the same pixels.
-        const began = Date.now();
-        const timer = window.setTimeout(() => setWaitedMs(Date.now() - began), deadlineMs);
+        const began = performance.now();
+        const timer = window.setTimeout(
+            () => setWaitedMs(performance.now() - began),
+            deadlineMs,
+        );
 
         return () => window.clearTimeout(timer);
     }, [isWaiting, deadlineMs, waitKey]);

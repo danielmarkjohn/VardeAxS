@@ -22,7 +22,7 @@ public class and_the_money_was_put_away_instead : Specification
             .ForEventSource(_emily)
             .Events(
                 new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
-                new RewardSettled(new RewardAmount(40), SettlementKind.Savings, _dad));
+                new RewardSettled(SettlementId.New(), new RewardAmount(40), SettlementKind.Savings, _dad, new DateOnly(2026, 3, 14)));
 
     [Fact] void should_carry_that_the_money_was_put_away() =>
         Assert.Equal(SettlementKind.Savings, Settlement().SettledAs);

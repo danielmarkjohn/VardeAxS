@@ -43,6 +43,23 @@ const rewards = {
         emptyHint: 'En voksen legger dem inn.',
     },
 
+    ledger: {
+        title: 'Pengehistorikk',
+        open: 'Se pengehistorikken',
+        openFor: 'Se pengehistorikken til {name}',
+        balanceAfter: '{amount} kr igjen etter dette',
+        kind: {
+            earned: 'Tjent',
+            claimed: 'Valgt',
+            settled: 'Gjort opp',
+            other: 'Endring',
+        },
+        empty: {
+            title: 'Ingenting har beveget seg ennå',
+            description: 'Oppgaver, valg og oppgjør dukker opp her etter hvert.',
+        },
+    },
+
     /**
      * Utbetalingsdag — hele husstanden gjort opp i én handling.
      *
@@ -60,10 +77,19 @@ const rewards = {
          * viser alle barnas beløp samtidig, og rekkefølgen på radene er det som hindrer at den blir
          * en poengtavle.
          */
-        notARanking: 'Ikke en poengtavle. Rekkefølgen er rolle og så navn, aldri hvor mye som skyldes.',
+        notARanking:
+            'Ikke en poengtavle. Rekkefølgen er rolle og så navn, aldri hvor mye som skyldes.',
 
         amountHelp:
             'Starter på hele beløpet. Gjør opp for mindre, så blir resten stående i køen. Tøm feltet for å la noen stå over i dag.',
+
+        promises: {
+            heading: 'Løfter å holde',
+            claimedOn: 'Valgt {date}',
+            fulfill: 'Gjort',
+            fulfillFor: 'Skriv ned at {title} ble gjort for {name}',
+            failed: 'Løftet ble ikke merket som gjort',
+        },
 
         /**
          * Hvordan oppgjøret ble gjort — valget som gjør at køen kan tømmes på en lørdag uten kontanter
@@ -107,7 +133,8 @@ const rewards = {
             heading: 'Dette ble skrevet ned',
             /** Aldri «utbetalingsdagen er ferdig» — appen har ikke gjort noe ferdig, det har en forelder. */
             allRecorded: 'Alle {count} oppgjør er skrevet ned. {total} kr til sammen.',
-            someRecorded: '{count} av {total} oppgjør er skrevet ned. {amount} kr til sammen.',
+            someRecorded:
+                '{count} av {total} oppgjør er skrevet ned. {amount} kr til sammen.',
             noneRecorded: 'Ingenting ble skrevet ned.',
             /**
              * Skrives bare når begge måtene er brukt, så en helt vanlig lørdag med bare mynter leser

@@ -23,5 +23,8 @@ public class and_they_bring_a_code_with_them : Specification
 
     [Fact] void should_hold_the_verifier_and_never_the_code() =>
         Assert.Equal("hashed:4321", _scenario.Instance!.PinHash.Value);
+
+    [Fact] void should_start_the_cookie_generation() =>
+        Assert.Equal(1, _scenario.Instance!.CredentialVersion);
 }
 #endif

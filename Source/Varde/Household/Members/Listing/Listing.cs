@@ -1,6 +1,10 @@
 using MongoDB.Driver;
 using Varde.Household.Members.Add;
+using Varde.Household.Members.Rejoin;
 using Varde.Household.Members.SetPin;
+using Varde.Household.Members.SetProfile;
+using Varde.Household.Members.SetRole;
+using Varde.Household.Members.StepBack;
 
 namespace Varde.Household.Members.Listing;
 
@@ -18,6 +22,12 @@ namespace Varde.Household.Members.Listing;
 /// read <b>anonymously</b>, before anyone has signed in, by whoever can reach the app; the only
 /// question it is allowed to answer about a credential is "will this member be asked for one".
 /// </para>
+/// <para>
+/// <see cref="IsHere"/> is a rendering and recipient-selection fact, not erasure. The anonymous
+/// listing stays complete so old notices, completions and debts can still resolve a member's name.
+/// Active surfaces filter the flag at their own boundary; filtering this source would silently make
+/// a stepped-back member's unsettled balance disappear with their picker tile.
+/// </para>
 /// </remarks>
 /// <param name="Id">The member's id.</param>
 /// <param name="Name">What the member is shown as.</param>
@@ -28,17 +38,26 @@ namespace Varde.Household.Members.Listing;
 /// missing the field draws a keypad rather than silently attempting a credential-less sign-in; the
 /// server decides either way, and this is only what the screen does first.
 /// </param>
+/// <param name="IsHere">Whether the member belongs on the household's active surfaces. Defaults to
+/// present so existing callers and older materialized documents keep the member visible.</param>
 [ReadModel]
 [FromEvent<MemberJoinedHousehold>]
 public record Member(
     MemberId Id,
+    [property: SetFrom<MemberProfileChanged>(nameof(MemberProfileChanged.Name))]
     DisplayName Name,
+    [property: SetFrom<MemberProfileChanged>(nameof(MemberProfileChanged.Avatar))]
     Avatar Avatar,
+    [property: SetFrom<MemberRoleChanged>(nameof(MemberRoleChanged.Role))]
     MemberRole Role,
     [property: SetFrom<MemberJoinedHousehold>(nameof(MemberJoinedHousehold.RequiresPin))]
     [property: SetValue<MemberPinSet>(true)]
     [property: SetValue<MemberPinCleared>(false)]
-    bool RequiresPin = true)
+    bool RequiresPin = true,
+    [property: SetValue<MemberJoinedHousehold>(true)]
+    [property: SetValue<MemberSteppedBack>(false)]
+    [property: SetValue<MemberRejoinedHousehold>(true)]
+    bool IsHere = true)
 {
     /// <summary>
     /// Every member of the household, live.
@@ -56,6 +75,10 @@ public record Member(
     /// </para>
     /// </remarks>
     [AllowAnonymous]
+
+    // pi-lens-ignore: lsp:CS0111
     public static ISubject<IEnumerable<Member>> AllMembers(IMongoCollection<Member> collection) =>
         collection.Observe();
+
+// pi-lens-ignore: lsp:CS1519
 }

@@ -1,4 +1,4 @@
-import { RewardKind } from '../RewardId';
+import { RewardKind } from '../RewardKind';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,13 +87,14 @@ export const rewardKindKey = (kind: RewardKind): RewardKindKey => {
  */
 export const orderedRewards = <TReward extends RewardRowLike>(
     rewards: readonly TReward[],
-    includeWithdrawn: boolean
+    includeWithdrawn: boolean,
 ): TReward[] =>
     [...rewards]
-        .filter(reward => includeWithdrawn || !reward.isWithdrawn)
+        .filter((reward) => includeWithdrawn || !reward.isWithdrawn)
         .sort((left, right) => {
             if (left.isWithdrawn !== right.isWithdrawn) return left.isWithdrawn ? 1 : -1;
-            if (left.unlocksAt !== right.unlocksAt) return left.unlocksAt - right.unlocksAt;
+            if (left.unlocksAt !== right.unlocksAt)
+                return left.unlocksAt - right.unlocksAt;
             return left.title.localeCompare(right.title);
         });
 
@@ -111,8 +112,8 @@ export interface RewardCounts {
  * @returns The available and withdrawn counts.
  */
 export const countRewards = (rewards: readonly RewardRowLike[]): RewardCounts => ({
-    available: rewards.filter(reward => !reward.isWithdrawn).length,
-    withdrawn: rewards.filter(reward => reward.isWithdrawn).length,
+    available: rewards.filter((reward) => !reward.isWithdrawn).length,
+    withdrawn: rewards.filter((reward) => reward.isWithdrawn).length,
 });
 
 /** What {@link rewardsCatalogGate} tells the screen to draw. */
@@ -143,7 +144,7 @@ export interface RewardsCatalogGateSignals {
  * @returns Whether to draw the catalogue, a wait, or the house-is-not-answering screen.
  */
 export const rewardsCatalogGate = (
-    signals: RewardsCatalogGateSignals
+    signals: RewardsCatalogGateSignals,
 ): RewardsCatalogGate => {
     if (signals.hasAnswered || signals.hasRewards) return 'catalogue';
 

@@ -19,9 +19,9 @@ public class and_she_has_saved_enough_for_it : given.a_child_spending_what_she_h
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish()
+    async Task Establish()
     {
-        Scenario.Given.ForEventSource(Emily).Events(
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             new ChoreCompleted(
                 CompletionId.New(),
@@ -39,17 +39,22 @@ public class and_she_has_saved_enough_for_it : given.a_child_spending_what_she_h
 
     async Task Because() => Result = await Scenario.Execute(new ClaimReward(Emily, _filmkveld));
 
+    // pi-lens-ignore: lsp:CS0246, lsp:CS1061
     [Fact] void should_succeed() => Result.ShouldBeSuccessful();
 
+    // pi-lens-ignore: lsp:CS0246
     [Fact] async Task should_record_the_treat_as_it_stood_the_day_she_chose_it() =>
         await Scenario.EventSequence.ShouldHaveAppendedEvent<RewardClaimed>(
             Emily,
             @event =>
+                @event.ClaimId.Value != Guid.Empty &&
                 @event.RewardId == _filmkveld &&
                 @event.Title.Value == "Filmkveld" &&
                 @event.Kind == RewardKind.Experience &&
-                @event.Price.Value == 30);
+                @event.Price.Value == 30 &&
+                @event.ClaimedOn == Today);
 
+    // pi-lens-ignore: lsp:CS0246
     [Fact] async Task should_append_nothing_besides_the_claim() =>
         await Scenario.EventSequence.ShouldHaveTailSequenceNumber(0);
 }

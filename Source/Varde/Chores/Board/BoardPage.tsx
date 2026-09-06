@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { CommandResult } from '@cratis/arc/commands';
@@ -17,8 +24,8 @@ import { useMemberPresentation } from '../../Household/Members/Preferences/Membe
 import { useIdentity, useSignedInMember } from '../../Identity/IdentityContext';
 import { ForMember as ProfileForMember } from '../../Progression/Profile/Profile';
 import { hasLoaded } from '../../Progression/Profile/profileState';
-import { Complete, type ChoreCompleted } from '../Complete/Complete';
-import { Decline, type ChoreSetAsideForToday } from '../Decline/Decline';
+import { Complete } from '../Complete/Complete';
+import { Decline } from '../Decline/Decline';
 import { ForMember as BoardForMember } from './Board';
 import {
     boardDensityFor,
@@ -58,7 +65,10 @@ import { BoardView } from './BoardView';
  * positive control: a 1024x1400 frame reported the compact header it can obviously afford not to.
  * A callback ref fires when the node arrives, whenever that is.
  */
-const useFrameHeight = (): [(node: HTMLDivElement | null) => void, number | undefined] => {
+const useFrameHeight = (): [
+    (node: HTMLDivElement | null) => void,
+    number | undefined,
+] => {
     const [frame, setFrame] = useState<HTMLDivElement | null>(null);
     const [height, setHeight] = useState<number | undefined>(undefined);
 
@@ -66,7 +76,7 @@ const useFrameHeight = (): [(node: HTMLDivElement | null) => void, number | unde
         if (!frame) return undefined;
 
         setHeight(frame.clientHeight);
-        const observer = new ResizeObserver(entries => {
+        const observer = new ResizeObserver((entries) => {
             const measured = entries[0]?.target.clientHeight;
             if (measured !== undefined) setHeight(measured);
         });
@@ -122,14 +132,14 @@ const levelUpLingerMs = 1400;
  * into one four-word sentence she can act on. The message is still never translated or reclassified
  * — it is simply not shown to the person who cannot use it.
  */
-const failureMessage = (
-    result: CommandResult<ChoreCompleted> | CommandResult<ChoreSetAsideForToday>,
-    fallback: string
+const failureMessage = <TResponse,>(
+    result: CommandResult<TResponse>,
+    fallback: string,
 ): string =>
     commandProblemsOrFallback(
-        result.validationResults.map(rejection => rejection.message),
+        result.validationResults.map((rejection) => rejection.message),
         [],
-        fallback
+        fallback,
     )[0];
 
 /** Adds an id to one of the signal lists without duplicating it. */
@@ -138,7 +148,7 @@ const including = (ids: readonly string[] | undefined, id: string): string[] =>
 
 /** Removes an id from one of the signal lists. */
 const excluding = (ids: readonly string[] | undefined, id: string): string[] =>
-    (ids ?? []).filter(candidate => candidate !== id);
+    (ids ?? []).filter((candidate) => candidate !== id);
 
 /**
  * The child's daily board — the screen this whole application exists for.
@@ -229,7 +239,7 @@ export const BoardPage = () => {
             for (const timer of timers.current) window.clearTimeout(timer);
             timers.current = [];
         },
-        []
+        [],
     );
 
     /** When the last completion was tapped, so the level-up can be staged relative to it. */
@@ -271,7 +281,7 @@ export const BoardPage = () => {
 
             // Beat one, immediately and optimistically: the disc turns green and the tick draws
             // itself. The card does NOT move — see `settleAfterMs`.
-            setSignals(current => ({
+            setSignals((current) => ({
                 ...current,
                 celebrating: including(current.celebrating, card.id),
                 failed: excluding(current.failed, card.id),
@@ -279,29 +289,33 @@ export const BoardPage = () => {
             }));
 
             schedule(
-                () => setSignals(current => ({ ...current, settled: including(current.settled, card.id) })),
-                settleAfterMs
+                () =>
+                    setSignals((current) => ({
+                        ...current,
+                        settled: including(current.settled, card.id),
+                    })),
+                settleAfterMs,
             );
             schedule(
                 () =>
-                    setSignals(current => ({
+                    setSignals((current) => ({
                         ...current,
                         celebrating: excluding(current.celebrating, card.id),
                     })),
-                celebrationLingerMs
+                celebrationLingerMs,
             );
 
             complete.choreId = card.entry.choreId;
             complete.memberId = memberId;
             const result = await complete.execute();
 
-            setSignals(current => ({
+            setSignals((current) => ({
                 ...current,
                 busy: current.busy === card.id ? undefined : current.busy,
             }));
 
             if (!result.isSuccess) {
-                setSignals(current => ({
+                setSignals((current) => ({
                     ...current,
                     settled: excluding(current.settled, card.id),
                     celebrating: excluding(current.celebrating, card.id),
@@ -318,7 +332,7 @@ export const BoardPage = () => {
                 refresh.current.profile({ memberId }),
             ]);
         },
-        [complete, memberId, schedule]
+        [complete, memberId, schedule],
     );
 
     /*
@@ -346,7 +360,10 @@ export const BoardPage = () => {
 
             // The chore leaves the board on the tap, before the command is sent. See the
             // `setAside` signal for why waiting for the projection is the wrong trade here.
-            setSignals(current => ({ ...current, setAside: including(current.setAside, card.id) }));
+            setSignals((current) => ({
+                ...current,
+                setAside: including(current.setAside, card.id),
+            }));
 
             decline.choreId = card.entry.choreId;
             decline.memberId = memberId;
@@ -357,7 +374,7 @@ export const BoardPage = () => {
                 // The one place the card comes back. It is honest — the server never heard the
                 // refusal, so pretending otherwise would leave her looking at a chore tomorrow
                 // that she believes she already dealt with.
-                setSignals(current => ({
+                setSignals((current) => ({
                     ...current,
                     setAside: excluding(current.setAside, card.id),
                 }));
@@ -369,14 +386,14 @@ export const BoardPage = () => {
             // nothing on the profile that could have changed and nothing to refresh.
             await refresh.current.board({ memberId });
         },
-        [clearDecline, decline, memberId]
+        [clearDecline, decline, memberId],
     );
 
     const groups = useMemo(() => buildBoard(board.data, signals), [board.data, signals]);
 
     const drawn = useMemo(
         () => capBoard(groups, capInForce(shape?.boardCap), showingEverything),
-        [groups, shape?.boardCap, showingEverything]
+        [groups, shape?.boardCap, showingEverything],
     );
 
     /*
@@ -419,11 +436,7 @@ export const BoardPage = () => {
     const waitingOnTheHouse =
         board.isPerforming || !hasLoaded(profile.data) || !shapeSettled;
     const [attempt, setAttempt] = useState(0);
-    const reach = useQueryReach(
-        waitingOnTheHouse,
-        undefined,
-        `${memberKey}:${attempt}`
-    );
+    const reach = useQueryReach(waitingOnTheHouse, undefined, `${memberKey}:${attempt}`);
 
     /*
      * Whether the board query has ever come back for THIS member.
@@ -450,7 +463,7 @@ export const BoardPage = () => {
      * kitchen. All three go together, because a board without a profile is a header of `undefined`.
      */
     const onTryAgain = useCallback(() => {
-        setAttempt(previous => previous + 1);
+        setAttempt((previous) => previous + 1);
         void Promise.all([
             refresh.current.board({ memberId }),
             refresh.current.profile({ memberId }),
@@ -512,8 +525,8 @@ export const BoardPage = () => {
             unreachable={reach === 'unreachable'}
             boardHasAnswered={boardHasAnswered}
             onTryAgain={onTryAgain}
-            onComplete={card => void onComplete(card)}
-            onDecline={card => void onDecline(card)}
+            onComplete={(card) => void onComplete(card)}
+            onDecline={(card) => void onDecline(card)}
             onOpenProfile={() => navigate('/progress')}
             onOpenRewards={() => navigate('/rewards')}
             onOpenParentScreens={() => navigate('/parent')}

@@ -6,6 +6,7 @@ using Varde.Progression;
 using Varde.Progression.Standing;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
+using Varde.Routines.SetAside;
 
 namespace Varde.Routines.CompleteStep;
 
@@ -46,7 +47,12 @@ public record LinkedChore(ChoreDefinition Chore, Level Level);
 /// <param name="Step">The step being ticked, as the plan currently reads.</param>
 /// <param name="Today">Today's date in the household's time zone.</param>
 /// <param name="Chore">The chore the step also completes, or null when it stands alone.</param>
-public record StepCompletionContext(RoutineStep Step, DateOnly Today, LinkedChore? Chore);
+/// <param name="ResumesRoutine">Whether this tick reopens a routine set aside today.</param>
+public record StepCompletionContext(
+    RoutineStep Step,
+    DateOnly Today,
+    LinkedChore? Chore,
+    bool ResumesRoutine);
 
 /// <summary>
 /// Ticks one step of a routine done.
@@ -107,7 +113,13 @@ public record CompleteStep(MemberId MemberId, RoutineId RoutineId, StepId StepId
             return ValidationResult.Error(RoutinesMessages.Step_MustBeOnTheRoutine);
         }
 
-        return new StepCompletionContext(step, clock.Today(), await LinkedChoreFor(step, readModels, clock));
+        var today = clock.Today();
+        var setAside = await readModels.GetInstanceById<MemberRoutinesSetAside>(MemberId.Value.ToString());
+        return new StepCompletionContext(
+            step,
+            today,
+            await LinkedChoreFor(step, readModels, clock),
+            setAside?.IsSetAsideOn(RoutineId, today) == true);
     }
 
     /// <summary>
@@ -137,6 +149,11 @@ public record CompleteStep(MemberId MemberId, RoutineId RoutineId, StepId StepId
                 context.Step.Then,
                 context.Today)
         ];
+
+        if (context.ResumesRoutine)
+        {
+            events.Add(new RoutineResumedForToday(RoutineId, context.Today));
+        }
 
         if (context.Chore is not null)
         {

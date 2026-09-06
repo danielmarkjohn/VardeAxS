@@ -1,7 +1,7 @@
 import type { PageShellVariant } from 'Components';
 import type { SurfaceMode } from 'DesignSystem';
 
-import { MemberRole } from './Household/MemberId';
+import { MemberRole } from './Household/MemberRole';
 
 /**
  * The slice of the signed-in member the gate actually reads.
@@ -203,17 +203,52 @@ export interface ParentNavItem {
  */
 export const parentNavItems: readonly ParentNavItem[] = [
     { path: parentPaths.home, labelKey: 'home', icon: 'map-pin', requires: 'parent' },
-    { path: parentPaths.payouts, labelKey: 'payouts', icon: 'hand-coins', requires: 'parent' },
+    {
+        path: parentPaths.payouts,
+        labelKey: 'payouts',
+        icon: 'hand-coins',
+        requires: 'parent',
+    },
     { path: parentPaths.chores, labelKey: 'chores', icon: 'list', requires: 'parent' },
-    { path: parentPaths.rewards, labelKey: 'rewards', icon: 'trophy', requires: 'parent' },
+    {
+        path: parentPaths.rewards,
+        labelKey: 'rewards',
+        icon: 'trophy',
+        requires: 'parent',
+    },
     { path: parentPaths.family, labelKey: 'family', icon: 'house', requires: 'parent' },
-    { path: parentPaths.household, labelKey: 'household', icon: 'users', requires: 'administrator' },
-    { path: parentPaths.periods, labelKey: 'periods', icon: 'calendar', requires: 'parent' },
+    {
+        path: parentPaths.household,
+        labelKey: 'household',
+        icon: 'users',
+        requires: 'administrator',
+    },
+    {
+        path: parentPaths.periods,
+        labelKey: 'periods',
+        icon: 'calendar',
+        requires: 'parent',
+    },
     { path: parentPaths.tasks, labelKey: 'tasks', icon: 'list', requires: 'parent' },
-    { path: parentPaths.kitchen, labelKey: 'kitchen', icon: 'utensils', requires: 'parent' },
-    { path: parentPaths.routineplans, labelKey: 'routineplans', icon: 'repeat', requires: 'parent' },
+    {
+        path: parentPaths.kitchen,
+        labelKey: 'kitchen',
+        icon: 'utensils',
+        requires: 'parent',
+    },
+    {
+        path: parentPaths.routineplans,
+        labelKey: 'routineplans',
+        icon: 'repeat',
+        requires: 'parent',
+    },
     { path: parentPaths.upkeep, labelKey: 'upkeep', icon: 'wrench', requires: 'parent' },
-    { path: parentPaths.settings, labelKey: 'settings', icon: 'settings', requires: 'parent' },
+    {
+        path: parentPaths.settings,
+        labelKey: 'settings',
+        icon: 'settings',
+        requires: 'parent',
+    },
 ] as const;
 
 /**
@@ -294,11 +329,12 @@ export type ShellAccess =
  */
 export const resolveAccess = (
     member: ShellMember | null | undefined,
-    requires: ScreenRequirement = 'parent'
+    requires: ScreenRequirement = 'parent',
 ): ShellAccess => {
     if (!member) return 'signed-out';
     if (!isParent(member.role)) return 'not-allowed';
-    if (requires === 'administrator' && !isAdministrator(member.role)) return 'administrator-only';
+    if (requires === 'administrator' && !isAdministrator(member.role))
+        return 'administrator-only';
     return 'allowed';
 };
 
@@ -311,8 +347,10 @@ export const resolveAccess = (
  * @param member The signed-in member, or nothing when signed out.
  * @returns The entries to draw, in order.
  */
-export const navItemsFor = (member: ShellMember | null | undefined): readonly ParentNavItem[] =>
-    parentNavItems.filter(item => resolveAccess(member, item.requires) === 'allowed');
+export const navItemsFor = (
+    member: ShellMember | null | undefined,
+): readonly ParentNavItem[] =>
+    parentNavItems.filter((item) => resolveAccess(member, item.requires) === 'allowed');
 
 /**
  * The screen a member should land on when they open the shell with no screen named.
@@ -325,5 +363,6 @@ export const navItemsFor = (member: ShellMember | null | undefined): readonly Pa
  * @param member The signed-in member, or nothing when signed out.
  * @returns The landing screen, or `undefined` when there is nothing this member may open.
  */
-export const landingScreenFor = (member: ShellMember | null | undefined): ParentScreen | undefined =>
-    navItemsFor(member)[0]?.path;
+export const landingScreenFor = (
+    member: ShellMember | null | undefined,
+): ParentScreen | undefined => navItemsFor(member)[0]?.path;

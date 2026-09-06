@@ -52,7 +52,7 @@ screen"*). Planning should reach the same answer for the same reason.
 ## What it touches
 
 | Contract | Consistent? |
-|---|---|
+| --- | --- |
 | [`../design/HOUSEHOLD.md`](../design/HOUSEHOLD.md) §2, `Reassign` is gated | Yes — `Reassign` keeps its gate and its meaning entirely. This is a different command with a different rule, not a relaxation of that one |
 | [`../design/HOUSEHOLD.md`](../design/HOUSEHOLD.md) §4, the module is not gamified | Yes. Taking a task earns nothing, unlocks nothing, and is counted nowhere |
 | [D3](../Decisions/DECIDED-D3-no-punishments-scores-or-leaderboards.md) | Yes — no tally of who took what, no history of takings |
@@ -85,7 +85,7 @@ form, because an omitted concept arrives null
 ([`../../.ai/rules/slice.md`](../../.ai/rules/slice.md) rule 15):
 
 | Rule | Why |
-|---|---|
+| --- | --- |
 | The task is open — not completed, not dropped | Taking a finished task is meaningless; `Reopen` is the command for that |
 | The task is unassigned, **or** already the caller's | Idempotent, and it is what keeps `Take` from being `Reassign` with the gate filed off. Taking something off another named person is still an act of authority and still needs `Reassign` |
 | `session.Is(command.MemberId)` | A member may only take a task **for themselves**. This is the rule doing all the work; without it the command is a hole straight through §2 |

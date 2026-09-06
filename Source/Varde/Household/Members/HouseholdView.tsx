@@ -33,9 +33,20 @@ export interface HouseholdViewProps {
     onAddMember: () => void;
     /** Opens the sign-in code sheet for one member. */
     onChangeCode: (member: Member) => void;
+    /** Opens the role sheet for one member. */
+    onChangeRole: (member: Member) => void;
+    /** Opens the reversible step-back confirmation for one member. */
+    onStepBack: (member: Member) => void;
+    /** Welcomes a stepped-back member onto the active surfaces again. */
+    onRejoin: (member: Member) => void;
+    /** The member whose return command is in flight. */
+    rejoiningMemberId?: string;
+    /** What a refused return said. */
+    problems: readonly string[];
 }
 
-const headerCell = 'px-4 py-3 text-left text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary whitespace-nowrap';
+const headerCell =
+    'px-4 py-3 text-left text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary whitespace-nowrap';
 const bodyCell = 'px-4 py-3 align-middle text-home-body-s text-home-text-primary';
 
 /** One member's colour, as both surfaces draw it: a swatch that decorates and a word that informs. */
@@ -52,7 +63,7 @@ const MemberColour = ({ memberId }: { memberId: string }) => {
                 aria-hidden='true'
                 className={cn(
                     'inline-block size-4 rounded-home-pill',
-                    memberColorClasses[colour].fill
+                    memberColorClasses[colour].fill,
                 )}
             />
             {memberColorLabels[colour]}
@@ -63,17 +74,91 @@ const MemberColour = ({ memberId }: { memberId: string }) => {
 /** One labelled fact on a member card, in the words the table would have used as a column. */
 const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className='flex flex-col gap-1'>
-        <dt className='text-home-caption font-bold uppercase tracking-[0.07em] text-home-text-tertiary'>
+        <dt className='text-home-caption font-bold tracking-[0.07em] text-home-text-tertiary uppercase'>
             {label}
         </dt>
         <dd className='m-0 text-home-body-s text-home-text-primary'>{children}</dd>
     </div>
 );
 
+/** The controls belonging to one member row or card. */
+const MemberActions = ({
+    member,
+    compact,
+    rejoining,
+    rejoinDisabled,
+    onChangeCode,
+    onChangeRole,
+    onStepBack,
+    onRejoin,
+}: {
+    member: Member;
+    compact: boolean;
+    rejoining: boolean;
+    rejoinDisabled: boolean;
+    onChangeCode: (member: Member) => void;
+    onChangeRole: (member: Member) => void;
+    onStepBack: (member: Member) => void;
+    onRejoin: (member: Member) => void;
+}) => {
+    const h = strings.parent.household;
+    const size = compact ? 'sm' : 'child';
+    const className = compact ? undefined : 'w-full';
+
+    if (!member.isHere) {
+        return (
+            <Button
+                variant='primary'
+                size={size}
+                className={className}
+                loading={rejoining}
+                disabled={rejoinDisabled}
+                aria-label={format(h.rejoin.actionFor, { name: member.name })}
+                onClick={() => onRejoin(member)}
+            >
+                {h.rejoin.action}
+            </Button>
+        );
+    }
+
+    return (
+        <>
+            <Button
+                variant='secondary'
+                size={size}
+                className={className}
+                aria-label={format(h.role.changeFor, { name: member.name })}
+                onClick={() => onChangeRole(member)}
+            >
+                {h.role.change}
+            </Button>
+            <Button
+                variant='secondary'
+                size={size}
+                iconLeft='lock'
+                className={className}
+                aria-label={format(h.code.changeFor, { name: member.name })}
+                onClick={() => onChangeCode(member)}
+            >
+                {h.code.change}
+            </Button>
+            <Button
+                variant='ghost'
+                size={size}
+                className={className}
+                aria-label={format(h.stepBack.actionFor, { name: member.name })}
+                onClick={() => onStepBack(member)}
+            >
+                {h.stepBack.action}
+            </Button>
+        </>
+    );
+};
+
 /**
  * The household as one card per member — the shape for every surface that is not a desktop.
  *
- * ⚠ **This screen drew the table at every width, and the cost fell on the one control it exists to
+ * ⚠ **This screen drew the table at every width, and the cost fell on the controls it exists to
  * offer.** Measured at 390 px before this: a 564 px table inside a 356 px `overflow-x-auto`, with
  * **Endre** — the sign-in-code action — at x=412, right edge 520, `offScreen: true` on all three
  * rows. A parent on a phone had to discover a sideways scroll to reach it, and nothing on screen
@@ -98,16 +183,24 @@ const Detail = ({ label, children }: { label: string; children: ReactNode }) => 
  */
 const MemberCards = ({
     rows,
+    rejoiningMemberId,
     onChangeCode,
+    onChangeRole,
+    onStepBack,
+    onRejoin,
 }: {
     rows: readonly Member[];
+    rejoiningMemberId?: string;
     onChangeCode: (member: Member) => void;
+    onChangeRole: (member: Member) => void;
+    onStepBack: (member: Member) => void;
+    onRejoin: (member: Member) => void;
 }) => {
     const h = strings.parent.household;
 
     return (
         <PlainList className='flex flex-col gap-4' ariaLabel={h.subtitle}>
-            {rows.map(member => {
+            {rows.map((member) => {
                 const memberId = String(member.id);
 
                 return (
@@ -122,7 +215,7 @@ const MemberCards = ({
                                     seed={memberId}
                                     size='sm'
                                 />
-                                <span className='min-w-0 break-words text-home-title-s font-semibold text-home-text-primary'>
+                                <span className='min-w-0 text-home-title-s font-semibold break-words text-home-text-primary'>
                                     {member.name}
                                 </span>
                             </h2>
@@ -137,24 +230,28 @@ const MemberCards = ({
                                 <Detail label={h.columns.signInCode}>
                                     {member.requiresPin ? h.code.has : h.code.none}
                                 </Detail>
+                                <Detail label={h.columns.status}>
+                                    {member.isHere
+                                        ? h.presence.here
+                                        : h.presence.steppedBack}
+                                </Detail>
                             </dl>
 
-                            {/*
-                             * Full width and last, so the one action on this card is the widest
-                             * target on it rather than the narrowest. This is the control decision
-                             * 2.8 turns on — a member whose sibling learned her code has to be able
-                             * to get here — and it was off the right-hand edge of the screen.
-                             */}
-                            <Button
-                                variant='secondary'
-                                size='child'
-                                iconLeft='lock'
-                                className='w-full'
-                                aria-label={format(h.code.changeFor, { name: member.name })}
-                                onClick={() => onChangeCode(member)}
-                            >
-                                {h.code.change}
-                            </Button>
+                            <div className='flex flex-col gap-2'>
+                                <MemberActions
+                                    member={member}
+                                    compact={false}
+                                    rejoining={rejoiningMemberId === memberId}
+                                    rejoinDisabled={
+                                        rejoiningMemberId !== undefined &&
+                                        rejoiningMemberId !== memberId
+                                    }
+                                    onChangeCode={onChangeCode}
+                                    onChangeRole={onChangeRole}
+                                    onStepBack={onStepBack}
+                                    onRejoin={onRejoin}
+                                />
+                            </div>
                         </Card>
                     </li>
                 );
@@ -175,10 +272,10 @@ const MemberCards = ({
  * whether it was set recently. `Member.RequiresPin` is a bare boolean projected from `MemberPinSet`
  * and `MemberPinCleared`, and the only question it answers is "will this member be asked for a code".
  *
- * The action beside it is `Household/Members/SetPin`, which is administrator-only on the server and
- * on this screen. It had no caller at all until now: a code could be chosen when a member was created
- * and never changed or removed afterwards, so a child who outgrew tapping her picture and a parent
- * who wanted theirs changed both had nowhere to go.
+ * The action beside it is `Household/Members/SetPin`. This administrator surface may change anyone's
+ * code; the command also admits a member changing their own code from `/progress`, and its validator
+ * is the authority that keeps those two callers distinct. The same rows now carry the role and
+ * reversible presence controls, whose commands remain administrator-only at the server.
  */
 export const HouseholdView = ({
     members,
@@ -186,6 +283,11 @@ export const HouseholdView = ({
     surface,
     onAddMember,
     onChangeCode,
+    onChangeRole,
+    onStepBack,
+    onRejoin,
+    rejoiningMemberId,
+    problems,
 }: HouseholdViewProps) => {
     const h = strings.parent.household;
     const rows = orderedMembers(members);
@@ -232,7 +334,14 @@ export const HouseholdView = ({
             )}
 
             {rows.length > 0 && !table && (
-                <MemberCards rows={rows} onChangeCode={onChangeCode} />
+                <MemberCards
+                    rows={rows}
+                    rejoiningMemberId={rejoiningMemberId}
+                    onChangeCode={onChangeCode}
+                    onChangeRole={onChangeRole}
+                    onStepBack={onStepBack}
+                    onRejoin={onRejoin}
+                />
             )}
 
             {rows.length > 0 && table && (
@@ -242,21 +351,36 @@ export const HouseholdView = ({
                             <caption className='sr-only'>{h.subtitle}</caption>
                             <thead className='bg-home-subtle'>
                                 <tr className='border-b border-home-border-default'>
-                                    <th scope='col' className={headerCell}>{h.columns.member}</th>
-                                    <th scope='col' className={headerCell}>{h.columns.role}</th>
-                                    <th scope='col' className={headerCell}>{h.columns.colour}</th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.member}
+                                    </th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.role}
+                                    </th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.colour}
+                                    </th>
                                     <th scope='col' className={headerCell}>
                                         {h.columns.signInCode}
+                                    </th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.status}
+                                    </th>
+                                    <th scope='col' className={headerCell}>
+                                        {h.columns.actions}
                                     </th>
                                 </tr>
                             </thead>
                             <tbody className='divide-y divide-home-border-subtle'>
-                                {rows.map(member => {
+                                {rows.map((member) => {
                                     const memberId = String(member.id);
 
                                     return (
                                         <tr key={memberId}>
-                                            <th scope='row' className={cn(bodyCell, 'text-left')}>
+                                            <th
+                                                scope='row'
+                                                className={cn(bodyCell, 'text-left')}
+                                            >
                                                 <span className='flex items-center gap-3'>
                                                     <Avatar
                                                         name={member.name}
@@ -270,29 +394,43 @@ export const HouseholdView = ({
                                                 </span>
                                             </th>
                                             <td className={bodyCell}>
-                                                {strings.parent.roles[roleLabelKey(member.role)]}
+                                                {
+                                                    strings.parent.roles[
+                                                        roleLabelKey(member.role)
+                                                    ]
+                                                }
                                             </td>
                                             <td className={bodyCell}>
                                                 <MemberColour memberId={memberId} />
                                             </td>
                                             <td className={bodyCell}>
-                                                <span className='flex flex-wrap items-center gap-3'>
-                                                    <span className='text-home-text-secondary'>
-                                                        {member.requiresPin
-                                                            ? h.code.has
-                                                            : h.code.none}
-                                                    </span>
-                                                    <Button
-                                                        variant='ghost'
-                                                        size='sm'
-                                                        iconLeft='lock'
-                                                        aria-label={format(h.code.changeFor, {
-                                                            name: member.name,
-                                                        })}
-                                                        onClick={() => onChangeCode(member)}
-                                                    >
-                                                        {h.code.change}
-                                                    </Button>
+                                                {member.requiresPin
+                                                    ? h.code.has
+                                                    : h.code.none}
+                                            </td>
+                                            <td className={bodyCell}>
+                                                {member.isHere
+                                                    ? h.presence.here
+                                                    : h.presence.steppedBack}
+                                            </td>
+                                            <td className={bodyCell}>
+                                                <span className='flex flex-wrap items-center gap-2'>
+                                                    <MemberActions
+                                                        member={member}
+                                                        compact
+                                                        rejoining={
+                                                            rejoiningMemberId === memberId
+                                                        }
+                                                        rejoinDisabled={
+                                                            rejoiningMemberId !==
+                                                                undefined &&
+                                                            rejoiningMemberId !== memberId
+                                                        }
+                                                        onChangeCode={onChangeCode}
+                                                        onChangeRole={onChangeRole}
+                                                        onStepBack={onStepBack}
+                                                        onRejoin={onRejoin}
+                                                    />
                                                 </span>
                                             </td>
                                         </tr>
@@ -302,6 +440,19 @@ export const HouseholdView = ({
                         </table>
                     </div>
                 </Card>
+            )}
+
+            {problems.length > 0 && (
+                <div role='alert' className='flex flex-col gap-1'>
+                    {problems.map((problem) => (
+                        <p
+                            key={problem}
+                            className='text-home-body font-medium text-home-overdue-ink'
+                        >
+                            {problem}
+                        </p>
+                    ))}
+                </div>
             )}
 
             <p className={helperText}>{h.administratorNote}</p>

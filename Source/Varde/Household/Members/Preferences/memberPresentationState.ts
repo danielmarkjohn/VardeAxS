@@ -12,8 +12,10 @@
  * ⚠ No value import from `Components` here, and none may be added — the barrel reaches
  * `primereact/dropdown` as a directory import that Node's ES resolver rejects under Vitest, so one
  * would stop every spec file that imports this module from LOADING rather than failing. The
- * generated enums below are the right kind of value import: they come from the proxy, which is a
- * pure function of the C# and pulls in nothing.
+ * generated enums below are the right kind of value import, and each is taken from its own
+ * generated file (`./CelebrationLevel`, `./Look`, `./MotionPreference`, `./Palette`) rather than the
+ * `Preferences` barrel: each is a pure function of the C# and pulls in nothing else behind it,
+ * unlike the barrel, which pulls `@cratis/arc.react/queries` in with it.
  *
  * ── Why these three and not four ─────────────────────────────────────────────────────────────────
  *
@@ -24,8 +26,11 @@
 
 import type { LookName } from 'DesignSystem';
 
-import { CelebrationLevel, Look, MotionPreference, Palette } from './Preferences';
+import { CelebrationLevel } from './CelebrationLevel';
+import { Look } from './Look';
 import type { PreferencesLike } from './memberPreferencesState';
+import { MotionPreference } from './MotionPreference';
+import { Palette } from './Palette';
 
 /**
  * How much a completion is allowed to move on screen, as `tokens.css` section 7 spells it.
@@ -93,9 +98,10 @@ const looksByValue: Readonly<Record<number, LookName>> = {
  * @returns The presentation in force, or `undefined` while nothing has arrived.
  */
 export const presentationOf = (
-    preferences: PreferencesLike | undefined
+    preferences: PreferencesLike | undefined,
 ): MemberPresentation | undefined => {
-    const tier = preferences === undefined ? undefined : tiersByLevel[preferences.celebration];
+    const tier =
+        preferences === undefined ? undefined : tiersByLevel[preferences.celebration];
     if (preferences === undefined || tier === undefined) return undefined;
 
     return {
@@ -159,7 +165,7 @@ export interface SensorySettingRow {
  * @returns One row per sensory setting, or none until the settings have arrived.
  */
 export const sensorySettingRows = (
-    preferences: PreferencesLike | undefined
+    preferences: PreferencesLike | undefined,
 ): readonly SensorySettingRow[] => {
     const presentation = presentationOf(preferences);
     if (presentation === undefined) return [];
@@ -201,7 +207,7 @@ export const sensorySettingRows = (
  */
 export const withSensoryChoice = (
     current: PreferencesLike,
-    choice: SensoryChoice
+    choice: SensoryChoice,
 ): PreferencesLike => {
     switch (choice) {
         case 'full':
@@ -294,7 +300,7 @@ export const packPresentation = (presentation: MemberPresentation): CachedPresen
  * @returns The presentation, or `undefined` when it cannot be trusted.
  */
 export const unpackPresentation = (
-    packed: string | undefined
+    packed: string | undefined,
 ): MemberPresentation | undefined => {
     const [celebration, motion, palette, look] = (packed ?? '').split('|');
 

@@ -18,7 +18,7 @@ public class and_a_cash_out_has_been_asked_for_but_not_settled : given.a_househo
             Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Did("Vaske bilen", _saturday, 40),
-            new RewardClaimed(_penger, "Penger", RewardKind.Cash, RewardAmount.Nothing));
+            new RewardClaimed(ClaimId.New(), _penger, "Penger", RewardKind.Cash, RewardAmount.Nothing, new DateOnly(2026, 3, 14)));
 
     async Task Because() => await WhatIsStillOwed();
 

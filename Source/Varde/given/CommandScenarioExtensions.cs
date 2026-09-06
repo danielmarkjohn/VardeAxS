@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using Varde.Household;
 using Varde.Identity;
+using Varde.Progression.Standing;
 
 namespace Varde.given;
 
@@ -72,6 +73,37 @@ public static class CommandScenarioExtensions
         scenario.AsRole(role);
         scenario.Services.AddSingleton<IMemberSession>(new FakeMemberSession(memberId, role));
         return scenario;
+    }
+
+    /// <summary>
+    /// Projects a member's standing from events and pins that result into a command scenario.
+    /// </summary>
+    /// <typeparam name="TCommand">The command being specified.</typeparam>
+    /// <param name="scenario">The scenario to configure.</param>
+    /// <param name="memberId">The member whose standing the events describe.</param>
+    /// <param name="events">The facts from which to build the standing.</param>
+    /// <returns>Awaitable task.</returns>
+    /// <remarks>
+    /// Keeps money-affecting command specs event-driven. The command adapter currently constructs
+    /// an uninitialized <see cref="MemberStanding"/> before projecting seeded events; its normalized
+    /// concept getters then reach Chronicle's numeric add mapper as concept objects and
+    /// <c>Convert.ChangeType</c> throws. A direct <see cref="ReadModelScenario{TReadModel}"/> starts
+    /// from the read-model schema instead, which is the same projection path the dedicated standing
+    /// specs and the kernel use. The raw events are still seeded so every other read model observes
+    /// the same history; the correctly projected standing wins only for its own type.
+    /// </remarks>
+    public static async Task WithStandingFromEvents<TCommand>(
+        this CommandScenario<TCommand> scenario,
+        MemberId memberId,
+        params object[] events)
+    {
+        var standingScenario = new ReadModelScenario<MemberStanding>();
+        await standingScenario.Given.ForEventSource(memberId).Events(events);
+        var standing = standingScenario.Instance ??
+            throw new InvalidOperationException("The member events did not materialize a standing.");
+
+        scenario.Given.ForEventSource(memberId).Events(events);
+        scenario.Given.ForEventSource(memberId).ReadModel(standing);
     }
 
     /// <summary>

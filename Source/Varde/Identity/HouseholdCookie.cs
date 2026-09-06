@@ -16,4 +16,10 @@ public static class MemberClaims
 {
     /// <summary>The member's id.</summary>
     public const string MemberId = "varde:member-id";
+
+    /// <summary>The credential generation proved when this cookie was issued.</summary>
+    public const string CredentialVersion = "varde:credential-version";
+
+    /// <summary>Whether the current credential was actually proved with a PIN.</summary>
+    public const string PinProven = "varde:pin-proven";
 }

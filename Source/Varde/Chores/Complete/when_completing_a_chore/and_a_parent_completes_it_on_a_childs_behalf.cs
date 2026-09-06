@@ -3,6 +3,7 @@ using Varde.Chores.Catalog;
 using Varde.Household.Members.Add;
 using Varde.Progression;
 using Varde.Progression.Standing;
+using Varde.Rewards;
 
 using CompleteChore = Varde.Chores.Complete.Complete;
 
@@ -20,6 +21,7 @@ public class and_a_parent_completes_it_on_a_childs_behalf : Specification
     void Establish()
     {
         _scenario.AsMember(_mum, MemberRole.Parent).WithToday(_today);
+        _scenario.Services.AddSingleton<IMemberRewardAccount>(new FakeMemberRewardAccount());
 
         _scenario.Given.ForEventSource(_emily).ReadModel(
             new MemberStanding(

@@ -15,8 +15,6 @@ public class and_they_have_done_nothing_yet : Specification
             .ForEventSource(_emily)
             .Events(new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"));
 
-    [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
-
-    [Fact] void should_have_done_no_chores() => Assert.Empty(_scenario.Instance!.Completions);
+    [Fact] void should_not_materialize_an_empty_log() => Assert.Null(_scenario.Instance);
 }
 #endif

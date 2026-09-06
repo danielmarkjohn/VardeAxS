@@ -23,7 +23,7 @@ public class and_the_settlement_went_into_savings : given.a_household_whose_hist
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             Did("Sortere sokker", _firstSaturday, 30),
             Did("Vaske bilen", _firstSaturday.AddDays(7), 40),
-            new RewardSettled(new RewardAmount(50), SettlementKind.Savings, _mum));
+            new RewardSettled(SettlementId.New(), new RewardAmount(50), SettlementKind.Savings, _mum, new DateOnly(2026, 3, 14)));
 
     async Task Because() => await WhatIsStillOwed();
 

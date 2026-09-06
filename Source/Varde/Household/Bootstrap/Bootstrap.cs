@@ -249,8 +249,8 @@ sealed class Bootstrap(
     /// <remarks>
     /// <b>This is the race, and it is not the obvious one.</b> The instinct is to poll
     /// <c>IEventStore.Connection.Lifecycle.IsConnected</c> — which is what
-    /// <c>Development/HouseholdSeeder</c> does — and Chronicle's own documentation says in as many
-    /// words not to: the flag is set to <see langword="true"/> <i>before</i> the connected handlers
+    /// <c>Development/HouseholdSeeder</c> also did before adopting this registration boundary — and
+    /// Chronicle's own documentation says in as many words not to: the flag is set to <see langword="true"/> <i>before</i> the connected handlers
     /// run, and <c>RegisterAll</c> is one of those handlers. So a poll of it returns while
     /// registration is still in flight. "Connected" is necessary and not sufficient, and the window
     /// it opens is exactly the window this service runs in.

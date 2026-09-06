@@ -1,12 +1,23 @@
 import { Guid } from '@cratis/fundamentals';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { Button, Card, Chip, EmptyState, PlainList, cn, errorText, helperText } from 'Components';
+import {
+    Button,
+    Card,
+    Chip,
+    EmptyState,
+    NoAnswerNotice,
+    PlainList,
+    cn,
+    errorText,
+    helperText,
+} from 'Components';
 import { formatDay } from 'Locales/dates';
 import { useLocale } from 'Locales/useLocale';
 import strings, { format } from 'Strings';
 
 import { commandProblemsOrFallback } from '../../../commandProblems';
+import { useQueryReach } from '../../../useQueryReach';
 import { DeclarePeriodSheet } from '../Declare/DeclarePeriodSheet';
 import { Withdraw } from '../Withdraw/Withdraw';
 import { Current } from './Register';
@@ -50,8 +61,24 @@ export const PeriodsPanel = () => {
     const [declaring, setDeclaring] = useState(false);
     const [problems, setProblems] = useState<readonly string[]>([]);
     const [busyId, setBusyId] = useState<string | undefined>(undefined);
+    const [attempt, setAttempt] = useState(0);
+    const [isRetrying, setIsRetrying] = useState(false);
+    const lastPeriods = useRef(register.data?.periods);
 
-    const rows = periodRows(register.data?.periods, browserToday());
+    if (register.isReady && register.isSuccess) {
+        lastPeriods.current = register.data?.periods;
+    }
+
+    const periods = register.isSuccess ? register.data?.periods : lastPeriods.current;
+    const rows = periodRows(periods, browserToday());
+    const reach = useQueryReach(register.isPerforming || isRetrying, undefined, attempt);
+    const failed = !isRetrying && register.isReady && !register.isSuccess;
+    const unreachable = failed || reach === 'unreachable';
+    const onTryAgain = useCallback(() => {
+        setAttempt((previous) => previous + 1);
+        setIsRetrying(true);
+        void refresh().finally(() => setIsRetrying(false));
+    }, [refresh]);
 
     const takeBack = async (id: string) => {
         setProblems([]);
@@ -65,10 +92,10 @@ export const PeriodsPanel = () => {
         if (!result.isSuccess) {
             setProblems(
                 commandProblemsOrFallback(
-                    result.validationResults.map(rejection => rejection.message),
+                    result.validationResults.map((rejection) => rejection.message),
                     result.exceptionMessages,
-                    p.withdrawFailed
-                )
+                    p.withdrawFailed,
+                ),
             );
             return;
         }
@@ -88,24 +115,32 @@ export const PeriodsPanel = () => {
                     <p className={helperText}>{p.subtitle}</p>
                 </div>
 
-                <Button variant='secondary' iconLeft='plus' onClick={() => setDeclaring(true)}>
+                <Button
+                    variant='secondary'
+                    iconLeft='plus'
+                    onClick={() => setDeclaring(true)}
+                >
                     {p.declare}
                 </Button>
             </div>
 
             {problems.length > 0 && (
                 <PlainList ariaLabel={p.title} className={errorText}>
-                    {problems.map(problem => (
+                    {problems.map((problem) => (
                         <li key={problem}>{problem}</li>
                     ))}
                 </PlainList>
             )}
 
-            {register.isPerforming && rows.length === 0 && (
+            {unreachable && (
+                <NoAnswerNotice stale={rows.length > 0} onTryAgain={onTryAgain} />
+            )}
+
+            {reach === 'waiting' && rows.length === 0 && (
                 <EmptyState icon='clock' title={p.loading} size='sm' />
             )}
 
-            {!register.isPerforming && rows.length === 0 && (
+            {!unreachable && reach === 'answered' && rows.length === 0 && (
                 <EmptyState
                     icon='calendar'
                     title={p.empty.title}
@@ -116,12 +151,12 @@ export const PeriodsPanel = () => {
 
             {rows.length > 0 && (
                 <PlainList ariaLabel={p.title} className='flex flex-col gap-2'>
-                    {rows.map(row => (
+                    {rows.map((row) => (
                         <li
                             key={row.id}
                             className={cn(
                                 'flex flex-wrap items-center justify-between gap-3',
-                                'rounded-home-lg bg-home-subtle px-4 py-3'
+                                'rounded-home-lg bg-home-subtle px-4 py-3',
                             )}
                         >
                             <span className='flex min-w-0 flex-col gap-1'>
@@ -134,7 +169,11 @@ export const PeriodsPanel = () => {
                                     <span className='font-semibold text-home-text-primary'>
                                         {row.name}
                                     </span>
-                                    <Chip tone={row.standing === 'now' ? 'primary' : 'neutral'}>
+                                    <Chip
+                                        tone={
+                                            row.standing === 'now' ? 'primary' : 'neutral'
+                                        }
+                                    >
                                         {row.standing === 'now' ? p.now : p.upcoming}
                                     </Chip>
                                 </span>

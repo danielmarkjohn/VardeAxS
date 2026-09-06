@@ -50,6 +50,27 @@ public enum NotificationKind
     /// under a seven-year-old with no explanation is worse than a line saying who arrived.
     /// </summary>
     MemberJoined = 4,
+
+    /// <summary>
+    /// Somebody stepped back from the household's active surfaces. Told to everyone else, because a
+    /// familiar face disappearing from the picker deserves the same explanation as one arriving.
+    /// </summary>
+    MemberSteppedBack = 5,
+
+    /// <summary>Somebody returned to the household's active surfaces. Told to everyone else.</summary>
+    MemberRejoined = 6,
+
+    /// <summary>
+    /// A member's authority changed. Told to that member, because their screens and defaults change
+    /// with it and a predictable surface must not change in silence.
+    /// </summary>
+    MemberRoleChanged = 7,
+
+    /// <summary>
+    /// A household task was put on one member's list. Told only to the new owner, and never used for
+    /// completion, due-date or productivity reporting.
+    /// </summary>
+    TaskAssigned = 8,
 }
 
 /// <summary>
@@ -98,6 +119,10 @@ public static class Notified
         NotificationKind.RewardClaimed => NotificationAudience.Parents,
         NotificationKind.RewardSettled => NotificationAudience.Subject,
         NotificationKind.MemberJoined => NotificationAudience.Household,
+        NotificationKind.MemberSteppedBack => NotificationAudience.Household,
+        NotificationKind.MemberRejoined => NotificationAudience.Household,
+        NotificationKind.MemberRoleChanged => NotificationAudience.Subject,
+        NotificationKind.TaskAssigned => NotificationAudience.Subject,
         _ => NotificationAudience.None,
     };
 
@@ -152,6 +177,10 @@ public static class Notified
         NotificationKind.RewardClaimed => role is MemberRole.Parent or MemberRole.Administrator,
         NotificationKind.RewardSettled => role is not MemberRole.None,
         NotificationKind.MemberJoined => role is not MemberRole.None,
+        NotificationKind.MemberSteppedBack => role is not MemberRole.None,
+        NotificationKind.MemberRejoined => role is not MemberRole.None,
+        NotificationKind.MemberRoleChanged => role is not MemberRole.None,
+        NotificationKind.TaskAssigned => role is not MemberRole.None,
         _ => false,
     };
 }

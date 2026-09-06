@@ -13,7 +13,7 @@ import {
 } from 'Components';
 import strings from 'Strings';
 
-import { MemberRole } from '../MemberId';
+import { MemberRole } from '../MemberRole';
 import { Add } from './Add/Add';
 
 /** Props for {@link AddMemberDialog}. */
@@ -91,7 +91,9 @@ export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
             okLabel={strings.common.save}
             cancelLabel={strings.parent.shared.cancel}
             initialValues={opening}
-            onFieldChange={(_command, fieldName, _oldValue, newValue) => write(fieldName, newValue)}
+            onFieldChange={(_command, fieldName, _oldValue, newValue) =>
+                write(fieldName, newValue)
+            }
             // A save means the member exists and a cancel means the answer was no; only an
             // interruption reaches neither, and only an interruption keeps the draft.
             onSuccess={() => {
@@ -119,7 +121,7 @@ export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
 
                 <div className='flex flex-col gap-1'>
                     <HomeTextField<Add>
-                        value={command => command.name}
+                        value={(command) => command.name}
                         title={f.nameField.label}
                         placeholder={f.nameField.placeholder}
                         maxLength={40}
@@ -130,7 +132,7 @@ export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
 
                 <div className='flex flex-col gap-1'>
                     <HomeAvatarPickerField<Add>
-                        value={command => command.avatar}
+                        value={(command) => command.avatar}
                         title={f.avatarField.label}
                         taken={[...taken]}
                         required
@@ -139,7 +141,7 @@ export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
                 </div>
 
                 <HomeSelectField<Add>
-                    value={command => command.role}
+                    value={(command) => command.role}
                     title={f.roleField.label}
                     options={roleOptions}
                     required
@@ -169,7 +171,7 @@ export const AddMemberDialog = ({ taken, memberId }: AddMemberDialogProps) => {
                      * either end.
                      */}
                     <HomeTextField<Add>
-                        value={command => command.pin}
+                        value={(command) => command.pin}
                         title={f.pinField.label}
                         type='tel'
                         placeholder={f.pinField.placeholder}

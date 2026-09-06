@@ -152,7 +152,8 @@ export interface RoutineDay {
 export const stepIdOf = (step: RoutineStepLike): string => step.stepId.toString();
 
 /** The routine id as the string the screen keys a card on. */
-export const routineIdOf = (routine: RoutineTodayLike): string => routine.routineId.toString();
+export const routineIdOf = (routine: RoutineTodayLike): string =>
+    routine.routineId.toString();
 
 /**
  * Whether a step counts as ticked right now.
@@ -166,7 +167,10 @@ export const routineIdOf = (routine: RoutineTodayLike): string => routine.routin
  * @param signals What has happened on this screen since the query last ran.
  * @returns True when the screen should draw it as ticked.
  */
-export const isStepDone = (step: RoutineStepLike, signals: RoutineSignals = {}): boolean => {
+export const isStepDone = (
+    step: RoutineStepLike,
+    signals: RoutineSignals = {},
+): boolean => {
     const id = stepIdOf(step);
     if (signals.unticked?.includes(id)) return false;
     if (signals.ticked?.includes(id)) return true;
@@ -186,8 +190,8 @@ export const isStepDone = (step: RoutineStepLike, signals: RoutineSignals = {}):
  */
 export const nextStepOf = (
     steps: readonly RoutineStepLike[],
-    signals: RoutineSignals = {}
-): RoutineStepLike | undefined => steps.find(step => !isStepDone(step, signals));
+    signals: RoutineSignals = {},
+): RoutineStepLike | undefined => steps.find((step) => !isStepDone(step, signals));
 
 /**
  * Whether the whole chain is done.
@@ -204,6 +208,20 @@ export const isRoutineFinished = (stepCount: number, stepsDone: number): boolean
     stepCount > 0 && stepsDone === stepCount;
 
 /**
+ * Whether the free exit belongs on a routine card.
+ *
+ * It appears only after the plan is underway and before it is finished. Offering an exit on an
+ * untouched morning suggests failure before anything happened; offering it after completion repeats
+ * the quiet acknowledgement already on screen.
+ *
+ * @param routine The card whose progress is known.
+ * @returns True only for a partly completed routine.
+ */
+export const mayFinishForNow = (
+    routine: Pick<RoutineCard, 'stepsDone' | 'isFinished'>,
+): boolean => routine.stepsDone > 0 && !routine.isFinished;
+
+/**
  * Resolves one routine into the card the screen draws.
  *
  * @param routine The routine exactly as `RoutineToday.ForMember` sent it.
@@ -212,13 +230,13 @@ export const isRoutineFinished = (stepCount: number, stepsDone: number): boolean
  */
 export const buildRoutine = (
     routine: RoutineTodayLike,
-    signals: RoutineSignals = {}
+    signals: RoutineSignals = {},
 ): RoutineCard => {
     const steps = routine.steps ?? [];
     const next = nextStepOf(steps, signals);
     const nextId = next ? stepIdOf(next) : undefined;
 
-    const cards: RoutineStepCard[] = steps.map(step => {
+    const cards: RoutineStepCard[] = steps.map((step) => {
         const id = stepIdOf(step);
         return {
             id,
@@ -233,7 +251,7 @@ export const buildRoutine = (
     });
 
     const stepCount = cards.length;
-    const stepsDone = cards.filter(step => step.isDone).length;
+    const stepsDone = cards.filter((step) => step.isDone).length;
 
     return {
         id: routineIdOf(routine),
@@ -241,7 +259,7 @@ export const buildRoutine = (
         anchor: routine.anchor,
         hasBeenRehearsed: routine.hasBeenRehearsed,
         steps: cards,
-        next: cards.find(step => step.isNext),
+        next: cards.find((step) => step.isNext),
         stepCount,
         stepsDone,
         stepsRemaining: Math.max(0, stepCount - stepsDone),
@@ -263,13 +281,13 @@ export const buildRoutine = (
  */
 export const buildDay = (
     routines: readonly RoutineTodayLike[],
-    signals: RoutineSignals = {}
+    signals: RoutineSignals = {},
 ): RoutineDay => {
-    const cards = routines.map(routine => buildRoutine(routine, signals));
+    const cards = routines.map((routine) => buildRoutine(routine, signals));
 
     return {
         routines: cards,
-        isDayFinished: cards.length > 0 && cards.every(card => card.isFinished),
+        isDayFinished: cards.length > 0 && cards.every((card) => card.isFinished),
         isDayBare: cards.length === 0,
     };
 };
@@ -299,7 +317,7 @@ export const buildDay = (
 export const undoTargetOf = (card: RoutineCard): RoutineStepCard | undefined => {
     if (card.steps.length === 0) return undefined;
 
-    const nextIndex = card.steps.findIndex(step => step.isNext);
+    const nextIndex = card.steps.findIndex((step) => step.isNext);
     if (nextIndex === -1) {
         const last = card.steps[card.steps.length - 1];
         return last.isDone ? last : undefined;
@@ -384,4 +402,4 @@ export const including = (ids: readonly string[] | undefined, id: string): strin
 
 /** Removes a step id from one of the signal lists. */
 export const excluding = (ids: readonly string[] | undefined, id: string): string[] =>
-    (ids ?? []).filter(candidate => candidate !== id);
+    (ids ?? []).filter((candidate) => candidate !== id);

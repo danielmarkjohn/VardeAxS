@@ -204,7 +204,11 @@ services:
         # `retries` and do not mark the container unhealthy, so a large value costs nothing and a
         # small one turns a slow Raspberry Pi boot into a restart loop.
         healthcheck:
-            test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://localhost:8080/health/ready || exit 1']
+            test:
+                [
+                    'CMD-SHELL',
+                    'curl -fsS -o /dev/null http://localhost:8080/health/ready || exit 1',
+                ]
             interval: 15s
             timeout: 5s
             retries: 3
@@ -219,7 +223,7 @@ services:
         # This is the plain release image, NOT the `-development` variant the dev stack uses. The
         # -development image bundles its own MongoDB, which is fine for a laptop and catastrophic
         # here: it would store the event log inside the container's own filesystem.
-        image: cratis/chronicle:16.17.0
+        image: cratis/chronicle:16.45.0
         restart: unless-stopped
         environment:
             # THESE TWO ARE LOAD-BEARING. Without them the Chronicle image falls back to its OWN

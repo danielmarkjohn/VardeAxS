@@ -18,9 +18,9 @@ public class and_she_asks_for_the_money_she_is_owed : given.a_child_spending_wha
     readonly ChoreId _washTheCar = ChoreId.New();
     readonly DateOnly _saturday = new(2026, 3, 14);
 
-    void Establish()
+    async Task Establish()
     {
-        Scenario.Given.ForEventSource(Emily).Events(
+        await Scenario.WithStandingFromEvents(Emily,
             new MemberJoinedHousehold("Emily", "fox", MemberRole.Child, "hashed:1234"),
             new ChoreCompleted(
                 CompletionId.New(),

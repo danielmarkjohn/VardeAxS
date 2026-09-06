@@ -126,6 +126,14 @@
     <value>That one is already done today</value>
     <comment>CompleteStepValidator — Routines/CompleteStep/CompleteStep.cs. Child-facing: states the fact, never 'you already did that'.</comment>
   </data>
+  <data name="SetAside_MustHaveStarted" xml:space="preserve">
+    <value>Start the routine before finishing for now</value>
+    <comment>SetAsideValidator — Routines/SetAside/SetAside.cs. The exit appears only after the plan is underway.</comment>
+  </data>
+  <data name="SetAside_AlreadySetAside" xml:space="preserve">
+    <value>That routine is already finished for now</value>
+    <comment>SetAsideValidator — Routines/SetAside/SetAside.cs. Child-facing: states the current choice without blame.</comment>
+  </data>
   <data name="UndoStep_NotDoneToday" xml:space="preserve">
     <value>That step is not ticked off today</value>
     <comment>UndoStep.Provide — Routines/UndoStep/UndoStep.cs. Child-facing: describes the state, never suggests a mistake.</comment>

@@ -53,11 +53,9 @@ const sizeClasses: Record<SelectSize, string> = {
 /**
  * A single-choice dropdown.
  *
- * Wraps the Cratis `Dropdown` (PrimeReact `Dropdown` underneath). The option
- * PANEL is styled globally in `homePtPreset` — this wrapper owns only the closed
- * trigger. Splitting it that way is deliberate: PrimeReact concatenates
- * global-pt + instance-pt + `className` and tailwind-merge cannot deduplicate
- * across those three, so any slot styled in both places renders twice.
+ * Wraps the Components 4 `Dropdown`, whose renderer-independent markup exposes
+ * stable Cratis-owned parts. This wrapper styles those parts directly; the
+ * package's structural stylesheet owns layout and interaction behavior.
  */
 export const Select = <TValue extends string | number>({
     value,
@@ -80,8 +78,7 @@ export const Select = <TValue extends string | number>({
         options={options}
         optionLabel='label'
         optionValue='value'
-        optionDisabled='disabled'
-        onChange={event => onChange(event.value as TValue)}
+        onChange={(value) => onChange(value as TValue)}
         onBlur={onBlur}
         placeholder={placeholder}
         disabled={disabled}
@@ -97,18 +94,21 @@ export const Select = <TValue extends string | number>({
                 : 'border-home-border-default focus-within:border-home-border-focus',
             disabled && 'opacity-60',
             sizeClasses[size],
-            className
+            className,
         )}
         pt={{
             input: {
                 className: cn(
                     'flex flex-1 items-center truncate px-4 text-home-text-primary',
-                    sizeClasses[size]
+                    sizeClasses[size],
                 ),
                 'aria-label': ariaLabel ?? placeholder,
                 'aria-invalid': invalid || undefined,
             },
-            trigger: { className: 'flex w-tap shrink-0 items-center justify-center text-home-text-tertiary' },
+            trigger: {
+                className:
+                    'flex w-tap shrink-0 items-center justify-center text-home-text-tertiary',
+            },
             select: { 'aria-label': ariaLabel ?? placeholder },
         }}
     />

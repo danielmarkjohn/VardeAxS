@@ -67,8 +67,12 @@ public record CompletionEntry(
 /// <param name="Id">The member's id. The same key <see cref="MemberStanding"/> uses, so anything
 /// holding one can fetch the other without a second lookup path.</param>
 /// <param name="Completions">Every chore the member has completed.</param>
+/// <remarks>
+/// No document exists until the first completion. A member joining changes no property on this
+/// child-only model, and Chronicle deliberately does not persist an untouched empty collection.
+/// Callers therefore treat a missing log as an empty history rather than requiring a shell document.
+/// </remarks>
 [ReadModel]
-[FromEvent<MemberJoinedHousehold>]
 public record MemberCompletionLog(
     MemberId Id,
     [property: ChildrenFrom<ChoreCompleted>(key: nameof(ChoreCompleted.CompletionId))]

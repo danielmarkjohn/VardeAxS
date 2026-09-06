@@ -5,6 +5,7 @@ import { EmptyState, NoAnswerNotice, PageShell } from 'Components';
 import { HomeComponentsProvider, useAmbientState, useSurfaceMode } from 'DesignSystem';
 import strings, { acceptLanguageHeader, getAcceptLanguage } from 'Strings';
 
+import { useDayRollover } from '../useDayRollover';
 import { useHubReach } from '../useHubReach';
 
 import { AppShell } from '../AppShell';
@@ -92,7 +93,9 @@ const SkipTarget = ({ children }: { children: ReactNode }) => (
 const SignedIn = ({ children }: { children: ReactNode }) => {
     const member = useSignedInMember();
     return (
-        <MemberPresentationProvider memberId={member.memberId}>{children}</MemberPresentationProvider>
+        <MemberPresentationProvider memberId={member.memberId}>
+            {children}
+        </MemberPresentationProvider>
     );
 };
 
@@ -287,6 +290,12 @@ const Shell = () => {
  * below it runs an Arc observable query, and inside `BrowserRouter` because the screens it gates
  * navigate between themselves.
  */
+/** Remounts every routed query when the browser crosses or wakes into a new day. */
+const DatedShell = () => {
+    const day = useDayRollover();
+    return <Shell key={day} />;
+};
+
 const App = () => (
     <Arc
         development={import.meta.env.MODE === 'development'}
@@ -295,7 +304,7 @@ const App = () => (
         <HomeComponentsProvider>
             <BrowserRouter>
                 <IdentityProvider>
-                    <Shell />
+                    <DatedShell />
                 </IdentityProvider>
             </BrowserRouter>
         </HomeComponentsProvider>

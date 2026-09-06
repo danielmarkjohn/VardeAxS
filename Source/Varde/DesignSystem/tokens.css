@@ -8,12 +8,13 @@
  *   @import "tailwindcss";
  *   @import "../DesignSystem/tokens.css";
  *
- * WHY A TOKEN LAYER AT ALL: Varde renders `@cratis/components` / PrimeReact
- * `unstyled` with a pass-through preset (see `homePtPreset.ts`). There is no
- * theme stylesheet, so *every* pixel of colour comes from the utilities Tailwind
- * generates out of this file. A hard-coded hex anywhere else is a bug — it will
- * survive the dark-theme flip and stare at a family from the kitchen wall at
- * 23:00.
+ * WHY A TOKEN LAYER AT ALL: Components 4 supplies renderer-independent
+ * structure and Varde maps its `--cratis-*` variables directly onto these
+ * tokens. The retained PrimeReact `NumberInput` island stays unstyled behind
+ * `homePtPreset.ts`. No package theme stylesheet is imported, so *every* pixel
+ * of colour resolves through this file. A hard-coded hex anywhere else is a bug
+ * — it will survive the dark-theme flip and stare at a family from the kitchen
+ * wall at 23:00.
  *
  * WHO THIS IS FOR: a seven-year-old on a wall tablet is the primary user. That
  * drives three things you will see repeatedly below:
@@ -33,7 +34,7 @@
  * 1. Static theme — values that do not change between light and dark.
  * ═══════════════════════════════════════════════════════════════════════════ */
 @theme {
-  /* ── Typeface ──────────────────────────────────────────────────────────────
+    /* ── Typeface ──────────────────────────────────────────────────────────────
    * Lexend (SIL OFL 1.1), shipped with the app as a self-hosted variable woff2
    * — see `.frontend/index.css`. Open apertures, unambiguous `l`/`I`/`1`, wide
    * default tracking. Playfulness in Varde comes from colour, radius, scale and
@@ -46,42 +47,43 @@
    * throughout this file are corrections *to a specific face*, and the only
    * alternative — `system-ui` — is Roboto on one device and SF Pro on the next,
    * which is not a face you can tune a scale to. */
-  --font-home: 'Lexend', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
+    --font-home:
+        'Lexend', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
 
-  /* ── Type scale ───────────────────────────────────────────────────────────
+    /* ── Type scale ───────────────────────────────────────────────────────────
    * Sized for children first. `--text-home-caption` (14 px) is the ONLY token
    * below 16 px and is reserved for adult-only chrome (parent admin tables,
    * timestamps). It must never appear on a child surface. */
-  --text-home-caption: 0.875rem;              /* 14px — parent/admin chrome only */
-  --text-home-caption--line-height: 1.4;
-  --text-home-caption--letter-spacing: 0.01em;
+    --text-home-caption: 0.875rem; /* 14px — parent/admin chrome only */
+    --text-home-caption--line-height: 1.4;
+    --text-home-caption--letter-spacing: 0.01em;
 
-  --text-home-body-s: 1rem;                   /* 16px — smallest text a child ever reads */
-  --text-home-body-s--line-height: 1.5;
+    --text-home-body-s: 1rem; /* 16px — smallest text a child ever reads */
+    --text-home-body-s--line-height: 1.5;
 
-  --text-home-body: 1.125rem;                 /* 18px — default body on every surface */
-  --text-home-body--line-height: 1.55;
+    --text-home-body: 1.125rem; /* 18px — default body on every surface */
+    --text-home-body--line-height: 1.55;
 
-  --text-home-body-l: 1.25rem;                /* 20px — chore card subtitles, list rows */
-  --text-home-body-l--line-height: 1.5;
+    --text-home-body-l: 1.25rem; /* 20px — chore card subtitles, list rows */
+    --text-home-body-l--line-height: 1.5;
 
-  --text-home-title-s: 1.5rem;                /* 24px — card headings, chore titles (phone) */
-  --text-home-title-s--line-height: 1.3;
-  --text-home-title-s--letter-spacing: -0.01em;
+    --text-home-title-s: 1.5rem; /* 24px — card headings, chore titles (phone) */
+    --text-home-title-s--line-height: 1.3;
+    --text-home-title-s--letter-spacing: -0.01em;
 
-  --text-home-title-m: 1.875rem;              /* 30px — section titles, chore titles (kiosk) */
-  --text-home-title-m--line-height: 1.25;
-  --text-home-title-m--letter-spacing: -0.015em;
+    --text-home-title-m: 1.875rem; /* 30px — section titles, chore titles (kiosk) */
+    --text-home-title-m--line-height: 1.25;
+    --text-home-title-m--letter-spacing: -0.015em;
 
-  --text-home-title-l: 2.25rem;               /* 36px — page titles */
-  --text-home-title-l--line-height: 1.2;
-  --text-home-title-l--letter-spacing: -0.02em;
+    --text-home-title-l: 2.25rem; /* 36px — page titles */
+    --text-home-title-l--line-height: 1.2;
+    --text-home-title-l--letter-spacing: -0.02em;
 
-  --text-home-display: 3rem;                  /* 48px — "Hei, Emily!", balance on profile */
-  --text-home-display--line-height: 1.1;
-  --text-home-display--letter-spacing: -0.025em;
+    --text-home-display: 3rem; /* 48px — "Hei, Emily!", balance on profile */
+    --text-home-display--line-height: 1.1;
+    --text-home-display--letter-spacing: -0.025em;
 
-  /* 60px — the largest size WORDS are set in. Kiosk page titles, and any
+    /* 60px — the largest size WORDS are set in. Kiosk page titles, and any
    * sentence a wall tablet has to carry across the room.
    *
    * It exists because the step from `display` to `hero` was 3rem to 4.5rem with
@@ -90,11 +92,11 @@
    * than hero's 1, and tracking is deliberately looser than `display`: Lexend's
    * wide default spacing is why the face was chosen, and tightening it back up
    * costs a developing reader exactly what the typeface was bought for. */
-  --text-home-display-l: 3.75rem;
-  --text-home-display-l--line-height: 1.2;
-  --text-home-display-l--letter-spacing: -0.015em;
+    --text-home-display-l: 3.75rem;
+    --text-home-display-l--line-height: 1.2;
+    --text-home-display-l--letter-spacing: -0.015em;
 
-  /* 72px — kiosk level number, kiosk clock.
+    /* 72px — kiosk level number, kiosk clock.
    *
    * ⚠ ONE GLYPH RUN THAT NEVER WRAPS. `line-height: 1` leaves no room between
    * line boxes, so the moment this is applied to something that takes two lines
@@ -102,125 +104,193 @@
    * root: 106px of ink in a 90px line box, which reads as a rendering fault
    * rather than as a type choice. A number and a clock cannot wrap, which is why
    * it has never shown up here. Words want `--text-home-display-l`. */
-  --text-home-hero: 4.5rem;
-  --text-home-hero--line-height: 1;
-  --text-home-hero--letter-spacing: -0.03em;
+    --text-home-hero: 4.5rem;
+    --text-home-hero--line-height: 1;
+    --text-home-hero--letter-spacing: -0.03em;
 
-  --text-home-numeral: 2rem;                  /* 32px — PIN keypad digits, coin totals */
-  --text-home-numeral--line-height: 1;
+    --text-home-numeral: 2rem; /* 32px — PIN keypad digits, coin totals */
+    --text-home-numeral--line-height: 1;
 
-  /* ── Radii ────────────────────────────────────────────────────────────────
+    /* ── Radii ────────────────────────────────────────────────────────────────
    * Chunky and soft. A rounded rectangle reads as "safe to press" to a child
    * long before the label does. */
-  --radius-home-sm: 0.5rem;                   /* chips, small badges */
-  --radius-home-md: 0.875rem;                 /* inputs, small buttons */
-  --radius-home-lg: 1.25rem;                  /* cards, buttons, keypad keys */
-  --radius-home-xl: 1.75rem;                  /* chore cards, dialogs, sheets */
-  --radius-home-2xl: 2.25rem;                 /* kiosk panels */
-  --radius-home-pill: 9999px;                 /* avatars, XP bar, coin pills */
+    --radius-home-sm: 0.5rem; /* chips, small badges */
+    --radius-home-md: 0.875rem; /* inputs, small buttons */
+    --radius-home-lg: 1.25rem; /* cards, buttons, keypad keys */
+    --radius-home-xl: 1.75rem; /* chore cards, dialogs, sheets */
+    --radius-home-2xl: 2.25rem; /* kiosk panels */
+    --radius-home-pill: 9999px; /* avatars, XP bar, coin pills */
 
-  /* ── Touch targets, expressed as spacing so they generate real utilities ──
+    /* ── Touch targets, expressed as spacing so they generate real utilities ──
    * `min-h-tap-child`, `size-tap-kiosk`, `p-tap`, `gap-tap` … all fall out of
    * these. Rationale in Planning/design/UX.md → Accessibility.
    *   tap        44px  WCAG 2.2 AA minimum — adult chrome floor
    *   tap-child  64px  a 7-year-old's index fingertip plus aiming error
    *   tap-kiosk  88px  arm's length, standing, possibly with wet hands */
-  --spacing-tap: 2.75rem;
-  --spacing-tap-child: 4rem;
-  --spacing-tap-kiosk: 5.5rem;
-  --spacing-chore-card: 7rem;                 /* min height of a phone chore card */
-  --spacing-chore-card-kiosk: 10rem;          /* min height of a kiosk chore card */
-  --spacing-kiosk-gutter: 2.5rem;             /* kiosk page padding */
+    --spacing-tap: 2.75rem;
+    --spacing-tap-child: 4rem;
+    --spacing-tap-kiosk: 5.5rem;
+    --spacing-chore-card: 7rem; /* min height of a phone chore card */
+    --spacing-chore-card-kiosk: 10rem; /* min height of a kiosk chore card */
+    --spacing-kiosk-gutter: 2.5rem; /* kiosk page padding */
 
-  /* ── Easing ───────────────────────────────────────────────────────────────
+    /* ── Easing ───────────────────────────────────────────────────────────────
    * `spring` overshoots on purpose — it is what makes a completed chore feel
    * like a reward rather than a form submission. It is used ONLY on
    * celebration, never on layout. */
-  --ease-home-out: cubic-bezier(0.22, 0.68, 0.35, 1);
-  --ease-home-in-out: cubic-bezier(0.45, 0, 0.25, 1);
-  --ease-home-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-home-out: cubic-bezier(0.22, 0.68, 0.35, 1);
+    --ease-home-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+    --ease-home-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* ── Named animations ─────────────────────────────────────────────────────
+    /* ── Named animations ─────────────────────────────────────────────────────
    * Every one of these is non-blocking: they animate transform/opacity only,
    * never layout, and none of them gates the next interaction. */
-  --animate-home-pop: home-pop 420ms var(--ease-home-spring) both;
-  /* The same beat without the 1.04 overshoot — what `Celebration: Quiet` swaps in. It is not
+    --animate-home-pop: home-pop 420ms var(--ease-home-spring) both;
+    /* The same beat without the 1.04 overshoot — what `Celebration: Quiet` swaps in. It is not
    * "smaller pop": the overshoot is the startle, and a scale that only ever approaches 1 removes it
    * while keeping the arrival. Section 7 does the swapping; nothing reaches for this by name. */
-  --animate-home-pop-quiet: home-pop-quiet 320ms var(--ease-home-out) both;
-  --animate-home-check: home-check 320ms var(--ease-home-out) both;
-  --animate-home-rise: home-rise 900ms var(--ease-home-out) both;
-  --animate-home-shake: home-shake 380ms var(--ease-home-in-out) both;
-  --animate-home-flame: home-flame 1800ms var(--ease-home-in-out) infinite;
-  --animate-home-sheen: home-sheen 1600ms var(--ease-home-in-out) infinite;
-  --animate-home-drift: home-drift 900s linear infinite;
-  --animate-home-fade-in: home-fade-in 200ms var(--ease-home-out) both;
-  --animate-home-slide-up: home-slide-up 260ms var(--ease-home-out) both;
+    --animate-home-pop-quiet: home-pop-quiet 320ms var(--ease-home-out) both;
+    --animate-home-check: home-check 320ms var(--ease-home-out) both;
+    --animate-home-rise: home-rise 900ms var(--ease-home-out) both;
+    --animate-home-shake: home-shake 380ms var(--ease-home-in-out) both;
+    --animate-home-flame: home-flame 1800ms var(--ease-home-in-out) infinite;
+    --animate-home-sheen: home-sheen 1600ms var(--ease-home-in-out) infinite;
+    --animate-home-drift: home-drift 900s linear infinite;
+    --animate-home-fade-in: home-fade-in 200ms var(--ease-home-out) both;
+    --animate-home-slide-up: home-slide-up 260ms var(--ease-home-out) both;
 
-  @keyframes home-pop {
-    0%   { transform: scale(0.86); opacity: 0; }
-    60%  { transform: scale(1.04); opacity: 1; }
-    100% { transform: scale(1);    opacity: 1; }
-  }
+    @keyframes home-pop {
+        0% {
+            transform: scale(0.86);
+            opacity: 0;
+        }
+        60% {
+            transform: scale(1.04);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
 
-  @keyframes home-pop-quiet {
-    0%   { transform: scale(0.94); opacity: 0; }
-    100% { transform: scale(1);    opacity: 1; }
-  }
+    @keyframes home-pop-quiet {
+        0% {
+            transform: scale(0.94);
+            opacity: 0;
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
 
-  @keyframes home-check {
-    0%   { stroke-dashoffset: 32; }
-    100% { stroke-dashoffset: 0; }
-  }
+    @keyframes home-check {
+        0% {
+            stroke-dashoffset: 32;
+        }
+        100% {
+            stroke-dashoffset: 0;
+        }
+    }
 
-  /* The "+12 xp" / "+4 kr" numerals that float off a completed chore. */
-  @keyframes home-rise {
-    0%   { transform: translateY(0) scale(0.9);      opacity: 0; }
-    18%  { transform: translateY(-0.35rem) scale(1); opacity: 1; }
-    75%  { opacity: 1; }
-    100% { transform: translateY(-2.75rem) scale(1); opacity: 0; }
-  }
+    /* The "+12 xp" / "+4 kr" numerals that float off a completed chore. */
+    @keyframes home-rise {
+        0% {
+            transform: translateY(0) scale(0.9);
+            opacity: 0;
+        }
+        18% {
+            transform: translateY(-0.35rem) scale(1);
+            opacity: 1;
+        }
+        75% {
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-2.75rem) scale(1);
+            opacity: 0;
+        }
+    }
 
-  /* Wrong PIN. Deliberately short and horizontal — a "no", not a punishment. */
-  @keyframes home-shake {
-    0%, 100% { transform: translateX(0); }
-    20%      { transform: translateX(-0.5rem); }
-    45%      { transform: translateX(0.4rem); }
-    70%      { transform: translateX(-0.25rem); }
-  }
+    /* Wrong PIN. Deliberately short and horizontal — a "no", not a punishment. */
+    @keyframes home-shake {
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+        20% {
+            transform: translateX(-0.5rem);
+        }
+        45% {
+            transform: translateX(0.4rem);
+        }
+        70% {
+            transform: translateX(-0.25rem);
+        }
+    }
 
-  @keyframes home-flame {
-    0%, 100% { transform: scale(1) rotate(-1.5deg); }
-    50%      { transform: scale(1.08) rotate(1.5deg); }
-  }
+    @keyframes home-flame {
+        0%,
+        100% {
+            transform: scale(1) rotate(-1.5deg);
+        }
+        50% {
+            transform: scale(1.08) rotate(1.5deg);
+        }
+    }
 
-  /* Slow highlight travelling along the XP bar so it reads as "alive" without
+    /* Slow highlight travelling along the XP bar so it reads as "alive" without
    * a spinner. Runs at 1.6 s so it never competes with reading. */
-  @keyframes home-sheen {
-    0%   { transform: translateX(-110%); }
-    100% { transform: translateX(210%); }
-  }
+    @keyframes home-sheen {
+        0% {
+            transform: translateX(-110%);
+        }
+        100% {
+            transform: translateX(210%);
+        }
+    }
 
-  /* Burn-in defence for the always-on kiosk: the whole board creeps around a
+    /* Burn-in defence for the always-on kiosk: the whole board creeps around a
    * 16 px box over 15 minutes. Imperceptible while you look at it, decisive
    * over the years an OLED/LCD kitchen tablet spends showing this screen. */
-  @keyframes home-drift {
-    0%   { transform: translate3d(0, 0, 0); }
-    25%  { transform: translate3d(8px, 6px, 0); }
-    50%  { transform: translate3d(-6px, 10px, 0); }
-    75%  { transform: translate3d(-9px, -5px, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-  }
+    @keyframes home-drift {
+        0% {
+            transform: translate3d(0, 0, 0);
+        }
+        25% {
+            transform: translate3d(8px, 6px, 0);
+        }
+        50% {
+            transform: translate3d(-6px, 10px, 0);
+        }
+        75% {
+            transform: translate3d(-9px, -5px, 0);
+        }
+        100% {
+            transform: translate3d(0, 0, 0);
+        }
+    }
 
-  @keyframes home-fade-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
+    @keyframes home-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
 
-  @keyframes home-slide-up {
-    from { transform: translateY(1.5rem); opacity: 0; }
-    to   { transform: translateY(0);      opacity: 1; }
-  }
+    @keyframes home-slide-up {
+        from {
+            transform: translateY(1.5rem);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -233,152 +303,230 @@
  *      shadow-home-lg         → var(--home-shadow-lg)
  * ═══════════════════════════════════════════════════════════════════════════ */
 @theme inline {
-  /* ── Surfaces ── */
-  --color-home-canvas: var(--home-canvas);
-  --color-home-surface: var(--home-surface);
-  --color-home-subtle: var(--home-subtle);
-  --color-home-muted: var(--home-muted);
-  --color-home-inverse: var(--home-inverse);
-  --color-home-scrim: var(--home-scrim);
+    /* ── Surfaces ── */
+    --color-home-canvas: var(--home-canvas);
+    --color-home-surface: var(--home-surface);
+    --color-home-subtle: var(--home-subtle);
+    --color-home-muted: var(--home-muted);
+    --color-home-inverse: var(--home-inverse);
+    --color-home-scrim: var(--home-scrim);
 
-  /* ── Text ── */
-  --color-home-text-primary: var(--home-text-primary);
-  --color-home-text-secondary: var(--home-text-secondary);
-  --color-home-text-tertiary: var(--home-text-tertiary);
-  --color-home-text-inverse: var(--home-text-inverse);
+    /* ── Text ── */
+    --color-home-text-primary: var(--home-text-primary);
+    --color-home-text-secondary: var(--home-text-secondary);
+    --color-home-text-tertiary: var(--home-text-tertiary);
+    --color-home-text-inverse: var(--home-text-inverse);
 
-  /* ── Borders ── */
-  --color-home-border-subtle: var(--home-border-subtle);
-  --color-home-border-default: var(--home-border-default);
-  --color-home-border-strong: var(--home-border-strong);
-  --color-home-border-focus: var(--home-border-focus);
+    /* ── Borders ── */
+    --color-home-border-subtle: var(--home-border-subtle);
+    --color-home-border-default: var(--home-border-default);
+    --color-home-border-strong: var(--home-border-strong);
+    --color-home-border-focus: var(--home-border-focus);
 
-  /* ── Primary accent ramp (blueberry) ── */
-  --color-home-primary-50: var(--home-primary-50-lowered, var(--home-primary-50));
-  --color-home-primary-100: var(--home-primary-100-lowered, var(--home-primary-100));
-  --color-home-primary-200: var(--home-primary-200-lowered, var(--home-primary-200));
-  --color-home-primary-300: var(--home-primary-300-lowered, var(--home-primary-300));
-  --color-home-primary-400: var(--home-primary-400-lowered, var(--home-primary-400));
-  --color-home-primary-500: var(--home-primary-500-lowered, var(--home-primary-500));
-  --color-home-primary-600: var(--home-primary-600-lowered, var(--home-primary-600));
-  --color-home-primary-700: var(--home-primary-700-lowered, var(--home-primary-700));
-  --color-home-primary-800: var(--home-primary-800-lowered, var(--home-primary-800));
-  --color-home-primary-900: var(--home-primary-900-lowered, var(--home-primary-900));
-  --color-home-primary-on: var(--home-primary-on);
+    /* ── Primary accent ramp (blueberry) ── */
+    --color-home-primary-50: var(--home-primary-50-lowered, var(--home-primary-50));
+    --color-home-primary-100: var(--home-primary-100-lowered, var(--home-primary-100));
+    --color-home-primary-200: var(--home-primary-200-lowered, var(--home-primary-200));
+    --color-home-primary-300: var(--home-primary-300-lowered, var(--home-primary-300));
+    --color-home-primary-400: var(--home-primary-400-lowered, var(--home-primary-400));
+    --color-home-primary-500: var(--home-primary-500-lowered, var(--home-primary-500));
+    --color-home-primary-600: var(--home-primary-600-lowered, var(--home-primary-600));
+    --color-home-primary-700: var(--home-primary-700-lowered, var(--home-primary-700));
+    --color-home-primary-800: var(--home-primary-800-lowered, var(--home-primary-800));
+    --color-home-primary-900: var(--home-primary-900-lowered, var(--home-primary-900));
+    --color-home-primary-on: var(--home-primary-on);
 
-  /* ── Status tones. Always paired with an icon — see UX.md. ── */
-  --color-home-done-fill: var(--home-done-fill-lowered, var(--home-done-fill));
-  --color-home-done-ink: var(--home-done-ink-lowered, var(--home-done-ink));
-  --color-home-done-soft: var(--home-done-soft-lowered, var(--home-done-soft));
-  --color-home-done-border: var(--home-done-border-lowered, var(--home-done-border));
+    /* ── Status tones. Always paired with an icon — see UX.md. ── */
+    --color-home-done-fill: var(--home-done-fill-lowered, var(--home-done-fill));
+    --color-home-done-ink: var(--home-done-ink-lowered, var(--home-done-ink));
+    --color-home-done-soft: var(--home-done-soft-lowered, var(--home-done-soft));
+    --color-home-done-border: var(--home-done-border-lowered, var(--home-done-border));
 
-  --color-home-due-fill: var(--home-due-fill-lowered, var(--home-due-fill));
-  --color-home-due-ink: var(--home-due-ink-lowered, var(--home-due-ink));
-  --color-home-due-soft: var(--home-due-soft-lowered, var(--home-due-soft));
-  --color-home-due-border: var(--home-due-border-lowered, var(--home-due-border));
+    --color-home-due-fill: var(--home-due-fill-lowered, var(--home-due-fill));
+    --color-home-due-ink: var(--home-due-ink-lowered, var(--home-due-ink));
+    --color-home-due-soft: var(--home-due-soft-lowered, var(--home-due-soft));
+    --color-home-due-border: var(--home-due-border-lowered, var(--home-due-border));
 
-  --color-home-overdue-fill: var(--home-overdue-fill-lowered, var(--home-overdue-fill));
-  --color-home-overdue-ink: var(--home-overdue-ink-lowered, var(--home-overdue-ink));
-  --color-home-overdue-soft: var(--home-overdue-soft-lowered, var(--home-overdue-soft));
-  --color-home-overdue-border: var(--home-overdue-border-lowered, var(--home-overdue-border));
+    --color-home-overdue-fill: var(--home-overdue-fill-lowered, var(--home-overdue-fill));
+    --color-home-overdue-ink: var(--home-overdue-ink-lowered, var(--home-overdue-ink));
+    --color-home-overdue-soft: var(--home-overdue-soft-lowered, var(--home-overdue-soft));
+    --color-home-overdue-border: var(
+        --home-overdue-border-lowered,
+        var(--home-overdue-border)
+    );
 
-  --color-home-locked-fill: var(--home-locked-fill-lowered, var(--home-locked-fill));
-  --color-home-locked-ink: var(--home-locked-ink-lowered, var(--home-locked-ink));
-  --color-home-locked-soft: var(--home-locked-soft-lowered, var(--home-locked-soft));
-  --color-home-locked-border: var(--home-locked-border-lowered, var(--home-locked-border));
+    --color-home-locked-fill: var(--home-locked-fill-lowered, var(--home-locked-fill));
+    --color-home-locked-ink: var(--home-locked-ink-lowered, var(--home-locked-ink));
+    --color-home-locked-soft: var(--home-locked-soft-lowered, var(--home-locked-soft));
+    --color-home-locked-border: var(
+        --home-locked-border-lowered,
+        var(--home-locked-border)
+    );
 
-  /* ── Progression: experience, level, streak, money ── */
-  --color-home-xp-from: var(--home-xp-from-lowered, var(--home-xp-from));
-  --color-home-xp-to: var(--home-xp-to-lowered, var(--home-xp-to));
-  --color-home-xp-track: var(--home-xp-track);
-  --color-home-xp-edge: var(--home-xp-edge-lowered, var(--home-xp-edge));
-  --color-home-xp-ink: var(--home-xp-ink-lowered, var(--home-xp-ink));
-  --color-home-level-fill: var(--home-level-fill-lowered, var(--home-level-fill));
-  --color-home-level-ring: var(--home-level-ring-lowered, var(--home-level-ring));
-  --color-home-level-on: var(--home-level-on);
-  --color-home-streak-fill: var(--home-streak-fill-lowered, var(--home-streak-fill));
-  --color-home-streak-ink: var(--home-streak-ink-lowered, var(--home-streak-ink));
-  --color-home-streak-soft: var(--home-streak-soft-lowered, var(--home-streak-soft));
-  --color-home-coin-fill: var(--home-coin-fill-lowered, var(--home-coin-fill));
-  --color-home-coin-ink: var(--home-coin-ink-lowered, var(--home-coin-ink));
-  --color-home-coin-soft: var(--home-coin-soft-lowered, var(--home-coin-soft));
-  --color-home-coin-on: var(--home-coin-on);
+    /* ── Progression: experience, level, streak, money ── */
+    --color-home-xp-from: var(--home-xp-from-lowered, var(--home-xp-from));
+    --color-home-xp-to: var(--home-xp-to-lowered, var(--home-xp-to));
+    --color-home-xp-track: var(--home-xp-track);
+    --color-home-xp-edge: var(--home-xp-edge-lowered, var(--home-xp-edge));
+    --color-home-xp-ink: var(--home-xp-ink-lowered, var(--home-xp-ink));
+    --color-home-level-fill: var(--home-level-fill-lowered, var(--home-level-fill));
+    --color-home-level-ring: var(--home-level-ring-lowered, var(--home-level-ring));
+    --color-home-level-on: var(--home-level-on);
+    --color-home-streak-fill: var(--home-streak-fill-lowered, var(--home-streak-fill));
+    --color-home-streak-ink: var(--home-streak-ink-lowered, var(--home-streak-ink));
+    --color-home-streak-soft: var(--home-streak-soft-lowered, var(--home-streak-soft));
+    --color-home-coin-fill: var(--home-coin-fill-lowered, var(--home-coin-fill));
+    --color-home-coin-ink: var(--home-coin-ink-lowered, var(--home-coin-ink));
+    --color-home-coin-soft: var(--home-coin-soft-lowered, var(--home-coin-soft));
+    --color-home-coin-on: var(--home-coin-on);
 
-  /* ── Per-member identity colours ───────────────────────────────────────────
+    /* ── Per-member identity colours ───────────────────────────────────────────
    * Eight hues adapted from the Okabe–Ito colour-blind-safe palette. Each has
    * four roles: `fill` (solid — avatar ring, chips), `on` (text ON the fill),
    * `ink` (the hue as text on canvas/surface), `soft` (tinted background).
    * Colour is ALWAYS redundant here: avatar picture + name are shown too. */
-  --color-home-member-sky-fill: var(--home-member-sky-fill-lowered, var(--home-member-sky-fill));
-  --color-home-member-sky-on: var(--home-member-sky-on);
-  --color-home-member-sky-ink: var(--home-member-sky-ink-lowered, var(--home-member-sky-ink));
-  --color-home-member-sky-soft: var(--home-member-sky-soft-lowered, var(--home-member-sky-soft));
+    --color-home-member-sky-fill: var(
+        --home-member-sky-fill-lowered,
+        var(--home-member-sky-fill)
+    );
+    --color-home-member-sky-on: var(--home-member-sky-on);
+    --color-home-member-sky-ink: var(
+        --home-member-sky-ink-lowered,
+        var(--home-member-sky-ink)
+    );
+    --color-home-member-sky-soft: var(
+        --home-member-sky-soft-lowered,
+        var(--home-member-sky-soft)
+    );
 
-  --color-home-member-grass-fill: var(--home-member-grass-fill-lowered, var(--home-member-grass-fill));
-  --color-home-member-grass-on: var(--home-member-grass-on);
-  --color-home-member-grass-ink: var(--home-member-grass-ink-lowered, var(--home-member-grass-ink));
-  --color-home-member-grass-soft: var(--home-member-grass-soft-lowered, var(--home-member-grass-soft));
+    --color-home-member-grass-fill: var(
+        --home-member-grass-fill-lowered,
+        var(--home-member-grass-fill)
+    );
+    --color-home-member-grass-on: var(--home-member-grass-on);
+    --color-home-member-grass-ink: var(
+        --home-member-grass-ink-lowered,
+        var(--home-member-grass-ink)
+    );
+    --color-home-member-grass-soft: var(
+        --home-member-grass-soft-lowered,
+        var(--home-member-grass-soft)
+    );
 
-  --color-home-member-sun-fill: var(--home-member-sun-fill-lowered, var(--home-member-sun-fill));
-  --color-home-member-sun-on: var(--home-member-sun-on);
-  --color-home-member-sun-ink: var(--home-member-sun-ink-lowered, var(--home-member-sun-ink));
-  --color-home-member-sun-soft: var(--home-member-sun-soft-lowered, var(--home-member-sun-soft));
+    --color-home-member-sun-fill: var(
+        --home-member-sun-fill-lowered,
+        var(--home-member-sun-fill)
+    );
+    --color-home-member-sun-on: var(--home-member-sun-on);
+    --color-home-member-sun-ink: var(
+        --home-member-sun-ink-lowered,
+        var(--home-member-sun-ink)
+    );
+    --color-home-member-sun-soft: var(
+        --home-member-sun-soft-lowered,
+        var(--home-member-sun-soft)
+    );
 
-  --color-home-member-flame-fill: var(--home-member-flame-fill-lowered, var(--home-member-flame-fill));
-  --color-home-member-flame-on: var(--home-member-flame-on);
-  --color-home-member-flame-ink: var(--home-member-flame-ink-lowered, var(--home-member-flame-ink));
-  --color-home-member-flame-soft: var(--home-member-flame-soft-lowered, var(--home-member-flame-soft));
+    --color-home-member-flame-fill: var(
+        --home-member-flame-fill-lowered,
+        var(--home-member-flame-fill)
+    );
+    --color-home-member-flame-on: var(--home-member-flame-on);
+    --color-home-member-flame-ink: var(
+        --home-member-flame-ink-lowered,
+        var(--home-member-flame-ink)
+    );
+    --color-home-member-flame-soft: var(
+        --home-member-flame-soft-lowered,
+        var(--home-member-flame-soft)
+    );
 
-  --color-home-member-ocean-fill: var(--home-member-ocean-fill-lowered, var(--home-member-ocean-fill));
-  --color-home-member-ocean-on: var(--home-member-ocean-on);
-  --color-home-member-ocean-ink: var(--home-member-ocean-ink-lowered, var(--home-member-ocean-ink));
-  --color-home-member-ocean-soft: var(--home-member-ocean-soft-lowered, var(--home-member-ocean-soft));
+    --color-home-member-ocean-fill: var(
+        --home-member-ocean-fill-lowered,
+        var(--home-member-ocean-fill)
+    );
+    --color-home-member-ocean-on: var(--home-member-ocean-on);
+    --color-home-member-ocean-ink: var(
+        --home-member-ocean-ink-lowered,
+        var(--home-member-ocean-ink)
+    );
+    --color-home-member-ocean-soft: var(
+        --home-member-ocean-soft-lowered,
+        var(--home-member-ocean-soft)
+    );
 
-  --color-home-member-berry-fill: var(--home-member-berry-fill-lowered, var(--home-member-berry-fill));
-  --color-home-member-berry-on: var(--home-member-berry-on);
-  --color-home-member-berry-ink: var(--home-member-berry-ink-lowered, var(--home-member-berry-ink));
-  --color-home-member-berry-soft: var(--home-member-berry-soft-lowered, var(--home-member-berry-soft));
+    --color-home-member-berry-fill: var(
+        --home-member-berry-fill-lowered,
+        var(--home-member-berry-fill)
+    );
+    --color-home-member-berry-on: var(--home-member-berry-on);
+    --color-home-member-berry-ink: var(
+        --home-member-berry-ink-lowered,
+        var(--home-member-berry-ink)
+    );
+    --color-home-member-berry-soft: var(
+        --home-member-berry-soft-lowered,
+        var(--home-member-berry-soft)
+    );
 
-  --color-home-member-plum-fill: var(--home-member-plum-fill-lowered, var(--home-member-plum-fill));
-  --color-home-member-plum-on: var(--home-member-plum-on);
-  --color-home-member-plum-ink: var(--home-member-plum-ink-lowered, var(--home-member-plum-ink));
-  --color-home-member-plum-soft: var(--home-member-plum-soft-lowered, var(--home-member-plum-soft));
+    --color-home-member-plum-fill: var(
+        --home-member-plum-fill-lowered,
+        var(--home-member-plum-fill)
+    );
+    --color-home-member-plum-on: var(--home-member-plum-on);
+    --color-home-member-plum-ink: var(
+        --home-member-plum-ink-lowered,
+        var(--home-member-plum-ink)
+    );
+    --color-home-member-plum-soft: var(
+        --home-member-plum-soft-lowered,
+        var(--home-member-plum-soft)
+    );
 
-  --color-home-member-honey-fill: var(--home-member-honey-fill-lowered, var(--home-member-honey-fill));
-  --color-home-member-honey-on: var(--home-member-honey-on);
-  --color-home-member-honey-ink: var(--home-member-honey-ink-lowered, var(--home-member-honey-ink));
-  --color-home-member-honey-soft: var(--home-member-honey-soft-lowered, var(--home-member-honey-soft));
+    --color-home-member-honey-fill: var(
+        --home-member-honey-fill-lowered,
+        var(--home-member-honey-fill)
+    );
+    --color-home-member-honey-on: var(--home-member-honey-on);
+    --color-home-member-honey-ink: var(
+        --home-member-honey-ink-lowered,
+        var(--home-member-honey-ink)
+    );
+    --color-home-member-honey-soft: var(
+        --home-member-honey-soft-lowered,
+        var(--home-member-honey-soft)
+    );
 
-  /* ── Shadows ── */
-  --shadow-home-xs: var(--home-shadow-xs);
-  --shadow-home-sm: var(--home-shadow-sm);
-  --shadow-home-md: var(--home-shadow-md);
-  --shadow-home-lg: var(--home-shadow-lg);
-  --shadow-home-xl: var(--home-shadow-xl);
-  --shadow-home-card: var(--home-shadow-card);
-  --shadow-home-pop: var(--home-shadow-pop);
-  --shadow-home-inset: var(--home-shadow-inset);
+    /* ── Shadows ── */
+    --shadow-home-xs: var(--home-shadow-xs);
+    --shadow-home-sm: var(--home-shadow-sm);
+    --shadow-home-md: var(--home-shadow-md);
+    --shadow-home-lg: var(--home-shadow-lg);
+    --shadow-home-xl: var(--home-shadow-xl);
+    --shadow-home-card: var(--home-shadow-card);
+    --shadow-home-pop: var(--home-shadow-pop);
+    --shadow-home-inset: var(--home-shadow-inset);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * 3. Light theme — the daytime kitchen. Bright, high contrast, low glare.
  * ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  font-family: var(--font-home);
-  color-scheme: light dark;
+    font-family: var(--font-home);
+    color-scheme: light dark;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
 
-  /* ── Layout constants ── */
-  --home-header-height: 4.5rem;
-  --home-kiosk-header-height: 6rem;
-  --home-content-max-width: 68rem;
+    /* ── Layout constants ── */
+    --home-header-height: 4.5rem;
+    --home-kiosk-header-height: 6rem;
+    --home-content-max-width: 68rem;
 
-  /* ── Surfaces — warm paper under cool ink ─────────────────────────────────
+    /* ── Surfaces — warm paper under cool ink ─────────────────────────────────
    * The ground is a warm off-white with a faint clay cast; everything drawn ON it — the text, the
    * borders, the shadows, the accent — stays in the cool blue-black family. That opposition is what
    * gives a page depth without a shadow, and it is why a printed book reads warmer than a screen
@@ -399,17 +547,17 @@
    * assumed: `--home-text-tertiary` (the floor) reads 5.08:1 on this canvas against 5.11:1 on the
    * old one, and 4.78:1 on `--home-subtle` against 4.80:1. Both still clear AA with room. Warming
    * further would start eating that margin, which is the limit on how much clay this can take. */
-  --home-canvas: #F8F5EF;      /* page background */
-  --home-surface: #FFFFFF;     /* cards, sheets, inputs */
-  --home-subtle: #F2EEE6;      /* hover, alternating rows, quiet groupings */
-  --home-muted: #DCE2F1;       /* dividers, chip fills, disabled fills */
-  --home-inverse: #1B2138;     /* high-emphasis inverted surfaces */
-  --home-scrim: rgba(27, 33, 56, 0.42);
+    --home-canvas: #f8f5ef; /* page background */
+    --home-surface: #ffffff; /* cards, sheets, inputs */
+    --home-subtle: #f2eee6; /* hover, alternating rows, quiet groupings */
+    --home-muted: #dce2f1; /* dividers, chip fills, disabled fills */
+    --home-inverse: #1b2138; /* high-emphasis inverted surfaces */
+    --home-scrim: rgba(27, 33, 56, 0.42);
 
-  /* ── Text ── */
-  --home-text-primary: #1B2138;
-  --home-text-secondary: #4B5573;
-  /*
+    /* ── Text ── */
+    --home-text-primary: #1b2138;
+    --home-text-secondary: #4b5573;
+    /*
    * The quietest text in the light theme, and the one that has to clear AA on every surface a card
    * can be — not just on white.
    *
@@ -422,14 +570,14 @@
    * #5F6884 clears 4.5:1 on all sixteen (5.53 on surface, 5.11 on canvas, 4.61 worst case on
    * --home-member-plum-soft). Check every surface before changing it, not just the white one.
    */
-  --home-text-tertiary: #5F6884;
-  --home-text-inverse: #FFFFFF;
+    --home-text-tertiary: #5f6884;
+    --home-text-inverse: #ffffff;
 
-  /* ── Borders ── */
-  --home-border-subtle: #E6EAF6;
-  --home-border-default: #D3DAEC;
-  --home-border-strong: #AEB8D4;
-  /*
+    /* ── Borders ── */
+    --home-border-subtle: #e6eaf6;
+    --home-border-default: #d3daec;
+    --home-border-strong: #aeb8d4;
+    /*
    * Points at the ramp rather than restating it. It was `#6353E6` — a literal copy of
    * `--home-primary-500` — and so were `--home-level-fill` and the halo in `--home-shadow-pop`.
    * Four places held one colour, which is a rule ("keep them in step") where a structure will do.
@@ -440,54 +588,54 @@
    * `--home-ring-focus` already `color-mix`es from `--home-primary-500` and followed for free, which
    * is what the other three now do too.
    */
-  --home-border-focus: var(--home-primary-500);
+    --home-border-focus: var(--home-primary-500);
 
-  /* ── Primary accent: blueberry. Interactive chrome, focus, primary actions.
+    /* ── Primary accent: blueberry. Interactive chrome, focus, primary actions.
    * Chosen because it sits far from every member hue and from all four status
    * tones, so "the app is talking" never reads as "this is Emma's". ── */
-  --home-primary-50: #F1EFFE;
-  --home-primary-100: #E3DFFC;
-  --home-primary-200: #C7BFFA;
-  --home-primary-300: #A497F6;
-  --home-primary-400: #8271EF;
-  --home-primary-500: #6353E6;
-  --home-primary-600: #4E3ED0;
-  --home-primary-700: #3E30A9;
-  --home-primary-800: #322785;
-  --home-primary-900: #241C61;
-  --home-primary-on: #FFFFFF;
+    --home-primary-50: #f1effe;
+    --home-primary-100: #e3dffc;
+    --home-primary-200: #c7bffa;
+    --home-primary-300: #a497f6;
+    --home-primary-400: #8271ef;
+    --home-primary-500: #6353e6;
+    --home-primary-600: #4e3ed0;
+    --home-primary-700: #3e30a9;
+    --home-primary-800: #322785;
+    --home-primary-900: #241c61;
+    --home-primary-on: #ffffff;
 
-  /* ── Status tones ────────────────────────────────────────────────────────
+    /* ── Status tones ────────────────────────────────────────────────────────
    * done / due / overdue / locked. Hue is the *secondary* signal; the primary
    * signal is the icon (check / circle / bell / padlock) plus, for `done`,
    * the strikethrough and the filled card. */
-  --home-done-fill: #1B9A5F;
-  --home-done-ink: #10693F;
-  --home-done-soft: #E4F6EC;
-  --home-done-border: #A8E0C3;
+    --home-done-fill: #1b9a5f;
+    --home-done-ink: #10693f;
+    --home-done-soft: #e4f6ec;
+    --home-done-border: #a8e0c3;
 
-  --home-due-fill: #1E74C8;
-  --home-due-ink: #14548F;
-  --home-due-soft: #E5F0FB;
-  --home-due-border: #A9CDEE;
+    --home-due-fill: #1e74c8;
+    --home-due-ink: #14548f;
+    --home-due-soft: #e5f0fb;
+    --home-due-border: #a9cdee;
 
-  --home-overdue-fill: #D9480F;
-  --home-overdue-ink: #A3350B;
-  --home-overdue-soft: #FDECE4;
-  --home-overdue-border: #F6BFA5;
+    --home-overdue-fill: #d9480f;
+    --home-overdue-ink: #a3350b;
+    --home-overdue-soft: #fdece4;
+    --home-overdue-border: #f6bfa5;
 
-  --home-locked-fill: #7A839E;
-  --home-locked-ink: #5A6379;
-  --home-locked-soft: #EDF0F7;
-  --home-locked-border: #CBD2E4;
+    --home-locked-fill: #7a839e;
+    --home-locked-ink: #5a6379;
+    --home-locked-soft: #edf0f7;
+    --home-locked-border: #cbd2e4;
 
-  /* ── Progression ─────────────────────────────────────────────────────────
+    /* ── Progression ─────────────────────────────────────────────────────────
    * XP is a warm gold gradient and is the ONLY place in the app that uses one.
    * That exclusivity is what makes the bar instantly findable on a busy board. */
-  --home-xp-from: #FFC93D;
-  --home-xp-to: #FF8A3D;
-  --home-xp-track: #E2E7F5;
-  /*
+    --home-xp-from: #ffc93d;
+    --home-xp-to: #ff8a3d;
+    --home-xp-track: #e2e7f5;
+    /*
    * The ink the XP bar is drawn in, and the reason the gold may stay exactly as it is.
    *
    * ⚠ THE FILL CANNOT BE SEEN AGAINST THE TRACK BY LUMINANCE, AND NO CHOICE OF TRACK COLOUR FIXES
@@ -511,90 +659,96 @@
    * (3.19:1), which is the colour sitting immediately inside the leading edge, and #8A5200 reaches
    * only 2.72 there.
    */
-  --home-xp-edge: #7A4A00;
-  --home-xp-ink: #8A5200;
+    --home-xp-edge: #7a4a00;
+    --home-xp-ink: #8a5200;
 
-  /* The ramp, not a copy of it — see `--home-border-focus` above. The ring stays the XP gold on
+    /* The ramp, not a copy of it — see `--home-border-focus` above. The ring stays the XP gold on
    * purpose: the gradient is the one thing a look may never repaint. */
-  --home-level-fill: var(--home-primary-500);
-  --home-level-ring: #FFC93D;
-  --home-level-on: #FFFFFF;
+    --home-level-fill: var(--home-primary-500);
+    --home-level-ring: #ffc93d;
+    --home-level-on: #ffffff;
 
-  --home-streak-fill: #F4623A;
-  --home-streak-ink: #B33B18;
-  --home-streak-soft: #FDEBE5;
+    --home-streak-fill: #f4623a;
+    --home-streak-ink: #b33b18;
+    --home-streak-soft: #fdebe5;
 
-  --home-coin-fill: #E8A317;
-  --home-coin-ink: #8A5200;
-  --home-coin-soft: #FDF3DC;
-  --home-coin-on: #3A2500;
+    --home-coin-fill: #e8a317;
+    --home-coin-ink: #8a5200;
+    --home-coin-soft: #fdf3dc;
+    --home-coin-on: #3a2500;
 
-  /* ── Member identity colours (Okabe–Ito derived) ────────────────────────── */
-  --home-member-sky-fill: #56B4E9;
-  --home-member-sky-on: #06304A;
-  --home-member-sky-ink: #16688F;
-  --home-member-sky-soft: #E4F3FC;
+    /* ── Member identity colours (Okabe–Ito derived) ────────────────────────── */
+    --home-member-sky-fill: #56b4e9;
+    --home-member-sky-on: #06304a;
+    --home-member-sky-ink: #16688f;
+    --home-member-sky-soft: #e4f3fc;
 
-  --home-member-grass-fill: #009E73;
-  --home-member-grass-on: #FFFFFF;
-  --home-member-grass-ink: #00694C;
-  --home-member-grass-soft: #DEF4EE;
+    --home-member-grass-fill: #009e73;
+    --home-member-grass-on: #ffffff;
+    --home-member-grass-ink: #00694c;
+    --home-member-grass-soft: #def4ee;
 
-  --home-member-sun-fill: #E69F00;
-  --home-member-sun-on: #402B00;
-  --home-member-sun-ink: #8C6100;
-  --home-member-sun-soft: #FCF0DA;
+    --home-member-sun-fill: #e69f00;
+    --home-member-sun-on: #402b00;
+    --home-member-sun-ink: #8c6100;
+    --home-member-sun-soft: #fcf0da;
 
-  --home-member-flame-fill: #D55E00;
-  --home-member-flame-on: #FFFFFF;
-  --home-member-flame-ink: #9E4500;
-  --home-member-flame-soft: #FBEADF;
+    --home-member-flame-fill: #d55e00;
+    --home-member-flame-on: #ffffff;
+    --home-member-flame-ink: #9e4500;
+    --home-member-flame-soft: #fbeadf;
 
-  --home-member-ocean-fill: #0072B2;
-  --home-member-ocean-on: #FFFFFF;
-  --home-member-ocean-ink: #005185;
-  --home-member-ocean-soft: #DFEDF7;
+    --home-member-ocean-fill: #0072b2;
+    --home-member-ocean-on: #ffffff;
+    --home-member-ocean-ink: #005185;
+    --home-member-ocean-soft: #dfedf7;
 
-  --home-member-berry-fill: #CC79A7;
-  --home-member-berry-on: #3B0C27;
-  --home-member-berry-ink: #94406C;
-  --home-member-berry-soft: #F9E9F1;
+    --home-member-berry-fill: #cc79a7;
+    --home-member-berry-on: #3b0c27;
+    --home-member-berry-ink: #94406c;
+    --home-member-berry-soft: #f9e9f1;
 
-  --home-member-plum-fill: #7B4EA8;
-  --home-member-plum-on: #FFFFFF;
-  --home-member-plum-ink: #5C3680;
-  --home-member-plum-soft: #EFE7F7;
+    --home-member-plum-fill: #7b4ea8;
+    --home-member-plum-on: #ffffff;
+    --home-member-plum-ink: #5c3680;
+    --home-member-plum-soft: #efe7f7;
 
-  --home-member-honey-fill: #E9C46A;
-  --home-member-honey-on: #3D2E00;
-  --home-member-honey-ink: #7C6112;
-  --home-member-honey-soft: #FCF6E3;
+    --home-member-honey-fill: #e9c46a;
+    --home-member-honey-on: #3d2e00;
+    --home-member-honey-ink: #7c6112;
+    --home-member-honey-soft: #fcf6e3;
 
-  /* ── Shadows — cool-tinted so they sit in the blue-grey neutral family ── */
-  --home-shadow-xs: 0 1px 2px rgba(27, 33, 56, 0.05);
-  --home-shadow-sm: 0 1px 3px rgba(27, 33, 56, 0.07), 0 1px 2px rgba(27, 33, 56, 0.04);
-  --home-shadow-md: 0 4px 10px rgba(27, 33, 56, 0.08), 0 2px 4px rgba(27, 33, 56, 0.05);
-  --home-shadow-lg: 0 10px 26px rgba(27, 33, 56, 0.11), 0 3px 8px rgba(27, 33, 56, 0.06);
-  --home-shadow-xl: 0 24px 56px rgba(27, 33, 56, 0.16), 0 8px 18px rgba(27, 33, 56, 0.08);
-  --home-shadow-card: 0 2px 0 0 rgba(27, 33, 56, 0.06), 0 6px 16px rgba(27, 33, 56, 0.08);
-  /* The 6px halo was `rgba(99, 83, 230, 0.14)`, which is `--home-primary-500` written out by hand. */
-  --home-shadow-pop: 0 0 0 6px color-mix(in srgb, var(--home-primary-500) 14%, transparent),
-    0 12px 30px rgba(27, 33, 56, 0.14);
-  --home-shadow-inset: inset 0 2px 4px rgba(27, 33, 56, 0.08);
+    /* ── Shadows — cool-tinted so they sit in the blue-grey neutral family ── */
+    --home-shadow-xs: 0 1px 2px rgba(27, 33, 56, 0.05);
+    --home-shadow-sm: 0 1px 3px rgba(27, 33, 56, 0.07), 0 1px 2px rgba(27, 33, 56, 0.04);
+    --home-shadow-md: 0 4px 10px rgba(27, 33, 56, 0.08), 0 2px 4px rgba(27, 33, 56, 0.05);
+    --home-shadow-lg:
+        0 10px 26px rgba(27, 33, 56, 0.11), 0 3px 8px rgba(27, 33, 56, 0.06);
+    --home-shadow-xl:
+        0 24px 56px rgba(27, 33, 56, 0.16), 0 8px 18px rgba(27, 33, 56, 0.08);
+    --home-shadow-card:
+        0 2px 0 0 rgba(27, 33, 56, 0.06), 0 6px 16px rgba(27, 33, 56, 0.08);
+    /* The 6px halo was `rgba(99, 83, 230, 0.14)`, which is `--home-primary-500` written out by hand. */
+    --home-shadow-pop:
+        0 0 0 6px color-mix(in srgb, var(--home-primary-500) 14%, transparent),
+        0 12px 30px rgba(27, 33, 56, 0.14);
+    --home-shadow-inset: inset 0 2px 4px rgba(27, 33, 56, 0.08);
 
-  /* ── Focus ring — 4 px, high contrast, never removed. Deliberately larger
+    /* ── Focus ring — 4 px, high contrast, never removed. Deliberately larger
    * than a typical B2B ring: keyboard use here is a parent on a desktop, and
    * switch/scanner access is the accessibility fallback for the child. ── */
-  --home-ring-focus: 0 0 0 4px color-mix(in srgb, var(--home-primary-500) 34%, transparent);
-  --home-ring-error: 0 0 0 4px color-mix(in srgb, var(--home-overdue-fill) 26%, transparent);
+    --home-ring-focus: 0 0 0 4px
+        color-mix(in srgb, var(--home-primary-500) 34%, transparent);
+    --home-ring-error: 0 0 0 4px
+        color-mix(in srgb, var(--home-overdue-fill) 26%, transparent);
 
-  /* ── Motion durations ── */
-  --home-duration-instant: 90ms;   /* press feedback */
-  --home-duration-fast: 150ms;     /* hover, focus, colour changes */
-  --home-duration-base: 220ms;     /* default component motion */
-  --home-duration-slow: 320ms;     /* sheets, dialogs, page transitions */
-  --home-duration-celebrate: 420ms;/* the chore-done pop */
-  --home-duration-linger: 1400ms;  /* how long a celebration stays on screen */
+    /* ── Motion durations ── */
+    --home-duration-instant: 90ms; /* press feedback */
+    --home-duration-fast: 150ms; /* hover, focus, colour changes */
+    --home-duration-base: 220ms; /* default component motion */
+    --home-duration-slow: 320ms; /* sheets, dialogs, page transitions */
+    --home-duration-celebrate: 420ms; /* the chore-done pop */
+    --home-duration-linger: 1400ms; /* how long a celebration stays on screen */
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -608,65 +762,65 @@
  * separation and borders instead.
  * ═══════════════════════════════════════════════════════════════════════════ */
 [data-theme='dark'] {
-  color-scheme: dark;
+    color-scheme: dark;
 
-  --home-canvas: #10131F;
-  --home-surface: #1A1F31;
-  --home-subtle: #232941;
-  --home-muted: #2F3652;
-  --home-inverse: #F2F4FC;
-  --home-scrim: rgba(0, 0, 0, 0.62);
+    --home-canvas: #10131f;
+    --home-surface: #1a1f31;
+    --home-subtle: #232941;
+    --home-muted: #2f3652;
+    --home-inverse: #f2f4fc;
+    --home-scrim: rgba(0, 0, 0, 0.62);
 
-  --home-text-primary: #F2F4FC;
-  --home-text-secondary: #C3C9DE;
-  --home-text-tertiary: #949CB8;
-  --home-text-inverse: #10131F;
+    --home-text-primary: #f2f4fc;
+    --home-text-secondary: #c3c9de;
+    --home-text-tertiary: #949cb8;
+    --home-text-inverse: #10131f;
 
-  --home-border-subtle: #242A40;
-  --home-border-default: #39415E;
-  --home-border-strong: #596284;
-  /* Tier 600 rather than 500: the ramp inverts on dark, so 600 is the readable bright tier here.
+    --home-border-subtle: #242a40;
+    --home-border-default: #39415e;
+    --home-border-strong: #596284;
+    /* Tier 600 rather than 500: the ramp inverts on dark, so 600 is the readable bright tier here.
    * It was `#A497F6`, which is exactly what `--home-primary-600` already resolves to. */
-  --home-border-focus: var(--home-primary-600);
+    --home-border-focus: var(--home-primary-600);
 
-  /* Ramp inverts: the low tiers become translucent washes usable as fills on
+    /* Ramp inverts: the low tiers become translucent washes usable as fills on
    * dark, the high tiers become the readable text tiers. */
-  --home-primary-50: rgba(132, 116, 246, 0.10);
-  --home-primary-100: rgba(132, 116, 246, 0.16);
-  --home-primary-200: rgba(132, 116, 246, 0.26);
-  --home-primary-300: rgba(132, 116, 246, 0.38);
-  --home-primary-400: #6353E6;
-  --home-primary-500: #8271EF;
-  --home-primary-600: #A497F6;
-  --home-primary-700: #BEB4F9;
-  --home-primary-800: #D6D0FB;
-  --home-primary-900: #ECE8FE;
-  --home-primary-on: #14103A;
+    --home-primary-50: rgba(132, 116, 246, 0.1);
+    --home-primary-100: rgba(132, 116, 246, 0.16);
+    --home-primary-200: rgba(132, 116, 246, 0.26);
+    --home-primary-300: rgba(132, 116, 246, 0.38);
+    --home-primary-400: #6353e6;
+    --home-primary-500: #8271ef;
+    --home-primary-600: #a497f6;
+    --home-primary-700: #beb4f9;
+    --home-primary-800: #d6d0fb;
+    --home-primary-900: #ece8fe;
+    --home-primary-on: #14103a;
 
-  --home-done-fill: #2FBE77;
-  --home-done-ink: #6EE7AE;
-  --home-done-soft: rgba(47, 190, 119, 0.12);
-  --home-done-border: rgba(47, 190, 119, 0.30);
+    --home-done-fill: #2fbe77;
+    --home-done-ink: #6ee7ae;
+    --home-done-soft: rgba(47, 190, 119, 0.12);
+    --home-done-border: rgba(47, 190, 119, 0.3);
 
-  --home-due-fill: #4C9EE8;
-  --home-due-ink: #8FC6F5;
-  --home-due-soft: rgba(76, 158, 232, 0.12);
-  --home-due-border: rgba(76, 158, 232, 0.30);
+    --home-due-fill: #4c9ee8;
+    --home-due-ink: #8fc6f5;
+    --home-due-soft: rgba(76, 158, 232, 0.12);
+    --home-due-border: rgba(76, 158, 232, 0.3);
 
-  --home-overdue-fill: #F2703C;
-  --home-overdue-ink: #FFA57C;
-  --home-overdue-soft: rgba(242, 112, 60, 0.13);
-  --home-overdue-border: rgba(242, 112, 60, 0.32);
+    --home-overdue-fill: #f2703c;
+    --home-overdue-ink: #ffa57c;
+    --home-overdue-soft: rgba(242, 112, 60, 0.13);
+    --home-overdue-border: rgba(242, 112, 60, 0.32);
 
-  --home-locked-fill: #6F7896;
-  --home-locked-ink: #A0A8C4;
-  --home-locked-soft: rgba(111, 120, 150, 0.16);
-  --home-locked-border: rgba(111, 120, 150, 0.32);
+    --home-locked-fill: #6f7896;
+    --home-locked-ink: #a0a8c4;
+    --home-locked-soft: rgba(111, 120, 150, 0.16);
+    --home-locked-border: rgba(111, 120, 150, 0.32);
 
-  --home-xp-from: #FFD35C;
-  --home-xp-to: #FF9A57;
-  --home-xp-track: #262C44;
-  /*
+    --home-xp-from: #ffd35c;
+    --home-xp-to: #ff9a57;
+    --home-xp-track: #262c44;
+    /*
    * Dark inverts which half of the bar goes missing. The fill is fine here — 9.65:1 for the gold
    * and 6.56:1 for the orange against the track — but the TRACK is the invisible part: 1.19:1
    * against a card and 1.34:1 against the canvas, so at low progress a child sees a gold stub
@@ -678,77 +832,80 @@
    * Those two demands pull opposite ways and leave relative luminance between 0.173 and 0.196;
    * this sits at 0.185, which is as much margin as both sides can have at once.
    */
-  --home-xp-edge: #86764B;
-  --home-xp-ink: #FFD35C;
+    --home-xp-edge: #86764b;
+    --home-xp-ink: #ffd35c;
 
-  --home-level-fill: var(--home-primary-500);
-  --home-level-ring: #FFD35C;
-  --home-level-on: #14103A;
+    --home-level-fill: var(--home-primary-500);
+    --home-level-ring: #ffd35c;
+    --home-level-on: #14103a;
 
-  --home-streak-fill: #FF7A52;
-  --home-streak-ink: #FFA98D;
-  --home-streak-soft: rgba(255, 122, 82, 0.14);
+    --home-streak-fill: #ff7a52;
+    --home-streak-ink: #ffa98d;
+    --home-streak-soft: rgba(255, 122, 82, 0.14);
 
-  --home-coin-fill: #FFC53D;
-  --home-coin-ink: #FFD97A;
-  --home-coin-soft: rgba(255, 197, 61, 0.13);
-  --home-coin-on: #3A2500;
+    --home-coin-fill: #ffc53d;
+    --home-coin-ink: #ffd97a;
+    --home-coin-soft: rgba(255, 197, 61, 0.13);
+    --home-coin-on: #3a2500;
 
-  /* Member hues: fills stay recognisably the same colour (a child learns "I am
+    /* Member hues: fills stay recognisably the same colour (a child learns "I am
    * the green one" and that must survive nightfall) but are lifted for contrast
    * against the dark canvas; `ink` becomes the light tint. */
-  --home-member-sky-fill: #6CC2F2;
-  --home-member-sky-on: #04283C;
-  --home-member-sky-ink: #8FD3F7;
-  --home-member-sky-soft: rgba(108, 194, 242, 0.14);
+    --home-member-sky-fill: #6cc2f2;
+    --home-member-sky-on: #04283c;
+    --home-member-sky-ink: #8fd3f7;
+    --home-member-sky-soft: rgba(108, 194, 242, 0.14);
 
-  --home-member-grass-fill: #21C293;
-  --home-member-grass-on: #00281D;
-  --home-member-grass-ink: #5FDCB8;
-  --home-member-grass-soft: rgba(33, 194, 147, 0.14);
+    --home-member-grass-fill: #21c293;
+    --home-member-grass-on: #00281d;
+    --home-member-grass-ink: #5fdcb8;
+    --home-member-grass-soft: rgba(33, 194, 147, 0.14);
 
-  --home-member-sun-fill: #F4B028;
-  --home-member-sun-on: #2E1F00;
-  --home-member-sun-ink: #F8C862;
-  --home-member-sun-soft: rgba(244, 176, 40, 0.14);
+    --home-member-sun-fill: #f4b028;
+    --home-member-sun-on: #2e1f00;
+    --home-member-sun-ink: #f8c862;
+    --home-member-sun-soft: rgba(244, 176, 40, 0.14);
 
-  --home-member-flame-fill: #EF7434;
-  --home-member-flame-on: #2B1000;
-  --home-member-flame-ink: #F79B69;
-  --home-member-flame-soft: rgba(239, 116, 52, 0.14);
+    --home-member-flame-fill: #ef7434;
+    --home-member-flame-on: #2b1000;
+    --home-member-flame-ink: #f79b69;
+    --home-member-flame-soft: rgba(239, 116, 52, 0.14);
 
-  --home-member-ocean-fill: #3C93D6;
-  --home-member-ocean-on: #04223A;
-  --home-member-ocean-ink: #79B8E8;
-  --home-member-ocean-soft: rgba(60, 147, 214, 0.14);
+    --home-member-ocean-fill: #3c93d6;
+    --home-member-ocean-on: #04223a;
+    --home-member-ocean-ink: #79b8e8;
+    --home-member-ocean-soft: rgba(60, 147, 214, 0.14);
 
-  --home-member-berry-fill: #DF92BC;
-  --home-member-berry-on: #2E0A1E;
-  --home-member-berry-ink: #EAB0D0;
-  --home-member-berry-soft: rgba(223, 146, 188, 0.14);
+    --home-member-berry-fill: #df92bc;
+    --home-member-berry-on: #2e0a1e;
+    --home-member-berry-ink: #eab0d0;
+    --home-member-berry-soft: rgba(223, 146, 188, 0.14);
 
-  --home-member-plum-fill: #9B72C9;
-  --home-member-plum-on: #1D0B31;
-  --home-member-plum-ink: #B99BDD;
-  --home-member-plum-soft: rgba(155, 114, 201, 0.14);
+    --home-member-plum-fill: #9b72c9;
+    --home-member-plum-on: #1d0b31;
+    --home-member-plum-ink: #b99bdd;
+    --home-member-plum-soft: rgba(155, 114, 201, 0.14);
 
-  --home-member-honey-fill: #EFD183;
-  --home-member-honey-on: #2E2100;
-  --home-member-honey-ink: #F3DFA8;
-  --home-member-honey-soft: rgba(239, 209, 131, 0.14);
+    --home-member-honey-fill: #efd183;
+    --home-member-honey-on: #2e2100;
+    --home-member-honey-ink: #f3dfa8;
+    --home-member-honey-soft: rgba(239, 209, 131, 0.14);
 
-  --home-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
-  --home-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.40), 0 1px 2px rgba(0, 0, 0, 0.24);
-  --home-shadow-md: 0 4px 10px rgba(0, 0, 0, 0.46), 0 2px 4px rgba(0, 0, 0, 0.26);
-  --home-shadow-lg: 0 10px 26px rgba(0, 0, 0, 0.54), 0 3px 8px rgba(0, 0, 0, 0.30);
-  --home-shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.62), 0 8px 18px rgba(0, 0, 0, 0.36);
-  --home-shadow-card: 0 2px 0 0 rgba(0, 0, 0, 0.30), 0 6px 16px rgba(0, 0, 0, 0.40);
-  --home-shadow-pop: 0 0 0 6px color-mix(in srgb, var(--home-primary-600) 20%, transparent),
-    0 12px 30px rgba(0, 0, 0, 0.55);
-  --home-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.40);
+    --home-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --home-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.24);
+    --home-shadow-md: 0 4px 10px rgba(0, 0, 0, 0.46), 0 2px 4px rgba(0, 0, 0, 0.26);
+    --home-shadow-lg: 0 10px 26px rgba(0, 0, 0, 0.54), 0 3px 8px rgba(0, 0, 0, 0.3);
+    --home-shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.62), 0 8px 18px rgba(0, 0, 0, 0.36);
+    --home-shadow-card: 0 2px 0 0 rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.4);
+    --home-shadow-pop:
+        0 0 0 6px color-mix(in srgb, var(--home-primary-600) 20%, transparent),
+        0 12px 30px rgba(0, 0, 0, 0.55);
+    --home-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.4);
 
-  --home-ring-focus: 0 0 0 4px color-mix(in srgb, var(--home-primary-600) 42%, transparent);
-  --home-ring-error: 0 0 0 4px color-mix(in srgb, var(--home-overdue-fill) 34%, transparent);
+    --home-ring-focus: 0 0 0 4px
+        color-mix(in srgb, var(--home-primary-600) 42%, transparent);
+    --home-ring-error: 0 0 0 4px
+        color-mix(in srgb, var(--home-overdue-fill) 34%, transparent);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -759,17 +916,17 @@
  * at once — one attribute, no parallel "kiosk" component tree.
  * ═══════════════════════════════════════════════════════════════════════════ */
 html {
-  font-size: 16px;
+    font-size: 16px;
 }
 
 /* Wall tablet, viewed from ~1 m while standing. */
 html[data-surface='kiosk'] {
-  font-size: 20px;
+    font-size: 20px;
 }
 
 /* Parent admin on a real desktop — density matters more than reach. */
 html[data-surface='desktop'] {
-  font-size: 16px;
+    font-size: 16px;
 }
 
 /*
@@ -789,80 +946,80 @@ html[data-surface='desktop'] {
  * less light", not "look different".
  */
 html[data-surface='kiosk']::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  background-color: #000;
-  opacity: 0;
-  transition: opacity 1200ms var(--ease-home-in-out);
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background-color: #000;
+    opacity: 0;
+    transition: opacity 1200ms var(--ease-home-in-out);
 }
 
 /* Idle a few minutes — still perfectly readable from across the room. */
 html[data-surface='kiosk'][data-ambient='dim']::after {
-  opacity: 0.42;
+    opacity: 0.42;
 }
 
 /* Idle a long while. Dimmed, never blanked: a board that goes black is an
  * appliance somebody switched off, and the whole value here is being glanceable. */
 html[data-surface='kiosk'][data-ambient='asleep']::after {
-  opacity: 0.68;
+    opacity: 0.68;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * 6. Utilities that cannot be expressed as a token.
  * ═══════════════════════════════════════════════════════════════════════════ */
 @layer utilities {
-  /*
+    /*
    * The one focus treatment in the app. Applied to every interactive element,
    * including the ones PrimeReact renders (the pt preset puts it on their
    * roots). Never write a bespoke outline/box-shadow for focus.
    */
-  .home-focus-ring:focus-visible {
-    outline: none;
-    border-color: var(--home-border-focus);
-    box-shadow: var(--home-ring-focus);
-  }
+    .home-focus-ring:focus-visible {
+        outline: none;
+        border-color: var(--home-border-focus);
+        box-shadow: var(--home-ring-focus);
+    }
 
-  /* Money, XP, levels, PIN digits, dates — anything a person compares by eye. */
-  .home-tnum {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum' 1;
-  }
+    /* Money, XP, levels, PIN digits, dates — anything a person compares by eye. */
+    .home-tnum {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum' 1;
+    }
 
-  /*
+    /*
    * Kiosk burn-in defence. Put this on the outermost always-on container. It is
    * paired with three other measures documented in UX.md: no permanently static
    * full-brightness block, the ambient dimming above, and a periodic full
    * repaint when the board rotates its "next up" panel.
    */
-  .home-kiosk-drift {
-    animation: var(--animate-home-drift);
-    will-change: transform;
-  }
+    .home-kiosk-drift {
+        animation: var(--animate-home-drift);
+        will-change: transform;
+    }
 
-  /*
+    /*
    * Respect the OS. Celebrations degrade to an instant state change — the
    * information (it is done, you levelled) is never carried by the motion
    * alone, so nothing is lost.
    */
-  @media (prefers-reduced-motion: reduce) {
-    .home-kiosk-drift {
-      animation: none;
+    @media (prefers-reduced-motion: reduce) {
+        .home-kiosk-drift {
+            animation: none;
+        }
     }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    scroll-behavior: auto !important;
-  }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -904,14 +1061,14 @@ html[data-surface='kiosk'][data-ambient='asleep']::after {
 html[data-motion='reduced'] *,
 html[data-motion='reduced'] *::before,
 html[data-motion='reduced'] *::after {
-  animation-duration: 1ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
-  scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
 }
 
 html[data-motion='reduced'] .home-kiosk-drift {
-  animation: none;
+    animation: none;
 }
 
 /*
@@ -939,27 +1096,27 @@ html[data-motion='reduced'] .home-kiosk-drift {
  */
 html[data-celebration='quiet'] .home-celebrate-float,
 html[data-celebration='still'] .home-celebrate-float {
-  display: none;
+    display: none;
 }
 
 html[data-celebration='quiet'] .home-celebrate-pop {
-  animation: var(--animate-home-pop-quiet);
+    animation: var(--animate-home-pop-quiet);
 }
 
 html[data-celebration='still'] .home-celebrate-pop,
 html[data-celebration='still'] .home-celebrate-draw {
-  animation: none;
+    animation: none;
 }
 
 /* The sweep is a `stroke-dashoffset` animation, so stopping it mid-definition
  * would leave the tick hidden behind its own dash. Pinning the offset to zero is
  * what makes "no animation" mean "already drawn". */
 html[data-celebration='still'] .home-celebrate-draw {
-  stroke-dashoffset: 0;
+    stroke-dashoffset: 0;
 }
 
 html[data-celebration='still'] .home-celebrate-fill {
-  transition: none;
+    transition: none;
 }
 
 /*
@@ -990,77 +1147,201 @@ html[data-celebration='still'] .home-celebrate-fill {
  * the widgets Varde draws itself are the ones a child sees.
  */
 @supports (color: oklch(from white l c h)) {
-  [data-palette='lowStimulus'] {
-    /* One number for the whole palette. Low enough that a saturated fill stops
+    [data-palette='lowStimulus'] {
+        /* One number for the whole palette. Low enough that a saturated fill stops
      * shouting, high enough that the four status tones and the eight member
      * hues stay tellable apart — they are still redundant with an icon and a
      * name, but a palette that collapses them to grey would make colour a lie
      * rather than a quieter truth. */
-    --home-low-chroma: 0.4;
+        --home-low-chroma: 0.4;
 
-    --home-done-fill-lowered: oklch(from var(--home-done-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-done-ink-lowered: oklch(from var(--home-done-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-done-soft-lowered: oklch(from var(--home-done-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-done-border-lowered: oklch(from var(--home-done-border) l calc(c * var(--home-low-chroma)) h);
-    --home-due-fill-lowered: oklch(from var(--home-due-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-due-ink-lowered: oklch(from var(--home-due-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-due-soft-lowered: oklch(from var(--home-due-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-due-border-lowered: oklch(from var(--home-due-border) l calc(c * var(--home-low-chroma)) h);
-    --home-overdue-fill-lowered: oklch(from var(--home-overdue-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-overdue-ink-lowered: oklch(from var(--home-overdue-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-overdue-soft-lowered: oklch(from var(--home-overdue-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-overdue-border-lowered: oklch(from var(--home-overdue-border) l calc(c * var(--home-low-chroma)) h);
-    --home-locked-fill-lowered: oklch(from var(--home-locked-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-locked-ink-lowered: oklch(from var(--home-locked-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-locked-soft-lowered: oklch(from var(--home-locked-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-locked-border-lowered: oklch(from var(--home-locked-border) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sky-fill-lowered: oklch(from var(--home-member-sky-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sky-ink-lowered: oklch(from var(--home-member-sky-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sky-soft-lowered: oklch(from var(--home-member-sky-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-grass-fill-lowered: oklch(from var(--home-member-grass-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-grass-ink-lowered: oklch(from var(--home-member-grass-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-grass-soft-lowered: oklch(from var(--home-member-grass-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sun-fill-lowered: oklch(from var(--home-member-sun-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sun-ink-lowered: oklch(from var(--home-member-sun-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-sun-soft-lowered: oklch(from var(--home-member-sun-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-flame-fill-lowered: oklch(from var(--home-member-flame-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-flame-ink-lowered: oklch(from var(--home-member-flame-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-flame-soft-lowered: oklch(from var(--home-member-flame-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-ocean-fill-lowered: oklch(from var(--home-member-ocean-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-ocean-ink-lowered: oklch(from var(--home-member-ocean-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-ocean-soft-lowered: oklch(from var(--home-member-ocean-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-berry-fill-lowered: oklch(from var(--home-member-berry-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-berry-ink-lowered: oklch(from var(--home-member-berry-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-berry-soft-lowered: oklch(from var(--home-member-berry-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-plum-fill-lowered: oklch(from var(--home-member-plum-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-plum-ink-lowered: oklch(from var(--home-member-plum-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-plum-soft-lowered: oklch(from var(--home-member-plum-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-member-honey-fill-lowered: oklch(from var(--home-member-honey-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-member-honey-ink-lowered: oklch(from var(--home-member-honey-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-member-honey-soft-lowered: oklch(from var(--home-member-honey-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-xp-from-lowered: oklch(from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h);
-    --home-xp-to-lowered: oklch(from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h);
-    --home-xp-edge-lowered: oklch(from var(--home-xp-edge) l calc(c * var(--home-low-chroma)) h);
-    --home-xp-ink-lowered: oklch(from var(--home-xp-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-level-fill-lowered: oklch(from var(--home-level-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-level-ring-lowered: oklch(from var(--home-level-ring) l calc(c * var(--home-low-chroma)) h);
-    --home-streak-fill-lowered: oklch(from var(--home-streak-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-streak-ink-lowered: oklch(from var(--home-streak-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-streak-soft-lowered: oklch(from var(--home-streak-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-coin-fill-lowered: oklch(from var(--home-coin-fill) l calc(c * var(--home-low-chroma)) h);
-    --home-coin-ink-lowered: oklch(from var(--home-coin-ink) l calc(c * var(--home-low-chroma)) h);
-    --home-coin-soft-lowered: oklch(from var(--home-coin-soft) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-50-lowered: oklch(from var(--home-primary-50) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-100-lowered: oklch(from var(--home-primary-100) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-200-lowered: oklch(from var(--home-primary-200) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-300-lowered: oklch(from var(--home-primary-300) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-400-lowered: oklch(from var(--home-primary-400) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-500-lowered: oklch(from var(--home-primary-500) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-600-lowered: oklch(from var(--home-primary-600) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-700-lowered: oklch(from var(--home-primary-700) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-800-lowered: oklch(from var(--home-primary-800) l calc(c * var(--home-low-chroma)) h);
-    --home-primary-900-lowered: oklch(from var(--home-primary-900) l calc(c * var(--home-low-chroma)) h);
-  }
+        --home-done-fill-lowered: oklch(
+            from var(--home-done-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-done-ink-lowered: oklch(
+            from var(--home-done-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-done-soft-lowered: oklch(
+            from var(--home-done-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-done-border-lowered: oklch(
+            from var(--home-done-border) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-due-fill-lowered: oklch(
+            from var(--home-due-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-due-ink-lowered: oklch(
+            from var(--home-due-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-due-soft-lowered: oklch(
+            from var(--home-due-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-due-border-lowered: oklch(
+            from var(--home-due-border) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-overdue-fill-lowered: oklch(
+            from var(--home-overdue-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-overdue-ink-lowered: oklch(
+            from var(--home-overdue-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-overdue-soft-lowered: oklch(
+            from var(--home-overdue-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-overdue-border-lowered: oklch(
+            from var(--home-overdue-border) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-locked-fill-lowered: oklch(
+            from var(--home-locked-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-locked-ink-lowered: oklch(
+            from var(--home-locked-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-locked-soft-lowered: oklch(
+            from var(--home-locked-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-locked-border-lowered: oklch(
+            from var(--home-locked-border) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sky-fill-lowered: oklch(
+            from var(--home-member-sky-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sky-ink-lowered: oklch(
+            from var(--home-member-sky-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sky-soft-lowered: oklch(
+            from var(--home-member-sky-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-grass-fill-lowered: oklch(
+            from var(--home-member-grass-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-grass-ink-lowered: oklch(
+            from var(--home-member-grass-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-grass-soft-lowered: oklch(
+            from var(--home-member-grass-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sun-fill-lowered: oklch(
+            from var(--home-member-sun-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sun-ink-lowered: oklch(
+            from var(--home-member-sun-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-sun-soft-lowered: oklch(
+            from var(--home-member-sun-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-flame-fill-lowered: oklch(
+            from var(--home-member-flame-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-flame-ink-lowered: oklch(
+            from var(--home-member-flame-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-flame-soft-lowered: oklch(
+            from var(--home-member-flame-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-ocean-fill-lowered: oklch(
+            from var(--home-member-ocean-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-ocean-ink-lowered: oklch(
+            from var(--home-member-ocean-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-ocean-soft-lowered: oklch(
+            from var(--home-member-ocean-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-berry-fill-lowered: oklch(
+            from var(--home-member-berry-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-berry-ink-lowered: oklch(
+            from var(--home-member-berry-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-berry-soft-lowered: oklch(
+            from var(--home-member-berry-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-plum-fill-lowered: oklch(
+            from var(--home-member-plum-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-plum-ink-lowered: oklch(
+            from var(--home-member-plum-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-plum-soft-lowered: oklch(
+            from var(--home-member-plum-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-honey-fill-lowered: oklch(
+            from var(--home-member-honey-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-honey-ink-lowered: oklch(
+            from var(--home-member-honey-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-member-honey-soft-lowered: oklch(
+            from var(--home-member-honey-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-xp-from-lowered: oklch(
+            from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-xp-to-lowered: oklch(
+            from var(--home-xp-from) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-xp-edge-lowered: oklch(
+            from var(--home-xp-edge) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-xp-ink-lowered: oklch(
+            from var(--home-xp-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-level-fill-lowered: oklch(
+            from var(--home-level-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-level-ring-lowered: oklch(
+            from var(--home-level-ring) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-streak-fill-lowered: oklch(
+            from var(--home-streak-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-streak-ink-lowered: oklch(
+            from var(--home-streak-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-streak-soft-lowered: oklch(
+            from var(--home-streak-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-coin-fill-lowered: oklch(
+            from var(--home-coin-fill) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-coin-ink-lowered: oklch(
+            from var(--home-coin-ink) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-coin-soft-lowered: oklch(
+            from var(--home-coin-soft) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-50-lowered: oklch(
+            from var(--home-primary-50) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-100-lowered: oklch(
+            from var(--home-primary-100) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-200-lowered: oklch(
+            from var(--home-primary-200) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-300-lowered: oklch(
+            from var(--home-primary-300) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-400-lowered: oklch(
+            from var(--home-primary-400) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-500-lowered: oklch(
+            from var(--home-primary-500) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-600-lowered: oklch(
+            from var(--home-primary-600) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-700-lowered: oklch(
+            from var(--home-primary-700) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-800-lowered: oklch(
+            from var(--home-primary-800) l calc(c * var(--home-low-chroma)) h
+        );
+        --home-primary-900-lowered: oklch(
+            from var(--home-primary-900) l calc(c * var(--home-low-chroma)) h
+        );
+    }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1171,150 +1452,150 @@ html[data-celebration='still'] .home-celebrate-fill {
 /* ── Blåbær ── The app as it has always been. Restated so a swatch can show it; held identical to
  * sections 3 and 4 by `measure-contrast.mjs`, which fails on any disagreement. */
 [data-look='blueberry'][data-theme='light'] {
-  --home-primary-50: #F1EFFE;
-  --home-primary-100: #E3DFFC;
-  --home-primary-200: #C7BFFA;
-  --home-primary-300: #A497F6;
-  --home-primary-400: #8271EF;
-  --home-primary-500: #6353E6;
-  --home-primary-600: #4E3ED0;
-  --home-primary-700: #3E30A9;
-  --home-primary-800: #322785;
-  --home-primary-900: #241C61;
-  --home-primary-on: #FFFFFF;
+    --home-primary-50: #f1effe;
+    --home-primary-100: #e3dffc;
+    --home-primary-200: #c7bffa;
+    --home-primary-300: #a497f6;
+    --home-primary-400: #8271ef;
+    --home-primary-500: #6353e6;
+    --home-primary-600: #4e3ed0;
+    --home-primary-700: #3e30a9;
+    --home-primary-800: #322785;
+    --home-primary-900: #241c61;
+    --home-primary-on: #ffffff;
 
-  --home-canvas: #F8F5EF;
-  --home-surface: #FFFFFF;
-  --home-subtle: #F2EEE6;
+    --home-canvas: #f8f5ef;
+    --home-surface: #ffffff;
+    --home-subtle: #f2eee6;
 }
 
 [data-look='blueberry'][data-theme='dark'] {
-  --home-primary-50: rgba(132, 116, 246, 0.10);
-  --home-primary-100: rgba(132, 116, 246, 0.16);
-  --home-primary-200: rgba(132, 116, 246, 0.26);
-  --home-primary-300: rgba(132, 116, 246, 0.38);
-  --home-primary-400: #6353E6;
-  --home-primary-500: #8271EF;
-  --home-primary-600: #A497F6;
-  --home-primary-700: #BEB4F9;
-  --home-primary-800: #D6D0FB;
-  --home-primary-900: #ECE8FE;
-  --home-primary-on: #14103A;
+    --home-primary-50: rgba(132, 116, 246, 0.1);
+    --home-primary-100: rgba(132, 116, 246, 0.16);
+    --home-primary-200: rgba(132, 116, 246, 0.26);
+    --home-primary-300: rgba(132, 116, 246, 0.38);
+    --home-primary-400: #6353e6;
+    --home-primary-500: #8271ef;
+    --home-primary-600: #a497f6;
+    --home-primary-700: #beb4f9;
+    --home-primary-800: #d6d0fb;
+    --home-primary-900: #ece8fe;
+    --home-primary-on: #14103a;
 
-  --home-canvas: #10131F;
-  --home-surface: #1A1F31;
-  --home-subtle: #232941;
+    --home-canvas: #10131f;
+    --home-surface: #1a1f31;
+    --home-subtle: #232941;
 }
 
 /* ── Rose ── H ≈ 6. The pink. Sits in the widest free arc in the hue map, 346°→38°. */
 [data-look='rose'][data-theme='light'] {
-  --home-primary-50: #FEECEF;
-  --home-primary-100: #FCD9DF;
-  --home-primary-200: #F7B2BF;
-  --home-primary-300: #ED8099;
-  --home-primary-400: #DD4C77;
-  --home-primary-500: #CB0F5D;
-  --home-primary-600: #AD004C;
-  --home-primary-700: #8C003C;
-  --home-primary-800: #71002F;
-  --home-primary-900: #540021;
-  --home-primary-on: #FFFFFF;
+    --home-primary-50: #feecef;
+    --home-primary-100: #fcd9df;
+    --home-primary-200: #f7b2bf;
+    --home-primary-300: #ed8099;
+    --home-primary-400: #dd4c77;
+    --home-primary-500: #cb0f5d;
+    --home-primary-600: #ad004c;
+    --home-primary-700: #8c003c;
+    --home-primary-800: #71002f;
+    --home-primary-900: #540021;
+    --home-primary-on: #ffffff;
 
-  --home-canvas: #FFF1F4;
-  --home-surface: #FFFCFD;
-  --home-subtle: #FFE8EC;
+    --home-canvas: #fff1f4;
+    --home-surface: #fffcfd;
+    --home-subtle: #ffe8ec;
 }
 
 [data-look='rose'][data-theme='dark'] {
-  --home-primary-50: rgba(227, 77, 122, 0.10);
-  --home-primary-100: rgba(227, 77, 122, 0.16);
-  --home-primary-200: rgba(227, 77, 122, 0.26);
-  --home-primary-300: rgba(227, 77, 122, 0.38);
-  --home-primary-400: #CB0F5D;
-  --home-primary-500: #DD4C77;
-  --home-primary-600: #ED8099;
-  --home-primary-700: #F5A4B5;
-  --home-primary-800: #FAC7D0;
-  --home-primary-900: #FEE4E8;
-  --home-primary-on: #320213;
+    --home-primary-50: rgba(227, 77, 122, 0.1);
+    --home-primary-100: rgba(227, 77, 122, 0.16);
+    --home-primary-200: rgba(227, 77, 122, 0.26);
+    --home-primary-300: rgba(227, 77, 122, 0.38);
+    --home-primary-400: #cb0f5d;
+    --home-primary-500: #dd4c77;
+    --home-primary-600: #ed8099;
+    --home-primary-700: #f5a4b5;
+    --home-primary-800: #fac7d0;
+    --home-primary-900: #fee4e8;
+    --home-primary-on: #320213;
 
-  --home-canvas: #1E0F12;
-  --home-surface: #2F191D;
-  --home-subtle: #3E2127;
+    --home-canvas: #1e0f12;
+    --home-surface: #2f191d;
+    --home-subtle: #3e2127;
 }
 
 /* ── Fjord ── H ≈ 200. The widest genuinely free gap in the hue map, 165°→236°. */
 [data-look='fjord'][data-theme='light'] {
-  --home-primary-50: #E2F6F6;
-  --home-primary-100: #C6ECED;
-  --home-primary-200: #84D8DD;
-  --home-primary-300: #00BDC5;
-  --home-primary-400: #009BA1;
-  --home-primary-500: #008086;
-  --home-primary-600: #006B6F;
-  --home-primary-700: #005559;
-  --home-primary-800: #004447;
-  --home-primary-900: #003134;
-  --home-primary-on: #FFFFFF;
+    --home-primary-50: #e2f6f6;
+    --home-primary-100: #c6eced;
+    --home-primary-200: #84d8dd;
+    --home-primary-300: #00bdc5;
+    --home-primary-400: #009ba1;
+    --home-primary-500: #008086;
+    --home-primary-600: #006b6f;
+    --home-primary-700: #005559;
+    --home-primary-800: #004447;
+    --home-primary-900: #003134;
+    --home-primary-on: #ffffff;
 
-  --home-canvas: #EBF9F9;
-  --home-surface: #FAFEFF;
-  --home-subtle: #DDF4F5;
+    --home-canvas: #ebf9f9;
+    --home-surface: #fafeff;
+    --home-subtle: #ddf4f5;
 }
 
 [data-look='fjord'][data-theme='dark'] {
-  --home-primary-50: rgba(0, 159, 165, 0.10);
-  --home-primary-100: rgba(0, 159, 165, 0.16);
-  --home-primary-200: rgba(0, 159, 165, 0.26);
-  --home-primary-300: rgba(0, 159, 165, 0.38);
-  --home-primary-400: #008086;
-  --home-primary-500: #009BA1;
-  --home-primary-600: #00BDC5;
-  --home-primary-700: #69D2D7;
-  --home-primary-800: #A9E3E6;
-  --home-primary-900: #D5F2F3;
-  --home-primary-on: #001D1F;
+    --home-primary-50: rgba(0, 159, 165, 0.1);
+    --home-primary-100: rgba(0, 159, 165, 0.16);
+    --home-primary-200: rgba(0, 159, 165, 0.26);
+    --home-primary-300: rgba(0, 159, 165, 0.38);
+    --home-primary-400: #008086;
+    --home-primary-500: #009ba1;
+    --home-primary-600: #00bdc5;
+    --home-primary-700: #69d2d7;
+    --home-primary-800: #a9e3e6;
+    --home-primary-900: #d5f2f3;
+    --home-primary-on: #001d1f;
 
-  --home-canvas: #071718;
-  --home-surface: #0C2426;
-  --home-subtle: #0E3032;
+    --home-canvas: #071718;
+    --home-surface: #0c2426;
+    --home-subtle: #0e3032;
 }
 
 /* ── Sand ── H ≈ 62 at 38% chroma. A warm near-neutral: it needs no hue room, because separation is
  * a function of chroma too. The `locked` tone is the precedent — 11° from the accent, and nobody has
  * ever confused them. */
 [data-look='sand'][data-theme='light'] {
-  --home-primary-50: #F5F0EC;
-  --home-primary-100: #EBE1D9;
-  --home-primary-200: #D7C4B4;
-  --home-primary-300: #BFA086;
-  --home-primary-400: #A77F5C;
-  --home-primary-500: #92653C;
-  --home-primary-600: #7E5229;
-  --home-primary-700: #65411F;
-  --home-primary-800: #503419;
-  --home-primary-900: #3A2512;
-  --home-primary-on: #FFFFFF;
+    --home-primary-50: #f5f0ec;
+    --home-primary-100: #ebe1d9;
+    --home-primary-200: #d7c4b4;
+    --home-primary-300: #bfa086;
+    --home-primary-400: #a77f5c;
+    --home-primary-500: #92653c;
+    --home-primary-600: #7e5229;
+    --home-primary-700: #65411f;
+    --home-primary-800: #503419;
+    --home-primary-900: #3a2512;
+    --home-primary-on: #ffffff;
 
-  --home-canvas: #FCF4ED;
-  --home-surface: #FFFDFB;
-  --home-subtle: #F9ECE1;
+    --home-canvas: #fcf4ed;
+    --home-surface: #fffdfb;
+    --home-subtle: #f9ece1;
 }
 
 [data-look='sand'][data-theme='dark'] {
-  --home-primary-50: rgba(171, 130, 94, 0.10);
-  --home-primary-100: rgba(171, 130, 94, 0.16);
-  --home-primary-200: rgba(171, 130, 94, 0.26);
-  --home-primary-300: rgba(171, 130, 94, 0.38);
-  --home-primary-400: #92653C;
-  --home-primary-500: #A77F5C;
-  --home-primary-600: #BFA086;
-  --home-primary-700: #D1BAA7;
-  --home-primary-800: #E2D3C8;
-  --home-primary-900: #F1EAE4;
-  --home-primary-on: #221509;
+    --home-primary-50: rgba(171, 130, 94, 0.1);
+    --home-primary-100: rgba(171, 130, 94, 0.16);
+    --home-primary-200: rgba(171, 130, 94, 0.26);
+    --home-primary-300: rgba(171, 130, 94, 0.38);
+    --home-primary-400: #92653c;
+    --home-primary-500: #a77f5c;
+    --home-primary-600: #bfa086;
+    --home-primary-700: #d1baa7;
+    --home-primary-800: #e2d3c8;
+    --home-primary-900: #f1eae4;
+    --home-primary-on: #221509;
 
-  --home-canvas: #1A120B;
-  --home-surface: #291D13;
-  --home-subtle: #372718;
+    --home-canvas: #1a120b;
+    --home-surface: #291d13;
+    --home-subtle: #372718;
 }

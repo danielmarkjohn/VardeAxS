@@ -3,6 +3,7 @@ using Varde.Household.Periods.Register;
 using Varde.Identity;
 using Varde.Routines.Catalog;
 using Varde.Routines.Progress;
+using Varde.Routines.SetAside;
 using Periods = Varde.Household.Periods.Periods;
 
 namespace Varde.Routines.Today;
@@ -119,6 +120,7 @@ public record RoutineToday(
     {
         var routines = await readModels.GetInstances<Routine>();
         var routineLog = await readModels.GetInstanceById<MemberRoutineLog>(memberId.Value.ToString());
+        var setAside = await readModels.GetInstanceById<MemberRoutinesSetAside>(memberId.Value.ToString());
         var register = await readModels.GetInstanceById<HouseholdPeriods>(HouseholdPeriods.Stream.Value);
 
         var today = clock.Today();
@@ -128,6 +130,7 @@ public record RoutineToday(
             routineLog,
             memberId,
             today,
-            Periods.InForceOn(register, today));
+            Periods.InForceOn(register, today),
+            setAside);
     }
 }

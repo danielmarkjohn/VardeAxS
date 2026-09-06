@@ -47,8 +47,12 @@ public record CompletionDay(CompletionId CompletionId, DateOnly CompletedOn);
 /// <param name="Id">The chore's id. The same key <c>ChoreDefinition</c> uses, so the validator's two
 /// lookups share one key.</param>
 /// <param name="Completions">Every completion of this chore, by anybody.</param>
+/// <remarks>
+/// No document exists until the first completion. Defining a chore changes no property on this
+/// child-only model, and Chronicle deliberately does not persist an untouched empty collection.
+/// The validator already treats a missing log as nobody having completed the chore.
+/// </remarks>
 [ReadModel]
-[FromEvent<ChoreDefined>]
 public record ChoreCompletionLog(
     ChoreId Id,
     [property: ChildrenFrom<ChoreCompleted>(

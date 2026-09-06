@@ -16,7 +16,7 @@ import strings, { format } from 'Strings';
 
 import { useSignedInMember } from '../../Identity/IdentityContext';
 import { useQueryReach } from '../../useQueryReach';
-import { RewardKind } from '../RewardId';
+import { RewardKind } from '../RewardKind';
 import { ForMember as ShowcaseForMember, type ShowcaseEntry } from './Showcase';
 
 /** The household's own word for what a reward actually is. Untranslated in both languages. */
@@ -49,7 +49,9 @@ export const ShowcasePage = () => {
     const { surface } = useSurfaceMode();
     const navigate = useNavigate();
 
-    const [showcase, refreshShowcase] = ShowcaseForMember.use({ memberId: member.memberId });
+    const [showcase, refreshShowcase] = ShowcaseForMember.use({
+        memberId: member.memberId,
+    });
 
     /*
      * ── The balance is the reason this screen needed a deadline ──────────────────────────────────
@@ -76,10 +78,14 @@ export const ShowcasePage = () => {
      * it. `memberKey` rides along for the switch-mid-flight case the ref above already guards.
      */
     const [attempt, setAttempt] = useState(0);
-    const reach = useQueryReach(showcase.isPerforming, undefined, `${memberKey}:${attempt}`);
+    const reach = useQueryReach(
+        showcase.isPerforming,
+        undefined,
+        `${memberKey}:${attempt}`,
+    );
 
     const onTryAgain = useCallback(() => {
-        setAttempt(previous => previous + 1);
+        setAttempt((previous) => previous + 1);
         void refreshShowcase({ memberId: member.memberId });
     }, [member.memberId, refreshShowcase]);
 
@@ -150,8 +156,12 @@ export const ShowcasePage = () => {
 
             {affordable.length > 0 && (
                 <Band title={strings.rewards.showcase.affordable}>
-                    {affordable.map(entry => (
-                        <RewardRow key={entry.rewardId.toString()} entry={entry} tone='affordable'>
+                    {affordable.map((entry) => (
+                        <RewardRow
+                            key={entry.rewardId.toString()}
+                            entry={entry}
+                            tone='affordable'
+                        >
                             <Icon
                                 name='check-circle'
                                 size={kiosk ? 40 : 30}
@@ -165,10 +175,14 @@ export const ShowcasePage = () => {
 
             {savingUpFor.length > 0 && (
                 <Band title={strings.rewards.showcase.savingUpFor}>
-                    {savingUpFor.map(entry => (
-                        <RewardRow key={entry.rewardId.toString()} entry={entry} tone='saving'>
+                    {savingUpFor.map((entry) => (
+                        <RewardRow
+                            key={entry.rewardId.toString()}
+                            entry={entry}
+                            tone='saving'
+                        >
                             <SavingBar progress={entry.progressTowards} />
-                            <p className='text-home-body-s font-semibold text-home-coin-ink home-tnum'>
+                            <p className='home-tnum text-home-body-s font-semibold text-home-coin-ink'>
                                 {format(strings.rewards.showcase.stillNeeded, {
                                     amount: entry.stillNeeded,
                                 })}
@@ -180,8 +194,12 @@ export const ShowcasePage = () => {
 
             {locked.length > 0 && (
                 <Band title={strings.rewards.showcase.locked}>
-                    {locked.map(entry => (
-                        <RewardRow key={entry.rewardId.toString()} entry={entry} tone='locked'>
+                    {locked.map((entry) => (
+                        <RewardRow
+                            key={entry.rewardId.toString()}
+                            entry={entry}
+                            tone='locked'
+                        >
                             <span className='inline-flex items-center gap-2 text-home-body-s font-semibold text-home-locked-ink'>
                                 <Icon name='lock' size={20} />
                                 {levelsToGo(entry.levelsUntilUnlocked)}
@@ -209,7 +227,9 @@ export const ShowcasePage = () => {
 const Band = ({ title, children }: { title: string; children: ReactNode }) => (
     <section className='flex flex-col gap-3'>
         <h2 className='text-home-title-s font-bold text-home-text-primary'>{title}</h2>
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+            {children}
+        </div>
     </section>
 );
 
@@ -247,7 +267,7 @@ const RewardRow = ({
         <span
             className={cn(
                 'text-home-title-s font-bold',
-                tone === 'locked' ? 'text-home-locked-ink' : 'text-home-text-primary'
+                tone === 'locked' ? 'text-home-locked-ink' : 'text-home-text-primary',
             )}
         >
             {entry.title}

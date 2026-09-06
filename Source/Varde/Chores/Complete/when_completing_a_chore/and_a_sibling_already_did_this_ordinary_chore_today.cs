@@ -2,6 +2,7 @@
 using Varde.Chores.Define;
 using Varde.Household.Members.Add;
 using Varde.Progression;
+using Varde.Rewards;
 
 using CompleteChore = Varde.Chores.Complete.Complete;
 
@@ -30,6 +31,7 @@ public class and_a_sibling_already_did_this_ordinary_chore_today : Specification
     void Establish()
     {
         _scenario.AsMember(_oliver, MemberRole.Child).WithToday(_today);
+        _scenario.Services.AddSingleton<IMemberRewardAccount>(new FakeMemberRewardAccount());
 
         _scenario.Given.ForEventSource(_oliver).Events(
             new MemberJoinedHousehold("Oliver", "bear", MemberRole.Child, "hashed:1234"));

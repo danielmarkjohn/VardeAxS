@@ -19,6 +19,8 @@ public class and_they_bring_a_code_with_them : Specification
 
     [Fact] void should_be_a_parent() => Assert.Equal(MemberRole.Parent, _scenario.Instance!.Role);
 
+    [Fact] void should_be_here() => Assert.True(_scenario.Instance!.IsHere);
+
     [Fact] void should_tell_the_picker_to_ask_her_for_her_code() =>
         Assert.True(_scenario.Instance!.RequiresPin);
 }

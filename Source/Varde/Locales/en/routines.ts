@@ -74,6 +74,8 @@ const routines = {
          * mistake was made, and nothing is drawn afterwards to record that it happened.
          */
         undo: 'Not done after all',
+        /** Closes a routine already underway for the rest of today, at no cost. */
+        finishForNow: 'Done for now',
         /** Opens the whole chain. One tap away, never gated, never the default. */
         showWholePlan: 'The whole plan',
         /** Closes it again, back to one step. */
@@ -110,7 +112,10 @@ const routines = {
             gloss: 'the first thing, before anything else has happened',
         },
         etterFrokost: { name: 'Etter frokost', gloss: 'the plate leaving the table' },
-        etterSkolen: { name: 'Etter skolen', gloss: 'coming through the door — bag, shoes, jacket' },
+        etterSkolen: {
+            name: 'Etter skolen',
+            gloss: 'coming through the door — bag, shoes, jacket',
+        },
         førMiddag: { name: 'Før middag', gloss: 'laying the table, washing hands' },
         etterMiddag: { name: 'Etter middag', gloss: 'clearing, the dishwasher' },
         førLeggetid: {
@@ -124,7 +129,8 @@ const routines = {
         title: 'Routine plans',
         subtitle: 'The sequences the household runs, in the order the day happens.',
         empty: 'No routines yet.',
-        emptyDescription: 'A routine is a few steps that happen in the same order every time.',
+        emptyDescription:
+            'A routine is a few steps that happen in the same order every time.',
         /** Opens the editor with nothing in it. */
         newRoutine: 'A new routine',
         /** Opens the editor on an existing routine. */

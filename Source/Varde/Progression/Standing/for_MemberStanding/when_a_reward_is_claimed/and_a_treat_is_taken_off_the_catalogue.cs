@@ -35,7 +35,7 @@ public class and_a_treat_is_taken_off_the_catalogue : Specification
                     new ExperiencePoints(35),
                     new RewardAmount(50),
                     Level.Start),
-                new RewardClaimed(_filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(30)));
+                new RewardClaimed(ClaimId.New(), _filmkveld, "Filmkveld", RewardKind.Experience, new RewardAmount(30), new DateOnly(2026, 3, 14)));
 
     [Fact] void should_stand_on_the_members_own_id() => Assert.Equal(_emily, _scenario.Instance!.Id);
 

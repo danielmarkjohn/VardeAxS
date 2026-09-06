@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { MemberRole } from '../../MemberId';
+import { MemberRole } from '../../MemberRole';
 import {
+    activeMembers,
     administratorCount,
     isUnassigned,
     orderedMembers,
@@ -11,7 +12,11 @@ import {
     type MemberRowLike,
 } from '../householdPageState';
 
-const member = (name: string, role: MemberRole): MemberRowLike => ({ name, role });
+const member = (name: string, role: MemberRole, isHere = true): MemberRowLike => ({
+    name,
+    role,
+    isHere,
+});
 
 describe('when listing the household', () => {
     it('should put the administrator first and the children last', () => {
@@ -23,7 +28,7 @@ describe('when listing the household', () => {
             member('Dad', MemberRole.parent),
         ]);
 
-        expect(ordered.map(row => row.name)).toEqual(['Mum', 'Dad', 'Emily']);
+        expect(ordered.map((row) => row.name)).toEqual(['Mum', 'Dad', 'Emily']);
     });
 
     it('should order alphabetically inside a role', () => {
@@ -32,23 +37,40 @@ describe('when listing the household', () => {
             member('Emily', MemberRole.child),
         ]);
 
-        expect(ordered.map(row => row.name)).toEqual(['Emily', 'Oskar']);
+        expect(ordered.map((row) => row.name)).toEqual(['Emily', 'Oskar']);
     });
 
     it('should not mutate what it was handed', () => {
-        const members = [member('Emily', MemberRole.child), member('Mum', MemberRole.administrator)];
+        const members = [
+            member('Emily', MemberRole.child),
+            member('Mum', MemberRole.administrator),
+        ];
         orderedMembers(members);
-        expect(members.map(row => row.name)).toEqual(['Emily', 'Mum']);
+        expect(members.map((row) => row.name)).toEqual(['Emily', 'Mum']);
     });
 
-    it('should count the administrators', () => {
-        // Exactly one is required. The kernel enforces it; this only reports where things stand.
+    it('should count only the administrators who are here', () => {
+        // At least one is required. The backend enforces it; this only reports where things stand.
         expect(
             administratorCount([
                 member('Mum', MemberRole.administrator),
+                member('Grandad', MemberRole.administrator, false),
                 member('Dad', MemberRole.parent),
-            ])
+            ]),
         ).toEqual(1);
+    });
+
+    it('should remove a stepped-back member without reordering everybody else', () => {
+        const emily = member('Emily', MemberRole.child);
+        const oskar = member('Oskar', MemberRole.child, false);
+        const mum = member('Mum', MemberRole.administrator);
+
+        expect(activeMembers([emily, oskar, mum])).toEqual([emily, mum]);
+    });
+
+    it('should keep a member whose older document has no presence field', () => {
+        const older: MemberRowLike = { name: 'Emily', role: MemberRole.child };
+        expect(activeMembers([older])).toEqual([older]);
     });
 });
 
@@ -70,7 +92,10 @@ describe('when labelling a role', () => {
 
 describe('when working out which avatars are spoken for', () => {
     it('should list the ones in use', () => {
-        expect(takenAvatars([{ avatar: 'fox' }, { avatar: 'owl' }])).toEqual(['fox', 'owl']);
+        expect(takenAvatars([{ avatar: 'fox' }, { avatar: 'owl' }])).toEqual([
+            'fox',
+            'owl',
+        ]);
     });
 
     it('should list a shared avatar once', () => {
