@@ -1,12 +1,53 @@
 # Varde
 
-Varde is a self-hosted family-life application for one household. It combines chores, rewards,
-progression, shared planning, meals, calendars, routines, notifications, and upkeep in one LAN-hosted
-system designed for a kitchen wall tablet and a few phones.
+A self-hosted family life OS for one household: chores, rewards, meals, lists and a shared calendar, built for a kitchen wall tablet.
+
+[![Build](https://img.shields.io/github/actions/workflow/status/woksin/Varde/build.yml?branch=main&label=build)](https://github.com/woksin/Varde/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/github/license/woksin/Varde)](LICENSE)
+
+<p align="center">
+  <img src="browser-evidence/picker-tablet.png" alt="The Varde member picker on a tablet: 'Who is it?' with three household members to tap" width="640">
+</p>
 
 A *varde* is a cairn: each person adds a stone, and nobody takes one away. That is also the product's
 central rule. Progress and earnings do not decrease; the app has no punishments, quality scores, or
 leaderboards.
+
+## Why
+
+- Household work, earnings and planning usually live in separate apps, none of them made for a shared wall screen.
+- It is not a monitoring app for children: the whole household takes part, parents included.
+- It runs on your own hardware, on your LAN, as one Docker Compose stack.
+
+## What it covers
+
+Chores and optional paid work, rewards and progression, routines, meals, lists, a shared calendar,
+upkeep and pull-only notifications, on one wall tablet and a few phones. Norwegian Bokmål is the
+household default; English is the source language.
+
+## Stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | .NET 10, C# 14, [Cratis Arc](https://github.com/Cratis) |
+| Persistence | [Cratis Chronicle](https://github.com/Cratis/Chronicle) event streams, MongoDB read models |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, `@cratis/components` |
+| Deployment | One host, one Docker Compose stack, images on GHCR |
+
+The code is organised as vertical slices under `Source/Varde/<Module>/<Feature>/<Slice>/`: a slice's
+C#, generated TypeScript proxy, React surface and specs live together.
+
+## Run it
+
+Requirements: the .NET SDK pinned in [`global.json`](global.json), Node.js 22 or newer, Yarn 4 through
+Corepack, and Docker for the local Chronicle stack.
+
+```bash
+./scripts/dev.sh up     # start Chronicle and the dashboard
+./scripts/dev.sh run    # run the app against them
+```
+
+To put it on a real tablet, see [`deploy/README.md`](deploy/README.md).
 
 ## Product principles
 
@@ -20,17 +61,6 @@ leaderboards.
 
 The durable rulings are indexed in [`Planning/Decisions/README.md`](Planning/Decisions/README.md).
 Design contracts live under [`Planning/design/`](Planning/design/).
-
-## Architecture
-
-- **Backend:** .NET 10 and C# 14, using Cratis Arc over Cratis Chronicle.
-- **Persistence:** Chronicle event streams with MongoDB read models.
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, and an unstyled
-  `@cratis/components` integration.
-- **Structure:** vertical slices under `Source/Varde/<Module>/<Feature>/<Slice>/`. A slice's C#,
-  generated TypeScript proxy, React surface, and specs live together.
-- **Deployment:** one host and one Docker Compose stack, documented in
-  [`deploy/README.md`](deploy/README.md).
 
 ## Local development
 
