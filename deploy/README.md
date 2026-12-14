@@ -185,6 +185,8 @@ the Docker network. Create a local certificate once and keep its password in the
 
 ```bash
 cd /opt/varde
+touch .env
+chmod 600 .env
 mkdir -p certs
 chmod 700 certs
 CHRONICLE_CERT_PASSWORD="$(openssl rand -hex 32)"
@@ -878,6 +880,11 @@ that no longer exists — which is why the paragraph is corrected rather than de
 ---
 
 ## Historical verification notes (2026-08)
+
+These entries record an earlier rehearsal and are not the live deployment status. On 2026-12-15,
+the local image was built and deployed on `axserver`; Nginx kept AxSphere at `/`, `/family/` served
+Varde, the app assets and identity endpoint returned 200, SSE subscription returned 200, and
+`/family/health/ready` returned 204. Mongo and Chronicle have no host-published ports.
 
 Written down rather than assumed, because a deployment document that overstates its confidence is
 worse than one that admits gaps.
