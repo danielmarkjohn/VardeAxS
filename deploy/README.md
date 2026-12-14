@@ -427,7 +427,8 @@ This step is the only one on the list that cannot be redone in an evening afterw
 | `backups/*.archive.gz`                     | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates.                                                                                           |
 | `backups/varde-data-protection.tar.gz`     | written by `backup`               | The key ring the authentication cookie is encrypted with.                        | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop.                                               |
 | `backups/chronicle-data-protection.tar.gz` | written by `backup`               | The Chronicle kernel's own key ring.                                             | Signed out of the Workbench. Cheap; it is backed up because it costs one line, not because it matters.                                                                   |
-| `.env`                                     | `/opt/varde/.env`                 | Version, feed key, any host-local setting.                                       | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy.                                                                  |
+| `certs/*.pfx`                              | `/opt/varde/certs`                | Chronicle TLS and encryption private keys.                                      | Chronicle cannot start or decrypt protected data without these keys.                                                                                                     |
+| `.env`                                     | `/opt/varde/.env`                 | Version, feed key, Chronicle passwords and client secret.                         | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy.                                                                  |
 
 `mongo-data` deliberately is **not** on that list: the nightly dump is its copy, and it is the copy
 that can actually be restored into a different MongoDB version.
@@ -454,15 +455,16 @@ directory that exists, a directory that does not, and a forced failure, and it b
 all three. It has **not** been watched running against real Docker named volumes, because the
 rehearsal did not start the public proxy. Check `ls /opt/varde/backups` after the first deploy that includes this.
 
-That puts everything in one directory. Now get that directory off the box:
+Now get the database backups, certificate files and `.env` off the box together, using encrypted
+off-host storage:
 
 ```bash
 # restic to a second machine, a NAS, or a cloud bucket. Run it from cron on the host.
-restic -r sftp:backup@nas:/varde backup /opt/varde/backups
+restic -r sftp:backup@nas:/varde backup /opt/varde/backups /opt/varde/certs /opt/varde/.env
 restic -r sftp:backup@nas:/varde forget --keep-daily 30 --keep-weekly 12 --keep-monthly 24 --prune
 
-# or plain rclone, if the target is object storage
-rclone sync /opt/varde/backups remote:varde-backups
+# or an rclone `crypt` remote, if the target is object storage
+rclone sync /opt/varde remote:varde-backups
 ```
 
 ⚠️ **Prune off the box, never on it.** The `backup` service keeps every archive by default
