@@ -180,6 +180,47 @@ from the LAN.
 
 ### 7. First deploy
 
+Chronicle's production image requires a PKCS#12 TLS certificate, even though its port is private to
+the Docker network. Create a local certificate once and keep its password in the mode-600 `.env`:
+
+```bash
+cd /opt/varde
+mkdir -p certs
+chmod 700 certs
+CHRONICLE_CERT_PASSWORD="$(openssl rand -hex 32)"
+openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
+  -keyout /tmp/varde-chronicle.key -out /tmp/varde-chronicle.crt \
+  -subj '/CN=chronicle' -addext 'subjectAltName=DNS:chronicle'
+openssl pkcs12 -export -out certs/chronicle.pfx \
+  -inkey /tmp/varde-chronicle.key -in /tmp/varde-chronicle.crt \
+  -passout "pass:$CHRONICLE_CERT_PASSWORD"
+rm -f /tmp/varde-chronicle.key /tmp/varde-chronicle.crt
+printf 'CHRONICLE_CERT_PASSWORD=%s\n' "$CHRONICLE_CERT_PASSWORD" >> .env
+unset CHRONICLE_CERT_PASSWORD
+chmod 644 certs/chronicle.pfx
+
+CHRONICLE_ENCRYPTION_CERT_PASSWORD="$(openssl rand -hex 32)"
+openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
+  -keyout /tmp/varde-encryption.key -out /tmp/varde-encryption.crt \
+  -subj '/CN=chronicle-encryption'
+openssl pkcs12 -export -out certs/encryption.pfx \
+  -inkey /tmp/varde-encryption.key -in /tmp/varde-encryption.crt \
+  -passout "pass:$CHRONICLE_ENCRYPTION_CERT_PASSWORD"
+rm -f /tmp/varde-encryption.key /tmp/varde-encryption.crt
+printf 'CHRONICLE_ENCRYPTION_CERT_PASSWORD=%s\n' "$CHRONICLE_ENCRYPTION_CERT_PASSWORD" >> .env
+unset CHRONICLE_ENCRYPTION_CERT_PASSWORD
+chmod 644 certs/encryption.pfx
+CHRONICLE_CLIENT_SECRET="$(openssl rand -hex 32)"
+printf 'CHRONICLE_CLIENT_SECRET=%s\n' "$CHRONICLE_CLIENT_SECRET" >> .env
+unset CHRONICLE_CLIENT_SECRET
+chmod 600 .env
+```
+
+The TLS certificate is used only by Chronicle and Varde on the internal Compose network. Varde's
+Chronicle client skips certificate validation for this private self-signed certificate. The separate
+encryption certificate must be kept with the Mongo backup and `.env`; losing it can make protected
+Chronicle data unreadable. No database or Chronicle port is published to the host.
+
 ```bash
 VARDE_HOST=you@your-host ./deploy/deploy.sh <version>
 ```
@@ -769,7 +810,7 @@ had moved — and rolling back the app's tag rolls back only the app.
 
 | Image                                     | Pinned to                                          | What it was floating on                                            |
 | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
-| MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.28`                                     | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
+| MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.40`                                     | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
 | Aspire dashboard                          | `mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2` | `:latest` — same digest at the time of pinning                     |
 
 **The MongoDB one was not a no-op, and it is the reason this mattered.** `mongo:8` was serving 8.2,
@@ -836,7 +877,7 @@ that no longer exists — which is why the paragraph is corrected rather than de
 
 ---
 
-## What has NOT been verified
+## Historical verification notes (2026-08)
 
 Written down rather than assumed, because a deployment document that overstates its confidence is
 worse than one that admits gaps.

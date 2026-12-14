@@ -133,7 +133,7 @@ services:
             # distribute and no cert-manager to run, and this connection never leaves the compose
             # bridge network. THIS IS THE FIRST LINE TO SUSPECT if the app starts but cannot reach
             # the event store.
-            - Cratis__Chronicle__ConnectionString=chronicle://chronicle:35000/?skipTlsValidation=true
+            - Cratis__Chronicle__ConnectionString=chronicle://home:${CHRONICLE_CLIENT_SECRET:?set it in .env}@chronicle:35000/?skipTlsValidation=true
 
             - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
             - OTEL_SERVICE_NAME=home
@@ -204,10 +204,26 @@ services:
             # env var. Do not remove them "because the compose file already has a mongo service".
             - Cratis__Chronicle__Storage__Type=MongoDB
             - Cratis__Chronicle__Storage__ConnectionDetails=mongodb://mongo:27017/?replicaSet=rs0
+            # The production image does not generate a development certificate. Chronicle
+            # multiplexes gRPC and HTTP over TLS on this private Docker-network port, so mount a
+            # local PFX and keep its password in the host's mode-600 .env file.
+            - Cratis__Chronicle__Tls__CertificatePath=/certs/chronicle.pfx
+            - Cratis__Chronicle__Tls__CertificatePassword=${CHRONICLE_CERT_PASSWORD:?set it in .env}
+            # Separate from the TLS key: Chronicle also needs a persistent encryption key in
+            # Production for OpenIddict and protected Chronicle data. Losing this key can make
+            # previously encrypted secrets unreadable.
+            - Cratis__Chronicle__EncryptionCertificate__CertificatePath=/certs/encryption.pfx
+            - Cratis__Chronicle__EncryptionCertificate__CertificatePassword=${CHRONICLE_ENCRYPTION_CERT_PASSWORD:?set it in .env}
+            # The production kernel requires an OAuth client; use the matching `home` credentials
+            # from the app connection string above.
+            - Cratis__Chronicle__Clients__0__ClientId=home
+            - Cratis__Chronicle__Clients__0__ClientSecret=${CHRONICLE_CLIENT_SECRET:?set it in .env}
 
             - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
             - OTEL_SERVICE_NAME=chronicle
         volumes:
+            - ./certs/chronicle.pfx:/certs/chronicle.pfx:ro
+            - ./certs/encryption.pfx:/certs/encryption.pfx:ro
             # ASP.NET Data Protection keys. Without a volume the kernel mints a new key ring on every
             # container recreate, which invalidates anything it had encrypted with the old one — the
             # symptom is being logged out of the Workbench after every deploy, with a warning buried
@@ -224,13 +240,6 @@ services:
                 condition: service_healthy
             mongo-init:
                 condition: service_completed_successfully
-        # If the kernel refuses the app's anonymous connection with an authentication error, this
-        # deployment needs a client credential pair. Uncomment here AND add the matching userinfo to
-        # the app's connection string above (chronicle://<id>:<secret>@chronicle:35000/?...):
-        #
-        #   - Cratis__Chronicle__Clients__0__ClientId=home
-        #   - Cratis__Chronicle__Clients__0__ClientSecret=${CHRONICLE_CLIENT_SECRET:?set it in .env}
-
     mongo:
         # PINNED EXACT, AND THE 8.0 LINE IS A CHOICE RATHER THAN "THE NEWEST 8". Three services in
         # this file run this image and all three must say the same thing.
@@ -249,7 +258,7 @@ services:
         #
         # Moving this deliberately is fine and occasionally necessary. Move all three at once, read
         # the release notes for the jump, and take a backup first; deploy/README.md has the table.
-        image: mongo:8.0.28
+        image: mongo:8.0.40
         restart: unless-stopped
         # --replSet is what makes this a replica set of one. Chronicle's MongoDB storage and Arc's
         # observable queries both need change streams AND multi-document transactions, and MongoDB
@@ -273,7 +282,7 @@ services:
 
     mongo-init:
         # In lockstep with the `mongo` service above — mongosh talks to the server it initiates.
-        image: mongo:8.0.28
+        image: mongo:8.0.40
         # One shot. `no` is already Compose's default, but every other service in this file says
         # `unless-stopped`, so leaving it implicit reads like an oversight — and a restarting init
         # container would re-run rs.initiate() in a loop. Stated so nobody "fixes" it.
@@ -326,7 +335,7 @@ services:
         # Same exact version as the server, so mongodump and the wire protocol agree. The official
         # mongo image carries the database tools (mongodump/mongorestore); they are NOT part of
         # mongod itself and are absent from slimmer Mongo images.
-        image: mongo:8.0.28
+        image: mongo:8.0.40
         restart: unless-stopped
         depends_on:
             mongo:
