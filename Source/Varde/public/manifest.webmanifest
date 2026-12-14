@@ -2,15 +2,15 @@
     "name": "Varde",
     "short_name": "Varde",
     "description": "The family board — chores, levels and pocket money.",
-    "start_url": "/",
-    "scope": "/",
+    "start_url": "/family/",
+    "scope": "/family/",
     "display": "standalone",
     "orientation": "any",
     "background_color": "#F4F6FC",
     "theme_color": "#F4F6FC",
     "icons": [
         {
-            "src": "/favicon.png",
+            "src": "/family/favicon.png",
             "sizes": "any",
             "type": "image/png",
             "purpose": "any"

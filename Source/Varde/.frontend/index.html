@@ -39,7 +39,7 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10131F" />
 
     <!-- Installable PWA: the wall tablet runs this full-screen with no browser UI. -->
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -53,10 +53,10 @@
       The path is stable because the file is served from `public/` rather than fingerprinted by Vite;
       `index.css` says why.
     -->
-    <link rel="preload" href="/fonts/Lexend-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/Lexend-Variable.woff2" as="font" type="font/woff2" crossorigin />
 
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="icon" type="image/png" href="%BASE_URL%favicon.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%favicon.png" />
 
     <!-- The app is on a household LAN and talks to nothing else. -->
     <meta name="referrer" content="no-referrer" />

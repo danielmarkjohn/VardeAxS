@@ -299,10 +299,13 @@ const DatedShell = () => {
 const App = () => (
     <Arc
         development={import.meta.env.MODE === 'development'}
+        apiBasePath={import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL.replace(/\/$/, '')}
         httpHeadersCallback={() => ({ [acceptLanguageHeader]: getAcceptLanguage() })}
     >
         <HomeComponentsProvider>
-            <BrowserRouter>
+            <BrowserRouter
+                basename={import.meta.env.BASE_URL === '/' ? '/' : import.meta.env.BASE_URL.replace(/\/$/, '')}
+            >
                 <IdentityProvider>
                     <DatedShell />
                 </IdentityProvider>

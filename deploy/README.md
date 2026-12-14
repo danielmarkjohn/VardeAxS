@@ -25,11 +25,9 @@ so the number you need is in the scrollback of the run that broke it.
 | `home` is `Up` with no health at all    | It is still inside its 120-second start period. Wait, then look again.                                                                        |
 | `home` is `Restarting`                  | It is crashing on boot. The log is the whole story, and it scrolls — `docker compose logs home \| head -50`.                                  |
 | `mongo` is not `(healthy)`              | Nothing else can work. Everything depends on it, so fix this first.                                                                           |
-| `caddy` is up but the browser times out | A name or firewall problem, not an app problem. See _Reaching the app_ below.                                                                 |
+| Nginx returns `502` at `/family/` | The app container is down or not reachable on loopback port 18123. Check `docker compose ps` and `docker compose logs --tail=100 home`. |
 
-A `502` in the browser means Caddy is up and the app is not. That is deliberate: Caddy is not gated
-on the app being healthy, so you get a page that says something rather than a refused connection
-that says nothing.
+AxSphere remains the default `/` page on port 80. Nginx sends only `/family/` to Varde.
 
 ---
 
@@ -46,38 +44,34 @@ NetworkPolicy, an OIDC proxy or a Percona operator exist to solve.
 ## Topology
 
 ```
-household LAN / tailnet
-  │
-  ▼
-caddy  :80 :443              ← the ONLY container that publishes a host port
-  │  tls internal (Caddy's own local CA)
-  ▼
-home   :8080                 ← ghcr.io/woksin/varde:<VERSION>, ASP.NET + the Vite bundle in wwwroot
-  ├──► mongo      :27017     ← single-node replica set rs0. Read models AND Chronicle's storage.
-  ├──► chronicle  :35000     ← cratis/chronicle:16.17.0, event store, TLS-multiplexed single port
-  └──► aspire-dashboard :18889 (OTLP in)   :18888 (UI — SSH tunnel or tailnet only)
+LAN 192.168.0.82:80
+  └── host Nginx (existing AxSphere default site)
+       ├── /             → AxSphere static homepage
+       └── /family/      → 127.0.0.1:18123 → home:8080
+                                              ├── mongo:27017
+                                              ├── chronicle:35000
+                                              └── aspire-dashboard:18889
 
-mongo-init   one-shot rs.initiate(), idempotent, runs before chronicle and home
-backup       nightly mongodump → ./backups (bind mount, so it can be synced off-host)
+mongo-init   one-shot rs.initiate(), idempotent
+backup       nightly mongodump → ./backups
 ```
 
-Nothing except Caddy has a `ports:` mapping. Mongo, Chronicle and the dashboard are not listening on
-any host interface, so from the LAN they simply do not exist.
+Compose uses the dedicated `vardeaxs-internal` network. MongoDB, Chronicle, the dashboard and
+internal services have no host-published ports. The only published container port is Varde's HTTP
+port bound to loopback at `127.0.0.1:18123`; Nginx is the only LAN entry point. There is no Caddy
+container, and no Varde container binds host port 80 or 443.
 
 ### Files
 
-| File                             | What it is                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `deploy/docker-compose.yml`      | The production stack. Copied to the host once.                                      |
-| `deploy/Caddyfile`               | TLS + reverse proxy. Three variants; pick one. Copied to the host once.             |
-| `deploy/deploy.sh`               | Run from your laptop. ssh + write version + pull + up.                              |
-| `/Source/Varde/Dockerfile`       | Copies a pre-published `out/` onto the runtime image. Compiles nothing.             |
-| `/.dockerignore`                 | Keeps the context small — **and re-includes `out/**/wwwroot`. Read the comment.\*\* |
-| `/.github/workflows/build.yml`   | The PR gate.                                                                        |
-| `/.github/workflows/publish.yml` | Builds and pushes the image. Deploys nothing, ever.                                 |
+| File | What it is |
+| --- | --- |
+| `deploy/docker-compose.yml` | Production stack, with loopback-only app access. |
+| `deploy/nginx-family.conf` | Location snippet included inside AxSphere's existing port 80 server. |
+| `deploy/deploy.sh` | Pulls a version, updates the stack, and checks readiness through Nginx. |
+| `Source/Varde/Dockerfile` | Copies a pre-published `out/` onto the runtime image. |
+| `.github/workflows/publish.yml` | Builds and pushes the image. Deploys nothing. |
 
-The repository root `docker-compose.yml` is the **development** stack (Chronicle's `-development`
-image with its own bundled MongoDB, plus a dashboard). It deploys nothing. Do not confuse the two.
+The repository root `docker-compose.yml` is the development stack, not this production deployment.
 
 ---
 
@@ -118,79 +112,57 @@ better fit rather than a lesser one.
 If you skip Tailscale, the app is reachable from anything on the LAN — including guest Wi-Fi if your
 router does not separate it.
 
-### 4. The stack directory
+### 4. The stack directory and Nginx route
 
 ```bash
 sudo mkdir -p /opt/varde/backups
 sudo chown "$USER" /opt/varde /opt/varde/backups
 ```
 
-Copy the two config files up (from a checkout of this repository on your laptop):
+Copy the production files to the host:
 
 ```bash
-scp deploy/docker-compose.yml deploy/Caddyfile you@your-host:/opt/varde/
+scp deploy/docker-compose.yml you@your-host:/opt/varde/
+scp deploy/nginx-family.conf you@your-host:/tmp/varde-family.conf
 ```
 
-They are copied, not generated. When you change either one, `scp` it again and re-run `deploy.sh`.
+Include the snippet inside the existing AxSphere `server` block in
+`/etc/nginx/sites-enabled/axsphere`, before its `location /` fallback. Keep AxSphere's `root`,
+`index`, and existing locations intact. The snippet proxies `/family/` to Varde on loopback and
+preserves the prefix for ASP.NET `PathBase`.
 
-### 5. Edit the Caddyfile on the host
+```nginx
+include /etc/nginx/snippets/varde-family.conf;
+```
 
-Replace the placeholder hostnames in the active site block with what the host actually answers to —
-its `.local` name, its `<host>.<tailnet>.ts.net` name, or both. The file explains the three TLS
-variants; `tls internal` is active.
-
-**The name in the Caddyfile is the name the household types.** Read _Reaching the app_ below before
-choosing it — the shipped default, `varde.local`, depends on the host publishing mDNS, which not
-every Linux box does out of the box.
-
-### 5a. Reaching the app
-
-Nothing else in this file said what to type into a browser, and it is the first thing anybody needs.
-
-**The address is whatever name you put in the Caddyfile's active site block, over `https`.** There is
-no path and no port: `https://varde.local/`. Caddy holds 443, the app is behind it, and 80 redirects.
-
-Pick one of these three and make the Caddyfile agree with it.
-
-| Way in                                      | What to type                         | What it needs                                                                                                                                                                                                                                                                |
-| ------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The host's IP** — always works            | `https://192.168.1.42/`              | Add the literal IP as a site name in the Caddyfile. Certificate warnings on every device; `tls internal` cannot name an IP any browser will trust quietly. Good enough to prove the stack is up.                                                                             |
-| **mDNS `.local`** — nice when it works      | `https://varde.local/`               | The host must actually publish the name. On Debian/Ubuntu that is `sudo apt-get install -y avahi-daemon`, and the name it publishes is the machine's hostname — so `varde.local` requires `sudo hostnamectl set-hostname varde`. Android does not resolve `.local` reliably. |
-| **Tailscale MagicDNS** — the one to aim for | `https://varde.your-tailnet.ts.net/` | Tailscale on the host and on every device. Works off the LAN, on mobile data, at grandmother's house. Pair it with Caddyfile VARIANT 2 and the certificate warnings disappear entirely.                                                                                      |
-
-Confirm the name resolves before blaming the app:
+Install the snippet and reload after validating the full active configuration:
 
 ```bash
-ping -c1 varde.local                              # does the name resolve at all
-curl -kI https://varde.local/                     # does Caddy answer (expect HTTP/2 200)
-curl -kI https://varde.local/health/ready         # does the app answer (expect 204)
+sudo mkdir -p /etc/nginx/snippets
+sudo install -m 0644 /tmp/varde-family.conf /etc/nginx/snippets/varde-family.conf
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-`-k` skips certificate verification, which is exactly what a `tls internal` certificate needs from
-`curl`. A browser will still warn until the root is trusted.
+Do not add a second default server and do not publish Caddy on ports 80 or 443. `/` remains the
+AxSphere homepage; `/family/` is Varde.
 
-**Trusting the local CA**, once per device, so the household stops seeing warnings:
+### 5. Reaching the app
+
+The household URL is `http://192.168.0.82/family/`. Varde's production frontend is built with that
+base path, the React router and Cratis API client use it, and ASP.NET strips it with `PathBase`.
+Nginx forwards HTTP, SSE, and WebSocket requests without removing the prefix. The signed-in cookie
+remains same-origin and works at this path.
+
+Check the route and homepage after deployment:
 
 ```bash
-ssh you@your-host 'cd /opt/varde && docker compose cp \
-    caddy:/data/caddy/pki/authorities/local/root.crt ./root.crt'
-scp you@your-host:/opt/varde/root.crt .
+curl -I http://192.168.0.82/
+curl -I http://192.168.0.82/family/
+curl -I http://192.168.0.82/family/health/ready
 ```
 
-Then install `root.crt` as a trusted root: iOS — AirDrop or mail it, install the profile, then
-_Settings → General → About → Certificate Trust Settings_ and switch it on (the second step is the
-one everybody misses). Android — _Settings → Security → Encryption & credentials → Install a
-certificate → CA certificate_. macOS — Keychain Access, _System_ keychain, set to _Always Trust_.
-
-⚠️ **`caddy-data` holds that CA.** Lose the volume and Caddy mints a new root, every device starts
-warning again, and every one of those steps has to be repeated. It is a few kilobytes — see
-_Backing up off the box_.
-
-**The kitchen wall tablet.** Once it is signed in it stays signed in for 30 days with sliding
-expiry, so it only re-authenticates if it sits unused for a month. That is only true because the
-Data Protection key ring is on a volume now (`varde-data-protection`) — without it every deploy
-signed the tablet out. Add the URL to the home screen so it opens without browser chrome; the app
-ships a `manifest.webmanifest` for exactly this.
+The final command should return `204`; browser sign-in and live query updates should then be checked
+from the LAN.
 
 ### 6. GHCR access
 
@@ -410,7 +382,6 @@ This step is the only one on the list that cannot be redone in an evening afterw
 | What                                       | Where                             | Why it matters                                                                   | If you lose it                                                                                                                                                           |
 | ------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `backups/*.archive.gz`                     | `/opt/varde/backups` (bind mount) | The event store and the read models. Every chore, every completion, every krone. | **Unrecoverable.** The app's whole proposition is that the record accumulates.                                                                                           |
-| `backups/caddy-data.tar.gz`                | written by `backup`               | The local CA root `tls internal` issues from.                                    | Caddy mints a new root and every phone, tablet and laptop in the house warns again until it is re-trusted, by hand, one device at a time — including a seven-year-old's. |
 | `backups/varde-data-protection.tar.gz`     | written by `backup`               | The key ring the authentication cookie is encrypted with.                        | Everyone is signed out once, including the wall tablet. Recoverable — but it is the failure this volume was added to stop.                                               |
 | `backups/chronicle-data-protection.tar.gz` | written by `backup`               | The Chronicle kernel's own key ring.                                             | Signed out of the Workbench. Cheap; it is backed up because it costs one line, not because it matters.                                                                   |
 | `.env`                                     | `/opt/varde/.env`                 | Version, feed key, any host-local setting.                                       | Rebuildable by hand, but you have to remember what was in it. Note it holds secrets — encrypt the copy.                                                                  |
@@ -419,8 +390,8 @@ This step is the only one on the list that cannot be redone in an evening afterw
 that can actually be restored into a different MongoDB version.
 
 ⚠️ **This table used to list two named volumes and to say they had to be copied by hand. There are
-three, and the third was in no list anywhere** — `docker-compose.yml` declares **five** volumes
-(`mongo-data`, `chronicle-data-protection`, `varde-data-protection`, `caddy-data`, `caddy-config`),
+three, and the third was in no list anywhere** — `docker-compose.yml` declares three volumes
+(`mongo-data`, `chronicle-data-protection`, `varde-data-protection`),
 and `chronicle-data-protection` had been added underneath a table that was never updated. Count them
 with `docker volume ls` or by reading the `volumes:` block, not from prose.
 
@@ -438,7 +409,7 @@ newest is the only copy worth having.
 ⚠️ **Verified in a throwaway container, not on a live stack**: the tar step was exercised against a
 directory that exists, a directory that does not, and a forced failure, and it behaved correctly in
 all three. It has **not** been watched running against real Docker named volumes, because the
-rehearsal never started Caddy. Check `ls /opt/varde/backups` after the first deploy that includes this.
+rehearsal did not start the public proxy. Check `ls /opt/varde/backups` after the first deploy that includes this.
 
 That puts everything in one directory. Now get that directory off the box:
 
@@ -799,7 +770,6 @@ had moved — and rolling back the app's tag rolls back only the app.
 | Image                                     | Pinned to                                          | What it was floating on                                            |
 | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
 | MongoDB — `mongo`, `mongo-init`, `backup` | `mongo:8.0.28`                                     | `mongo:8`, which resolved to **MongoDB 8.2.12**, not an 8.0 at all |
-| Caddy                                     | `caddy:2.11.4`                                     | `caddy:2` — same digest at the time of pinning, so nothing moved   |
 | Aspire dashboard                          | `mcr.microsoft.com/dotnet/aspire-dashboard:13.4.2` | `:latest` — same digest at the time of pinning                     |
 
 **The MongoDB one was not a no-op, and it is the reason this mattered.** `mongo:8` was serving 8.2,

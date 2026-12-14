@@ -62,7 +62,7 @@ export type SignInOutcome =
     /** The server could not be reached, or answered with something nobody planned for. */
     | { readonly kind: 'unavailable'; readonly message: string };
 
-const identityRoot = '/api/identity';
+const identityRoot = `${import.meta.env.BASE_URL}api/identity`;
 
 /**
  * Reads a role off the wire.

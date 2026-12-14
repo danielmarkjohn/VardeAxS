@@ -22,8 +22,11 @@ import { defineConfig } from 'vitest/config';
  * `@typescript-eslint/triple-slash-reference` rejects it and it named the same
  * types the import already brings in.
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     root: fileURLToPath(new URL('./', import.meta.url)),
+
+    // Production is served beneath the existing AxSphere homepage. Development remains rooted.
+    base: mode === 'development' ? '/' : '/family/',
 
     // Static assets (favicon, avatar artwork, the web manifest) stay beside the
     // backend project, not inside the host directory.
@@ -102,4 +105,4 @@ export default defineConfig({
             exclude: ['**/for_*/**', '**/wwwroot/**', '**/*.d.ts'],
         },
     },
-});
+}));

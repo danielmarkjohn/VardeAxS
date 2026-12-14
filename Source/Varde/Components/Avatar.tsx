@@ -31,7 +31,7 @@ export interface AvatarProps {
 }
 
 /** Where avatar artwork is served from. Kept in one place so it is easy to move. */
-export const avatarSrc = (key: string): string => `/avatars/${key}.svg`;
+export const avatarSrc = (key: string): string => `${import.meta.env.BASE_URL}avatars/${key}.svg`;
 
 const containerSizes: Record<AvatarSize, string> = {
     sm: 'size-10',

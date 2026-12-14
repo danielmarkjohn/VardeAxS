@@ -6,8 +6,8 @@
 #
 # TOPOLOGY
 #
-#   host :80 :443
-#        └── caddy ──────────► home:8080            (the only container that publishes a host port)
+#   host Nginx :80
+#        └── /family/ ───────► home:8080            (loopback-only host mapping)
 #                                ├── mongo:27017    read models + Chronicle's own storage
 #                                ├── chronicle:35000  event store, TLS-multiplexed single port
 #                                └── aspire-dashboard:18889 (OTLP)
@@ -15,11 +15,8 @@
 #            mongo-init ──────► one-shot: rs.initiate() for the single-node replica set
 #            backup ──────────► nightly mongodump into ./backups
 #
-# Everything except Caddy is `expose` only. On a compose network `expose` is documentation rather
-# than enforcement — containers on the same network can reach each other's ports regardless — but
-# the thing that actually matters is that no `ports:` mapping exists, so nothing but 80/443 is
-# listening on a host interface. The dashboard, Mongo and Chronicle are reachable from the household
-# LAN only through an SSH tunnel or over Tailscale. See deploy/README.md.
+# MongoDB, Chronicle, the dashboard and all internal services stay on this Compose network. Only
+# `home` has a loopback-only host mapping for Nginx; no container publishes ports 80 or 443.
 #
 # The security boundary of this deployment is the tailnet (or the LAN), not per-service auth. That
 # is the whole reason this is six containers instead of a Kubernetes cluster with an OIDC proxy: a
@@ -43,37 +40,10 @@ volumes:
     # Source/Varde/Program.cs persists the ring here outside Development, so a container recreate no
     # longer mints a new one and invalidates every cookie in the house. Losing this volume signs
     # everybody out once — recoverable, but it is the wall tablet dropping to the member picker.
-    # Back it up with caddy-data; see deploy/README.md.
+    # Back it up alongside the database; see deploy/README.md.
     varde-data-protection:
-    caddy-data:
-    caddy-config:
 
 services:
-    caddy:
-        # Pinned exact. `caddy:2` resolved to this same digest when it was pinned, so this changed
-        # nothing today and stops the next `docker compose pull` from changing something.
-        image: caddy:2.11.4
-        restart: unless-stopped
-        # The ONLY published ports in the whole stack. 443/udp carries HTTP/3; harmless if unused.
-        ports:
-            - '80:80'
-            - '443:443'
-            - '443:443/udp'
-        volumes:
-            - ./Caddyfile:/etc/caddy/Caddyfile:ro
-            # caddy-data holds the local CA that `tls internal` issues from. Losing it re-issues a
-            # NEW root, and every device that trusted the old one starts warning again. Back it up
-            # with the same care as mongo-data, or accept re-trusting every phone in the house.
-            - caddy-data:/data
-            - caddy-config:/config
-        # Started, deliberately NOT healthy. `home` now has a healthcheck, so `service_healthy` is
-        # available here — and gating Caddy on it would mean that an app which cannot reach Chronicle
-        # leaves the household with a connection refused and no way to see anything at all. Caddy up
-        # in front of a sick app answers 502, which is a page a parent can photograph and an operator
-        # can read. The failing dependency belongs in `docker compose ps`, not in a dead port.
-        depends_on:
-            - home
-
     home:
         # Pinned exact, never `:latest`. `:?` makes an unset version a HARD FAILURE at `compose up`
         # rather than a silent rollout of whatever `:latest` happens to point at today — the same
@@ -82,6 +52,7 @@ services:
         restart: unless-stopped
         environment:
             - ASPNETCORE_URLS=http://+:8080
+            - Varde__PathBase=/family
             # Explicit. Program.cs skips the authorization fallback policy in Development, so the
             # environment name is a security setting here, not a convenience.
             #
@@ -166,8 +137,8 @@ services:
 
             - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
             - OTEL_SERVICE_NAME=home
-        expose:
-            - '8080'
+        ports:
+            - '127.0.0.1:18123:8080'
         volumes:
             # The app's Data Protection key ring, on the path the environment above names. Without
             # it every `docker compose up -d` mints a new ring and every member of the household is
@@ -207,7 +178,7 @@ services:
             test:
                 [
                     'CMD-SHELL',
-                    'curl -fsS -o /dev/null http://localhost:8080/health/ready || exit 1',
+                    'curl -fsS -o /dev/null http://localhost:8080/family/health/ready || exit 1',
                 ]
             interval: 15s
             timeout: 5s
@@ -381,16 +352,12 @@ services:
             # syncable off-host by rclone/restic/rsync from the host filesystem. A named volume
             # buries them under /var/lib/docker where nobody looks at 2am.
             - ./backups:/backups
-            # THE THREE VOLUMES mongodump CANNOT SEE, mounted read-only so the same schedule can tar
+            # THE TWO VOLUMES mongodump CANNOT SEE, mounted read-only so the same schedule can tar
             # them into the same directory. mongodump dumps Mongo; these hold state that is not in
             # Mongo and was therefore in no backup at all.
             #
-            # caddy-data is the expensive one: it holds the local CA that `tls internal` issues from,
-            # and losing it re-issues a NEW root, so every phone, tablet and laptop in the house
-            # warns until it is re-trusted BY HAND, one device at a time, including a seven-year-old's.
             # varde-data-protection signs the whole household out once. chronicle-data-protection only
             # signs the kernel out of its own Workbench, and is here because it costs one line.
-            - caddy-data:/volumes/caddy-data:ro
             - varde-data-protection:/volumes/varde-data-protection:ro
             - chronicle-data-protection:/volumes/chronicle-data-protection:ro
         environment:
@@ -480,7 +447,7 @@ services:
                   # .part file and is renamed only on success, the same rule the dump follows, so a
                   # truncated tar can never be mistaken for a good one. Overwritten each run rather
                   # than timestamped: they change rarely and the newest is the only one worth having.
-                  for v in caddy-data varde-data-protection chronicle-data-protection; do
+                  for v in varde-data-protection chronicle-data-protection; do
                     if [ -d "/volumes/$${v}" ]; then
                       if tar czf "/backups/$${v}.tar.gz.part" -C "/volumes/$${v}" . 2>/dev/null; then
                         mv "/backups/$${v}.tar.gz.part" "/backups/$${v}.tar.gz"
@@ -495,3 +462,7 @@ services:
                   fi
                   sleep 86400
                 done
+
+networks:
+    default:
+        name: vardeaxs-internal

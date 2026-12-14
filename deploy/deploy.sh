@@ -106,16 +106,16 @@ docker compose ps
 printf 'waiting for the app to answer'
 ready=no
 for _ in $(seq 1 45); do
-    if curl -sk -o /dev/null -w '%{http_code}' https://localhost/health/ready 2>/dev/null | grep -q '^204$'; then
+    if curl -s -o /dev/null -w '%{http_code}' http://localhost/family/health/ready 2>/dev/null | grep -q '^204$'; then
         ready=yes; break
     fi
     printf '.'; sleep 2
 done
 echo
 if [ "$ready" = yes ]; then
-    echo "/health/ready is 204 — Chronicle and Mongo are reachable."
+    echo "/family/health/ready is 204 through Nginx — Chronicle and Mongo are reachable."
 else
-    echo "UNHEALTHY: /health/ready never returned 204 within 90s."
+    echo "UNHEALTHY: /family/health/ready never returned 204 through Nginx within 90s."
     echo "  The reason is in the log, never in the response body:  docker compose logs --tail=100 home"
     exit 1
 fi

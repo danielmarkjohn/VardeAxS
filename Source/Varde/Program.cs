@@ -205,6 +205,15 @@ builder.AddDevelopmentSeeding();
 
 var app = builder.Build();
 
+// Varde is mounted below the household's existing AxSphere site in production. PathBase keeps
+// that prefix out of the route table while preserving it for generated links and static files.
+// The frontend image is built with the same prefix; both settings move together in deploy.
+var pathBase = app.Configuration["Varde:PathBase"];
+if (!string.IsNullOrWhiteSpace(pathBase))
+{
+    app.UsePathBase(pathBase);
+}
+
 // Two cultures, and they are not the same thing.
 //
 //   CurrentCulture   — how numbers and dates are parsed and formatted. Stays InvariantCulture on
